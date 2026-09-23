@@ -1,0 +1,55 @@
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+secrets/
+credentials/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# JavaScript/build output (commit dependency lockfiles)
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+
+# User data, provider logs, models and local stores
+/data/
+/uploads/
+/models/
+/backups/
+/artifacts/
+/tmp/
+*.log
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.dump
+*.safetensors
+*.onnx
+*.gguf
+
+# Machine-local editor/agent state; shared policies stay tracked
+.DS_Store
+.idea/
+.vscode/
+.codex/
+.qoder/
+.zcode/
+.worktrees/
