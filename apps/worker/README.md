@@ -1,5 +1,33 @@
 # 后台 Worker
 
-规划为独立Python进程，承载 Planner、Quality、Knowledge Organizer。此目录没有运行代码或依赖。
+版本 v0.2.0（DEV-001，2026-11-04）。当前实现是可运行的离线 idle 骨架，无队列、数据库或网络调用。
 
-处理PG持久队列、采集、质量校验、整理及索引。任务领取、租约/fencing、幂等提交、重试、取消与恢复须按主稿逐项实现和测试；尚未实现任务队列。
+在仓库根目录由主配置安装依赖后运行：
+
+```sh
+uv run --locked vka-worker --once
+uv run --locked vka-worker
+```
+
+发行包 console script 契约为 `vka-worker = "vka_worker.main:main"`，注册由共享项目配置维护。等价模块入口为 `python -m vka_worker.main`。
+
+`--once` 记录一次空轮询并以 0 退出；常驻模式每次空轮询后用可中断的 Event 等待，不忙循环。SIGINT/SIGTERM 唤醒等待并正常退出（退出码 0），恢复原信号处理器。默认 INFO 日志明确 `idle`、`queue=not_configured` 和 `no tasks processed`，不生成假任务。更高日志等级可抑制这些 INFO 日志。
+
+配置仅通过 `vka_core.config.Settings, load_settings` 获取。共享字段 `worker_poll_interval_seconds` 必须是0.1–60秒的有限 float，`log_level` 是受验证的日志等级；`.env` 与 `VKA_` 环境变量的加载规则由 core 管理。配置 ValidationError 返回 2，仅输出允许的字段名和安全错误类型，不输出异常原文、输入、上下文或秘密。导入模块不加载配置。CLI 应在进程主线程调用。
+
+配置读取的 OSError/ValueError（含损坏 UTF-8 文件）返回 2，仅输出固定 `ConfigurationLoadError`，不打印文件路径或原异常。
+
+测试在临时目录隔离 `.env`，清除 `PYTHONPATH` 后通过可编辑安装解析模块，用 `sys.executable -m vka_worker.main` 启动真实子进程，等待 idle 就绪后验证 SIGINT/SIGTERM、长间隔可中断、单次空轮询和非法配置脱敏：
+
+```sh
+.venv/bin/python -m pytest tests/test_worker.py
+```
+
+尚未实现 PG 任务领取、租约/fencing、幂等提交、重试、取消、采集、整理或索引；这些能力需后续任务独立实现和验收。idle 就绪只说明进程运行，不代表产品或任何外部服务就绪。
+
+## 版本记录
+
+| 版本 | 日期 | 修改者 | 内容 |
+|---|---|---|---|
+| v0.1.0 | 2026-11-04 | Codex子Agent Boole | 实现离线Worker与14项测试 |
+| v0.2.0 | 2026-11-04 | Codex | 同步复核后共享配置最小间隔约束 |

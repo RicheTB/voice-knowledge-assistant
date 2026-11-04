@@ -2,7 +2,7 @@
 
 个人本机优先的知识助手。首版完成有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：仓库初始化，尚无可运行应用。** 未安装依赖、执行产品测试或接通付费模型。不要把目录规划视为功能已实现。
+**当前状态：DEV-001后端离线基础模块已实现，验证记录见任务票。** 可启动API与idle Worker；尚无Web界面、PG队列、采集、检索、对话或付费模型接入。
 
 ## 仓库划分
 
@@ -17,7 +17,7 @@
 | `infra/` | 项目专用环境、迁移与运维脚本；不覆盖已有服务 |
 | `tests/` | 契约、集成、故障恢复和端到端测试 |
 
-目录入口只说明职责，不预先创建空Python包或冻结未经验证的依赖版本。未来移动端不在本次初始化范围内。
+Python三个包以一个发行包安装：`vka_api`、`vka_worker`、`vka_core`。后续移动端不在当前交付范围。
 
 ## 技术与边界
 
@@ -32,12 +32,44 @@
 1. 阅读 [AGENTS.md](AGENTS.md) 和 [CONTRIBUTING.md](CONTRIBUTING.md)。
 2. 通过 [ARCHITECTURE.md](ARCHITECTURE.md) 找到现行设计及未解除的门禁。
 3. 每个小任务用 [TASK_TEMPLATE.md](TASK_TEMPLATE.md)，先确认范围、负责人、独立复核人和验收命令，再实现。
-4. 初始成员为Codex、Qoder、ZCode，角色可替换；高token实现工作优先Qoder，ZCode独立复核，Codex负责架构、UI/UX、任务边界与集成。
+4. 主Codex统筹，多模型Codex子Agent按文件边界实现，另一独立上下文复核。Qoder/ZCode旧贡献保留，不继续调度。代码任务唯一状态源为 `docs/tasks/`。
 
 仓库默认私有；未选择开源许可证。不上传密钥、用户资料、记忆库全量、模型权重、数据库或真实会话日志。不因仓库私有而降低数据保护要求。
 
-## 首批待办
+## 本地运行（DEV-001）
 
-仓库初始化之后，先落实任务入口、可验证的成员调用方式和代码目录权限，再拆解Python环境、API/Worker最小启动、配置、迁移与PG任务流。Embedding评测准备并行推进；真实调用、安装服务和下载权重仍需相应授权。
+基线：Python 3.11.16、uv 0.12.16、macOS arm64。精确应用依赖见uv.lock；不修改系统Python。首次联网安装仅下载开源包。没有对应Python时，uv可能下载该固定版本。
+
+```sh
+uv sync --locked
+# 可选：复制 .env.example 为 .env 后修改；也可直接使用默认配置
+uv run --locked vka-api
+```
+
+API默认监听 `127.0.0.1:8000`。另一个终端运行：
+
+```sh
+curl http://127.0.0.1:8000/health/live
+curl http://127.0.0.1:8000/health/ready
+uv run --locked vka-worker --once
+# 常驻空Worker：uv run --locked vka-worker，Ctrl-C停止
+```
+
+`/health/ready`只表示离线骨架启动完成，响应明确 `product_ready=false`，数据库、Redis、队列和模型均为 `not_configured`。不能用于宣称业务依赖健康。API和Worker收到SIGINT/SIGTERM后关闭；Uvicorn完成清理后重新抛出信号，SIGTERM在POSIX子进程中可表现为-15（shell为143），并非必须返回0。
+
+配置优先级：进程VKA_环境变量 > 当前目录.env > 默认值。支持键见.env.example；未知.env键、畸形语法、非UTF-8内容及非法值失败退出，错误输出不包含配置值。间隔限定0.1–60秒。始终从仓库根目录运行以读取预期.env；不需要任何API key。
+
+```sh
+uv run --locked pytest
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked python scripts/smoke_backend.py
+```
+
+最后一条使用隔离临时目录、真实安装入口和临时loopback端口，测试后关闭进程；不读取个人.env，不外呼供应商。限制网络监听的沙箱可能拒绝该命令，需在允许本机监听的环境执行。若uv默认缓存不可写，可显式设置 `UV_CACHE_DIR=/private/tmp/vka-uv-cache`（仅本机临时缓存，不提交到仓库）。
+
+## 当前任务与下一步
+
+[DEV-001任务与验收记录](docs/tasks/DEV-001.md)是本模块唯一进度真源。下一票实现PostgreSQL迁移与持久任务队列最小闭环；embedding评测准备并行，正式向量入库前冻结配置。Web、真实采集/问答尚未实现。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
