@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "task": "DEV-009",
+  "status": "passed",
+  "model_approval": false,
+  "python": "Python 3.11.16",
+  "platform": "macOS-26.1-arm64-arm-64bit",
+  "main_commands": [
+    {
+      "command": ".venv/bin/pytest --ignore=tests/integration -q",
+      "passed": 1365,
+      "seconds": 18.61,
+      "evidence": "offline-accepted.txt"
+    },
+    {
+      "command": ".venv/bin/pytest tests/test_local_search.py tests/test_index_lifecycle.py tests/test_vector_store.py tests/test_search_routes.py tests/test_config.py -q",
+      "passed": 510,
+      "seconds": 3.35,
+      "evidence": "targeted-after-compatibility-fix.txt"
+    },
+    {
+      "command": "PATH=/opt/homebrew/opt/postgresql@17/bin:$PATH .venv/bin/python scripts/test_pg_queue.py --search-report evals/http-search-v1/result.json --model-root models/bge-m3-5617a9f --assets evals/bge-m3-cpu-v1/assets.json",
+      "pg_passed": 149,
+      "pg_seconds": 45.47,
+      "http_real_model": "passed",
+      "evidence": [
+        "pg-and-http.txt",
+        "result.json"
+      ]
+    },
+    {
+      "command": "UV_CACHE_DIR=/private/tmp/vka-uv-cache uv lock --offline --check",
+      "result": "44 packages; passed"
+    },
+    {
+      "command": "UV_CACHE_DIR=/private/tmp/vka-uv-cache uv build --offline",
+      "result": "0.10.0 sdist/wheel passed"
+    },
+    {
+      "command": ".venv/bin/ruff check .; .venv/bin/ruff format --check .",
+      "result": "passed; 109 files"
+    },
+    {
+      "command": ".venv/bin/python /private/tmp/vka-dev009-package-check.py",
+      "result": "passed",
+      "evidence": "package-verification.json"
+    }
+  ],
+  "independent": {
+    "reviewer_id": "01a1a6b8-d102-7b60-a966-6fba7b642cbd",
+    "final_tests": 501,
+    "new_offline_cases": 48,
+    "new_pg_cases_executed_by_main": 13,
+    "signed_source_hashes_verified": 33,
+    "signed_evidence_hashes_verified": 7,
+    "byte_exact_copy_ready_test": true
+  },
+  "prior_failures": [
+    {
+      "type": "uv_build_dns",
+      "attempts": 2,
+      "resolution": "existing .venv tools; separate offline build passed"
+    },
+    {
+      "type": "sandbox_ps",
+      "passed": 1298,
+      "failed": 19,
+      "full_raw_file_saved": false,
+      "resolution": "authorized ps test observation; 1317 passed before independent cases; final 1365 passed"
+    },
+    {
+      "type": "legacy_response_contract",
+      "pg_passed": 148,
+      "pg_failed": 1,
+      "resolution": "provenance opt-in only new final resolve",
+      "evidence": "pg-initial-failure.txt"
+    }
+  ],
+  "raw_log_whitespace": {
+    "full_git_diff_check": "two original failure logs have trailing whitespace; retained byte-exact for evidence hashes",
+    "source_and_other_artifacts_diff_check": "passed with only these two logs excluded",
+    "paths": [
+      "evals/http-search-v1/independent-sandbox-failure.txt",
+      "evals/http-search-v1/pg-initial-failure.txt"
+    ]
+  }
+}

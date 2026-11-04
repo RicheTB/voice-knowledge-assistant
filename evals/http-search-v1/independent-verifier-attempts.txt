@@ -1,0 +1,11 @@
+Attempt 1: artifact/source consistency verifier exited 1 before writing FINAL_SIGNOFF.json.
+Error: KeyError: 'apps/worker/vka_worker/__init__.py'
+Cause: verifier assumed final offline receipt included Worker hashes; its run_offline.py
+intentionally only recorded core/API/tests. No product or artifact mismatch was observed:
+all 28 reported installed hashes already matched current source and wheel at this point.
+Correction: compare during-run hashes only for receipt-covered files; validate all Worker
+files independently against the wheel/installed-resource receipt; mark this coverage limit.
+
+Copy-ready test preparation: initial ruff check before format reported duplicate/unused
+imports, long lines and assigned lambda. Those temporary consolidated-test style issues
+were fixed within /private/tmp only; final lint/format and all 48 tests passed.

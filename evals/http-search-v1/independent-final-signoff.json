@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "task": "DEV-009",
+  "reviewer": "Wegener",
+  "reviewer_id": "01a1a6b8-d102-7b60-a966-6fba7b642cbd",
+  "model": "gpt-6-astra/high (coordinator task record)",
+  "reviewed_at": "2026-11-04T13:36:16.794932+00:00",
+  "base_head": "90edb383591cd59cdf7a01a03af2371f5f7fb96c",
+  "branch": "task/DEV-009-local-search-http",
+  "verdict": "PASS",
+  "blocking_findings": [],
+  "scope": "Frozen product source and build inputs; later docs/task-memory bookkeeping excluded",
+  "reviewer_execution": {
+    "final_frozen_tests": 501,
+    "independent_cases": 48,
+    "copy_ready_tests": 48,
+    "existing_baseline_tests": 101,
+    "initial_failure": {
+      "passed": 84,
+      "failed": 17,
+      "cause": "sandbox denies /bin/ps; retained"
+    },
+    "real_pg": false,
+    "real_model": false
+  },
+  "main_execution_inspected": {
+    "pg_passed": 149,
+    "reviewer_authored_pg_cases": 13,
+    "offline_passed": 1317,
+    "actual_http_model_result": "passed",
+    "package_runtime": "passed"
+  },
+  "independent_wheel_comparison": {
+    "wheel": "dist/voice_knowledge_assistant-0.10.0-py3-none-any.whl",
+    "sha256": "b9d50d8401c8ba55218d02895af7ba15627971fc210e09dac4de540550571e5d",
+    "resources_compared": 28,
+    "all_reported_installed_hashes_match_source_and_wheel": true
+  },
+  "integrated_pg_test_functions_ast_identical": true,
+  "source_sha256": {
+    "packages/core/vka_core/queue.py": "3c8fe807300673f9b0ae58dc48012de1748a7db7cee9e8b53d6745a9746b59fe",
+    "packages/core/vka_core/local_encoding.py": "4afb309713fea838f27317121724b37eea30efd3e5bca05eb6973f08cdb0870d",
+    "packages/core/vka_core/index_lifecycle.py": "dd9a5e6022b373fae1ad29a80ee3e243ce63aba0336971bf9fe3defe04ad0846",
+    "packages/core/vka_core/config.py": "8966b1730f922b7af69b57cd1de14f7f66cad64db500210a79e55a6490e43a6f",
+    "packages/core/vka_core/local_search.py": "d038ee3b9d10aedf85d0674e84774f8643048ae5dbf4802eef104c0721744b53",
+    "packages/core/vka_core/vector_store.py": "c03de305b6063e632d73edc944fe13fc5cf1c3870c3ca79a62b7f1eacaa0e063",
+    "packages/core/vka_core/text_import.py": "84e1c1d581af23d6d7c09037a9ef8b71744c9ccc9b4f06687070cda293b4ef8d",
+    "packages/core/vka_core/queue_cli.py": "0435953ee199b83baf5df7fdce7c448154343f9d2bfc08ab46425a9ade0b1b3d",
+    "packages/core/vka_core/index_cli.py": "dc5e6145e73bf72473b5769355410fc45be201bdd730a3e1aa0befecbd78d562",
+    "packages/core/vka_core/import_jobs.py": "c6893e4c98f5a71a6ad99837f0dc1e135a7590018228f6eea0ee34114a56b0bc",
+    "packages/core/vka_core/retrieval_eval.py": "9ee6f5285345c65fa11e73e90326f04d005bca3d195e89c9c04adfaae0db2017",
+    "packages/core/vka_core/__init__.py": "036009e9993eb73a7068aa41936428d89da84483aa059a92f1672c7b9acb9a72",
+    "packages/core/vka_core/import_cli.py": "968d547311c3d1bb05600dcd176442d9699110c88923d5a86047432e163d71ca",
+    "packages/core/vka_core/eval_cli.py": "a712d078bec96423ffbbcba8357f00b63f68c63a5b910b11639610ca1f3762fb",
+    "packages/core/vka_core/model_assets.py": "9f24cbdf5fe6ea5fd9bd3f2341704c7df4595b1d4dc5e834a712c84d7ec97cc8",
+    "packages/core/vka_core/embedding_eval.py": "b0ee6ae5f5a1cbfc54db8b6dc8b0e351b270403e5f96aa33f65532a4bf7a3559",
+    "packages/core/vka_core/vector_cli.py": "84fb235ccaaddf5ca54ec4d89d92276a6850bf7fe122bb787eb016e4b132a3a6",
+    "packages/core/vka_core/vector_sql/001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+    "packages/core/vka_core/vector_sql/002_index_lifecycle.sql": "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495",
+    "packages/core/vka_core/sql/001_queue.sql": "ece605a2f6aa67fc3bc3f3024485a1d57374bd78847b61cbe820f0208db6a3ff",
+    "packages/core/vka_core/sql/002_import_jobs.sql": "c8596e395bb79c198d4ac41a465f37863ed46030afb40407bb65f7d4fc52a1ed",
+    "apps/api/vka_api/search_routes.py": "f7f0f33b1c46b5c88f04373bcc51014a2705157ad2c5e5c92dfa75c6cd0f9e84",
+    "apps/api/vka_api/__init__.py": "45390889d8a4a81a685fa8f8fb38422e5f6ff8840d7df1405f088ab5347ae8e2",
+    "apps/api/vka_api/local_http.py": "adb20373693b7d287dcdfc65332aef8e999fdc5823677a9062a7ab80f243a83e",
+    "apps/api/vka_api/main.py": "2608ce5ae3c959f1b1128c6f011220b4aafc6765278c8b9f206d5a99e0a1cab8",
+    "apps/api/vka_api/import_routes.py": "d24b9df8a38fb57237a95fbefad73665a60cae3a93ed753f8765d717057e398d",
+    "apps/worker/vka_worker/__init__.py": "bba88b6c0885ca2d023616d3a95f4e4d8aaf961df8c47287c4fd8eba9c4245e8",
+    "apps/worker/vka_worker/main.py": "6c4c9a036d7913e7279a12f61ab55de5dbbdce15558d1eaeaa70b61ab536193e",
+    "pyproject.toml": "599b735f24e393c8b0e0c1f1d4de8335a786a5db5c41f63c0dea6c0c235913c9",
+    "uv.lock": "47b238725ccce38a7b681e7df3c2f076a60559f0aa030998cc831fa90601dc0a",
+    "scripts/search_smoke.py": "c0fc2a99ae91d05aed7de88329e819294bab0285f704e791ef449ff063273849",
+    "scripts/http_import_smoke.py": "c6c905e5bb0518cdd14c36deb50753ceea4fcdbc4bd0c1b76621151109df72f0",
+    "scripts/test_pg_queue.py": "9cdf1e7c490303d028177214a23d556853d9e49f1c4e9a6b2fe527f52e63b2dd"
+  },
+  "evidence_sha256": {
+    "result.json": "0444e96eef11f24878c3ba4384c0ad7c2e334f98652afdd57831faad25dbf266",
+    "package-verification.json": "4893f657058d5f0905207053c9625ce97d1c8a9002e41792b0f0cd5133ed50c9",
+    "pg-initial-failure.json": "e42fda18c9acacd811b89c4dd73452f406deab35f69227816995ac68b905aea7",
+    "pg-and-http.txt": "4dd1597df8217bf91ca5fc101db82802545e3676b2790eceb8408be5ad09556d",
+    "offline-final.txt": "fe3cf070f231cdcfda30a7d6aa132ec8212c0c77413d67ad865952ba7cf4fb44",
+    "pg-initial-failure.txt": "c38b41420c02323a7c9ef038a47982f702e381066163d9150fb48442cc9adb63",
+    "targeted-after-compatibility-fix.txt": "597efb03145053a712057134b6e644c48ce43453015f2a9bf9e2b0ddd035cda2"
+  },
+  "copy_ready_test": {
+    "path": "/private/tmp/vka-dev009-review/test_search_review_independent.py",
+    "sha256": "20ddf3576c8fd0729d621be177ddcaf5be49c8617a91cde47fc0503171106732",
+    "destination": "tests/test_search_review_independent.py",
+    "tests": 48
+  },
+  "limitations": [
+    "No real PG/model run by reviewer; main execution receipts independently inspected",
+    "Synthetic fixtures only; model_approval=false and unanswered gate remains FAIL",
+    "During-test file-change tracking covered core/API/tests; Worker/SQL independently matched wheel",
+    "Any later signed source change invalidates hash-specific approval for that file"
+  ]
+}

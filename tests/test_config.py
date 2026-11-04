@@ -69,3 +69,38 @@ def test_malformed_dotenv_does_not_fall_back_to_defaults(tmp_path, capsys):
     with pytest.raises(ValueError, match="Invalid dotenv syntax"):
         load_settings()
     assert "private-unclosed" not in str(capsys.readouterr())
+
+
+@pytest.mark.parametrize(
+    "missing", ["database_url", "api_token", "search_model_root", "search_assets"]
+)
+def test_search_requires_explicit_local_configuration(missing):
+    from vka_core.config import Settings
+
+    values = dict(
+        api_search_enabled=True,
+        database_url="host=unused user=unused dbname=unused",
+        api_token="t" * 32,
+        search_model_root="/model",
+        search_assets="/assets.json",
+    )
+    del values[missing]
+    with pytest.raises(ValidationError):
+        Settings(**values)
+
+
+@pytest.mark.parametrize("key", ["search_model_root", "search_assets"])
+def test_search_rejects_relative_paths_without_probing_files(key):
+    from vka_core.config import Settings
+
+    values = dict(
+        api_search_enabled=True,
+        database_url="host=unused user=unused dbname=unused",
+        api_token="t" * 32,
+        search_model_root="/nonexistent/model",
+        search_assets="/nonexistent/assets.json",
+    )
+    assert Settings(**values).api_search_enabled
+    values[key] = "relative/path"
+    with pytest.raises(ValidationError):
+        Settings(**values)

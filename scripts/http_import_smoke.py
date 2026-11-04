@@ -36,7 +36,7 @@ def upload(key):
 
 
 @contextmanager
-def local_api(dsn):
+def local_api(dsn, *, model_root=None, assets=None):
     # Reserve then release an ephemeral local port; a rare bind race fails the smoke.
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -50,6 +50,12 @@ def local_api(dsn):
         VKA_API_OWNER_ID="http-owner",
         VKA_LOG_LEVEL="CRITICAL",
     )
+    if model_root is not None:
+        env.update(
+            VKA_API_SEARCH_ENABLED="true",
+            VKA_SEARCH_MODEL_ROOT=str(model_root),
+            VKA_SEARCH_ASSETS=str(assets),
+        )
     with tempfile.TemporaryDirectory(prefix="vka-http-smoke-") as directory:
         child = subprocess.Popen(
             [sys.executable, "-m", "vka_api.main"],
@@ -61,7 +67,7 @@ def local_api(dsn):
         try:
             with httpx.Client(
                 base_url=f"http://127.0.0.1:{port}",
-                timeout=10,
+                timeout=45 if model_root is not None else 10,
                 trust_env=False,
                 headers={"Authorization": "Bearer " + env["VKA_API_TOKEN"]},
             ) as c:
