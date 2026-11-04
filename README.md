@@ -2,7 +2,7 @@
 
 个人本机优先的知识助手。首版完成有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：已实现后端骨架、noop持久队列、TXT导入、真实BGE-M3评测、pgvector入库，DEV-006原子索引切换/读者租约，以及DEV-007本机TXT任务导入链路；各票验收证据见docs/tasks。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、网页/PDF采集、HTTP上传、问答接线或付费模型接入。
+**当前状态：已实现后端骨架、noop持久队列、TXT导入、真实BGE-M3评测、pgvector入库，DEV-006原子索引切换/读者租约，DEV-007本机TXT任务导入链路及DEV008本机HTTP上传/任务管理；各票验收证据见docs/tasks。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、网页/PDF采集、问答接线或付费模型接入。
 
 ## 仓库划分
 
@@ -97,7 +97,7 @@ TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符of
 
 ## 当前任务与下一步
 
-任务真源为[docs/tasks](docs/tasks/)；DEV001～003、DEV004、DEV005分别已合并PR1/2/3。DEV006已合并PR4；DEV007接通本机TXT快照、Worker实际编码和索引原子发布，验收以该票为准。下一步优先HTTP上传/任务查询及中文混合检索，再做缓存与证据问答。正式模型无答案评测、研究队列权限/预算、收费研究恢复和业务API仍需实现验收。Web、真实采集/问答尚未实现。
+任务真源为[docs/tasks](docs/tasks/)；DEV001～003、DEV004、DEV005分别已合并PR1/2/3。DEV006已合并PR4；DEV007接通本机TXT快照、Worker实际编码和索引原子发布，验收以该票为准。DEV008接通HTTP上传/任务恢复、查询和取消。下一步优先检索业务入口及中文混合检索，再做缓存与证据问答。正式模型无答案评测、研究队列权限/预算、收费研究恢复和业务API仍需实现验收。Web、真实采集/问答尚未实现。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -168,3 +168,17 @@ TASK_UUID取submit回执。一次提交该主题全部当前未删TXT（1–16�
 终态清任务payload，状态查询只含元数据；`result_current=false`表示历史结果已经失效。旧事实/物理向量表保留，八代满返回静态失败，不做自动GC。提交相同key和归一化内容恢复原任务；输入已变或提交回执丢失时使用`get --key 原提交key`（同时提供owner/scope）查询，不需要原文件或manifest；已知task-id也可查询，不能换key盲重试。CLI 0为新回执保存、2为操作失败（DB提交可能未知）、3为已提交但回执不可用；所有输出都必须是新文件且父目录存在。未来API需要鉴权和上传限制；本CLI只面向受信本机。
 
 [DEV007任务票](docs/tasks/DEV-007.md)记录实际开发者、返工与签收；[真实导入报告](evals/import-pipeline-v1/README.md)记录合成TXT/真实模型和两次PG重启。模型无答案质量门禁仍未通过，不将这个管线smoke算作完整RAG验收。
+
+
+## 本机HTTP上传与任务管理（DEV008）
+
+默认关闭，显式配置项目数据库、本机token和服务端owner后启用。完整请求Schema、限制、错误恢复与启动说明见[API指南](apps/api/README.md)。HTTP上传只保存内容快照入队，由既有Worker编码并发布；无需服务器文件路径，不加载模型，不自动迁移。
+
+```sh
+# 只在自建私有PG、临时本机API与固定本地资产上测试，不调用供应商
+uv run --locked --group embedding python scripts/test_pg_queue.py \
+  --http-import-report /absolute/new-http-report.json \
+  --model-root /absolute/model-root --assets evals/bge-m3-cpu-v1/assets.json
+```
+
+证据与失败记录见[HTTP验证](evals/http-import-v1/README.md)；合成闭环不代表模型无答案门禁或完整MVP验收。

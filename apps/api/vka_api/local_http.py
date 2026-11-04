@@ -1,0 +1,175 @@
+"""Bounded single-user loopback transport, separate from domain transactions."""
+
+import asyncio
+import ipaddress
+import secrets
+
+from starlette.responses import JSONResponse
+
+MAX_BODY_BYTES = 131072
+BODY_SECONDS = 5.0
+MAX_IN_FLIGHT = 8
+
+
+def problem(status: int, code: str) -> JSONResponse:
+    headers = {"Cache-Control": "no-store"}
+    if status == 401:
+        headers["WWW-Authenticate"] = "Bearer"
+    return JSONResponse({"error": {"code": code}}, status_code=status, headers=headers)
+
+
+class LocalHTTP:
+    def __init__(self, app, *, config):
+        self.app = app
+        self.in_flight = 0
+        host = f"[{config.api_host}]" if ":" in config.api_host else config.api_host
+        self.hosts = {f"{host}:{config.api_port}".encode()}
+        if config.api_port == 80:
+            self.hosts.add(host.encode())
+        self.origins = {b"http://" + value for value in self.hosts}
+        self.token = ("Bearer " + config.api_token.get_secret_value()).encode("ascii")
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not (
+            scope["path"] == "/v1" or scope["path"].startswith("/v1/")
+        ):
+            await self.app(scope, receive, send)
+            return
+
+        async def reject(status, code):
+            await problem(status, code)(scope, receive, send)
+
+        try:
+            client = scope.get("client")
+            if client is None or not ipaddress.ip_address(client[0]).is_loopback:
+                await reject(403, "local_only")
+                return
+        except ValueError:
+            await reject(403, "local_only")
+            return
+        headers = {}
+        sensitive = {
+            b"host",
+            b"origin",
+            b"authorization",
+            b"content-length",
+            b"content-type",
+            b"content-encoding",
+            b"transfer-encoding",
+        }
+        for name, value in scope["headers"]:
+            name = name.lower()
+            if name in sensitive and name in headers:
+                await reject(400, "ambiguous_headers")
+                return
+            headers[name] = value
+        if headers.get(b"host") not in self.hosts:
+            await reject(403, "invalid_host")
+            return
+        if b"origin" in headers and headers[b"origin"] not in self.origins:
+            await reject(403, "invalid_origin")
+            return
+        if not secrets.compare_digest(headers.get(b"authorization", b""), self.token):
+            await reject(401, "unauthorized")
+            return
+        if headers.get(b"content-encoding", b"identity").lower() != b"identity":
+            await reject(415, "unsupported_encoding")
+            return
+        length = headers.get(b"content-length")
+        if length is not None:
+            if not length or len(length) > 10 or any(c < 48 or c > 57 for c in length):
+                await reject(400, "invalid_content_length")
+                return
+            length = int(length)
+            if b"transfer-encoding" in headers:
+                await reject(400, "ambiguous_headers")
+                return
+            if length > MAX_BODY_BYTES:
+                await reject(413, "body_too_large")
+                return
+        if headers.get(b"transfer-encoding", b"chunked").lower() != b"chunked":
+            await reject(400, "invalid_transfer_encoding")
+            return
+        if self.in_flight >= MAX_IN_FLIGHT:
+            await reject(503, "server_busy")
+            return
+        # No await between the capacity check and increment: one event loop per app.
+        self.in_flight += 1
+        response_started = False
+        detached = False
+        handler_task = None
+
+        async def private_send(message):
+            nonlocal response_started
+            if detached:
+                return
+            if message["type"] == "http.response.start":
+                response_started = True
+                message = dict(
+                    message,
+                    headers=[
+                        (k, v)
+                        for k, v in message.get("headers", [])
+                        if k.lower() != b"cache-control"
+                    ]
+                    + [(b"cache-control", b"no-store"), (b"x-content-type-options", b"nosniff")],
+                )
+            await send(message)
+
+        try:
+            body = bytearray()
+            async with asyncio.timeout(BODY_SECONDS):
+                while True:
+                    message = await receive()
+                    if message["type"] == "http.disconnect":
+                        return
+                    if message["type"] != "http.request":
+                        await reject(400, "invalid_body")
+                        return
+                    chunk = message.get("body", b"")
+                    if len(body) + len(chunk) > MAX_BODY_BYTES:
+                        await reject(413, "body_too_large")
+                        return
+                    body.extend(chunk)
+                    if not message.get("more_body", False):
+                        break
+            if length is not None and length != len(body):
+                await reject(400, "content_length_mismatch")
+                return
+            if body and scope["method"] == "POST":
+                media = headers.get(b"content-type", b"").split(b";", 1)[0].strip().lower()
+                if media != b"application/json":
+                    await reject(415, "unsupported_media_type")
+                    return
+            delivered = False
+
+            async def replay():
+                nonlocal delivered
+                if not delivered:
+                    delivered = True
+                    return {"type": "http.request", "body": bytes(body), "more_body": False}
+                return await receive()
+
+            # Shield both the ASGI handler and its threadpool wait. Cancelling the
+            # transport must not free a capacity slot while SQL is still running.
+            handler_task = asyncio.create_task(self.app(scope, replay, private_send))
+            await asyncio.shield(handler_task)
+        except TimeoutError:
+            if not response_started:
+                await reject(408, "body_timeout")
+        except Exception:
+            # Never serialize/log exception repr, which can hold input or credentials.
+            if not response_started:
+                await reject(500, "operation_failed")
+        finally:
+            if handler_task is not None and not handler_task.done():
+                detached = True
+
+                def finished(task):
+                    self.in_flight -= 1
+                    if not task.cancelled():
+                        task.exception()  # Retrieve without logging private exception data.
+
+                handler_task.add_done_callback(finished)
+            else:
+                self.in_flight -= 1

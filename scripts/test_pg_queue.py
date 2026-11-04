@@ -18,19 +18,19 @@ def main() -> int:
     parser.add_argument("--vector-report", type=Path)
     parser.add_argument("--lifecycle-report", type=Path)
     parser.add_argument("--import-report", type=Path)
+    parser.add_argument("--http-import-report", type=Path)
     parser.add_argument("--model-root", type=Path)
     parser.add_argument("--assets", type=Path)
     parser.add_argument("--import-smoke-only", action="store_true")
     args = parser.parse_args()
-    if args.import_smoke_only and (
-        not args.import_report or args.vector_batch or args.lifecycle_report
-    ):
+    if args.import_report and args.http_import_report:
+        parser.error("choose CLI or HTTP import smoke")
+    import_report = args.http_import_report or args.import_report
+    if args.import_smoke_only and (not import_report or args.vector_batch or args.lifecycle_report):
         parser.error("import-smoke-only requires import report and excludes other smoke modes")
-    if bool(args.import_report) != bool(args.model_root) or bool(args.import_report) != bool(
-        args.assets
-    ):
+    if bool(import_report) != bool(args.model_root) or bool(import_report) != bool(args.assets):
         parser.error("import report, local model root and assets must be supplied together")
-    if args.import_report and (args.import_report.exists() or args.import_report.is_symlink()):
+    if import_report and (import_report.exists() or import_report.is_symlink()):
         parser.error("import report must be new")
     if bool(args.vector_batch) != bool(args.vector_report):
         parser.error("vector batch and report must be supplied together")
@@ -121,8 +121,11 @@ def main() -> int:
 
             index_state = prepare_index(env["PGTEST_DSN"], args.vector_batch)
         import_state = None
-        if args.import_report:
-            from import_smoke import prepare as prepare_import
+        if import_report:
+            if args.http_import_report:
+                from http_import_smoke import prepare as prepare_import
+            else:
+                from import_smoke import prepare as prepare_import
 
             import_state = prepare_import(env["PGTEST_DSN"])
         subprocess.run(
@@ -155,7 +158,10 @@ def main() -> int:
                 flush=True,
             )
         if import_state is not None:
-            from import_smoke import after_restart as finish_import
+            if args.http_import_report:
+                from http_import_smoke import after_restart as finish_import
+            else:
+                from import_smoke import after_restart as finish_import
             from vka_core.vector_cli import write_new
 
             def restart_import_cluster():
@@ -184,7 +190,7 @@ def main() -> int:
                 args.assets.resolve(),
                 restart_import_cluster,
             )
-            write_new(args.import_report, report)
+            write_new(import_report, report)
             if report["status"] != "passed":
                 raise RuntimeError("real import verification failed; see saved report")
             print(

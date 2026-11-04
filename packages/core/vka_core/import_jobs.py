@@ -117,7 +117,7 @@ def validate_documents(documents):
 def load_documents(entries):
     if not isinstance(entries, list) or not 1 <= len(entries) <= 16:
         raise ValueError("invalid import manifest")
-    documents = []
+    uploaded = []
     total = 0
     for entry in entries:
         if not isinstance(entry, dict) or set(entry) != {"source_id", "path"}:
@@ -126,6 +126,24 @@ def load_documents(entries):
         if not path.is_absolute() or path.suffix.lower() != ".txt":
             raise ValueError("explicit absolute TXT path required")
         raw = _read_regular(path)
+        total += len(raw)
+        if total > MAX_IMPORT_BYTES:
+            raise ValueError("import bytes exceed limit")
+        uploaded.append(dict(source_id=source, raw=raw))
+    return documents_from_bytes(uploaded)
+
+
+def documents_from_bytes(entries):
+    """Normalize bounded in-memory uploads with exactly the file-import semantics."""
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 16:
+        raise ValueError("invalid import batch")
+    documents, total = [], 0
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) != {"source_id", "raw"}:
+            raise ValueError("invalid upload entry")
+        source, raw = _identifier(entry["source_id"]), entry["raw"]
+        if not isinstance(raw, bytes):
+            raise ValueError("upload bytes required")
         total += len(raw)
         if total > MAX_IMPORT_BYTES:
             raise ValueError("import bytes exceed limit")

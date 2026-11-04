@@ -1,5 +1,14 @@
 # 版本记录
 
+## v0.9.0 — 2026-11-04 — DEV008本机HTTP上传与任务管理
+
+- 默认关闭的个人loopback API：上传UTF-8 TXT内容、按key/UUID恢复与查询、显式取消；owner由服务端确定，不接受服务器文件路径。沿用DEV007持久快照/Worker，HTTP不加载模型或自动迁移，无新增运行依赖。
+- Host/Origin/实际loopback/Bearer检查先于body/DB，128KiB/5秒/8业务在途限额；shield保留断开请求仍运行SQL的容量，DB线程不阻塞健康。禁代理头及业务access log，严格JSON/base64/query、回执投影、静态错误和no-store；未知提交使用同key恢复。
+- 主Codex负责ASGI/config/main/core bytes复用、PG/真实HTTP模型和发布；Sagan仅两路由/测试文件，218测试通过；Franklin独立预审/复核。首轮121PG通过/1取消回执失败已修（补cancelled/retry_exhausted类型），原始失败保留。
+- 主937离线/122实际PG通过，实际HTTP三TXT/固定BGE编码/两次PG重启/查询及取消通过；Worker15.547秒、采样树RSS1221279744字节。0.9.0独立无embedding/dev安装，全部三包源码/SQL hash、8CLI和API启动关闭通过。最终独立结论及发布身份见DEV008票，未以主测试代替独立签收。
+- 新增API local_http/import_routes、三份离线/PG测试、http_import_smoke.py、DEV008任务与evals/http-import-v1证据；修改config/main/import_jobs、PG harness、pyproject/uv.lock、.env.example及README/ARCHITECTURE/API/tests文档。保留原Worker/SQL/模型profile；所有测试仅合成资料及自建资源。
+- 回滚关闭API imports开关，保留原任务/事实/兼容Worker。无Web、网页/PDF/完整问答、Redis或付费调用；model_approval=false和无答案门禁失败保持不变。
+
 ## v0.8.1 — 2026-11-04 — DEV-007发布身份登记
 
 - 仅DEV-007任务票和本日志更新为独立验收完成，登记PR5及等内容本地/远端SHA；包版本仍0.8.0。保留所有失败和真实模型未批准边界，共享参与及合并事实在basic-book登记。

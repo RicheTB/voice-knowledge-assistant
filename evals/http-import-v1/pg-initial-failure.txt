@@ -1,0 +1,49 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 122 items
+
+tests/integration/test_import_cli_pg.py ..                               [  1%]
+tests/integration/test_import_http_pg.py ...F.                           [  5%]
+tests/integration/test_import_independent_pg.py ...                      [  8%]
+tests/integration/test_import_jobs_pg.py .....................           [ 25%]
+tests/integration/test_import_remaining_boundaries_pg.py ...             [ 27%]
+tests/integration/test_index_cli_pg.py ..                                [ 29%]
+tests/integration/test_index_lifecycle_pg.py .............               [ 40%]
+tests/integration/test_index_review_pg.py .....                          [ 44%]
+tests/integration/test_queue.py .........................                [ 64%]
+tests/integration/test_queue_cli.py ..                                   [ 66%]
+tests/integration/test_queue_review.py ....                              [ 69%]
+tests/integration/test_vector_cli_pg.py .                                [ 70%]
+tests/integration/test_vector_store_pg.py .............................. [ 95%]
+......                                                                   [100%]
+
+=================================== FAILURES ===================================
+______________ test_cancel_reply_failure_preserves_result_and_id _______________
+
+api = (<starlette.testclient.TestClient object at 0x10b12fd50>, <vka_core.import_jobs.ImportRepository object at 0x10ae91bd0>, <fastapi.applications.FastAPI object at 0x10b0a9290>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b09fcd0>
+
+    def test_cancel_reply_failure_preserves_result_and_id(api, monkeypatch):
+        c, repo, app = api
+        job = c.post(PATH, json=body()).json()["job"]
+        actual = app.state.import_repository.cancel_import
+    
+        def commit_then_fail(*args):
+            actual(*args)
+            raise QueueError("private-secret-DSN")
+    
+        monkeypatch.setattr(app.state.import_repository, "cancel_import", commit_then_fail)
+        response = c.post(PATH + "/" + job["task_id"] + "/cancel")
+        assert response.json() == {"error": {"code": "storage_outcome_unknown"}}
+>       assert c.get(PATH + "/" + job["task_id"]).json()["job"]["state"] == "cancelled"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'job'
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_import_http_pg.py:119: KeyError
+=========================== short test summary info ============================
+FAILED tests/integration/test_import_http_pg.py::test_cancel_reply_failure_preserves_result_and_id
+======================== 1 failed, 121 passed in 48.03s ========================
