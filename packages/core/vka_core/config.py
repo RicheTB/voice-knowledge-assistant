@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Literal
 
 from dotenv.parser import parse_stream
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, ge=1, le=65535)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     worker_poll_interval_seconds: float = Field(default=1.0, ge=0.1, le=60, allow_inf_nan=False)
+    database_url: SecretStr | None = None
 
 
 def load_settings(env_file: str | Path | None = ".env") -> Settings:

@@ -1,5 +1,54 @@
-# 项目环境与运维
+# PostgreSQL本地环境与迁移
 
-用于后续保存项目专用环境配置、迁移和备份恢复脚本。当前没有部署配置或已执行迁移。
+v0.3.0，2026-11-04，Codex。DEV-002只接入noop队列，不改变已有PostgreSQL服务或数据库。
 
-不覆盖已有服务，不提交真实凭证、数据库或备份。安装/迁移前核对范围与授权，记录版本、验证证据和回滚目标；禁止把机器现状猜成可复现环境。
+## 自动隔离验收
+
+前置：PATH上已有PostgreSQL 17的initdb/pg_ctl/postgres；项目 `uv sync --locked` 已完成。
+
+```sh
+uv run --locked python scripts/test_pg_queue.py
+```
+
+脚本创建 `/private/tmp/vka-pg-*` 0700目录，初始化独立集群；只开放该目录下0700 Unix socket，TCP禁用，trust认证仅适用于此隔离本机测试。每测试单独建库/删库，只作用于脚本标识的集群；结束验证重启持久性，再关闭实例、清理自己的目录。若停机失败则保留目录报错，不删除活动集群。需要允许进程及本机Unix socket的执行环境。日志只有synthetic noop数据；没有生产或个人资料。
+
+## 手动项目开发实例（可选）
+
+以下命令只用于全新项目目录的专用实例。已有data/postgres时不要重新initdb；使用既有项目配置或先核对恢复入口。不要替换系统服务参数。
+
+```sh
+# 在仓库根目录，先确认 data/postgres 不存在
+mkdir -p data/pg-socket
+chmod 700 data/pg-socket
+initdb -D data/postgres -U vka_local -A trust --no-locale -E UTF8
+pg_ctl -D data/postgres -l data/postgres.log -o "-c listen_addresses='' -c unix_socket_directories='$PWD/data/pg-socket' -c unix_socket_permissions=0700" -w start
+createdb -h "$PWD/data/pg-socket" -U vka_local vka_dev
+export VKA_DATABASE_URL="host=$PWD/data/pg-socket user=vka_local dbname=vka_dev connect_timeout=3"
+uv run --locked vka-queue migrate
+uv run --locked vka-queue enqueue --key demo-001
+uv run --locked vka-worker --queue --once
+# 将入队输出中的id填入下面两条
+uv run --locked vka-queue get TASK_UUID
+uv run --locked vka-queue events TASK_UUID
+pg_ctl -D data/postgres -m fast -w stop
+```
+
+本票自动测试使用临时集群，上述持久data/开发实例命令未在用户目录执行；本地数据被.gitignore排除。不要将该trust配置复制到共享机器或开放TCP；产品认证/权限另行落实。
+
+## 迁移、操作与恢复
+
+- 迁移必须显式 `vka-queue migrate`；Worker不会自动改schema。创建vka_queue.migrations/tasks/events；迁移事务advisory锁串行化，资源hash一致可重复执行，未知版本/同版hash不符/无有效迁移记录的既有schema拒绝。
+- `enqueue --key` 仅建noop，无正文、模型或联网handler。相同key同参数返回原任务；参数冲突拒绝。当前仅本地命令行管理，无用户业务API。
+- 状态queued→running→succeeded；取消为cancelled，耗尽或过截止为failed。新租约UUID token隔离旧Worker，每次完成/续租按token和服务器时间校验。
+- Worker每轮先有界恢复，再领取最多一个任务并在事务外做noop。租约过期才重排，max_attempts默认3，deadline默认300秒；固定退避1秒只适用于无外部副作用noop，不可泛化到未知收费调用。
+- 单操作连接超时3秒、锁等待2秒、语句5秒；本票短连接无池化、单Worker并发1。CLI连接失败输出固定错误不输出DSN，Worker停止不伪造成功。DSN必须显式指定host/dbname/user且非空，不继承libpq默认数据库目标。
+- 默认lease30秒；renew只有原语，没有长任务heartbeat调度；暂不承载长任务。每轮最多恢复100条。事件与状态同事务，尚无SSE发布/投递确认。
+- 只提供向前迁移，不提供drop/down清库。代码回滚保留表及数据；恢复到无队列DEV-001前先停本票Worker。SQL资源升级后须按新迁移版本推进，不改已应用的001内容。
+
+依据：[PG17 SKIP LOCKED](https://www.postgresql.org/docs/17/sql-select.html)、[psycopg事务](https://www.psycopg.org/psycopg3/docs/basic/transactions.html)。
+
+## 版本记录
+
+| 版本 | 日期 | 修改者 | 内容 |
+|---|---|---|---|
+| v0.3.0 | 2026-11-04 | Codex | 新增隔离验收、可选专用实例操作、迁移与恢复边界 |

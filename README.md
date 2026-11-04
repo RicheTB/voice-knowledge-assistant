@@ -2,7 +2,7 @@
 
 个人本机优先的知识助手。首版完成有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：DEV-001后端离线基础模块已实现，验证记录见任务票。** 可启动API与idle Worker；尚无Web界面、PG队列、采集、检索、对话或付费模型接入。
+**当前状态：后端基础及DEV-002 noop持久队列已实现，验收状态见任务票。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、业务采集、检索、对话或付费模型接入。
 
 ## 仓库划分
 
@@ -68,8 +68,18 @@ uv run --locked python scripts/smoke_backend.py
 
 最后一条使用隔离临时目录、真实安装入口和临时loopback端口，测试后关闭进程；不读取个人.env，不外呼供应商。限制网络监听的沙箱可能拒绝该命令，需在允许本机监听的环境执行。若uv默认缓存不可写，可显式设置 `UV_CACHE_DIR=/private/tmp/vka-uv-cache`（仅本机临时缓存，不提交到仓库）。
 
+## PostgreSQL noop队列（DEV-002）
+
+```sh
+uv run --locked python scripts/test_pg_queue.py
+```
+
+一条命令创建隔离临时PG17集群，执行真实并发/恢复/CLI测试、验证重启持久性，最后停机清理。需要已有PG17程序和本机socket权限，不会触碰既有服务。持久开发实例、配置与迁移操作见 [infra/README.md](infra/README.md)。
+
+配置VKA_DATABASE_URL后，必须显式 `vka-queue migrate`；`vka-queue enqueue --key demo` 入队，`vka-worker --queue --once` 消费，`vka-queue get UUID` 查状态。未传--queue仍离线运行。任务仅noop，无外部副作用；不得当作研究/收费任务入口。数据库故障停止处理并返回非零，不从日志假定成功。API健康检查仍仅针对API骨架，不承担Worker数据库就绪检查。
+
 ## 当前任务与下一步
 
-[DEV-001任务与验收记录](docs/tasks/DEV-001.md)是本模块唯一进度真源。下一票实现PostgreSQL迁移与持久任务队列最小闭环；embedding评测准备并行，正式向量入库前冻结配置。Web、真实采集/问答尚未实现。
+任务真源：[DEV-001](docs/tasks/DEV-001.md)、[DEV-002](docs/tasks/DEV-002.md)。下一阶段先准备embedding评测样本与门槛、做本地资料导入边界；真实研究队列的权限/预算、长任务心跳与业务API仍须逐项实现验收。Web、真实采集/问答尚未实现。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。

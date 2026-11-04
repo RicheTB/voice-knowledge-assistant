@@ -1,5 +1,15 @@
 # 版本记录
 
+## v0.3.0 — 2026-11-04 — DEV-002 PostgreSQL noop队列
+
+- 主Codex冻结契约、接入CLI/Worker、搭隔离PG环境；Chandrasekhar（gpt-6.1-sol）实现Repository/SQL/25项集成；Mendel（gpt-6-astra）独立复核及4项边界补测。完整调用ID和证据见DEV-002票及basic-book开发者与任务参与记录。
+- 新增显式带校验和的事务迁移、幂等enqueue、SKIP LOCKED领取、token/租约完成及续租、取消、有限到期恢复；事件同事务。仅noop无用户正文或供应商外呼，不替代业务权限/预算。
+- 显式VKA_DATABASE_URL及--queue开启；不完整DSN在连接前拒绝，避免libpq默用已有数据库。3秒连接/2秒锁/5秒语句限制；日志不输出DSN。
+- 新文件：`docs/tasks/DEV-002.md`、`packages/core/vka_core/{queue,queue_cli}.py`、`packages/core/vka_core/sql/001_queue.sql`、`scripts/test_pg_queue.py`、`tests/test_queue_cli.py`、`tests/integration/{conftest,test_queue,test_queue_cli,test_queue_review}.py`。
+- 修改：`.env.example`、`AGENTS.md`、`README.md`、`CHANGELOG.md`、`apps/worker/{README.md,vka_worker/main.py}`、`infra/README.md`、`packages/README.md`、`packages/core/vka_core/config.py`、`pyproject.toml`、`tests/README.md`、`uv.lock`。
+- 主Codex最终53离线+31真实PG通过，重启保留任务/事件；Mendel独立26定向+31PG通过。已有PG17程序创建0700私有socket/禁TCP临时集群，测试后清理；未修改既有数据库/系统服务。新版wheel在无dev环境验证源码/SQL哈希，独立复验PASS；其余边界见票据。
+- 保留默认离线Worker；无ResearchTask业务API、计费授权、长任务心跳/SSE。回退代码前停止Worker，保留数据；不提供DROP/down清库。正式迁移升级必须新增版本。
+
 ## v0.2.1 — 2026-11-04 — DEV-001验收收口
 
 - Codex依据独立复验PASS关闭DEV-001；修改 `docs/tasks/DEV-001.md` 与本文件，登记实现提交、进程清理、非阻塞风险和下一票。不改变v0.2.0软件包版本或代码。

@@ -7,14 +7,18 @@ import logging
 import signal
 import sys
 import threading
+from uuid import uuid4
 
+import psycopg
 from pydantic import ValidationError
 from vka_core.config import Settings, load_settings
+from vka_core.queue import QueueError, QueueRepository
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Offline idle Worker (no queue configured)")
     parser.add_argument("--once", action="store_true", help="Perform one empty poll and exit")
+    parser.add_argument("--queue", action="store_true", help="Process only PostgreSQL noop tasks")
     args = parser.parse_args(argv)
     try:
         settings: Settings = load_settings()
@@ -49,6 +53,25 @@ def main(argv: list[str] | None = None) -> int:
     logger.propagate = False
     stop = threading.Event()
     previous_handlers = {}
+    repo = None
+    worker_id = str(uuid4())
+    if args.queue:
+        if settings.database_url is None:
+            print("VKA_DATABASE_URL is required for queue mode.", file=sys.stderr)
+            logger.removeHandler(handler)
+            handler.close()
+            logger.setLevel(previous_level)
+            logger.propagate = previous_propagate
+            return 2
+        try:
+            repo = QueueRepository(settings.database_url.get_secret_value())
+        except (QueueError, ValueError):
+            print("Invalid database configuration.", file=sys.stderr)
+            logger.removeHandler(handler)
+            handler.close()
+            logger.setLevel(previous_level)
+            logger.propagate = previous_propagate
+            return 2
 
     def request_stop(signum: int, frame: object) -> None:
         stop.set()
@@ -56,14 +79,31 @@ def main(argv: list[str] | None = None) -> int:
     try:
         for signum in (signal.SIGINT, signal.SIGTERM):
             previous_handlers[signum] = signal.signal(signum, request_stop)
-        logger.info("started mode=offline queue=not_configured")
+        logger.info("started mode=%s", "noop_queue" if repo else "offline queue=not_configured")
         while not stop.is_set():
-            logger.info("idle: empty poll; queue=not_configured; no tasks processed")
+            if repo is None:
+                logger.info("idle: empty poll; queue=not_configured; no tasks processed")
+            else:
+                repo.recover_expired()
+                if stop.is_set():
+                    break
+                task = repo.claim(worker_id)
+                if task is not None:
+                    # No external or long-running work. All future handlers require a new gate.
+                    if stop.is_set():
+                        break  # Leave lease for bounded recovery; do not forge success.
+                    if repo.complete(task["id"], task["lease_token"]):
+                        logger.info("noop completed task_id=%s", task["id"])
+                    else:
+                        logger.warning("noop completion rejected by current lease/state")
             if args.once:
                 break
             stop.wait(settings.worker_poll_interval_seconds)
         logger.info("stopped gracefully")
         return 0
+    except (QueueError, psycopg.Error, ValueError):
+        logger.error("Queue operation failed; stopping without dispatch or DSN output")
+        return 2
     finally:
         for signum, previous in previous_handlers.items():
             signal.signal(signum, previous)

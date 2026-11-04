@@ -1,6 +1,6 @@
 # 后台 Worker
 
-版本 v0.2.0（DEV-001，2026-11-04）。当前实现是可运行的离线 idle 骨架，无队列、数据库或网络调用。
+版本 v0.3.0（DEV-001，2026-11-04）。默认仍为离线idle；DEV-002新增显式--queue仅消费PostgreSQL noop任务，无供应商调用。
 
 在仓库根目录由主配置安装依赖后运行：
 
@@ -23,7 +23,7 @@ uv run --locked vka-worker
 .venv/bin/python -m pytest tests/test_worker.py
 ```
 
-尚未实现 PG 任务领取、租约/fencing、幂等提交、重试、取消、采集、整理或索引；这些能力需后续任务独立实现和验收。idle 就绪只说明进程运行，不代表产品或任何外部服务就绪。
+`--queue`要求VKA_DATABASE_URL及显式迁移，消费/恢复noop任务；租约/fencing、取消和有限恢复由vka_core.queue负责。事件与状态同事务，但无事件发布器。长任务心跳、业务权限/预算、采集/整理/索引仍未实现；idle就绪不代表数据库可用。详细规则见根infra/README.md及DEV-002票。
 
 ## 版本记录
 
@@ -31,3 +31,4 @@ uv run --locked vka-worker
 |---|---|---|---|
 | v0.1.0 | 2026-11-04 | Codex子Agent Boole | 实现离线Worker与14项测试 |
 | v0.2.0 | 2026-11-04 | Codex | 同步复核后共享配置最小间隔约束 |
+| v0.3.0 | 2026-11-04 | Codex | 接入显式noop PG队列，保留默认离线及安全错误退出 |
