@@ -2,7 +2,7 @@
 
 个人本机优先的知识助手。首版完成有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：后端基础、noop持久队列、TXT导入、中文检索评测及BGE-M3本机真实评测已完成；DEV-005新增隔离开发范围的pgvector入库/检索能力，验收状态见任务票。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、业务采集/问答接线或付费模型接入。
+**当前状态：已实现后端骨架、noop持久队列、TXT导入、真实BGE-M3评测、pgvector入库，以及DEV-006原子索引切换/读者租约；各票验收证据见docs/tasks。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、业务采集/问答接线或付费模型接入。
 
 ## 仓库划分
 
@@ -97,7 +97,7 @@ TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符of
 
 ## 当前任务与下一步
 
-任务真源：[DEV-001](docs/tasks/DEV-001.md)、[DEV-002](docs/tasks/DEV-002.md)、[DEV-003](docs/tasks/DEV-003.md)、[DEV-004](docs/tasks/DEV-004.md)。DEV-001～003已经通过[PR #1](https://github.com/RicheTB/voice-knowledge-assistant/pull/1)合并main。当前优先完成BGE-M3本机隔离评测，不把词法分数作为模型定案；真实研究队列的权限/预算、长任务心跳与业务API仍须逐项实现验收。Web、真实采集/问答尚未实现。
+任务真源为[docs/tasks](docs/tasks/)；DEV001～003、DEV004、DEV005分别已合并PR1/2/3。当前DEV006补索引生命周期，接下来优先把TXT上传/导入、Worker和向量库连通，再做检索缓存与证据问答。正式模型无答案评测、研究队列权限/预算、长任务心跳和业务API仍需实现验收。Web、真实采集/问答尚未实现。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -114,6 +114,29 @@ uv run --locked vka-vectors ingest --input evals/pgvector-smoke-v1/encoded-corpu
 
 输入使用版本化 `EncodedCorpus`：source正文/hash、分块/span、profile和真实向量。命令只保存完整新文件，不覆盖输出；输出写失败时数据库可能已经提交，使用相同key/相同输入重试获取原generation。收到generation后，`search`必须提供同一owner/scope/profile、generation、查询向量JSON和新输出路径；`resolve`在引用交付前再次过滤失效块。`delete-source`持久化tombstone，旧代与迟到入库不能恢复来源。
 
-这是受信本机CLI，owner/scope隔离不替代未来API鉴权。generation仅ready、显式选择，未接正式业务active指针、后台采集、中文FTS/Redis或问答；同scope暂限8代，无自动回收或隐私彻底删除承诺。来源更新使用expected_current_sha256比较并交换，避免旧批次覆盖新版本。
+这是受信本机CLI，owner/scope隔离不替代未来API鉴权。新代初始ready；`vka-vectors search/resolve`只读ready，active/retired需使用下述租约接口。后台采集、中文FTS/Redis和问答尚未接入；同scope最多8代，无自动回收或隐私彻底删除承诺。来源更新使用expected_current_sha256比较并交换，避免旧批次覆盖新版本。
 
 向量CLI返回码：0为回执已记录；2为输入/执行失败（不能据此断言数据库一定未提交）；3为数据库已提交但回执文件不可用。对3使用相同输入/key与新输出路径恢复，不换key盲重试。
+
+
+## 索引切换与读者租约（DEV-006）
+
+`vka-vectors migrate`显式应用002追加迁移；`vka-index`不自动迁移。先完整构建ready代，再查看当前版本，用期望版本激活：
+
+```sh
+uv run --locked vka-index status --owner-id local-evaluation-owner --scope-id demo-topic \
+  --output /absolute/new-status.json
+uv run --locked vka-index activate --owner-id local-evaluation-owner --scope-id demo-topic \
+  --generation-id GENERATION_UUID --profile-id PROFILE_ID --expected-index-revision 0 \
+  --output /absolute/new-activation.json
+uv run --locked vka-index acquire --owner-id local-evaluation-owner --scope-id demo-topic \
+  --profile-id PROFILE_ID --ttl-seconds 30 --output /absolute/new-lease.json
+```
+
+UUID/profile来自入库回执，expected来自刚读出的status。所有输出父目录须已存在；回执为新文件，不能覆盖。`search`用`--lease-token`、`--profile-id`、`--vector-file`；`resolve`用同租约及`--chunk-ids`，返回前过滤旧正文/删除。`renew`续租，`release`释放；每个命令都显式传owner/scope/output，可用`--help`查看字段。
+
+TTL默认30秒，允许1–60秒，总寿命最多300秒，每scope最多128活租约。推理放在短数据库事务外；到期不能复活，调用方重新取得active/profile后重试。切换只允许包含所有当前未删来源且data_revision未过时的候选；同事务退休旧代、激活新代、指针及index_revision递增。持有旧租约的读者在期限内仍可读旧代；事实更新/删除会立即过滤旧证据，因此新索引激活前可能暂时少召回。缓存以后必须携带data_revision/index_revision等上下文。
+
+activate回执的data_revision表示本次操作时当前事实版本（幂等恢复也如此），不是原建表快照。CLI码0/2/3含义沿用向量CLI。尤其acquire**不是幂等**：码3说明未知租约已占容量，最多等60秒过期后再申请；不盲重试。activate可用相同expected/目标重试恢复；ABA后的旧expected拒绝。旧代物理表保留，回滚只切索引且须同事实快照，不能恢复旧/删除正文。002升级后不直接降到只认识001的旧版本，保留兼容层或前向修复。
+
+真实切换/重启证据见[生命周期评测](evals/index-lifecycle-v1/README.md)，完整边界见[DEV-006](docs/tasks/DEV-006.md)。默认API/Worker尚不调用这些接口。

@@ -1,0 +1,143 @@
+{
+  "artifact_version": "dev006-independent-review-v1",
+  "captured_at": "2026-11-04T10:58:04.234512+00:00",
+  "verdict": "Core safety, migration, real-vector restart and five independent expiry probes PASS; CLI receipt-status P2 remains open, so not an unconditional final sign-off.",
+  "independently_executed": {
+    "offline": {
+      "passed": 279,
+      "seconds": 1.98,
+      "run_manifest": "offline-run.json",
+      "log": "offline.log",
+      "junit": "offline.xml"
+    },
+    "postgres": {
+      "passed": 88,
+      "repository_tests": 83,
+      "independent_tests": 5,
+      "pytest_seconds": 31.65,
+      "harness_exit": 0,
+      "run_manifest": "pg-recheck-run.json",
+      "log": "pg-recheck.log",
+      "junit": "pg.xml"
+    },
+    "postgres_environment": {
+      "server": "17.11 Homebrew",
+      "pgvector": "0.8.6",
+      "python": "3.11.16",
+      "psycopg": "3.3.7",
+      "platform": "macOS 26.1 arm64",
+      "root_and_socket_mode": "0700",
+      "tcp": false,
+      "cluster_cleanup": "harness exited zero after finally stop/remove"
+    },
+    "additional_tests": "test_review.py",
+    "additional_observations": "supplemental.json",
+    "frozen_vector": "vector.json",
+    "lifecycle": "lifecycle.json",
+    "optimized_script_audit": "script-audit.json"
+  },
+  "failures_and_revalidation": [
+    {
+      "attempt": "pg",
+      "failure": "initdb exited 1 inside default sandbox; original stderr captured by harness and not exposed",
+      "evidence": [
+        "pg.log",
+        "pg-run.json"
+      ],
+      "resolution": "rerun using explicitly authorized exec escalation"
+    },
+    {
+      "attempt": "pg-escalated",
+      "passed": 85,
+      "failed": 3,
+      "failure": "Independent test used timezone-dependent ISO string equality after all three operations had correctly rejected expired leases.",
+      "evidence": [
+        "pg-escalated.log",
+        "first-pg.xml",
+        "first-test_review.py"
+      ],
+      "fix": "Changed private test only to compare aware datetime instants; supplemental.json records equal +08:00 and +00:00 representations.",
+      "recheck": "88 passed; both smoke reports generated"
+    }
+  ],
+  "findings": [
+    {
+      "id": "CLI-RECEIPT-STATUS",
+      "priority": "P2",
+      "status": "open",
+      "file": "packages/core/vka_core/index_cli.py",
+      "line": 142,
+      "scenario": "write_new succeeds, then success print raises BrokenPipeError. Mutation returns 3 and falsely says receipt unavailable; acquire wrongly recommends waiting for an unknown lease although token is in the file.",
+      "minimal_fix": "Separate advisory stdout output failure from receipt-writing failure; once receipt is recorded do not classify as lost receipt. Update test_stdout_failure_after_commit_is_code_three accordingly.",
+      "fix_revalidation": "No product fix supplied or independently revalidated."
+    },
+    {
+      "id": "ACTIVATION-RECEIPT-DATA-REVISION",
+      "status": "nonblocking semantic observation, previously reported",
+      "file": "packages/core/vka_core/index_lifecycle.py",
+      "line": 58,
+      "scenario": "Activation retry after facts advance returns current scope data_revision instead of the originally activated snapshot.",
+      "minimal_fix": "Define current-fact semantics explicitly or return built_data_revision for original activation snapshot."
+    },
+    {
+      "id": "RELEASE-NOTES",
+      "status": "documentation closeout pending",
+      "file": "CHANGELOG.md",
+      "scenario": "At review time newest entry is v0.6.1; no v0.7.0 entry.",
+      "minimal_fix": "Main agent to add DEV006 release entry before delivery per AGENTS."
+    }
+  ],
+  "document_review": {
+    "task_version": "v0.2.0 in_review",
+    "no_gc_and_retained_generations": "consistent",
+    "eight_generation_failclosed": "consistent",
+    "facts_publish_independently_before_activation": "consistent, missing results allowed but stale text filtered",
+    "migration_002_no_direct_old_app_downgrade": "consistent",
+    "parent_output_directory_required": "consistent",
+    "api_worker_not_connected": "consistent",
+    "sha256": {
+      "README.md": "f1c460b75b8f73004511f2f8e1d24767f8da8c49829f78f84c4e075c73a5023a",
+      "docs/tasks/DEV-006.md": "c786dc2f7a4faea4221bff256c85b18893ab17fb72de031d449f39431c56295f",
+      "infra/README.md": "a76277dc5dddd375862e0df9b8dd6db88c82e0d47beec8b6d334d4cf22188a1d",
+      "tests/README.md": "cffdef48685ecb7adaa5c9aca15b0f34855cd853c097ac3c3c287a9413a1aee3",
+      "packages/README.md": "c5c302cb2b0ffabb4ed8a8467f8901e2df7cf23515bce8c14323ba3653c760f6",
+      "evals/index-lifecycle-v1/README.md": "fcca0cc363b8301b4de5e2484d6f93ebb15c1bcfccf08c99256631058de7b9c1",
+      "CHANGELOG.md": "7759ed74088e25531138e9ff537d2e385065696a269d8dd7b44bafe8eef9ee48"
+    }
+  },
+  "evidence_boundary": {
+    "independent": "All 279 offline, 88 PG, private fault probes, frozen vector reports and optimized smoke audit above executed by this reviewer.",
+    "main_only": "600 full offline, ruff 70 files, wheel/sdist build and no-dev/no-embedding installed package hash evidence are attributed to main and were not independently repeated.",
+    "no_product_or_bm_or_git_writes": true,
+    "no_model_inference_or_network_or_existing_database": true
+  },
+  "commands": {
+    "offline": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_index_cli.py",
+      "tests/test_index_lifecycle.py",
+      "tests/test_vector_cli.py",
+      "tests/test_vector_store.py",
+      "tests/test_vector_smoke.py",
+      "--basetemp",
+      "/private/tmp/vka-dev006-review-04o0eudk/offline-tmp",
+      "--junitxml",
+      "/private/tmp/vka-dev006-review-04o0eudk/offline.xml"
+    ],
+    "pg-recheck": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-B",
+      "scripts/test_pg_queue.py",
+      "--vector-batch",
+      "evals/pgvector-smoke-v1/encoded-corpus.json",
+      "--vector-report",
+      "/private/tmp/vka-dev006-review-04o0eudk/vector.json",
+      "--lifecycle-report",
+      "/private/tmp/vka-dev006-review-04o0eudk/lifecycle.json"
+    ]
+  }
+}

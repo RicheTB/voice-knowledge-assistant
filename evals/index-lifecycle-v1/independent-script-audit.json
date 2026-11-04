@@ -1,0 +1,38 @@
+{
+  "optimized_python": true,
+  "binding_cases": [
+    {
+      "case": "profile",
+      "rejected_before_database": true
+    },
+    {
+      "case": "vector",
+      "rejected_before_database": true
+    },
+    {
+      "case": "duplicate_query",
+      "rejected_before_database": true
+    },
+    {
+      "case": "baseline_dataset",
+      "rejected_before_database": true
+    }
+  ],
+  "repository_calls": [],
+  "require_survives_optimization": true,
+  "scripts": {
+    "test_pg_queue.py": {
+      "assert_statements": [],
+      "sha256": "9d25ad193cc4aa30accc3510d8e067c7210b0a3bbdc7756da615de5c9a422456"
+    },
+    "vector_smoke.py": {
+      "assert_statements": [],
+      "sha256": "41dc30031c3f2e442fe0fce5a430c54b2d89e3e12ae5b68983cf0615a6d811b3"
+    },
+    "index_smoke.py": {
+      "assert_statements": [],
+      "sha256": "a41f5eff6c7afbae77d5d4d85a1bca309c092271c4ea91338428605696dadc3c"
+    }
+  },
+  "frozen_batch_sha256": "6e3547ccd5e4b73195367591cf3a7c702316caec4d2d0131beee0e43534bb2b1"
+}

@@ -1,0 +1,594 @@
+{
+  "test_command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_index_cli.py",
+    "tests/test_vector_cli.py",
+    "--basetemp",
+    "/private/tmp/vka-dev006-review-04o0eudk/p2-final-tmp",
+    "--junitxml",
+    "/private/tmp/vka-dev006-review-04o0eudk/p2-final.xml"
+  ],
+  "test_exit": 0,
+  "elapsed_seconds": 7.165049915995041,
+  "source_sha256": {
+    "packages/core/vka_core/index_cli.py": "dc5e6145e73bf72473b5769355410fc45be201bdd730a3e1aa0befecbd78d562",
+    "tests/test_index_cli.py": "b921a3b6d06f3fa9a6025ff64377fe85d050213d70a79b1f9c1bfb55b2c4bad7",
+    "tests/integration/test_index_review_pg.py": "2c2838f6fb63fa43ef17934a8f830ac59b282f42c0097d3135b06cfccad1cfa6",
+    "tests/integration/test_index_lifecycle_pg.py": "ab93b3ac92a7dc83a78d1b6ce56e27cb82935032c6ec023f27334913d14e96c0"
+  },
+  "real_stdout_cases": [
+    {
+      "mode": "broken-pipe",
+      "operation": "status",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "broken-pipe",
+        "status",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-status-broken-pipe.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "status"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "status"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-stream",
+      "operation": "status",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-stream",
+        "status",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-status-closed-stream.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "status"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "status"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-fd",
+      "operation": "status",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-fd",
+        "status",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-status-closed-fd.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "status"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "status"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "broken-pipe",
+      "operation": "activate",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "broken-pipe",
+        "activate",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-activate-broken-pipe.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "activate"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "activate"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-stream",
+      "operation": "activate",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-stream",
+        "activate",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-activate-closed-stream.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "activate"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "activate"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-fd",
+      "operation": "activate",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-fd",
+        "activate",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-activate-closed-fd.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "activate"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "activate"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "broken-pipe",
+      "operation": "acquire",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "broken-pipe",
+        "acquire",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-acquire-broken-pipe.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "lease_token": "22222222-2222-4222-8222-222222222222",
+        "generation_id": "11111111-1111-4111-8111-111111111111"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "acquire"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-stream",
+      "operation": "acquire",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-stream",
+        "acquire",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-acquire-closed-stream.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "lease_token": "22222222-2222-4222-8222-222222222222",
+        "generation_id": "11111111-1111-4111-8111-111111111111"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "acquire"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-fd",
+      "operation": "acquire",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-fd",
+        "acquire",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-acquire-closed-fd.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "lease_token": "22222222-2222-4222-8222-222222222222",
+        "generation_id": "11111111-1111-4111-8111-111111111111"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "acquire"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "broken-pipe",
+      "operation": "renew",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "broken-pipe",
+        "renew",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-renew-broken-pipe.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "renew"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "renew"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-stream",
+      "operation": "renew",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-stream",
+        "renew",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-renew-closed-stream.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "renew"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "renew"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-fd",
+      "operation": "renew",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-fd",
+        "renew",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-renew-closed-fd.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "renew"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "renew"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "broken-pipe",
+      "operation": "release",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "broken-pipe",
+        "release",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-release-broken-pipe.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "released": true
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "release"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-stream",
+      "operation": "release",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-stream",
+        "release",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-release-closed-stream.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "released": true
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "release"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-fd",
+      "operation": "release",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-fd",
+        "release",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-release-closed-fd.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "released": true
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "release"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "broken-pipe",
+      "operation": "search",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "broken-pipe",
+        "search",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-search-broken-pipe.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "search"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "search_leased"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-stream",
+      "operation": "search",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-stream",
+        "search",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-search-closed-stream.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "search"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "search_leased"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-fd",
+      "operation": "search",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-fd",
+        "search",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-search-closed-fd.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "search"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "search_leased"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "broken-pipe",
+      "operation": "resolve",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "broken-pipe",
+        "resolve",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-resolve-broken-pipe.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "resolve"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "resolve_leased"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-stream",
+      "operation": "resolve",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-stream",
+        "resolve",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-resolve-closed-stream.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "resolve"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "resolve_leased"
+        ],
+        "receipt_equals_expected": true
+      }
+    },
+    {
+      "mode": "closed-fd",
+      "operation": "resolve",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py",
+        "closed-fd",
+        "resolve",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-resolve-closed-fd.json"
+      ],
+      "passed": true,
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "result": "resolve"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": [
+          "resolve_leased"
+        ],
+        "receipt_equals_expected": true
+      }
+    }
+  ],
+  "real_stdout_passed": 21,
+  "five_integrated_probes_ast_equivalence": {
+    "require": true,
+    "ObservedRepository": true,
+    "prepared": true,
+    "operation": true,
+    "wait_event": true,
+    "test_expiry_while_waiting_for_scope_lock": true,
+    "test_expiry_during_actual_database_query": true
+  },
+  "core_unchanged_since_independent_88pg": {
+    "packages/core/vka_core/index_lifecycle.py": true,
+    "packages/core/vka_core/vector_store.py": true,
+    "packages/core/vka_core/vector_sql/001_vectors.sql": true,
+    "packages/core/vka_core/vector_sql/002_index_lifecycle.sql": true,
+    "scripts/index_smoke.py": true,
+    "scripts/vector_smoke.py": true,
+    "scripts/test_pg_queue.py": true
+  },
+  "unchanged_during_run": true
+}

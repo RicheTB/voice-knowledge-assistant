@@ -1,0 +1,70 @@
+[
+  {
+    "case": "lock_wait_search",
+    "event": {
+      "pid": 34099,
+      "wait_event": "advisory",
+      "query": "SELECT pg_advisory_xact_lock($1)"
+    },
+    "seconds": 1.0076998749937047,
+    "visible_queries": 0,
+    "error": "reader lease missing, expired or context mismatch",
+    "expired_lease_unchanged": true,
+    "stored_expires_at": "2026-11-04T18:55:33.121374+08:00",
+    "receipt_expires_at": "2026-11-04T10:55:33.121374+00:00"
+  },
+  {
+    "case": "lock_wait_resolve",
+    "event": {
+      "pid": 34111,
+      "wait_event": "advisory",
+      "query": "SELECT pg_advisory_xact_lock($1)"
+    },
+    "seconds": 1.0015002080035629,
+    "visible_queries": 0,
+    "error": "reader lease missing, expired or context mismatch",
+    "expired_lease_unchanged": true,
+    "stored_expires_at": "2026-11-04T18:55:34.302726+08:00",
+    "receipt_expires_at": "2026-11-04T10:55:34.302726+00:00"
+  },
+  {
+    "case": "lock_wait_renew",
+    "event": {
+      "pid": 34123,
+      "wait_event": "advisory",
+      "query": "SELECT pg_advisory_xact_lock($1)"
+    },
+    "seconds": 1.008611083998403,
+    "visible_queries": 0,
+    "error": "reader lease missing, expired or context mismatch",
+    "expired_lease_unchanged": true,
+    "stored_expires_at": "2026-11-04T18:55:35.489588+08:00",
+    "receipt_expires_at": "2026-11-04T10:55:35.489588+00:00"
+  },
+  {
+    "case": "sql_slow_search",
+    "event": {
+      "pid": 34134,
+      "wait_event": "PgSleep",
+      "query": "WITH review_delay AS MATERIALIZED (SELECT pg_sleep(1.25)) SELECT c.chunk_id, v.source_id, v.version_sha256, c.key, c.text, c.start_offset AS start, c.end_offset AS \"end\", $1::text AS generation_id, $2::text AS profile_id, 1 - (e.embedding OPERATOR(public.<=>) $3::public.vector) AS score FROM vka_vector.\"g_34adaaebdf104e29b1c03e3ab505b81a\" e JOIN vka_vector.chunks c ON c.chunk_id=e.chunk_id JOIN vka_vector.versions v ON v.version_id=c.version_id JOIN vka_vector.sources s ON s.owner_id=v.owner_id AND s.scope_id=v.scope_id AND s.source_id=v.source_id WHERE s.owner_id=$4 AND s.scope_id=$5 AND NOT s.deleted AND s.current_version_id=v.version_id AND EXISTS (SELECT 1 FROM review_delay) ORDER BY score DESC,c.chunk_id COLLATE \"C\" ASC LIMIT $6"
+    },
+    "seconds": 1.258903541995096,
+    "lease_checks": 2,
+    "visible_queries": 1,
+    "error": "reader lease missing, expired or context mismatch",
+    "content_not_returned": true
+  },
+  {
+    "case": "sql_slow_resolve",
+    "event": {
+      "pid": 34145,
+      "wait_event": "PgSleep",
+      "query": "WITH review_delay AS MATERIALIZED (SELECT pg_sleep(1.25)) SELECT c.chunk_id, v.source_id, v.version_sha256, c.key, c.text, c.start_offset AS start, c.end_offset AS \"end\", $1::text AS generation_id, $2::text AS profile_id FROM vka_vector.\"g_72fbc738183a40fda2d0b9fffd377ca1\" e JOIN vka_vector.chunks c ON c.chunk_id=e.chunk_id JOIN vka_vector.versions v ON v.version_id=c.version_id JOIN vka_vector.sources s ON s.owner_id=v.owner_id AND s.scope_id=v.scope_id AND s.source_id=v.source_id WHERE s.owner_id=$3 AND s.scope_id=$4 AND NOT s.deleted AND s.current_version_id=v.version_id AND EXISTS (SELECT 1 FROM review_delay) AND c.chunk_id=ANY($5::text[])"
+    },
+    "seconds": 1.2618781670025783,
+    "lease_checks": 2,
+    "visible_queries": 1,
+    "error": "reader lease missing, expired or context mismatch",
+    "content_not_returned": true
+  }
+]

@@ -537,8 +537,11 @@ def test_migration_repeat_and_queue_resources_are_independent(repo, pg_dsn):
     assert queue.enqueue("queue-still-works")
     assert ingest(repo)
     with psycopg.connect(pg_dsn) as conn:
-        assert conn.execute("SELECT version FROM vka_vector.migrations").fetchall() == [
-            ("001_vectors.sql",)
+        assert conn.execute(
+            "SELECT version FROM vka_vector.migrations ORDER BY version"
+        ).fetchall() == [
+            ("001_vectors.sql",),
+            ("002_index_lifecycle.sql",),
         ]
         assert conn.execute("SELECT version FROM vka_queue.migrations").fetchall() == [
             ("001_queue.sql",)
