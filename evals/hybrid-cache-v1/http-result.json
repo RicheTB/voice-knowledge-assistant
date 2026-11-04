@@ -1,0 +1,277 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "transport": "actual_loopback_http",
+  "corpus": "three_synthetic_txt",
+  "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+  "assets_sha256": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b",
+  "retrieval_mode": "hybrid",
+  "model_approval": false,
+  "steps": [
+    {
+      "name": "owned_manifest_copy",
+      "status": "passed",
+      "wall_seconds": 0.000714
+    },
+    {
+      "name": "owned_redis_start",
+      "status": "passed",
+      "wall_seconds": 0.069528
+    },
+    {
+      "name": "api_start",
+      "status": "passed",
+      "wall_seconds": 0.342482
+    },
+    {
+      "name": "queued_upload_survived_initial_pg_restart",
+      "status": "passed",
+      "wall_seconds": 0.01747
+    },
+    {
+      "name": "unauthorized_rejected",
+      "status": "passed",
+      "http_status": 401,
+      "wall_seconds": 0.001402
+    },
+    {
+      "name": "no_active_conflict",
+      "status": "passed",
+      "http_status": 409,
+      "wall_seconds": 0.00759
+    },
+    {
+      "name": "real_worker_three_txt",
+      "status": "passed",
+      "wall_seconds": 5.212033
+    },
+    {
+      "name": "cold_hybrid_query",
+      "status": "passed",
+      "http_status": 200,
+      "evidence_count": 3,
+      "wall_seconds": 3.61927
+    },
+    {
+      "name": "three_current_synthetic_sources",
+      "status": "passed",
+      "wall_seconds": 0.006754
+    },
+    {
+      "name": "http_resolve_current_snapshot",
+      "status": "passed",
+      "http_status": 200,
+      "wall_seconds": 0.018673
+    },
+    {
+      "name": "remove_owned_manifest_only",
+      "status": "passed",
+      "wall_seconds": 0.000116
+    },
+    {
+      "name": "hot_query_skips_unavailable_encoder",
+      "status": "passed",
+      "http_status": 200,
+      "evidence_count": 3,
+      "wall_seconds": 0.017136
+    },
+    {
+      "name": "different_query_requires_encoder",
+      "status": "passed",
+      "http_status": 503,
+      "wall_seconds": 0.224071
+    },
+    {
+      "name": "restore_owned_manifest",
+      "status": "passed",
+      "wall_seconds": 0.000278
+    },
+    {
+      "name": "owned_redis_stop",
+      "status": "passed",
+      "wall_seconds": 0.071939
+    },
+    {
+      "name": "redis_down_falls_back_to_encoder",
+      "status": "passed",
+      "http_status": 200,
+      "evidence_count": 3,
+      "wall_seconds": 2.945257
+    },
+    {
+      "name": "owned_redis_restart_empty",
+      "status": "passed",
+      "wall_seconds": 0.062472
+    },
+    {
+      "name": "empty_redis_requires_encoder",
+      "status": "passed",
+      "http_status": 503,
+      "wall_seconds": 0.217429
+    },
+    {
+      "name": "restore_manifest_for_cache_reload",
+      "status": "passed",
+      "wall_seconds": 0.000179
+    },
+    {
+      "name": "restarted_redis_cold_reload",
+      "status": "passed",
+      "http_status": 200,
+      "evidence_count": 3,
+      "wall_seconds": 2.73825
+    },
+    {
+      "name": "remove_manifest_for_reloaded_hit",
+      "status": "passed",
+      "wall_seconds": 0.00015
+    },
+    {
+      "name": "reloaded_cache_skips_encoder",
+      "status": "passed",
+      "http_status": 200,
+      "evidence_count": 3,
+      "wall_seconds": 0.017411
+    },
+    {
+      "name": "api_stop",
+      "status": "passed",
+      "wall_seconds": 0.123095
+    },
+    {
+      "name": "api_restart_same_token",
+      "status": "passed",
+      "wall_seconds": 0.451765
+    },
+    {
+      "name": "api_restart_retains_cache_and_snapshot",
+      "status": "passed",
+      "http_status": 200,
+      "evidence_count": 3,
+      "wall_seconds": 0.071557
+    },
+    {
+      "name": "pg_restart",
+      "status": "passed",
+      "wall_seconds": 0.213649
+    },
+    {
+      "name": "pg_restart_retains_cache_and_snapshot",
+      "status": "passed",
+      "http_status": 200,
+      "evidence_count": 3,
+      "wall_seconds": 0.038892
+    },
+    {
+      "name": "resolve_and_job_survive_restarts",
+      "status": "passed",
+      "http_status": 200,
+      "wall_seconds": 0.025193
+    },
+    {
+      "name": "delete_source_invalidates_snapshot",
+      "status": "passed",
+      "wall_seconds": 0.014267
+    },
+    {
+      "name": "deleted_snapshot_cache_cannot_bypass_encoder",
+      "status": "passed",
+      "http_status": 503,
+      "wall_seconds": 0.421454
+    },
+    {
+      "name": "old_resolve_conflicts_without_body",
+      "status": "passed",
+      "http_status": 409,
+      "wall_seconds": 0.015916
+    },
+    {
+      "name": "restore_manifest_after_deletion",
+      "status": "passed",
+      "wall_seconds": 0.000204
+    },
+    {
+      "name": "post_delete_cold_query",
+      "status": "passed",
+      "http_status": 200,
+      "evidence_count": 2,
+      "wall_seconds": 2.932312
+    },
+    {
+      "name": "deleted_text_not_returned",
+      "status": "passed",
+      "wall_seconds": 0.000209
+    },
+    {
+      "name": "post_delete_hot_query_has_no_old_body",
+      "status": "passed",
+      "http_status": 200,
+      "evidence_count": 2,
+      "wall_seconds": 0.019477
+    },
+    {
+      "name": "no_live_leases",
+      "status": "passed",
+      "wall_seconds": 0.004099
+    },
+    {
+      "name": "owned_api_cleanup",
+      "status": "passed",
+      "wall_seconds": 0.181208
+    },
+    {
+      "name": "owned_redis_and_manifest_cleanup",
+      "status": "passed",
+      "wall_seconds": 0.036623
+    }
+  ],
+  "limitation": "synthetic candidate smoke only; unanswerable gate remains FAIL",
+  "worker": {
+    "wall_seconds": 5.197,
+    "sampled_worker_tree_peak_rss_bytes": 1650475008,
+    "rss_samples": 40
+  },
+  "checks": [
+    "owned_manifest_copy",
+    "owned_redis_start",
+    "api_start",
+    "queued_upload_survived_initial_pg_restart",
+    "unauthorized_rejected",
+    "no_active_conflict",
+    "real_worker_three_txt",
+    "cold_hybrid_query",
+    "three_current_synthetic_sources",
+    "http_resolve_current_snapshot",
+    "remove_owned_manifest_only",
+    "hot_query_skips_unavailable_encoder",
+    "different_query_requires_encoder",
+    "restore_owned_manifest",
+    "owned_redis_stop",
+    "redis_down_falls_back_to_encoder",
+    "owned_redis_restart_empty",
+    "empty_redis_requires_encoder",
+    "restore_manifest_for_cache_reload",
+    "restarted_redis_cold_reload",
+    "remove_manifest_for_reloaded_hit",
+    "reloaded_cache_skips_encoder",
+    "api_stop",
+    "api_restart_same_token",
+    "api_restart_retains_cache_and_snapshot",
+    "pg_restart",
+    "pg_restart_retains_cache_and_snapshot",
+    "resolve_and_job_survive_restarts",
+    "delete_source_invalidates_snapshot",
+    "deleted_snapshot_cache_cannot_bypass_encoder",
+    "old_resolve_conflicts_without_body",
+    "restore_manifest_after_deletion",
+    "post_delete_cold_query",
+    "deleted_text_not_returned",
+    "post_delete_hot_query_has_no_old_body",
+    "no_live_leases",
+    "owned_api_cleanup",
+    "owned_redis_and_manifest_cleanup"
+  ],
+  "cold_query_seconds": 3.61927,
+  "hot_query_seconds": 0.017136,
+  "wall_seconds": 20.141199
+}

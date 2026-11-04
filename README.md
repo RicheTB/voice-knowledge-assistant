@@ -2,7 +2,7 @@
 
 个人本机优先的知识助手。首版完成有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：已实现后端骨架、noop持久队列、TXT导入、真实BGE-M3评测、pgvector入库，DEV-006原子索引切换/读者租约，DEV-007本机TXT任务导入，DEV008本机HTTP上传/任务管理及DEV009文本检索/证据重验；各票验收证据见docs/tasks。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、网页/PDF采集、问答接线或付费模型接入。
+**当前状态：已实现后端骨架、noop持久队列、TXT导入、真实BGE-M3评测、pgvector入库，DEV-006原子索引切换/读者租约，DEV-007本机TXT任务导入，DEV008本机HTTP上传/任务管理、DEV009文本检索/证据重验及DEV010可选混合检索/Redis候选缓存；各票验收状态与证据见docs/tasks。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、网页/PDF采集、问答接线或付费模型接入。
 
 ## 仓库划分
 
@@ -30,6 +30,8 @@ Python三个包以一个发行包安装：`vka_api`、`vka_worker`、`vka_core`�
 ## 开始协作
 
 DEV009文本检索开关、严格请求/响应和完整时序见[API说明](apps/api/README.md#文本检索与证据重验dev009)。它返回带当前版本与来源位置的候选证据；客户端引用前可重新验证，版本失效返回409。默认关闭、仅本机、固定本地模型，没有收费推理或答案生成。
+
+DEV010增加[jieba/FTS混合检索与Redis配置](apps/api/README.md#混合检索与候选缓存dev010)：默认dense/cache off，旧代需显式重建后才可hybrid；热点命中跳过模型计算但仍由PG校验当前证据。专用Redis故障回源，不能作为事实库。升级先停旧API/Worker再显式迁移。
 
 1. 阅读 [AGENTS.md](AGENTS.md) 和 [CONTRIBUTING.md](CONTRIBUTING.md)。
 2. 通过 [ARCHITECTURE.md](ARCHITECTURE.md) 找到现行设计及未解除的门禁。

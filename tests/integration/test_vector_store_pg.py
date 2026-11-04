@@ -542,6 +542,7 @@ def test_migration_repeat_and_queue_resources_are_independent(repo, pg_dsn):
         ).fetchall() == [
             ("001_vectors.sql",),
             ("002_index_lifecycle.sql",),
+            ("003_lexical_profile.sql",),
         ]
         assert conn.execute(
             "SELECT version FROM vka_queue.migrations ORDER BY version"

@@ -1,6 +1,6 @@
 # 架构与设计入口
 
-版本v0.10.0，2026-11-04由Codex更新开发入口。本页是带来源的简要入口，不替代完整开发准备契约。
+版本v0.11.0，2026-11-04由Codex更新开发入口。本页是带来源的简要入口，不替代完整开发准备契约。
 
 ## 已确认架构
 
@@ -24,8 +24,8 @@ API和Worker复用领域规则。未来语音媒体与控制分离；SSE不传�
 
 | 文档 | 本次核对基线 | 稳定permalink |
 |---|---|---|
-| MVP 开发准备：目标与技术架构 | v4.1.9 | `basic-book/项目/语音知识助手-mvp/开发准备/mvp-开发准备目标与技术架构` |
-| MVP 开发准备：流程、契约与验收 | v4.3.7 | `basic-book/项目/语音知识助手-mvp/开发准备/mvp-开发准备流程、契约与验收` |
+| MVP 开发准备：目标与技术架构 | v4.1.10 | `basic-book/项目/语音知识助手-mvp/开发准备/mvp-开发准备目标与技术架构` |
+| MVP 开发准备：流程、契约与验收 | v4.3.9 | `basic-book/项目/语音知识助手-mvp/开发准备/mvp-开发准备流程、契约与验收` |
 | MVP 技术栈与服务划分 | v1.2.1 | `basic-book/项目/语音知识助手-mvp/开发准备/mvp-技术栈与服务划分` |
 
 开始任务前读取实际版本/status；上表是初始化基线，不保证以后仍最新。协作交接见流程§1.1–1.3，任务队列见§5.2，任务依赖见§10，门禁见§12；请求/补采/故障图见技术栈§5。basic-book不是产品运行依赖。
@@ -48,6 +48,7 @@ API和Worker复用领域规则。未来语音媒体与控制分离；SSE不传�
 | v0.8.0 | 2026-11-04 | Codex | 增加有界TXT任务原子发布路径及监督、快照和未交付边界 |
 | v0.9.0 | 2026-11-04 | Codex | 追加默认关闭的本机HTTP上传/任务管理及资源/认证边界 |
 | v0.10.0 | 2026-11-04 | Codex | 追加文本候选检索、当前快照交付校验和独立查询预算 |
+| v0.11.0 | 2026-11-04 | Codex | 追加固定词法索引/实验混合与Redis缓存，保留默认dense及质量门禁 |
 
 ## 本机HTTP接入（DEV008）
 
@@ -57,7 +58,15 @@ API和Worker复用领域规则。未来语音媒体与控制分离；SSE不传�
 
 独立search开关→同一本机HTTP安全边界→唯一完整search名额→active/profile预检→事务外监督query编码→当前active短租约→dense候选→同scope锁校验active/index/data及resolve→finally释放→白名单证据。新增evidence/resolve在引用使用前按snapshot重新检查；版本变化409，不自动重试、不把旧reader租约当当前交付许可。历史resolve_leased继续支持retired reader，返回结构不变。固定BGE-M3、本机30秒模型墙钟/4GiB采样RSS，无自动下载；查询冷加载成本明确留待warm模型/Redis优化。详细时序与配置见apps/api/README.md。
 
-这两个确定性工具没有运行时Agent推理；未来Conversation Agent通过Agents SDK调用它们并接授权文本模型。当前只给候选，未实现回答、中文词法融合、Redis或无答案判定，不能称完整RAG。
+这两个确定性工具没有运行时Agent推理；未来Conversation Agent通过Agents SDK调用它们并接授权文本模型。当前只给候选，未实现回答或无答案判定，不能称完整RAG。中文词法/Redis增量见下节。
+
+## 混合检索与缓存（DEV010）
+
+固定jieba0.42.1及字典SHA，search/HMM关闭、安全编码词项→PG simple FTS/ts_rank32。新物理代tsvector+GIN与lexical profile绑定；vector003只补兼容元数据，旧代仍dense，混合需显式新key完整重建。dense50/FTS50各自排名后RRF60融合；不同量纲的原始分数不相加，引用仍原字符span。
+
+Redis可选cache-aside最多10个ID/分数，HMAC键/载荷绑定上下文、token和快照，无query/正文/答案。专用当前用户Unix socket、无持久化、内存驱逐限制；工厂无IO、操作前只读检查策略，失败回源。命中仍获取当前租约、核对快照并原子resolve；空结果也重验，PG故障不返回缓存。详尽时序和启动/回滚见API说明。
+
+默认dense/cache off。固定17题中dense Recall@5/10=1、MRR=.922222；FTS及hybrid Recall=.933333、MRR=.933333，q10注入识别题落出top10，不能宣传普遍提升。两道无答案均未空返，model_approval=false；混合仅显式试验，精排/拒答与真实主题评测后续处理。缓存可独立用于dense，不要求切换混合模式。
 
 ## 已实现的索引读取路径
 

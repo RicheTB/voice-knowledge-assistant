@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "voice-knowledge-assistant"
-version = "0.10.0"
+version = "0.11.0"
 description = "Local-first knowledge assistant: API and worker foundation"
 requires-python = ">=3.11,<3.12"
 dependencies = [
@@ -13,11 +13,17 @@ dependencies = [
   "python-dotenv==1.2.4",
   "psycopg[binary]>=3.2,<4",
   "uvicorn>=0.34,<1",
+  "jieba==0.42.1",
+  "redis==8.1.0",
 ]
 
 [dependency-groups]
 dev = ["httpx>=0.28,<1", "pytest>=8.3,<10", "ruff>=0.11,<1"]
-embedding = ["onnxruntime==1.31.1", "tokenizers==0.23.3", "numpy>=2,<3"]
+embedding = [
+    "onnxruntime==1.31.1",
+    "tokenizers==0.23.3",
+    "numpy>=2,<3",
+]
 
 [project.scripts]
 vka-api = "vka_api.main:main"

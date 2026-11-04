@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     api_search_enabled: bool = False
     search_model_root: Path | None = None
     search_assets: Path | None = None
+    search_retrieval_mode: Literal["dense", "hybrid"] = "dense"
+    search_cache_enabled: bool = False
+    search_cache_socket: Path | None = None
+    search_cache_ttl_seconds: int = Field(default=300, ge=1, le=3600)
+    search_cache_timeout_seconds: float = Field(default=0.2, ge=0.05, le=1, allow_inf_nan=False)
+    search_cache_maxmemory_bytes: int = Field(default=64 * 1024**2, ge=1024**2, le=256 * 1024**2)
     api_token: SecretStr | None = None
     api_owner_id: str = Field(default="local", pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
@@ -45,6 +51,16 @@ class Settings(BaseSettings):
             for path in (self.search_model_root, self.search_assets):
                 if path is None or not path.is_absolute():
                     raise ValueError("explicit absolute search model paths required")
+        if self.search_cache_enabled:
+            if not self.api_search_enabled:
+                raise ValueError("search API must be enabled for its cache")
+            if (
+                self.search_cache_socket is None
+                or not self.search_cache_socket.is_absolute()
+                or ".." in self.search_cache_socket.parts
+                or "\0" in str(self.search_cache_socket)
+            ):
+                raise ValueError("explicit absolute private Redis socket required")
         return self
 
 

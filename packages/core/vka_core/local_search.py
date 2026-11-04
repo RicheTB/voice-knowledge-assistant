@@ -8,7 +8,15 @@ from pathlib import Path
 from uuid import UUID
 
 from vka_core.embedding_eval import PROFILE
-from vka_core.index_lifecycle import IndexSnapshotChanged
+from vka_core.index_lifecycle import IndexSnapshotChanged, LexicalIndexNotReady
+from vka_core.lexical import (
+    CANDIDATE_K,
+    HYBRID_STRATEGY,
+    LEXICAL_PROFILE,
+    LexicalError,
+    query_terms,
+    reciprocal_rank_fusion,
+)
 from vka_core.local_encoding import EncodingError, encode_vectors
 from vka_core.vector_store import VectorError, _digest
 
@@ -80,25 +88,88 @@ class SearchService:
     Encoding happens before acquiring a reader lease, so it holds no DB lock.
     """
 
-    def __init__(self, repository, model_root: Path, assets: Path, *, encoder=None):
+    def __init__(
+        self, repository, model_root: Path, assets: Path, *, encoder=None, mode="dense", cache=None
+    ):
+        if mode not in ("dense", "hybrid"):
+            raise ValueError("invalid retrieval mode")
         self.repository = repository
         self.model_root = model_root
         self.assets = assets
         self.encoder = encoder if encoder is not None else encode_vectors
+        self.mode = mode
+        self.cache = cache
         self._slot = threading.Lock()
         self._stop = threading.Event()
 
     def close(self):
         self._stop.set()
+        if self.cache is not None:
+            try:
+                self.cache.close()
+            except Exception:
+                pass
 
     def _ready(self, owner, topic):
         if self._stop.is_set():
             raise SearchError("retrieval_unavailable")
-        state = self.repository.status(owner, topic)
+        state = (
+            self.repository.status(owner, topic, include_lexical=True)
+            if self.mode == "hybrid"
+            else self.repository.status(owner, topic)
+        )
         if state["active_generation_id"] is None:
             raise SearchError("index_not_ready")
         if state["profile_id"] != PROFILE:
             raise SearchError("profile_mismatch")
+        if self.mode == "hybrid" and state.get("lexical_profile_id") != LEXICAL_PROFILE:
+            raise SearchError("lexical_index_not_ready")
+        return state
+
+    def _cache_key(self, owner, topic, query, k, snapshot):
+        if self.cache is None:
+            return None
+        try:
+            return self.cache.key(
+                {
+                    "schema": 1,
+                    "owner": owner,
+                    "topic": topic,
+                    "snapshot": snapshot,
+                    "policy": "local-bearer-v1",
+                    "query_normalization": "nfc-lf-strip-v1",
+                    "query": query,
+                    "k": k,
+                    "mode": self.mode,
+                    "strategy": HYBRID_STRATEGY if self.mode == "hybrid" else "cosine-v1",
+                    "lexical_profile": LEXICAL_PROFILE if self.mode == "hybrid" else None,
+                }
+            )
+        except Exception:
+            return None
+
+    def _deliver(self, owner, topic, lease, hits):
+        ids = [hit["chunk_id"] for hit in hits]
+        rows = self.repository.resolve_current_snapshot(
+            owner, topic, lease["lease_token"], PROFILE, ids
+        )
+        if [row["chunk_id"] for row in rows] != ids:
+            raise IndexSnapshotChanged("evidence changed")
+        evidence = []
+        for hit, row in zip(hits, rows, strict=True):
+            score = hit["score"]
+            if type(score) not in (int, float) or not math.isfinite(score):
+                raise VectorError("invalid search score")
+            if not -1.000001 <= score <= 1.000001:
+                raise VectorError("invalid search score")
+            evidence.append({**_evidence(row), "score": max(-1.0, min(1.0, score))})
+        return {
+            "schema_version": 1,
+            "result_kind": "evidence_candidates",
+            "retrieval_mode": self.mode,
+            "snapshot": _snapshot(lease),
+            "evidence": evidence,
+        }
 
     def search(self, owner, topic, query, k=5):
         try:
@@ -111,51 +182,80 @@ class SearchService:
         if not self._slot.acquire(blocking=False):
             raise SearchError("search_busy")
         try:
-            self._ready(owner, topic)
-            vectors = self.encoder(
-                [query],
-                self.model_root,
-                self.assets,
-                heartbeat=lambda: not self._stop.is_set(),
-                stop=self._stop,
-                wall_seconds=QUERY_SECONDS,
-            )
+            state = self._ready(owner, topic)
+            initial = {
+                "generation_id": state["active_generation_id"],
+                "profile_id": PROFILE,
+                "index_revision": state.get("index_revision"),
+                "data_revision": state.get("data_revision"),
+            }
+            key = self._cache_key(owner, topic, query, k, initial)
+            cached = None
+            if key is not None:
+                try:
+                    cached = self.cache.get(key)
+                except Exception:
+                    pass
+            if cached is None:
+                # Tokenization and model execution both precede the reader lease.
+                expression = query_terms(query) if self.mode == "hybrid" else None
+                vectors = self.encoder(
+                    [query],
+                    self.model_root,
+                    self.assets,
+                    heartbeat=lambda: not self._stop.is_set(),
+                    stop=self._stop,
+                    wall_seconds=QUERY_SECONDS,
+                )
             if self._stop.is_set():
                 raise SearchError("retrieval_unavailable")
             lease = self.repository.acquire(owner, topic, PROFILE)
             try:
-                hits = self.repository.search_leased(
-                    owner, topic, lease["lease_token"], PROFILE, vectors[0], k
-                )
-                ids = [hit["chunk_id"] for hit in hits]
-                rows = self.repository.resolve_current_snapshot(
-                    owner, topic, lease["lease_token"], PROFILE, ids
-                )
-                if [row["chunk_id"] for row in rows] != ids:
-                    raise IndexSnapshotChanged("evidence changed")
-                evidence = []
-                for hit, row in zip(hits, rows, strict=True):
-                    score = hit["score"]
-                    if type(score) not in (int, float) or not math.isfinite(score):
-                        raise VectorError("invalid search score")
-                    # pgvector float32 cosine may differ from [-1,1] by rounding.
-                    if not -1.000001 <= score <= 1.000001:
-                        raise VectorError("invalid search score")
-                    evidence.append({**_evidence(row), "score": max(-1.0, min(1.0, score))})
-                result = {
-                    "schema_version": 1,
-                    "result_kind": "evidence_candidates",
-                    "retrieval_mode": "dense",
-                    "snapshot": _snapshot(lease),
-                    "evidence": evidence,
-                }
+                if cached is not None:
+                    if _snapshot(lease) != initial:
+                        raise IndexSnapshotChanged("cached snapshot changed")
+                    hits = cached
+                else:
+                    hits = self.repository.search_leased(
+                        owner,
+                        topic,
+                        lease["lease_token"],
+                        PROFILE,
+                        vectors[0],
+                        CANDIDATE_K if self.mode == "hybrid" else k,
+                    )
+                    if self.mode == "hybrid":
+                        lexical = self.repository.lexical_leased(
+                            owner, topic, lease["lease_token"], PROFILE, expression, CANDIDATE_K
+                        )
+                        hits = reciprocal_rank_fusion(hits, lexical, k)
+                result = self._deliver(owner, topic, lease, hits)
             finally:
                 # Failure here must not return an apparent success. Unknown DB
                 # outcomes are not retried; an unreleased reader expires by TTL.
                 self.repository.release(owner, topic, lease["lease_token"])
+            if cached is None:
+                # Snapshot can change now; its old cache key will be unreachable
+                # from a new PG preflight and every hit still revalidates in PG.
+                key = self._cache_key(owner, topic, query, k, result["snapshot"])
+                if key is not None:
+                    try:
+                        self.cache.put(
+                            key,
+                            [
+                                {"chunk_id": row["chunk_id"], "score": row["score"]}
+                                for row in result["evidence"]
+                            ],
+                        )
+                    except Exception:
+                        pass
             return result
         except IndexSnapshotChanged:
             raise SearchError("snapshot_changed") from None
+        except LexicalIndexNotReady:
+            raise SearchError("lexical_index_not_ready") from None
+        except LexicalError:
+            raise SearchError("lexical_unavailable") from None
         except VectorError:
             raise SearchError("retrieval_unavailable") from None
         except EncodingError:

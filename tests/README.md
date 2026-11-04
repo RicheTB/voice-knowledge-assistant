@@ -35,3 +35,6 @@ DEV-007（v0.8.0，2026-11-04，Codex）：导入快照/CLI、监督子进程/Wo
 
 
 DEV008（v0.9.0，2026-11-04，Codex）：test_local_http覆盖配置/ASGI认证与资源边界、断开后容量保留、离线默认和事件循环响应；test_import_routes覆盖严格解析/作用域/错误与回执；test_import_http_pg在真实临时数据库验证幂等、取消、提交后回执丢失与恢复。PG harness新增--http-import-report，与--import-report互斥；实际loopback API和固定模型报告见evals/http-import-v1。无model下载/费用，失败与通过分开保存。
+
+
+DEV010（v0.11.0，2026-11-04，Codex）：1732离线、158真实PG、4Redis及38步实际HTTP/模型闭环，独立560冻结测试（子集不能累加）。只对scripts/test_redis_cache.py自建socket使用PGTEST_REDIS_SOCKET；根conftest清VKA_，首轮4skip保留。冻结集/完整复现见evals/hybrid-cache-v1，混合质量未放行。

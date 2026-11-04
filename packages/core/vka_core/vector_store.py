@@ -348,6 +348,18 @@ class VectorRepository:
             _identifier, (owner_id, scope_id, idempotency_key)
         )
         profile, documents, count, payload_hash = _batch(profile, documents)
+        from vka_core.lexical import LEXICAL_PROFILE, LexicalError, document_terms
+
+        # Outside this repository's transaction. The bounded Worker publish
+        # caller shares an outer transaction; its final lease fence still applies.
+        try:
+            lexical = {
+                (document.source_id, chunk.key): document_terms(chunk.text)
+                for document in documents
+                for chunk in document.chunks
+            }
+        except LexicalError:
+            raise VectorError("lexical preparation failed") from None
         with self._transaction() as conn:
             self._lock_scope(conn, owner_id, scope_id)
             current_sources = {}
@@ -414,8 +426,8 @@ class VectorRepository:
             conn.execute(
                 "INSERT INTO vka_vector.generations "
                 "(generation_id,owner_id,scope_id,profile_id,physical_table,state,"
-                "idempotency_key,payload_sha256,chunk_count) "
-                "VALUES (%s,%s,%s,%s,%s,'ready',%s,%s,%s)",
+                "idempotency_key,payload_sha256,chunk_count,lexical_profile_id) "
+                "VALUES (%s,%s,%s,%s,%s,'ready',%s,%s,%s,%s)",
                 (
                     generation_id,
                     owner_id,
@@ -425,17 +437,23 @@ class VectorRepository:
                     idempotency_key,
                     payload_hash,
                     count,
+                    LEXICAL_PROFILE,
                 ),
             )
             conn.execute(
                 sql.SQL(
                     "CREATE TABLE vka_vector.{} ("
                     "chunk_id text PRIMARY KEY REFERENCES vka_vector.chunks(chunk_id), "
-                    "embedding public.vector(1024) NOT NULL)"
+                    "embedding public.vector(1024) NOT NULL, lexical tsvector NOT NULL)"
                 ).format(sql.Identifier(table))
             )
             for document in documents:
-                self._write_document(conn, owner_id, scope_id, document, table)
+                self._write_document(conn, owner_id, scope_id, document, table, lexical)
+            conn.execute(
+                sql.SQL("CREATE INDEX ON vka_vector.{} USING GIN (lexical)").format(
+                    sql.Identifier(table)
+                )
+            )
             conn.execute(
                 "UPDATE vka_vector.generations SET built_data_revision="
                 "(SELECT data_revision FROM vka_vector.scopes WHERE owner_id=%s AND scope_id=%s),"
@@ -449,7 +467,7 @@ class VectorRepository:
             }
 
     @staticmethod
-    def _write_document(conn, owner_id, scope_id, document, table):
+    def _write_document(conn, owner_id, scope_id, document, table, lexical=None):
         source = (owner_id, scope_id, document.source_id)
         version_id = _identity("version-v1", *source, document.version_sha256)
         conn.execute(
@@ -488,12 +506,22 @@ class VectorRepository:
                     chunk.text,
                 ),
             )
-            conn.execute(
-                sql.SQL(
-                    "INSERT INTO vka_vector.{} (chunk_id,embedding) VALUES (%s,%s::public.vector)"
-                ).format(sql.Identifier(table)),
-                (chunk_id, _literal(chunk.vector)),
-            )
+            if lexical is None:
+                conn.execute(
+                    sql.SQL(
+                        "INSERT INTO vka_vector.{} (chunk_id,embedding) "
+                        "VALUES (%s,%s::public.vector)"
+                    ).format(sql.Identifier(table)),
+                    (chunk_id, _literal(chunk.vector)),
+                )
+            else:
+                conn.execute(
+                    sql.SQL(
+                        "INSERT INTO vka_vector.{} (chunk_id,embedding,lexical) "
+                        "VALUES (%s,%s::public.vector,to_tsvector('pg_catalog.simple',%s))"
+                    ).format(sql.Identifier(table)),
+                    (chunk_id, _literal(chunk.vector), lexical[(document.source_id, chunk.key)]),
+                )
         conn.execute(
             "UPDATE vka_vector.sources SET current_version_id=%s "
             "WHERE owner_id=%s AND scope_id=%s AND source_id=%s",
