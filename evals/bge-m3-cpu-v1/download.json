@@ -1,0 +1,48 @@
+{
+  "repo_id": "BAAI/bge-m3",
+  "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "files": [
+    {
+      "path": "onnx/Constant_7_attr__value",
+      "size": 65552,
+      "algorithm": "git-blob-sha1",
+      "digest": "3cdc05e5f550d8bd136f28efcea0ad5e6b4169c8"
+    },
+    {
+      "path": "onnx/config.json",
+      "size": 698,
+      "algorithm": "git-blob-sha1",
+      "digest": "aadef53b97586be7cafa2c06837a0bd53f1f1ded"
+    },
+    {
+      "path": "onnx/model.onnx",
+      "size": 724923,
+      "algorithm": "sha256",
+      "digest": "f84251230831afb359ab26d9fd37d5936d4d9bb5d1d5410e66442f630f24435b"
+    },
+    {
+      "path": "onnx/tokenizer.json",
+      "size": 17082821,
+      "algorithm": "sha256",
+      "digest": "6710678b12670bc442b99edc952c4d996ae309a7020c1fa0096dd245c2faf790"
+    },
+    {
+      "path": "onnx/tokenizer_config.json",
+      "size": 1173,
+      "algorithm": "git-blob-sha1",
+      "digest": "328a00a9a560aadcf2a3064f917517359eb3cc26"
+    },
+    {
+      "path": "onnx/special_tokens_map.json",
+      "size": 964,
+      "algorithm": "git-blob-sha1",
+      "digest": "b1879d702821e753ffe4245048eee415d54a9385"
+    },
+    {
+      "path": "onnx/model.onnx_data",
+      "size": 2266820608,
+      "algorithm": "sha256",
+      "digest": "1eebfb28493f67bba03ce0ef64bfdc7fc5a3bd9d7493f818bb1d78cd798416b4"
+    }
+  ]
+}

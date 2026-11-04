@@ -1,0 +1,44 @@
+{
+  "artifact_version": "bge-m3-transfer-status-v1",
+  "model_repo": "BAAI/bge-m3",
+  "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "status": "blocked_download",
+  "real_inference": "not_run",
+  "model_approval": false,
+  "quality_gate": "not_run",
+  "resource_gate": "not_run",
+  "verified_small_assets": {
+    "file_count": 6,
+    "total_bytes": 17876131
+  },
+  "missing_asset": {
+    "path": "onnx/model.onnx_data",
+    "expected_size": 2266820608,
+    "expected_sha256": "1eebfb28493f67bba03ce0ef64bfdc7fc5a3bd9d7493f818bb1d78cd798416b4"
+  },
+  "attempts": [
+    {
+      "method": "official_https_sequential",
+      "outcome": "short_eof",
+      "deadline_seconds": 1200
+    },
+    {
+      "method": "temporary_range_prototype",
+      "outcome": "stopped_slow_transfer",
+      "shipped": false,
+      "review": "prototype_withdrawn_due_to_deadline_and_publish_race_findings"
+    },
+    {
+      "method": "official_huggingface_hub_sdk",
+      "outcome": "deadline",
+      "elapsed_seconds": 900.4767876659971,
+      "exit_code": -15,
+      "deadline_seconds": 900,
+      "disk_free_after_bytes": 13729968128,
+      "partial_size_bytes": 268283761,
+      "partial_verified": false
+    }
+  ],
+  "provider_inference_calls": 0,
+  "note": "Download status only; no model scores, no release approval."
+}

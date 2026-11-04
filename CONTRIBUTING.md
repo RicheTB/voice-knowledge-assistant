@@ -1,6 +1,6 @@
 # 开发流程
 
-版本v0.2.0（2026-11-04）；统一Codex子Agent，当前任务见docs/tasks/。
+版本v0.3.0（2026-11-04）；统一Codex子Agent，当前任务见docs/tasks/。
 
 ## 小任务与Git流程
 
@@ -13,6 +13,8 @@
 当前未启用CI、部署、付费Actions或已验证的分支保护；未来配置须验证实际生效，不用文档代替平台设置。
 
 本次初始化提交使用自动化身份`Codex <codex@localhost>`，不冒充用户或其他成员。当前本机checkout采用单仓库读写SSH部署密钥，私钥在仓库外；它不授予Issues/PR API权限。其他机器/成员应独立配置授权，不复制私钥；撤销入口为该仓库Settings → Deploy keys。仓库局部SSH配置不会随clone传播。
+
+本机SSH22不通时已实测GitHub官方`ssh.github.com:443`可用，当前checkout的局部core.sshCommand使用此端点及原有已验证host key，保持StrictHostKeyChecking，不修改全局SSH。其他机器先核验自己的授权及主机身份，不能复制本机私钥路径当通用配置。依据：[GitHub官方SSH over HTTPS说明](https://docs.github.com/en/authentication/troubleshooting-ssh/using-ssh-over-the-https-port)。
 
 ## 事实源与文档
 
@@ -32,7 +34,7 @@ Embedding的题集/阈值/授权准备与骨架并行；没有授权只能做离
 
 ## 验证与恢复
 
-已建立离线基础测试及真实loopback smoke，命令见README。PG/模型/用户端到端验收仍未实现，不以骨架测试替代。
+已建立离线测试、真实loopback smoke及隔离PG noop队列验证，命令见README；模型工具已有，真实模型与用户端到端验收未完成，不以工具测试替代。
 
 后续每次交付至少验证受影响行为及失败路径。数据迁移、授权、索引切换、队列恢复和费用结算须有针对性故障证据。回滚用可审核的revert或有记录的前向修复，不执行破坏性的reset或无目标清理。
 
@@ -41,3 +43,4 @@ Embedding的题集/阈值/授权准备与骨架并行；没有授权只能做离
 | 版本 | 日期 | 修改者 | 内容 |
 |---|---|---|---|
 | v0.2.0 | 2026-11-04 | Codex | 同步新协作方式与已建立的测试入口；保留分支和独立复核门禁 |
+| v0.3.0 | 2026-11-04 | Codex | 记录仓库局部SSH443已验证路径，修正PG验收过时说明，模型仍待实测 |
