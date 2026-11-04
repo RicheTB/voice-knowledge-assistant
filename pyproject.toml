@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "voice-knowledge-assistant"
+version = "0.4.0"
+description = "Local-first knowledge assistant: API and worker foundation"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "pydantic-settings>=2.7,<3",
+  "python-dotenv==1.2.4",
+  "psycopg[binary]>=3.2,<4",
+  "uvicorn>=0.34,<1",
+]
+
+[dependency-groups]
+dev = ["httpx>=0.28,<1", "pytest>=8.3,<10", "ruff>=0.11,<1"]
+
+[project.scripts]
+vka-api = "vka_api.main:main"
+vka-worker = "vka_worker.main:main"
+vka-queue = "vka_core.queue_cli:main"
+vka-import-text = "vka_core.text_import:main"
+vka-eval = "vka_core.eval_cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["apps/api/vka_api", "apps/worker/vka_worker", "packages/core/vka_core"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]

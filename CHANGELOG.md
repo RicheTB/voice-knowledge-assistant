@@ -1,5 +1,50 @@
 # 版本记录
 
+## v0.4.1 — 2026-11-04 — DEV-003验收收口
+
+- 修改 `docs/tasks/DEV-003.md` 与本文件：登记独立三轮语义复验PASS、119离线测试与安装CLI验证、实现提交03134fb及basic-book参与索引/全局版本回读，关闭任务。
+- 仅文档收口，软件包仍0.4.0。词法工程预筛FAIL、真实embedding未测、代码未推送边界保持；下一票优先BGE-M3本机实测。
+
+## v0.4.0 — 2026-11-04 — DEV-003 TXT导入与中文检索评测
+
+- 主Codex实现严格证据/排名校验、Recall/MRR/无答案指标及CLI；Schrodinger（gpt-6.1-sol）实现TXT导入/自测；Bacon（gpt-6-luna）创作合成题集；Nietzsche（gpt-6-astra）独立复核代码、评分和gold。ID/真实回执见DEV-003和basic-book参与索引。
+- TXT限额/归一化/offset/来源相关ID/非普通文件拒绝，JSON独占写入；无PG/外呼。评分绑定题集字节hash，严格拒绝重复/未知/缺失ID；无答案分母分开，不自动批准模型。
+- 保留v1/v2未通过独立语义审核的题集与baseline；主Codex修订v3两题，独立复验PASS；清理v2/v3 README复制残留并明确历史状态。17题/18段/3合成文档。v3实际词法Recall@5=0.933333、MRR=0.9、无答案空结果率0，预筛FAIL；不是embedding实测。
+- 主测试119离线通过、独立安装CLI smoke与复算通过，1既有弃用告警；最终独立复验PASS，完整过程见任务票。PG代码未变，不以本票重复声明PG新验收。
+- 新文件：`docs/tasks/DEV-003.md`、`packages/core/vka_core/{text_import,retrieval_eval,eval_cli}.py`、`tests/{test_text_import,test_retrieval_eval}.py`、`scripts/smoke_retrieval.py`、`evals/chinese-smoke-v1/{dataset.json,README.md,baseline.json}`、`evals/chinese-smoke-v2/{dataset.json,README.md,baseline.json}`、`evals/chinese-smoke-v3/{dataset.json,README.md,baseline.json}`。
+- 修改：`pyproject.toml`、`uv.lock`、`README.md`、`packages/README.md`、`tests/README.md`、`CHANGELOG.md`。依赖无新增，包版本0.4.0；basic-book文件/版本审计见任务票。
+- 回滚：停止命令并保留任务分支，可切回DEV-002或revert实现提交；无数据库迁移。旧题集/基线不覆盖，私人导入结果禁止提交。
+
+## v0.3.1 — 2026-11-04 — DEV-002验收收口
+
+- 修改 `docs/tasks/DEV-002.md` 与本文件：登记最终53离线+31PG、独立复验PASS、实现提交与basic-book参与索引回读，关闭任务。
+- 仅文档收口，软件包仍v0.3.0。记录谁开发、谁实际测试、谁独立签收及未验证边界；不将引用他人结果冒充本人实测。
+
+## v0.3.0 — 2026-11-04 — DEV-002 PostgreSQL noop队列
+
+- 主Codex冻结契约、接入CLI/Worker、搭隔离PG环境；Chandrasekhar（gpt-6.1-sol）实现Repository/SQL/25项集成；Mendel（gpt-6-astra）独立复核及4项边界补测。完整调用ID和证据见DEV-002票及basic-book开发者与任务参与记录。
+- 新增显式带校验和的事务迁移、幂等enqueue、SKIP LOCKED领取、token/租约完成及续租、取消、有限到期恢复；事件同事务。仅noop无用户正文或供应商外呼，不替代业务权限/预算。
+- 显式VKA_DATABASE_URL及--queue开启；不完整DSN在连接前拒绝，避免libpq默用已有数据库。3秒连接/2秒锁/5秒语句限制；日志不输出DSN。
+- 新文件：`docs/tasks/DEV-002.md`、`packages/core/vka_core/{queue,queue_cli}.py`、`packages/core/vka_core/sql/001_queue.sql`、`scripts/test_pg_queue.py`、`tests/test_queue_cli.py`、`tests/integration/{conftest,test_queue,test_queue_cli,test_queue_review}.py`。
+- 修改：`.env.example`、`AGENTS.md`、`README.md`、`CHANGELOG.md`、`apps/worker/{README.md,vka_worker/main.py}`、`infra/README.md`、`packages/README.md`、`packages/core/vka_core/config.py`、`pyproject.toml`、`tests/README.md`、`uv.lock`。
+- 主Codex最终53离线+31真实PG通过，重启保留任务/事件；Mendel独立26定向+31PG通过。已有PG17程序创建0700私有socket/禁TCP临时集群，测试后清理；未修改既有数据库/系统服务。新版wheel在无dev环境验证源码/SQL哈希，独立复验PASS；其余边界见票据。
+- 保留默认离线Worker；无ResearchTask业务API、计费授权、长任务心跳/SSE。回退代码前停止Worker，保留数据；不提供DROP/down清库。正式迁移升级必须新增版本。
+
+## v0.2.1 — 2026-11-04 — DEV-001验收收口
+
+- Codex依据独立复验PASS关闭DEV-001；修改 `docs/tasks/DEV-001.md` 与本文件，登记实现提交、进程清理、非阻塞风险和下一票。不改变v0.2.0软件包版本或代码。
+- 本地交付已保存；GitHub SSH只读核验超时，尚未推送；后续先核验再同步，不强推。
+
+## v0.2.0 — 2026-11-04 — DEV-001 后端离线基础模块
+
+- Codex统筹与API/共享配置实现；Boole（gpt-6.1-sol）实现Worker；Carver（gpt-6-astra）独立复核。任务状态、回执与复验见 `docs/tasks/DEV-001.md`。
+- 增加FastAPI live/ready、离线Worker单次运行与信号退出、共用VKA_/.env配置、Python版本与uv依赖锁；无真实业务外呼。
+- 独立复核发现并修复畸形.env静默降级、极小间隔忙循环；测试41项通过，真实loopback HTTP/console启动与关闭验证通过，sdist/wheel构建通过。保留1条上游测试客户端弃用告警。
+- 新文件：`pyproject.toml`、`uv.lock`、`.python-version`、`.env.example`、`packages/core/vka_core/{__init__,config}.py`、`apps/api/vka_api/{__init__,main}.py`、`apps/worker/vka_worker/{__init__,main}.py`、`tests/{conftest,test_api,test_config,test_worker}.py`、`scripts/smoke_backend.py`、`docs/tasks/DEV-001.md`。
+- 修改：`AGENTS.md`、`ARCHITECTURE.md`、`CONTRIBUTING.md`、`README.md`、`CHANGELOG.md`、`apps/api/README.md`、`apps/worker/README.md`、`packages/README.md`、`tests/README.md`。明确统一Codex协作、操作说明与产品未实现边界；basic-book同步文件及版本见任务票。
+- 未交付Web、PG持久队列、采集或RAG；API ready明确product_ready=false。开发首次基线为macOS arm64/Python3.11.16，其他平台未实测。
+- 回滚：停止本票进程，保留任务分支后切回初始化main；合并后用revert此功能提交回退。无业务数据迁移，不清理用户数据或全局环境。
+
 ## v0.1.0 — 2026-09-23 — 仓库初始化
 
 - 实际执行成员：Codex；依据用户授权创建GitHub项目，采用一个私有monorepo。
