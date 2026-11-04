@@ -1,0 +1,112 @@
+export class ApiError extends Error {
+  constructor(public status: number, public code: string) { super(code); }
+}
+export const aborted = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
+const abortError = () => new DOMException('Request superseded', 'AbortError');
+
+/** One session, memory only. Disposal aborts every request and erases the credential. */
+export class Api {
+  private controllers = new Set<AbortController>();
+  private closed = false;
+  constructor(private token: string, private unauthorized: () => void) {}
+  dispose() {
+    this.closed = true;
+    this.token = '';
+    for (const controller of this.controllers) controller.abort();
+    this.controllers.clear();
+  }
+  async request<T>(path: string, signal: AbortSignal, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
+    if (this.closed || signal.aborted) throw abortError();
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    signal.addEventListener('abort', cancel, { once: true });
+    this.controllers.add(controller);
+    // Search's supervised local model has a 30 second wall-clock limit.
+    const timeout = setTimeout(cancel, 45_000);
+    try {
+      const response = await fetch(path, {
+        method,
+        headers: { Authorization: `Bearer ${this.token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error',
+      });
+      if (this.closed || signal.aborted) throw abortError();
+      if (controller.signal.aborted) throw new ApiError(0, 'request_timeout');
+      if (response.status === 401) {
+        this.dispose();
+        this.unauthorized();
+        throw abortError();
+      }
+      let value: unknown;
+      try { value = await response.json(); }
+      catch { throw new ApiError(response.status >= 400 ? response.status : 502, 'invalid_response'); }
+      if (this.closed || signal.aborted) throw abortError();
+      if (controller.signal.aborted) throw new ApiError(0, 'request_timeout');
+      if (!response.ok) {
+        const code = (value as { error?: { code?: unknown } })?.error?.code;
+        throw new ApiError(response.status, typeof code === 'string' ? code : 'operation_failed');
+      }
+      return value as T;
+    } catch (error) {
+      if (this.closed || signal.aborted) throw abortError();
+      if (controller.signal.aborted) throw new ApiError(0, 'request_timeout');
+      if (error instanceof ApiError) throw error;
+      throw new ApiError(0, 'network_unavailable');
+    } finally {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', cancel);
+      this.controllers.delete(controller);
+    }
+  }
+}
+
+/** A topic/query lifetime; ignores late replies even if a fetch mock ignores abort. */
+export class Requests {
+  private controllers = new Set<AbortController>();
+  private version = 0;
+  constructor(private api: Api) {}
+  get revision() { return this.version; }
+  cancel() {
+    this.version++;
+    for (const controller of this.controllers) controller.abort();
+    this.controllers.clear();
+  }
+  async get<T>(path: string, body?: unknown, method?: 'POST'): Promise<T> {
+    const controller = new AbortController();
+    const version = this.version;
+    this.controllers.add(controller);
+    try {
+      const value = await this.api.request<T>(path, controller.signal, body, method);
+      if (version !== this.version) throw abortError();
+      return value;
+    } finally { this.controllers.delete(controller); }
+  }
+}
+
+const messages: Record<string, string> = {
+  topic_conflict: '该主题 ID 已使用其他名称，请更换 ID 或选择现有主题。',
+  not_found: '暂未找到记录；未知提交请保留原恢复键，稍后显式查询。',
+  snapshot_stale: '资料已变化，请重新选择当前主题的完整批次。',
+  idempotency_conflict: '恢复键与原批次不一致，请先查询原任务。',
+  pending_limit: '该主题已有 4 个等待或运行任务，请等待或取消后再提交。',
+  snapshot_changed: '证据快照已变化，旧正文已清除，请重新检索。',
+  index_not_ready: '索引尚未就绪；请先导入资料并等待任务成功。',
+  profile_mismatch: '当前索引与检索模型不匹配，请检查本机配置。',
+  lexical_index_not_ready: '混合检索需要重新构建词法索引。',
+  search_busy: '本机已有检索在运行，请稍后显式重试。',
+  request_timeout: '请求超时。写入结果可能未知，请查询状态。',
+  network_unavailable: '无法连接本机服务，请检查 API 后显式重试。',
+  storage_outcome_unknown: '服务端写入结果未知，请查询原恢复键或任务状态。',
+  invalid_response: '服务端响应格式不可用；写入结果可能未知，请查询状态。',
+};
+export function errorMessage(error: unknown) {
+  if (!(error instanceof ApiError)) return '操作未完成，请检查输入或本机服务后重试。';
+  return messages[error.code] ?? ({
+    403: '本机请求被拒绝，请从配置的同源 /app/ 地址访问。',
+    404: '未找到当前主题或记录。', 408: '请求未能及时完成，请查询写入状态。',
+    409: '数据或索引已变化，请刷新后重试。', 413: '请求过大，请遵守 TXT 批次限制。',
+    422: '输入未通过服务端校验，请检查 ID、文本编码与批次限制。',
+    429: '本机处理容量已满，请稍后显式重试。', 503: '存储或本机检索暂不可用，请检查服务配置。',
+  } as Record<number, string>)[error.status] ?? '本机服务操作失败，请检查服务后显式重试。';
+}
+export const outcomeUnknown = (error: unknown) => !(error instanceof ApiError) || error.status === 0 || error.status === 408 || error.status >= 500;

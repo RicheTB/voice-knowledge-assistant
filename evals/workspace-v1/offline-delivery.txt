@@ -1,0 +1,80 @@
+........................................................................ [  4%]
+........................................................................ [  8%]
+........................................................................ [ 12%]
+........................................................................ [ 16%]
+........................................................................ [ 20%]
+........................................................................ [ 24%]
+........................................................................ [ 28%]
+........................................................................ [ 32%]
+........................................................................ [ 36%]
+........................................................................ [ 40%]
+........................................................................ [ 44%]
+........................................................................ [ 48%]
+........................................................................ [ 52%]
+........................................................................ [ 56%]
+........................................................................ [ 60%]
+........................................................................ [ 64%]
+........................................................................ [ 68%]
+........................................................................ [ 72%]
+........................................................................ [ 76%]
+...................................FF................................... [ 80%]
+........................................................................ [ 84%]
+........................................................................ [ 88%]
+........................................................................ [ 92%]
+........................................................................ [ 96%]
+.......................................................................  [100%]
+=================================== FAILURES ===================================
+________ test_invalid_topic_rejected_before_service[a\n-/search-search] ________
+
+routes = (<fastapi.applications.FastAPI object at 0x10d109ad0>, <starlette.testclient.TestClient object at 0x10d7bdb90>, <Mock id='4514165264'>)
+suffix = '/search', method = 'search', topic = 'a\n'
+
+    @pytest.mark.parametrize("suffix,method", OPERATIONS)
+    @pytest.mark.parametrize("topic", ["_bad", "-bad", "a\n", "é", "a" * 129])
+    def test_invalid_topic_rejected_before_service(routes, suffix, method, topic):
+        _, client, service = routes
+        url = "/v1/topics/" + quote(topic, safe="") + suffix
+>       assert_error(client.post(url, json=request_body(method)), 422, "invalid_identifier")
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_search_routes.py:318: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+response = <Response [400 Bad Request]>, status = 422
+code = 'invalid_identifier'
+
+    def assert_error(response, status, code):
+>       assert response.status_code == status, response.text
+E       AssertionError: {"error":{"code":"invalid_path"}}
+E       assert 400 == 422
+E        +  where 400 = <Response [400 Bad Request]>.status_code
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_search_routes.py:92: AssertionError
+__ test_invalid_topic_rejected_before_service[a\n-/evidence/resolve-resolve] ___
+
+routes = (<fastapi.applications.FastAPI object at 0x10da817d0>, <starlette.testclient.TestClient object at 0x10dc8e090>, <Mock id='4526241232'>)
+suffix = '/evidence/resolve', method = 'resolve', topic = 'a\n'
+
+    @pytest.mark.parametrize("suffix,method", OPERATIONS)
+    @pytest.mark.parametrize("topic", ["_bad", "-bad", "a\n", "é", "a" * 129])
+    def test_invalid_topic_rejected_before_service(routes, suffix, method, topic):
+        _, client, service = routes
+        url = "/v1/topics/" + quote(topic, safe="") + suffix
+>       assert_error(client.post(url, json=request_body(method)), 422, "invalid_identifier")
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_search_routes.py:318: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+response = <Response [400 Bad Request]>, status = 422
+code = 'invalid_identifier'
+
+    def assert_error(response, status, code):
+>       assert response.status_code == status, response.text
+E       AssertionError: {"error":{"code":"invalid_path"}}
+E       assert 400 == 422
+E        +  where 400 = <Response [400 Bad Request]>.status_code
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_search_routes.py:92: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_search_routes.py::test_invalid_topic_rejected_before_service[a\n-/search-search]
+FAILED tests/test_search_routes.py::test_invalid_topic_rejected_before_service[a\n-/evidence/resolve-resolve]
+2 failed, 1797 passed in 18.94s

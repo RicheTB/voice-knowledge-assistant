@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "data": "three repository synthetic TXT documents; disposable owned PG17 and loopback API",
+  "model": "fixed local BGE-M3 FP32 ONNX; no provider calls",
+  "task_space": 7,
+  "checks": [
+    "public built shell loaded with CSP",
+    "memory Bearer login and durable Chinese topic creation",
+    "three TXT files submitted through real file input and queued in PG",
+    "actual Worker published successful active generation",
+    "actual query returned three candidate excerpts, PostgreSQL ranked first",
+    "selected first excerpt re-resolved with current snapshot",
+    "real 202 response intentionally lost: unknown banner, original key retained, no automatic POST, GET recovery and cancel",
+    "token absent from browser storage and DOM after login; no cookies",
+    "real source tombstone causes resolve 409 and removes candidate and verified bodies",
+    "final repaired backend and client repeat real TXT upload/Worker/search/resolve",
+    "successful job automatically refreshes sidebar source count and indexed state",
+    "390px narrow viewport has no horizontal overflow and evidence button works",
+    "reload drops token, topic and evidence state",
+    "real PG restart retains topic, sources and successful task after source request settles",
+    "keyboard Tab/Enter login works",
+    "explicit logout clears token, topic and evidence"
+  ],
+  "worker": {
+    "wall_seconds": 4.324,
+    "sampled_worker_tree_peak_rss_bytes": 1685848064,
+    "rss_samples": 35
+  },
+  "observed_top_score": 0.7464,
+  "screenshots": [
+    {
+      "path": "screenshots/desktop.png",
+      "sha256": "44dd078af81783680a729a1bad0a34a8fde2f0ead6060274e1b0c9ca4ab8a38f"
+    },
+    {
+      "path": "screenshots/mobile-search.png",
+      "sha256": "ebd2b90822a1f896a87aa66e5edc99314b9edf63307ff7ad50d37eb4e6f5b37e"
+    },
+    {
+      "path": "screenshots/mobile-top.png",
+      "sha256": "2adef5a11cac70717a91d67d163ba558ab2eb88db5cd6f62a675c4387a34c23a"
+    }
+  ],
+  "limitations": [
+    "synthetic workflow is engineering verification, not model quality or full MVP acceptance",
+    "narrow viewport is browser emulation, not a physical mobile device or screen reader audit",
+    "browser extension has its own storage key; app token scans passed",
+    "initial sidebar metadata defect was fixed and final build reverified"
+  ],
+  "model_approval": false,
+  "unknown_receipt": {
+    "unknown": {
+      "fault": {
+        "posts": 1,
+        "status": 202
+      },
+      "keyRetained": true,
+      "newSubmissionDisabled": true,
+      "unknownMessage": [
+        "提交结果未知，未自动重发。请保留原恢复键，仅查询原任务；断开页面不会取消服务端写入。"
+      ]
+    },
+    "end": {
+      "posts": 1,
+      "states": [
+        "已取消",
+        "已取消",
+        "已成功"
+      ],
+      "tokenInStorage": false,
+      "tokenInDOM": false,
+      "cookie": ""
+    }
+  },
+  "invalidated": {
+    "candidateCards": 0,
+    "verifiedCards": 0,
+    "alerts": [
+      "证据版本已失效，旧正文已清除，请重新检索。"
+    ]
+  },
+  "final_build": {
+    "topic": "topic-6b067a99-53e6-4da3-98ee-5cc6fea549d3",
+    "sidebar": "3 个来源 · 已有索引",
+    "verified": "项目的知识库使用PostgreSQL和pgvector保存资料与向量。导入任务保存在PostgreSQL，Worker领取任务后在本机计算向量。资料、索引和成功状态同事务提交。",
+    "candidates": 3,
+    "scripts": [
+      "/app/assets/index-Cljleezk.js"
+    ]
+  },
+  "mobile": {
+    "width": {
+      "viewport": 390,
+      "scroll": 390
+    },
+    "kind": "390x844 browser emulation; not physical device"
+  },
+  "reload": {
+    "credentialBlank": true,
+    "workspaceAbsent": true,
+    "evidenceAbsent": true
+  },
+  "pg_restart": {
+    "sidebar": "3 个来源 · 已有索引",
+    "states": [
+      "已成功"
+    ],
+    "sources": 3
+  },
+  "keyboard_login": {
+    "method": "Tab then Enter",
+    "target": "BUTTON",
+    "passed": true
+  },
+  "probe_failures": [
+    "First restart probe waited for job receipt but read sources before their asynchronous request settled; corrected to await source list, without product change."
+  ],
+  "logout": {
+    "tokenEmpty": true,
+    "evidenceAbsent": true,
+    "topicsAbsent": true,
+    "storedToken": false
+  },
+  "final_worker": {
+    "wall_seconds": 4.844,
+    "sampled_worker_tree_peak_rss_bytes": 1642004480,
+    "rss_samples": 39
+  },
+  "verified_build_sha256": {
+    "index.html": "2c3ac2f4cd796d81e390f000d6f8bc14ce0fea35454f421caa9c5601d4e77127",
+    "assets/index-BfNXSTnl.css": "875891399c65a95d489eecc153a4c8fcc1c5e511f75e2dfff218fc82dc47dc59",
+    "assets/index-Cljleezk.js": "18961056cbb40370a672dd5d2eecb7eff17eac7777b3af793dc76710373182c9"
+  },
+  "notes": [
+    "Initial desktop pass exposed stale sidebar metadata; repaired final build shown in screenshots.",
+    "Privacy scan ignores browser extension unrelated storage key while checking exact temporary token absence.",
+    "Synthetic lost-receipt injection awaits a real 202 then throws before UI receives it; DB/Worker/model/resolve are real."
+  ]
+}

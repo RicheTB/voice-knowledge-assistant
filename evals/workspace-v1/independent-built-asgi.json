@@ -1,0 +1,36 @@
+[
+  {
+    "path": "/app/",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "bytes": 477,
+    "csp": true,
+    "no_store": true
+  },
+  {
+    "path": "/app/assets/index-BfNXSTnl.css",
+    "status": 200,
+    "content_type": "text/css; charset=utf-8",
+    "bytes": 13464,
+    "csp": true,
+    "no_store": true
+  },
+  {
+    "path": "/app/assets/index-Cljleezk.js",
+    "status": 200,
+    "content_type": "text/javascript; charset=utf-8",
+    "bytes": 251775,
+    "csp": true,
+    "no_store": true
+  },
+  {
+    "path": "/app%0a",
+    "status": 400,
+    "error": "invalid_path"
+  },
+  {
+    "path": "/app%0a?asset=assets/index-Cljleezk.js",
+    "status": 400,
+    "error": "invalid_path"
+  }
+]

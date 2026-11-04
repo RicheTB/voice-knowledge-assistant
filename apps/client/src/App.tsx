@@ -1,0 +1,53 @@
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Api } from './api';
+import { Topics } from './Topics';
+import { Workspace } from './Workspace';
+import type { Topic } from './contracts';
+import { Empty, Notice } from './ui';
+
+export function App() {
+  const [api, setApi] = useState<Api | null>(null);
+  const [credential, setCredential] = useState('');
+  const [expired, setExpired] = useState(false);
+  useEffect(() => () => api?.dispose(), [api]);
+  function logout() {
+    api?.dispose(); setApi(null); setCredential('');
+  }
+  function connect(event: FormEvent) {
+    event.preventDefault();
+    const token = credential.trim();
+    if (!token || /[\s\x00-\x1f\x7f]/.test(token)) return;
+    setApi(new Api(token, () => { setApi(null); setCredential(''); setExpired(true); }));
+    setCredential(''); setExpired(false);
+  }
+  return <>
+    <a className="skip-link" href="#main">跳至工作区</a>
+    <header className="topbar">
+      <a className="brand" href="#main" aria-label="知序工作区"><span className="brand-mark" aria-hidden="true">知</span><span>知序<span className="brand-subtitle">本机知识工作区</span></span></a>
+      <div className="header-actions"><span className="local-tag">本机 · 同源连接</span>{api && <button className="button-quiet" onClick={logout}>退出并清空</button>}</div>
+    </header>
+    {api ? <Session api={api} /> : <main id="main" className="login-layout">
+      <section className="intro"><p className="eyebrow">LOCAL KNOWLEDGE / 01</p><h1>让资料有序，<br />让证据可寻。</h1><p className="intro-copy">把本机 TXT 整理为独立主题，从原文中检索线索，在使用前重新核验来源。</p><div className="intro-steps"><span>01 建立主题</span><span>02 导入资料</span><span>03 检索证据</span></div><p className="muted">当前提供候选证据，不生成 AI 回答。</p></section>
+      <section className="panel login-panel" aria-labelledby="login-title"><p className="eyebrow">连接工作区</p><h2 id="login-title">使用本机访问令牌</h2><p className="muted">请输入 API 配置的 Bearer token。凭据仅留在当前页面内存，刷新或退出后需要重新输入。</p>
+        <form onSubmit={connect}><label htmlFor="token">访问令牌</label><input id="token" type="password" name="vka-token" autoComplete="off" autoCapitalize="off" spellCheck={false} required value={credential} onChange={event => setCredential(event.target.value)} placeholder="输入 Bearer token（不含前缀）" /><button className="button-primary full" disabled={!credential.trim() || /[\s\x00-\x1f\x7f]/.test(credential.trim())}>进入工作区 <span aria-hidden="true">→</span></button></form>
+        {expired && <Notice error>凭据无效或已过期，连接已退出，页面状态已清空。</Notice>}
+        <div className="login-footnote">请从本机 API 提供的 <code>/app/</code> 地址访问。连接后会读取主题目录以验证权限。</div>
+      </section>
+    </main>}
+    <footer className="app-footer">知序 / LOCAL WORKSPACE<span>资料留在本机 · 引用回到原文</span></footer>
+  </>;
+}
+
+function Session({ api }: { api: Api }) {
+  const [topic, setTopic] = useState<Topic | null>(null);
+  const [directoryVersion, setDirectoryVersion] = useState(0);
+  const [recovery, setRecovery] = useState<Record<string, string>>({});
+  function remember(id: string, key: string) {
+    setRecovery(previous => ({ ...previous, [id]: key }));
+  }
+  return <main id="main" className="workspace-layout">
+    <Topics api={api} refreshVersion={directoryVersion} selected={topic?.topic_id} onSelect={setTopic} />
+    {topic ? <Workspace key={topic.topic_id} onFactsChanged={() => setDirectoryVersion(version => version + 1)} api={api} topic={topic} recoveryKey={recovery[topic.topic_id] ?? ''} rememberKey={key => remember(topic.topic_id, key)} /> : <section className="workspace-home"><p className="eyebrow">你的资料，一处工作</p><h1>从一个主题开始</h1><p className="muted">在左侧选择主题，或创建一个新主题。</p><Empty><span className="empty-symbol" aria-hidden="true">▤</span><strong>工作区已连接</strong><span>主题分开管理；导入任务和来源信息保存在本机。</span></Empty><div className="home-flow"><span>整理 TXT 完整批次</span><span aria-hidden="true">→</span><span>等待索引就绪</span><span aria-hidden="true">→</span><span>检索并核验证据</span></div></section>}
+  </main>;
+}

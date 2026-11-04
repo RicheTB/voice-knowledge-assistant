@@ -36,7 +36,9 @@ def upload(key):
 
 
 @contextmanager
-def local_api(dsn, *, model_root=None, assets=None, mode="dense", cache_socket=None, token=None):
+def local_api(
+    dsn, *, model_root=None, assets=None, mode="dense", cache_socket=None, token=None, web_dist=None
+):
     # Reserve then release an ephemeral local port; a rare bind race fails the smoke.
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -62,6 +64,8 @@ def local_api(dsn, *, model_root=None, assets=None, mode="dense", cache_socket=N
             VKA_SEARCH_CACHE_ENABLED="true",
             VKA_SEARCH_CACHE_SOCKET=str(cache_socket),
         )
+    if web_dist is not None:
+        env.update(VKA_API_WORKSPACE_ENABLED="true", VKA_WEB_DIST=str(web_dist))
     with tempfile.TemporaryDirectory(prefix="vka-http-smoke-") as directory:
         child = subprocess.Popen(
             [sys.executable, "-m", "vka_api.main"],

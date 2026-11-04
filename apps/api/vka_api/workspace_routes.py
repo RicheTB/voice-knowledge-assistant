@@ -1,0 +1,152 @@
+"""Owner-scoped workspace directory, backed by existing durable stores."""
+
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from starlette.concurrency import run_in_threadpool
+from vka_core.queue import QueueError
+from vka_core.workspace import WorkspaceError, topic_name
+
+from vka_api.import_routes import (
+    _ERROR_RESPONSES,
+    Digest,
+    Identifier,
+    ImportJobReceipt,
+    TopicPath,
+    _identifier,
+    _inline_schema,
+    _parse_json,
+    _query_pairs,
+)
+from vka_api.local_http import problem
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class Topic(Strict):
+    topic_id: Identifier
+    name: str = Field(min_length=1, max_length=128)
+    source_count: int = Field(ge=0)
+    indexed: bool
+
+
+class Topics(Strict):
+    topics: list[Topic] = Field(max_length=50)
+    next_after: Identifier | None
+
+
+class TopicResponse(Strict):
+    topic: Topic
+
+
+class CreateTopic(Strict):
+    topic_id: Identifier
+    name: str = Field(min_length=1, max_length=256)
+
+    @field_validator("name")
+    @classmethod
+    def valid_name(cls, value):
+        return topic_name(value)
+
+
+class Source(Strict):
+    source_id: Identifier
+    version_sha256: Digest
+    char_count: int = Field(ge=1)
+
+
+class Sources(Strict):
+    sources: list[Source] = Field(max_length=50)
+    has_more: bool
+
+
+class Jobs(Strict):
+    jobs: list[ImportJobReceipt] = Field(max_length=20)
+    has_more: bool
+
+
+router = APIRouter(prefix="/v1/topics", tags=["workspace"], responses=_ERROR_RESPONSES)
+
+
+async def _call(request, method, model, *args, mutation=False):
+    try:
+        result = await run_in_threadpool(
+            getattr(request.app.state.workspace_repository, method),
+            request.app.state.settings.api_owner_id,
+            *args,
+        )
+        # Strict whitelist rejects unexpected private fields instead of leaking them.
+        return JSONResponse(model.model_validate(result).model_dump(mode="json"))
+    except WorkspaceError as exc:
+        return problem(404 if exc.code == "not_found" else 409, exc.code)
+    except QueueError:
+        return problem(503, "storage_outcome_unknown" if mutation else "storage_unavailable")
+    except Exception:
+        return problem(500, "operation_failed")
+
+
+@router.get("", response_model=Topics)
+async def topics(request: Request):
+    if await request.body():
+        return problem(400, "unexpected_body")
+    try:
+        pairs = _query_pairs(request)
+        if len(pairs) > 1 or (pairs and pairs[0][0] != "after"):
+            raise ValueError("invalid query")
+        after = _identifier(pairs[0][1]) if pairs else None
+    except (ValueError, UnicodeError):
+        return problem(400, "invalid_query")
+    return await _call(request, "topics", Topics, after)
+
+
+@router.post(
+    "",
+    response_model=TopicResponse,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {"schema": _inline_schema(CreateTopic)},
+            },
+        },
+    },
+)
+async def create_topic(request: Request):
+    if request.scope.get("query_string"):
+        return problem(400, "invalid_query")
+    try:
+        value = _parse_json(await request.body())
+    except (ValueError, UnicodeError, RecursionError):
+        return problem(400, "invalid_json")
+    try:
+        body = CreateTopic.model_validate(value)
+        _identifier(body.topic_id)
+    except (ValueError, ValidationError):
+        return problem(422, "invalid_body")
+    return await _call(
+        request, "create_topic", TopicResponse, body.topic_id, body.name, mutation=True
+    )
+
+
+async def _listing(request, topic_id, method, model):
+    if request.scope.get("query_string"):
+        return problem(400, "invalid_query")
+    if await request.body():
+        return problem(400, "unexpected_body")
+    try:
+        _identifier(topic_id)
+    except ValueError:
+        return problem(422, "invalid_identifier")
+    return await _call(request, method, model, topic_id)
+
+
+@router.get("/{topic_id}/sources", response_model=Sources)
+async def sources(request: Request, topic_id: TopicPath):
+    return await _listing(request, topic_id, "sources", Sources)
+
+
+@router.get("/{topic_id}/jobs", response_model=Jobs)
+async def jobs(request: Request, topic_id: TopicPath):
+    return await _listing(request, topic_id, "jobs", Jobs)

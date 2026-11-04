@@ -1,0 +1,9 @@
+vka-worker help passed
+vka-queue help passed
+vka-import-text help passed
+vka-eval help passed
+vka-embedding-eval help passed
+vka-vectors help passed
+vka-index help passed
+vka-import-jobs help passed
+PASS: isolated 0.12.0 wheel, all core resources and 8 CLI help entries plus API loopback/shutdown; no dev/embedding dependencies

@@ -1,0 +1,20 @@
+[
+  {
+    "path": "assets/index-BfNXSTnl.css",
+    "sha256": "875891399c65a95d489eecc153a4c8fcc1c5e511f75e2dfff218fc82dc47dc59",
+    "matches_author_build": true,
+    "bytes": 13464
+  },
+  {
+    "path": "assets/index-Cljleezk.js",
+    "sha256": "18961056cbb40370a672dd5d2eecb7eff17eac7777b3af793dc76710373182c9",
+    "matches_author_build": true,
+    "bytes": 251775
+  },
+  {
+    "path": "index.html",
+    "sha256": "2c3ac2f4cd796d81e390f000d6f8bc14ce0fea35454f421caa9c5601d4e77127",
+    "matches_author_build": true,
+    "bytes": 477
+  }
+]

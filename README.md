@@ -2,7 +2,7 @@
 
 个人本机优先的知识助手。首版完成有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：已实现后端骨架、noop持久队列、TXT导入、真实BGE-M3评测、pgvector入库，DEV-006原子索引切换/读者租约，DEV-007本机TXT任务导入，DEV008本机HTTP上传/任务管理、DEV009文本检索/证据重验及DEV010可选混合检索/Redis候选缓存；各票验收状态与证据见docs/tasks。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、网页/PDF采集、问答接线或付费模型接入。
+**当前状态：已实现本机TXT导入、PG持久队列、真实BGE-M3评测、pgvector及原子索引切换、HTTP上传/任务管理、候选检索/证据重验与可选混合检索/Redis；DEV011新增本机Web工作区，各票验收状态与证据见docs/tasks。** 网页/PDF采集、问答接线和付费模型尚未实现。
 
 ## 仓库划分
 
@@ -101,7 +101,7 @@ TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符of
 
 ## 当前任务与下一步
 
-任务真源为[docs/tasks](docs/tasks/)；DEV001～003、DEV004、DEV005分别已合并PR1/2/3。DEV006已合并PR4；DEV007接通本机TXT快照、Worker实际编码和索引原子发布，验收以该票为准。DEV008接通HTTP上传/任务恢复、查询和取消。下一步优先检索业务入口及中文混合检索，再做缓存与证据问答。正式模型无答案评测、研究队列权限/预算、收费研究恢复和业务API仍需实现验收。Web、真实采集/问答尚未实现。
+任务真源为[docs/tasks](docs/tasks/)；DEV001～010已合并PR1～8。DEV011接通本机Web主题、上传、任务和证据浏览，下一步优先Agents SDK证据问答与多轮记忆，再接有界网页/PDF采集。无答案评测、研究队列权限/预算、收费研究恢复、真实采集与用户端到端验收仍需完成。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -118,7 +118,7 @@ uv run --locked vka-vectors ingest --input evals/pgvector-smoke-v1/encoded-corpu
 
 输入使用版本化 `EncodedCorpus`：source正文/hash、分块/span、profile和真实向量。命令只保存完整新文件，不覆盖输出；输出写失败时数据库可能已经提交，使用相同key/相同输入重试获取原generation。收到generation后，`search`必须提供同一owner/scope/profile、generation、查询向量JSON和新输出路径；`resolve`在引用交付前再次过滤失效块。`delete-source`持久化tombstone，旧代与迟到入库不能恢复来源。
 
-这是受信本机CLI，owner/scope隔离不替代未来API鉴权。新代初始ready；`vka-vectors search/resolve`只读ready，active/retired需使用下述租约接口。后台采集、中文FTS/Redis和问答尚未接入；同scope最多8代，无自动回收或隐私彻底删除承诺。来源更新使用expected_current_sha256比较并交换，避免旧批次覆盖新版本。
+这是受信本机CLI，owner/scope隔离不替代API鉴权。新代初始ready；`vka-vectors search/resolve`只读ready，active/retired需使用下述租约接口。DEV010中文FTS/Redis适用于业务search入口，后台采集和问答尚未接入；同scope最多8代，无自动回收或隐私彻底删除承诺。来源更新使用expected_current_sha256比较并交换，避免旧批次覆盖新版本。
 
 向量CLI返回码：0为回执已记录；2为输入/执行失败（不能据此断言数据库一定未提交）；3为数据库已提交但回执文件不可用。对3使用相同输入/key与新输出路径恢复，不换key盲重试。
 
@@ -186,3 +186,9 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 ```
 
 证据与失败记录见[HTTP验证](evals/http-import-v1/README.md)；合成闭环不代表模型无答案门禁或完整MVP验收。
+
+## 本机Web工作区（DEV011）
+
+先构建apps/client，再用既有强token、数据库和本地模型配置显式开启workspace；浏览器打开同源/app/。操作与启动见[API工作区指南](apps/api/README.md#本机web工作区dev011)和[前端说明](apps/client/README.md)。主题元数据与任务历史存PG，凭据只在页面内存。支持TXT完整批次、未知提交按key恢复、取消、候选检索与引用前重验；没有生成回答或自动外呼。
+
+真实浏览器验证使用自有临时PG/API与合成TXT，命令与已执行结果见[DEV011](docs/tasks/DEV-011.md)及[验证证据](evals/workspace-v1/README.md)。独立安装的Python wheel不包含前端dist，必须另行构建并配置绝对路径。

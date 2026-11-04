@@ -28,10 +28,21 @@ class LocalHTTP:
             self.hosts.add(host.encode())
         self.origins = {b"http://" + value for value in self.hosts}
         self.token = ("Bearer " + config.api_token.get_secret_value()).encode("ascii")
+        self.workspace = getattr(config, "api_workspace_enabled", False)
 
     async def __call__(self, scope, receive, send):
+        # Starlette's route regex can match before a trailing newline. Reject
+        # decoded controls before choosing the protected/public route boundary.
+        if scope["type"] == "http" and any(
+            ord(char) < 32 or ord(char) == 127 for char in scope.get("path", "")
+        ):
+            await problem(400, "invalid_path")(scope, receive, send)
+            return
+        public_shell = self.workspace and (
+            scope.get("path") == "/app" or scope.get("path", "").startswith("/app/")
+        )
         if scope["type"] != "http" or not (
-            scope["path"] == "/v1" or scope["path"].startswith("/v1/")
+            scope["path"] == "/v1" or scope["path"].startswith("/v1/") or public_shell
         ):
             await self.app(scope, receive, send)
             return
@@ -69,9 +80,20 @@ class LocalHTTP:
         if b"origin" in headers and headers[b"origin"] not in self.origins:
             await reject(403, "invalid_origin")
             return
-        if not secrets.compare_digest(headers.get(b"authorization", b""), self.token):
+        if not public_shell and not secrets.compare_digest(
+            headers.get(b"authorization", b""), self.token
+        ):
             await reject(401, "unauthorized")
             return
+        if public_shell:
+            if scope["method"] not in ("GET", "HEAD"):
+                response = problem(405, "method_not_allowed")
+                response.headers["Allow"] = "GET, HEAD"
+                await response(scope, receive, send)
+                return
+            if scope.get("query_string"):
+                await reject(400, "invalid_query")
+                return
         if headers.get(b"content-encoding", b"identity").lower() != b"identity":
             await reject(415, "unsupported_encoding")
             return
@@ -114,6 +136,17 @@ class LocalHTTP:
                     ]
                     + [(b"cache-control", b"no-store"), (b"x-content-type-options", b"nosniff")],
                 )
+                if public_shell:
+                    message["headers"] += [
+                        (
+                            b"content-security-policy",
+                            b"default-src 'none'; script-src 'self'; style-src 'self'; "
+                            b"img-src 'self' data:; connect-src 'self'; base-uri 'none'; "
+                            b"object-src 'none'; frame-ancestors 'none'; form-action 'none'",
+                        ),
+                        (b"referrer-policy", b"no-referrer"),
+                        (b"x-frame-options", b"DENY"),
+                    ]
             await send(message)
 
         body_deadline = asyncio.timeout(BODY_SECONDS)
@@ -136,6 +169,9 @@ class LocalHTTP:
                         break
             if length is not None and length != len(body):
                 await reject(400, "content_length_mismatch")
+                return
+            if public_shell and body:
+                await reject(400, "unexpected_body")
                 return
             if body and scope["method"] == "POST":
                 media = headers.get(b"content-type", b"").split(b";", 1)[0].strip().lower()

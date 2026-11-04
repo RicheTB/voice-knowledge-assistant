@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     api_imports_enabled: bool = False
     api_search_enabled: bool = False
+    api_workspace_enabled: bool = False
+    web_dist: Path | None = None
     search_model_root: Path | None = None
     search_assets: Path | None = None
     search_retrieval_mode: Literal["dense", "hybrid"] = "dense"
@@ -33,6 +35,16 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_import_api(self):
+        if self.api_workspace_enabled:
+            if not (self.api_imports_enabled and self.api_search_enabled):
+                raise ValueError("workspace requires import and search APIs")
+            if (
+                self.web_dist is None
+                or not self.web_dist.is_absolute()
+                or ".." in self.web_dist.parts
+                or "\0" in str(self.web_dist)
+            ):
+                raise ValueError("explicit absolute workspace build path required")
         if self.api_imports_enabled or self.api_search_enabled:
             if self.api_token is None or not re.fullmatch(
                 r"[A-Za-z0-9_-]{32,128}", self.api_token.get_secret_value()

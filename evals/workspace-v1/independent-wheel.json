@@ -1,0 +1,6 @@
+{
+  "wheel_sha256": "ee9073c2af1374a7543b283a1c65b00b916f83654d81e7fdab5f0d8bd6fe54d5",
+  "source_and_report_matched_resources": 35,
+  "includes_004": true,
+  "no_client_dist_or_dotenv": true
+}

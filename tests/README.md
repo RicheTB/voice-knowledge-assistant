@@ -38,3 +38,5 @@ DEV008（v0.9.0，2026-11-04，Codex）：test_local_http覆盖配置/ASGI认证
 
 
 DEV010（v0.11.0，2026-11-04，Codex）：1732离线、158真实PG、4Redis及38步实际HTTP/模型闭环，独立560冻结测试（子集不能累加）。只对scripts/test_redis_cache.py自建socket使用PGTEST_REDIS_SOCKET；根conftest清VKA_，首轮4skip保留。冻结集/完整复现见evals/hybrid-cache-v1，混合质量未放行。
+
+DEV011（v0.12.0，2026-11-05，Codex）：1799离线、164PG（4专用Redis显式skip）、24页面行为、真实浏览器同源闭环。独立55边界与40源码hash、前端逐字节构建、35包资源验证，详见evals/workspace-v1/README.md。scripts/workspace_fixture.py只创建自己的临时PG/API，stdin worker/restart/stop；仅合成TXT和固定本地模型，控制文件含临时token不得提交。390px模拟不等于实体移动端/读屏验收。
