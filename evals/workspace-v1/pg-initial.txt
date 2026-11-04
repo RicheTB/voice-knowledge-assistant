@@ -1,0 +1,64 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 165 items
+
+tests/integration/test_cache_independent_redis.py ssss                   [  2%]
+tests/integration/test_http_independent_pg.py ...                        [  4%]
+tests/integration/test_hybrid_independent_pg.py .......                  [  8%]
+tests/integration/test_hybrid_pg.py ..                                   [  9%]
+tests/integration/test_import_cli_pg.py ..                               [ 10%]
+tests/integration/test_import_http_pg.py .....                           [ 13%]
+tests/integration/test_import_independent_pg.py ...                      [ 15%]
+tests/integration/test_import_jobs_pg.py .....................           [ 28%]
+tests/integration/test_import_remaining_boundaries_pg.py ...             [ 30%]
+tests/integration/test_index_cli_pg.py ..                                [ 31%]
+tests/integration/test_index_lifecycle_pg.py .............               [ 39%]
+tests/integration/test_index_review_pg.py .....                          [ 42%]
+tests/integration/test_queue.py .........................                [ 57%]
+tests/integration/test_queue_cli.py ..                                   [ 58%]
+tests/integration/test_queue_review.py ....                              [ 61%]
+tests/integration/test_search_independent_pg.py .............            [ 69%]
+tests/integration/test_search_snapshot_pg.py ...........                 [ 75%]
+tests/integration/test_vector_cli_pg.py .                                [ 76%]
+tests/integration/test_vector_store_pg.py .............................F [ 94%]
+......                                                                   [ 98%]
+tests/integration/test_workspace_pg.py ...                               [100%]
+
+=================================== FAILURES ===================================
+__________ test_migration_repeat_and_queue_resources_are_independent ___________
+
+repo = <vka_core.vector_store.VectorRepository object at 0x10b9bde50>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_3084d407b98a45b8a837cae45b23a98c host=/private/tmp/vka-pg-poqdev83/socket'
+
+    def test_migration_repeat_and_queue_resources_are_independent(repo, pg_dsn):
+        repo.migrate()
+        queue = QueueRepository(pg_dsn)
+        queue.migrate()
+        repo.migrate()
+        queue.migrate()
+        assert queue.enqueue("queue-still-works")
+        assert ingest(repo)
+        with psycopg.connect(pg_dsn) as conn:
+>           assert conn.execute(
+                "SELECT version FROM vka_vector.migrations ORDER BY version"
+            ).fetchall() == [
+                ("001_vectors.sql",),
+                ("002_index_lifecycle.sql",),
+                ("003_lexical_profile.sql",),
+            ]
+E           AssertionError: assert [('001_vector...labels.sql',)] == [('001_vector...rofile.sql',)]
+E             
+E             Left contains one more item: ('004_topic_labels.sql',)
+E             Use -v to get more diff
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_vector_store_pg.py:540: AssertionError
+=========================== short test summary info ============================
+SKIPPED [2] tests/integration/test_cache_independent_redis.py:59: main agent must provide dedicated synthetic Redis socket
+SKIPPED [1] tests/integration/test_cache_independent_redis.py:68: main agent must provide dedicated synthetic Redis socket
+SKIPPED [1] tests/integration/test_cache_independent_redis.py:84: main agent must provide dedicated synthetic Redis socket
+FAILED tests/integration/test_vector_store_pg.py::test_migration_repeat_and_queue_resources_are_independent
+================== 1 failed, 160 passed, 4 skipped in 56.84s ===================

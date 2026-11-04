@@ -1,5 +1,14 @@
 # 版本记录
 
+## v0.12.0 — 2026-11-05 — DEV011本机Web工作区
+
+- React/TypeScript/Vite同源工作区：中文主题、TXT完整批次、任务状态/取消、未知结果按原key恢复、候选检索与证据重验；凭据仅内存，刷新重新登录。
+- 追加PG主题名称迁移004与有界目录/来源/任务列表；旧主题兼容、服务端owner、无正文或租约泄露。workspace默认关闭，不自动建库/迁移/启动Worker，Python wheel需另配前端dist。
+- 静态壳保留本机Host/Origin边界与CSP；独立复核修复编码换行路径别名及自有测试夹具继承PG环境两P2。页面修复轮询错误后切前台自动重试、任务成功目录元数据未更新。
+- 真实自建PG/API/固定BGE-M3浏览器闭环、回执丢失恢复/取消、删除后409清旧、窄屏及重启恢复证据见DEV011任务票和evals/workspace-v1。合成资料工程验收不替代模型无答案/完整RAG/用户验收。
+- 主Codex集成，Copernicus页面实现，Noether独立审查；真实ID、命令、首轮失败与最终状态见共享参与记录及任务票。Agents SDK问答、网页/PDF、语音与付费授权仍待后票。
+
+
 ## v0.11.0 — 2026-11-04 — DEV010混合检索与候选缓存
 
 - 工程验收已完成；[PR8](https://github.com/RicheTB/voice-knowledge-assistant/pull/8)为交付入口，合并状态以GitHub/basic-book为准。主最终130文件lint/format，65签收hash未变；两成员已关闭。

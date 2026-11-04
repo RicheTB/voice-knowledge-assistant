@@ -1,0 +1,35 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "path": "/app%0A",
+      "expected_status": 400,
+      "actual_status": 400
+    },
+    {
+      "path": "/app%0a?asset=assets/index-Cljleezk.js",
+      "expected_status": 400,
+      "actual_status": 400
+    },
+    {
+      "path": "/app/",
+      "expected_status": 200,
+      "actual_status": 200
+    },
+    {
+      "path": "/v1/topics",
+      "expected_status": 401,
+      "actual_status": 401
+    },
+    {
+      "path": "/app/",
+      "expected_status": 403,
+      "actual_status": 403
+    },
+    {
+      "path": "/app/",
+      "expected_status": 403,
+      "actual_status": 403
+    }
+  ]
+}

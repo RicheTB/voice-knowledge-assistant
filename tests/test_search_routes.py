@@ -311,11 +311,20 @@ def test_every_query_parameter_rejected(routes, suffix, method, query):
 
 
 @pytest.mark.parametrize("suffix,method", OPERATIONS)
-@pytest.mark.parametrize("topic", ["_bad", "-bad", "a\n", "é", "a" * 129])
-def test_invalid_topic_rejected_before_service(routes, suffix, method, topic):
+@pytest.mark.parametrize(
+    "topic,status,code",
+    [
+        ("_bad", 422, "invalid_identifier"),
+        ("-bad", 422, "invalid_identifier"),
+        ("a\n", 400, "invalid_path"),
+        ("é", 422, "invalid_identifier"),
+        ("a" * 129, 422, "invalid_identifier"),
+    ],
+)
+def test_invalid_topic_rejected_before_service(routes, suffix, method, topic, status, code):
     _, client, service = routes
     url = "/v1/topics/" + quote(topic, safe="") + suffix
-    assert_error(client.post(url, json=request_body(method)), 422, "invalid_identifier")
+    assert_error(client.post(url, json=request_body(method)), status, code)
     assert not service.mock_calls
 
 

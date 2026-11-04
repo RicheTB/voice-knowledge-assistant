@@ -1,6 +1,6 @@
 # 实时 API
 
-版本v0.11.0（2026-11-04，Codex）。默认只有离线健康端点；DEV008增加本机个人TXT上传和持久任务管理，DEV009增加文本候选检索/证据重验，DEV010追加可选混合检索和Redis候选缓存。无Web界面、Conversation Agent、PDF/网页解析、生成回答或SSE实现。
+版本v0.12.0（2026-11-04，Codex）。默认只有离线健康端点；显式开关启用本机TXT上传、持久任务管理、候选检索/证据重验、可选混合检索/Redis，以及DEV011同源Web工作区。Conversation Agent、PDF/网页解析、生成回答或SSE尚未实现。
 
 ## 启用与恢复
 
@@ -50,6 +50,7 @@ topic_id、source_id、key各1–128字符，首字符字母数字，其余可�
 | v0.9.0 | 2026-11-04 | Codex | 本机上传/任务API、配置/边界/恢复与回滚 |
 | v0.10.0 | 2026-11-04 | Codex | 本机文本检索、证据版本重验与单查询资源/错误边界 |
 | v0.11.0 | 2026-11-04 | Codex | 混合检索、候选缓存、旧代升级、故障回源及专用Redis配置 |
+| v0.12.0 | 2026-11-04 | Codex | 同源Web静态壳、主题目录/来源/任务列表，内存凭据和完整批次交互 |
 
 ## 文本检索与证据重验（DEV009）
 
@@ -152,3 +153,37 @@ redis-server --port 0 --unixsocket "$VKA_REDIS_DIR/redis.sock" --unixsocketperm 
 回滚设置dense并关闭cache；已有资料/新列和旧代保留，不DROP。降至旧包前移除新增配置、停旧Worker，不能混版本写入。测试用自有临时服务与合成题集，见`docs/tasks/DEV-010.md`和`evals/hybrid-cache-v1/`。正式问答、拒答质量、Web和真实主题验收仍后续。
 
 实现依据：[jieba官方说明](https://github.com/fxsjy/jieba)、[PG17全文检索](https://www.postgresql.org/docs/17/textsearch-controls.html)、[redis-py连接](https://redis.readthedocs.io/en/stable/connections.html)、[Redis驱逐策略](https://redis.io/docs/latest/develop/reference/eviction/)。
+
+## 本机Web工作区（DEV011）
+
+公共壳和业务路由分派前统一拒绝解码路径中的C0/DEL控制字符，返回400 invalid_path，避免换行路由别名绕过边界；普通不合规topic_id仍是422 invalid_identifier。`/app`根处理器不接收asset查询参数。
+
+先按既有说明配置专用PG、强token和固定本地模型，停止旧API/Worker后显式运行`vka-import-jobs migrate`，追加vector004主题名称表；不会自动迁移或建用户业务库。前端需先构建（精确Node见apps/client/.node-version）：
+
+```sh
+cd apps/client
+npm ci
+npm run build
+# 回仓库根目录，配置既有VKA_DATABASE_URL/VKA_API_TOKEN及search模型路径
+cd ../..
+VKA_API_IMPORTS_ENABLED=true VKA_API_SEARCH_ENABLED=true \
+  VKA_API_WORKSPACE_ENABLED=true VKA_WEB_DIST=/absolute/voice-knowledge-assistant/apps/client/dist \
+  uv run --locked --group embedding vka-api
+```
+
+在同一监听地址打开`http://127.0.0.1:8000/app/`。静态壳可读取，业务接口仍需输入Bearer；凭据只驻留页面内存，刷新重新输入。CSP仅同源脚本/样式，无远程字体/分析；不放宽Host/Origin/loopback，不通过URL或浏览器存储保存token。构建产物不随Python wheel分发，独立安装时仍须提供可信本地dist；缺少文件503 workspace_build_unavailable。npm开发服务器仅用于前端开发，业务验收使用同源构建，不配置跨域代理。
+
+|接口|行为与限制|
+|---|---|
+|GET /v1/topics|服务端owner；按topic_id字节序每页50，唯一可选after游标；返回topics和next_after，包含旧scope及待导入主题|
+|POST /v1/topics|严格topic_id/name；名称NFC去首尾空白1–80字、无控制字符；同ID同名200幂等，不同名409 topic_conflict|
+|GET /v1/topics/{topic_id}/sources|最多50当前未删来源，仅source_id/version_sha256/char_count及has_more，无正文|
+|GET /v1/topics/{topic_id}/jobs|最近20任务回执及has_more，不读payload/租约字段；无query，未知主题404|
+
+目录只负责元数据，主题创建不触碰data/index revision。旧未命名主题使用ID作为名称。POST响应丢失不能断言没创建；目录刷新或同ID同名查询恢复，不能自动换ID重试。旧资料库超过16来源时不能通过这个有界上传入口全量更新；页面提示边界，不截断提交。
+
+TXT导入仍须一次携带主题全部当前未删来源，最多16文件/64KiB/64块。上传文件名只用于校验，资料身份是source_id；更新同一文件时保持该ID，漏选不能当删除。页面显示批次内容、现有ID和提交key。结果未知保留key，仅显式GET恢复；404也不证明原请求已取消。queued状态不证明Worker健康，需另起既有`vka-worker --imports`；浏览器关闭/断网不取消任务。任务历史从PG恢复，当前界面只列最近20项，较旧任务可按原key读取。任务完成/取消保持既有fencing规则。
+
+搜索只展示候选证据，不生成答案或宣称可回答。选用证据时再次resolve当前快照；409或missing清除过期内容并要求重新搜索。切主题/退出丢弃迟到响应；客户端Abort不等于停止服务端编码。模型无答案与hybrid质量限制沿用DEV010。
+
+回滚关闭workspace并移除新配置，保留004表与既有事实；原API/CLI仍可使用，不DROP或自动清库。若卸载新包，应同步清除旧包不认识的环境键。
