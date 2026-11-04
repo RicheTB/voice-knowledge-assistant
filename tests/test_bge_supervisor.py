@@ -104,3 +104,33 @@ def test_optional_observation_failure_is_recorded_without_losing_result(tmp_path
     assert data["reason"] == "completed"
     assert data["observation_errors"] == ["swap_before", "swap_after"]
     assert data["result_sha256"]
+
+
+def test_nonzero_swap_observation_is_recorded(monkeypatch):
+    run = module()
+    monkeypatch.setattr(run.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(
+        run.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=1, stdout="")
+    )
+    errors = []
+    assert run.observation(run.host_swap, errors, "swap_before") is None
+    assert errors == ["swap_before"]
+
+
+def test_child_exit_after_wall_limit_is_failure(tmp_path, monkeypatch):
+    run = module()
+    result, watch = tmp_path / "result.json", tmp_path / "watch.json"
+    monkeypatch.setattr(
+        run.sys, "argv", ["bench", "--output", str(result), "--watch-output", str(watch)]
+    )
+    monkeypatch.setattr(run, "host_swap", lambda: None)
+    clock = iter([0, 601, 601])
+    monkeypatch.setattr(run.time, "monotonic", lambda: next(clock))
+
+    def spawn(*args, **kwargs):
+        result.write_text("{}")
+        return SimpleNamespace(pid=123, returncode=0, poll=lambda: 0)
+
+    monkeypatch.setattr(run.subprocess, "Popen", spawn)
+    assert run.main() == 2
+    assert json.loads(watch.read_text())["reason"] == "wall_limit_exceeded"

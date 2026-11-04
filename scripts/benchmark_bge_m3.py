@@ -21,7 +21,9 @@ def host_swap() -> str | None:
     result = subprocess.run(
         ["/usr/sbin/sysctl", "-n", "vm.swapusage"], capture_output=True, text=True, timeout=3
     )
-    return result.stdout.strip() if result.returncode == 0 else None
+    if result.returncode != 0 or not result.stdout.strip():
+        raise ValueError("host swap observation failed")
+    return result.stdout.strip()
 
 
 def observation(function, errors: list[str], label: str):
@@ -127,6 +129,11 @@ def main() -> int:
             "observation_errors": errors,
         }
     )
+    # A child can exit between polls; still enforce the complete observed wall time.
+    record["wall_seconds"] = time.monotonic() - start
+    if reason == "completed" and record["wall_seconds"] > record["wall_limit_seconds"]:
+        reason = "wall_limit_exceeded"
+        record["reason"] = reason
     with args.watch_output.open("x", encoding="utf-8") as handle:
         handle.write(json.dumps(record, indent=2) + "\n")
     print(json.dumps(record, indent=2))

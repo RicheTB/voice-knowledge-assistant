@@ -1,5 +1,11 @@
 # 版本记录
 
+## v0.5.2 — 2026-11-04 — DEV-004真实评测续办
+
+- 修改`docs/tasks/DEV-004.md`、`scripts/benchmark_bge_m3.py`、`tests/test_bge_supervisor.py`和本文件；包版本仍0.5.0。
+- Averroes独立预审发现子进程末尾超过墙钟可能返回成功、sysctl非零未记观测错误；主Codex修复并补两项回归，8项监控测试通过。真实模型测量随后独立验收。
+- 下载诊断发现CLI未继承已配置系统代理；直连有TLS/零字节失败，经已有本机代理探测同一官方Range成功。开始有界恢复，固定模型/门禁不变，不覆盖旧失败报告。
+
 ## v0.5.1 — 2026-11-04 — DEV-004草稿交付登记
 
 - 仅修改`docs/tasks/DEV-004.md`和本文件；包版本仍0.5.0。登记实现80dd304远端SHA、草稿PR2、basic-book参与索引v1.6.0及全局版本回读。任务仍blocked，真实模型NOT_RUN，不把GitHub同步当验收完成。
