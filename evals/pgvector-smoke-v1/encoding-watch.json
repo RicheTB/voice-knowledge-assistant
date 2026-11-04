@@ -1,0 +1,17 @@
+{
+  "started_at": "2026-11-04T09:50:21.087080+00:00",
+  "wall_limit_seconds": 600,
+  "rss_limit_bytes": 4294967296,
+  "sample_interval_seconds": 0.25,
+  "swap_before": "total = 4096.00M  used = 2989.38M  free = 1106.62M  (encrypted)",
+  "swap_scope": "host-wide, not attributable to this process",
+  "disk_free_before": 11992858624,
+  "reason": "completed",
+  "exit_code": 0,
+  "wall_seconds": 8.014078750005865,
+  "sampled_peak_rss_bytes": 1664139264,
+  "swap_after": "total = 4096.00M  used = 2989.38M  free = 1106.62M  (encrypted)",
+  "disk_free_after": 11991650304,
+  "result_sha256": "6e3547ccd5e4b73195367591cf3a7c702316caec4d2d0131beee0e43534bb2b1",
+  "observation_errors": []
+}

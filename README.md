@@ -2,7 +2,7 @@
 
 个人本机优先的知识助手。首版完成有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：后端基础、noop持久队列、DEV-003离线TXT导入及检索评测工具已实现，验收状态见任务票。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、业务采集、检索、对话或付费模型接入。
+**当前状态：后端基础、noop持久队列、TXT导入、中文检索评测及BGE-M3本机真实评测已完成；DEV-005新增隔离开发范围的pgvector入库/检索能力，验收状态见任务票。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、业务采集/问答接线或付费模型接入。
 
 ## 仓库划分
 
@@ -24,7 +24,7 @@ Python三个包以一个发行包安装：`vka_api`、`vka_worker`、`vka_core`�
 - 产品Agent使用Agents SDK：API中的Conversation；Worker中的Planner、Quality、Knowledge Organizer。
 - PostgreSQL保存事实、授权、任务和预算；pgvector + 中文词法检索；Redis只做缓存；S3兼容对象存储保存原始资料。
 - 任务队列采用PG持久化表 + Python Worker；首版不引入RabbitMQ、Celery、LangGraph、Neo4j或Milvus。
-- 文本供应商暂选DeepSeek，精确模型、端点及数值预算仍待确认。Embedding基线与small/reranker/INT8候选待授权评测后定案；不自动切换供应商。
+- 文本供应商暂选DeepSeek，精确模型、端点及数值预算仍待确认。BGE-M3 FP32基线已完成合成题集实测，无答案门禁仍未通过；small/reranker/INT8候选及生产选型待验证，不自动切换供应商。
 - HTTP/SSE用于文本与业务事件，不承担未来双向音频。文本保留完整记录；语音仅持久化总结，不存录音或逐字稿。
 
 ## 开始协作
@@ -100,3 +100,20 @@ TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符of
 任务真源：[DEV-001](docs/tasks/DEV-001.md)、[DEV-002](docs/tasks/DEV-002.md)、[DEV-003](docs/tasks/DEV-003.md)、[DEV-004](docs/tasks/DEV-004.md)。DEV-001～003已经通过[PR #1](https://github.com/RicheTB/voice-knowledge-assistant/pull/1)合并main。当前优先完成BGE-M3本机隔离评测，不把词法分数作为模型定案；真实研究队列的权限/预算、长任务心跳与业务API仍须逐项实现验收。Web、真实采集/问答尚未实现。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 显式向量入库（DEV-005）
+
+当前提供开发/评测用途的 `vka-vectors` 命令，状态与验收见[DEV-005](docs/tasks/DEV-005.md)。既有PG17/pgvector 0.8.6须可用，显式配置项目专用VKA_DATABASE_URL后才能迁移/读写；API/Worker不会自动迁移或启用模型。真实向量和隔离PG重启测试见[入库评测说明](evals/pgvector-smoke-v1/README.md)。
+
+```sh
+uv run --locked vka-vectors migrate
+uv run --locked vka-vectors ingest --input evals/pgvector-smoke-v1/encoded-corpus.json \
+  --owner-id local-evaluation-owner --scope-id demo-topic --key demo-import-1 \
+  --output /absolute/new-ingest-receipt.json
+```
+
+输入使用版本化 `EncodedCorpus`：source正文/hash、分块/span、profile和真实向量。命令只保存完整新文件，不覆盖输出；输出写失败时数据库可能已经提交，使用相同key/相同输入重试获取原generation。收到generation后，`search`必须提供同一owner/scope/profile、generation、查询向量JSON和新输出路径；`resolve`在引用交付前再次过滤失效块。`delete-source`持久化tombstone，旧代与迟到入库不能恢复来源。
+
+这是受信本机CLI，owner/scope隔离不替代未来API鉴权。generation仅ready、显式选择，未接正式业务active指针、后台采集、中文FTS/Redis或问答；同scope暂限8代，无自动回收或隐私彻底删除承诺。来源更新使用expected_current_sha256比较并交换，避免旧批次覆盖新版本。
+
+向量CLI返回码：0为回执已记录；2为输入/执行失败（不能据此断言数据库一定未提交）；3为数据库已提交但回执文件不可用。对3使用相同输入/key与新输出路径恢复，不换key盲重试。

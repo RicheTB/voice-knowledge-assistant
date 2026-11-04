@@ -1,0 +1,41 @@
+{
+  "artifact_version": "vector-encoding-provenance-v1",
+  "git_base": "9b41d0e94971a4edc9b1c16ddf4fe84ef60cec5c",
+  "working_tree": "DEV005 uncommitted development files; CLI and frozen encoder inputs identified by hashes below",
+  "source_sha256": {
+    "packages/core/vka_core/vector_cli.py": "f4e8d94be6ea1e4a3b532303a3ddb1da77ed87cb307e49101bac7b1410a44382",
+    "packages/core/vka_core/embedding_eval.py": "b0ee6ae5f5a1cbfc54db8b6dc8b0e351b270403e5f96aa33f65532a4bf7a3559",
+    "packages/core/vka_core/model_assets.py": "9f24cbdf5fe6ea5fd9bd3f2341704c7df4595b1d4dc5e834a712c84d7ec97cc8",
+    "packages/core/vka_core/retrieval_eval.py": "9ee6f5285345c65fa11e73e90326f04d005bca3d195e89c9c04adfaae0db2017",
+    "uv.lock": "bd46f64a15d5d95c463dc3d9a67b450970b6cdf83f12678ad2dcc7aed770b34b",
+    "evals/chinese-smoke-v3/dataset.json": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+    "evals/bge-m3-cpu-v1/assets.json": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b",
+    "evals/pgvector-smoke-v1/encoded-corpus.json": "6e3547ccd5e4b73195367591cf3a7c702316caec4d2d0131beee0e43534bb2b1",
+    "evals/pgvector-smoke-v1/encoding-watch.json": "1b8292d0a8f6da398639997689deeec3cb6d49ff3449355a1ddf2be3dc98a58b"
+  },
+  "supervisor_sha256": "4ef7a17006c23da27c26cc7db961d6687e470bdf6d0d21f9d387c998aee861da",
+  "supervisor_derivation": "Exact scripts/benchmark_bge_m3.py at base, ROOT bound to repository; child module changed to vka_core.vector_cli encode-eval; same resource limits and observation rules. Temporary supervisor is operational, not shipped API.",
+  "runtime": "Python 3.11.16, same locked embedding group and official model assets as DEV004",
+  "superseded_by_later_code": true,
+  "model_approval": false,
+  "pg_verification_sha256": {
+    "packages/core/vka_core/vector_store.py": "1a6a859233bab955e1167d8d8afb86511f438122fceecb7e66b44d1629fc2fc0",
+    "packages/core/vka_core/vector_sql/001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+    "scripts/test_pg_queue.py": "1914c7406256df0eb2ca040a8cb0ba5afaae9f8673ec4462850946f38689b08a",
+    "scripts/vector_smoke.py": "8b744e2ea78b6aef130b6f7ea59cebe8363c8cad98f20b98d613e07b961f25f1",
+    "tests/integration/test_vector_store_pg.py": "04a5777ff3f9cb9f83eba5ce35cf86a29d4a53a6cea8aa9e074ea0a750cd08c1",
+    "tests/integration/test_vector_cli_pg.py": "3589b68df1faa55ad77d6e1fd44014a9aba31e91d6030e555e30175949faf334",
+    "evals/pgvector-smoke-v1/pg-result.json": "44bed85fd1911ee58db2df33cc7873cae899347381175c199d76295da3300acb"
+  },
+  "pg_verification_note": "Hashes recorded after successful first PG run, before further review; 68 tests passed, real vectors/restart/delete passed. Re-run reports, if required, retain original results.",
+  "final_verification_sha256": {
+    "packages/core/vka_core/vector_cli.py": "84fb235ccaaddf5ca54ec4d89d92276a6850bf7fe122bb787eb016e4b132a3a6",
+    "scripts/vector_smoke.py": "41dc30031c3f2e442fe0fce5a430c54b2d89e3e12ae5b68983cf0615a6d811b3",
+    "scripts/test_pg_queue.py": "e33b9f10263206eee656c4ff879c9216fcc73ce09fa25da3c6cd19620192ec0b",
+    "tests/test_vector_cli.py": "a4a3ea59d6b9043780e0e694b18f23bd38b263e3909150023b4e1f9823662885",
+    "tests/test_vector_smoke.py": "b355d21d81a48fd68f7c5cccd632e07a43465b199e46a6cbeed33883b6be6df0",
+    "tests/integration/test_vector_cli_pg.py": "5e2b95f9f892c7cf16a53dbe34317fdea378eb943f791d2e777913e3a3c695ad",
+    "evals/pgvector-smoke-v1/pg-result-final.json": "96dd8344e1b1c1a62985d3bc2aa8b5966f0f5c9ee6172b33ad8b2df83e499cac"
+  },
+  "later_code_note": "CLI duplicate-ID/commit-receipt handling and smoke validation improved after encoding. Encoding function/model inputs unchanged; original batch/watch/report remain frozen. pg-result-final.json from repaired harness: 68 real PG tests, restart/deletion PASS; 438 offline tests PASS."
+}

@@ -1,5 +1,6 @@
 """Run real PG tests in a disposable, private Unix-socket-only PostgreSQL 17 cluster."""
 
+import argparse
 import os
 import shutil
 import subprocess
@@ -12,6 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Disposable PG17 integration verification")
+    parser.add_argument("--vector-batch", type=Path)
+    parser.add_argument("--vector-report", type=Path)
+    args = parser.parse_args()
+    if bool(args.vector_batch) != bool(args.vector_report):
+        parser.error("vector batch and report must be supplied together")
+    if args.vector_report and (args.vector_report.exists() or args.vector_report.is_symlink()):
+        parser.error("vector report must be new")
     required = {name: shutil.which(name) for name in ("initdb", "pg_ctl", "postgres")}
     if not all(required.values()):
         print("PostgreSQL 17 binaries are required; no service will be installed.", file=sys.stderr)
@@ -77,6 +86,11 @@ def main() -> int:
         repo.migrate()
         task = repo.enqueue("restart-" + uuid4().hex)
         before = repo.events(task["id"])
+        vector_state = None
+        if args.vector_batch:
+            from vector_smoke import prepare
+
+            vector_state = prepare(env["PGTEST_DSN"], args.vector_batch)
         subprocess.run(
             [required["pg_ctl"], "-D", str(data), "-m", "fast", "-w", "restart", "-l", str(log)],
             env=env,
@@ -85,9 +99,19 @@ def main() -> int:
             timeout=30,
         )
         after = QueueRepository(env["PGTEST_DSN"])
-        assert after.get(task["id"])["state"] == "queued"
-        assert after.events(task["id"]) == before
+        if after.get(task["id"])["state"] != "queued" or after.events(task["id"]) != before:
+            raise RuntimeError("restart changed queued task or events")
         print("PASS: restart retained queued task and stable event IDs", flush=True)
+        if vector_state is not None:
+            from vector_smoke import after_restart
+            from vka_core.vector_cli import write_new
+
+            report = after_restart(env["PGTEST_DSN"], vector_state)
+            write_new(args.vector_report, report)
+            print(
+                "PASS: real vectors, cosine rankings, restart, deletion and late-write fencing",
+                flush=True,
+            )
         return 0
     finally:
         # Never remove an active cluster if stop fails. Only this script's fresh directory is owned.

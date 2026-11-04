@@ -11,3 +11,9 @@ DEV-002（v0.3.0，2026-11-04，Codex）：新增tests/integration真实PG并发
 DEV-003（v0.4.0）：新增TXT输入/Unicode/identity/CLI保护测试和指标手算/分母/hash/坏run/gold结构校验。合成gold正确性仍需独立语义审核，pytest全绿不等于标注通过。scripts/smoke_retrieval.py验证安装后的两个入口及排名复算；不需要数据库、模型或网络。
 
 DEV-004（v0.5.0，2026-11-04，Codex）：资产路径/普通文件/大小/hash、下载超时/短EOF/磁盘/发布保护、token/向量/排名与清单同次读取、watchdog异常和回执测试均不加载真实模型。运行`uv run --locked --group embedding pytest --ignore=tests/integration`；真实模型需另跑evals/bge-m3-cpu-v1/README.md中的受监控命令。开发者与独立故障注入证据见DEV-004，不能用离线通过数代替真实质量。可选组可能改变测试客户端告警表现，默认组的既有告警未因此声明修复。
+
+DEV-005（v0.6.0，2026-11-04，Codex）：test_vector_store验证有界输入，test_vector_store_pg覆盖真实pgvector/事务/隔离/版本/CAS/删除，test_vector_cli_pg执行安装CLI闭环。集成测试仍只在标记临时集群运行；未设置PGTEST_DSN时skip不算通过。同名测试曾造成默认导入冲突，PG文件已单独命名，不要求全局import-mode变更。
+
+`scripts/test_pg_queue.py --vector-batch evals/pgvector-smoke-v1/encoded-corpus.json --vector-report /absolute/new-report.json`执行全部隔离PG测试、真实18证据/17查询向量与内存排名比较、重启及删除复验，最后关闭并清理自己的临时集群。合成坐标测试和真实BGE向量证据分开，实际回执以DEV-005票为准。
+
+DEV005最终验收：438离线/68真实PG；`test_vector_smoke.py`覆盖冻结产物证据绑定、重复ID、优化模式检查与副作用保留；真实CLI用例覆盖已提交但输出失败及幂等回执恢复。独立测试归属和原始证据见DEV-005票。

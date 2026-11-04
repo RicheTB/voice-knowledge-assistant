@@ -1,5 +1,16 @@
 # 版本记录
 
+## v0.6.0 — 2026-11-04 — DEV-005隔离开发向量仓储
+
+- Banach实现VectorRepository/独立SQL迁移及测试；主Codex实现显式CLI、真实编码/PG闭环、版本CAS主审和交付；Averroes独立复核。完整调用ID、返工和签收见DEV-005及basic-book共享参与索引。
+- 新增profile不可变、来源/正文版本/分块事实、每代独立vector(1024)表；同事务/幂等/owner-scope锁、版本CAS、完整块集合不可变、删除tombstone、交付前resolve、精确cosine。显式migration检查PG17/vector0.8.6及SQL校验和。默认API/Worker不接线，无业务active指针。
+- 主最终438离线、68真实PG通过；18真实证据向量/17查询top10完全匹配内存；重启、两代删除和迟到写入验证通过。Recall=1/MRR=.922222不改变无答案0/2失败，model_approval=false。独立105仓储离线/68PG及3故障检查通过，外围四项返工后12定向PASS并签收。
+- 0.6.0 sdist/wheel构建、无dev/embedding独立安装及console帮助通过，两套SQL和源码hash一致；仅增加命令入口，无新增运行依赖。离线安装因缓存缺失失败后按锁定版本/SHA下载补齐。
+- 新增`packages/core/vka_core/{vector_store,vector_cli}.py`、`vector_sql/001_vectors.sql`；`tests/{test_vector_store,test_vector_cli,test_vector_smoke}.py`、`tests/integration/{test_vector_store_pg,test_vector_cli_pg}.py`；`scripts/vector_smoke.py`、`docs/tasks/DEV-005.md`、`evals/pgvector-smoke-v1/{README.md,encoded-corpus.json,encoding-watch.json,provenance.json,pg-result.json,pg-result-final.json,independent-evidence.json,independent-pg-result.json,independent-final-review.json}`。
+- 修改`README.md`、`ARCHITECTURE.md`、`infra/README.md`、`packages/README.md`、`tests/README.md`、`scripts/test_pg_queue.py`、`pyproject.toml`、`uv.lock`和本文件。模型/私有数据/数据库不提交；共享记忆实际文件/版本见任务票。
+- 独立反馈修复真实batch/profile/证据链绑定、提交成功后回执失败exit3、优化模式移除assert风险与重复输入/测试哨兵；原始报告不覆盖，最终报告另存。
+- 回滚revert代码，保留事实/报告；仅脚本自建临时PG清理，不删除现有业务数据。不提供旧代自动GC或隐私物理删除。完整MVP仍需active生命周期、上传/Worker接线、混合检索/缓存、问答/无答案/引用及UI验收。
+
 ## v0.5.3 — 2026-11-04 — DEV-004真实评测完成
 
 - 同SHA权重恢复完成，7资产共2284696739字节逐一验证；仅下载分发来源改变，冻结HF模型/profile不变。原失败证据保留，权重不提交。
