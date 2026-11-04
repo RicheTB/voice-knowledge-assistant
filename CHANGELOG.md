@@ -1,5 +1,15 @@
 # 版本记录
 
+## v0.4.0 — 2026-11-04 — DEV-003 TXT导入与中文检索评测
+
+- 主Codex实现严格证据/排名校验、Recall/MRR/无答案指标及CLI；Schrodinger（gpt-6.1-sol）实现TXT导入/自测；Bacon（gpt-6-luna）创作合成题集；Nietzsche（gpt-6-astra）独立复核代码、评分和gold。ID/真实回执见DEV-003和basic-book参与索引。
+- TXT限额/归一化/offset/来源相关ID/非普通文件拒绝，JSON独占写入；无PG/外呼。评分绑定题集字节hash，严格拒绝重复/未知/缺失ID；无答案分母分开，不自动批准模型。
+- 保留v1/v2未通过独立语义审核的题集与baseline；主Codex修订v3两题，独立复验PASS；清理v2/v3 README复制残留并明确历史状态。17题/18段/3合成文档。v3实际词法Recall@5=0.933333、MRR=0.9、无答案空结果率0，预筛FAIL；不是embedding实测。
+- 主测试119离线通过、独立安装CLI smoke与复算通过，1既有弃用告警；最终独立复验PASS，完整过程见任务票。PG代码未变，不以本票重复声明PG新验收。
+- 新文件：`docs/tasks/DEV-003.md`、`packages/core/vka_core/{text_import,retrieval_eval,eval_cli}.py`、`tests/{test_text_import,test_retrieval_eval}.py`、`scripts/smoke_retrieval.py`、`evals/chinese-smoke-v1/{dataset.json,README.md,baseline.json}`、`evals/chinese-smoke-v2/{dataset.json,README.md,baseline.json}`、`evals/chinese-smoke-v3/{dataset.json,README.md,baseline.json}`。
+- 修改：`pyproject.toml`、`uv.lock`、`README.md`、`packages/README.md`、`tests/README.md`、`CHANGELOG.md`。依赖无新增，包版本0.4.0；basic-book文件/版本审计见任务票。
+- 回滚：停止命令并保留任务分支，可切回DEV-002或revert实现提交；无数据库迁移。旧题集/基线不覆盖，私人导入结果禁止提交。
+
 ## v0.3.1 — 2026-11-04 — DEV-002验收收口
 
 - 修改 `docs/tasks/DEV-002.md` 与本文件：登记最终53离线+31PG、独立复验PASS、实现提交与basic-book参与索引回读，关闭任务。

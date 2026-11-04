@@ -2,7 +2,7 @@
 
 个人本机优先的知识助手。首版完成有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：后端基础及DEV-002 noop持久队列已实现，验收状态见任务票。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、业务采集、检索、对话或付费模型接入。
+**当前状态：后端基础、noop持久队列、DEV-003离线TXT导入及检索评测工具已实现，验收状态见任务票。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、业务采集、检索、对话或付费模型接入。
 
 ## 仓库划分
 
@@ -78,8 +78,21 @@ uv run --locked python scripts/test_pg_queue.py
 
 配置VKA_DATABASE_URL后，必须显式 `vka-queue migrate`；`vka-queue enqueue --key demo` 入队，`vka-worker --queue --once` 消费，`vka-queue get UUID` 查状态。未传--queue仍离线运行。任务仅noop，无外部副作用；不得当作研究/收费任务入口。数据库故障停止处理并返回非零，不从日志假定成功。API健康检查仍仅针对API骨架，不承担Worker数据库就绪检查。
 
+## TXT导入与中文检索评测（DEV-003）
+
+```sh
+# 显式读取自己选择的UTF-8文本；输出必须是新文件
+uv run --locked vka-import-text --input /absolute/document.txt --source-id local-doc-001 --output /absolute/import.json
+# 自带17题合成语料，不联网、不使用模型；输出也不能覆盖旧文件
+uv run --locked vka-eval --dataset evals/chinese-smoke-v3/dataset.json --baseline --output /absolute/new-report.json
+```
+
+TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符offset、原始与归一化hash；相同文本来自不同source_id保持不同身份。结果只是本地JSON，未写PG、未建向量索引；PDF尚未实现。不要将含私人正文的输出提交Git。
+
+评测题集/使用协议/真实词法结果见 [评测说明](evals/chinese-smoke-v3/README.md)。Recall/MRR只统计有答案题，无答案单独统计空结果率。合成词法结果只验证工具，不能选择embedding模型或批准生产；未来candidate与reranked使用同一题集hash分别评分。
+
 ## 当前任务与下一步
 
-任务真源：[DEV-001](docs/tasks/DEV-001.md)、[DEV-002](docs/tasks/DEV-002.md)。下一阶段先准备embedding评测样本与门槛、做本地资料导入边界；真实研究队列的权限/预算、长任务心跳与业务API仍须逐项实现验收。Web、真实采集/问答尚未实现。
+任务真源：[DEV-001](docs/tasks/DEV-001.md)、[DEV-002](docs/tasks/DEV-002.md)、[DEV-003](docs/tasks/DEV-003.md)。下一阶段优先BGE-M3本机隔离评测与固定模型revision/资源报告，不把本票词法分数作为模型定案；真实研究队列的权限/预算、长任务心跳与业务API仍须逐项实现验收。Web、真实采集/问答尚未实现。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
