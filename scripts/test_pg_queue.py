@@ -12,6 +12,27 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _save_import_failure(path, stage):
+    """Keep the first report before owned scratch cleanup; never include exception input."""
+    if path is None or path.exists() or path.is_symlink():
+        return
+    from vka_core.vector_cli import write_new
+
+    try:
+        write_new(
+            path,
+            dict(
+                schema_version=1,
+                status="failed",
+                stage=stage,
+                error_code="verification_failed",
+                model_approval=False,
+            ),
+        )
+    except Exception:
+        print("Failure report could not be saved; verification remains failed.", file=sys.stderr)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Disposable PG17 integration verification")
     parser.add_argument("--vector-batch", type=Path)
@@ -58,6 +79,7 @@ def main() -> int:
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("VKA_", "PG"))}
     env.pop("PYTHONPATH", None)
     started = False
+    stage = "cluster_init"
     try:
         subprocess.run(
             [
@@ -93,6 +115,7 @@ def main() -> int:
         env["PGTEST_CLUSTER_ROOT"] = str(root)
         print(f"Isolated {version}; private Unix socket, no TCP", flush=True)
         if not args.import_smoke_only:
+            stage = "pg_regression"
             tests = subprocess.run(
                 [sys.executable, "-m", "pytest", "tests/integration", "-ra"],
                 cwd=ROOT,
@@ -100,12 +123,14 @@ def main() -> int:
                 timeout=180,
             )
             if tests.returncode:
+                _save_import_failure(import_report, stage)
                 return tests.returncode
         else:
             print("SKIP: PG regression; explicit real import smoke only", flush=True)
 
         from vka_core.queue import QueueRepository
 
+        stage = "queue_prepare"
         repo = QueueRepository(env["PGTEST_DSN"])
         repo.migrate()
         task = repo.enqueue("restart-" + uuid4().hex)
@@ -122,12 +147,14 @@ def main() -> int:
             index_state = prepare_index(env["PGTEST_DSN"], args.vector_batch)
         import_state = None
         if import_report:
+            stage = "http_prepare" if args.http_import_report else "import_prepare"
             if args.http_import_report:
                 from http_import_smoke import prepare as prepare_import
             else:
                 from import_smoke import prepare as prepare_import
 
             import_state = prepare_import(env["PGTEST_DSN"])
+        stage = "pg_restart"
         subprocess.run(
             [required["pg_ctl"], "-D", str(data), "-m", "fast", "-w", "restart", "-l", str(log)],
             env=env,
@@ -158,6 +185,7 @@ def main() -> int:
                 flush=True,
             )
         if import_state is not None:
+            stage = "http_after_restart" if args.http_import_report else "import_after_restart"
             if args.http_import_report:
                 from http_import_smoke import after_restart as finish_import
             else:
@@ -198,6 +226,9 @@ def main() -> int:
                 flush=True,
             )
         return 0
+    except BaseException:
+        _save_import_failure(import_report, stage)
+        raise
     finally:
         # Never remove an active cluster if stop fails. Only this script's fresh directory is owned.
         if started or (data / "postmaster.pid").exists():

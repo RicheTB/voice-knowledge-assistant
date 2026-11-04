@@ -44,7 +44,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         @app.exception_handler(HTTPException)
         async def http_error(request, exc):
             codes = {404: "not_found", 405: "method_not_allowed"}
-            return problem(exc.status_code, codes.get(exc.status_code, "request_failed"))
+            response = problem(exc.status_code, codes.get(exc.status_code, "request_failed"))
+            if exc.status_code == 405:
+                for key, value in (exc.headers or {}).items():
+                    if key.lower() == "allow":
+                        response.headers["Allow"] = value
+            return response
 
         original_openapi = app.openapi
 

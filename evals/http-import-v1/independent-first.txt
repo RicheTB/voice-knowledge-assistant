@@ -1,0 +1,171 @@
+F.......FFF                                                              [100%]
+=================================== FAILURES ===================================
+___________________ test_handler_timeout_is_not_body_timeout ___________________
+
+    def test_handler_timeout_is_not_body_timeout():
+        async def handler(scope, receive, send):
+            await receive()
+            raise TimeoutError('private sentinel')
+        m = LocalHTTP(handler, config=config())
+        sent = asyncio.run(exchange(m))
+>       assert sent[0]['status'] == 500, sent
+E       AssertionError: [{'type': 'http.response.start', 'status': 408, 'headers': [(b'cache-control', b'no-store'), (b'content-length', b'33'), (b'content-type', b'application/json')]}, {'type': 'http.response.body', 'body': b'{"error":{"code":"body_timeout"}}'}]
+E       assert 408 == 500
+
+/private/tmp/dev008-main-review/test_main_faults.py:49: AssertionError
+___________________ test_framework_405_retains_allow_header ____________________
+
+    def test_framework_405_retains_allow_header():
+        import asyncio
+        token = 'synthetic_review_token_0123456789'
+        async def scenario():
+            app = create_app(Settings(_env_file=None, api_imports_enabled=True, api_token=token,
+                                      database_url='host=/private/tmp/unused user=test dbname=test'))
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=('127.0.0.1', 123)),
+                                         base_url='http://127.0.0.1:8000') as client:
+                r = await client.delete('/v1/topics/t/imports', headers={'Authorization':'Bearer '+token})
+                assert r.status_code == 405
+                assert r.json() == {'error': {'code': 'method_not_allowed'}}
+                assert r.headers.get('allow'), dict(r.headers)
+>       asyncio.run(scenario())
+
+/private/tmp/dev008-harness-review/test_harness_faults.py:34:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    async def scenario():
+        app = create_app(Settings(_env_file=None, api_imports_enabled=True, api_token=token,
+                                  database_url='host=/private/tmp/unused user=test dbname=test'))
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=('127.0.0.1', 123)),
+                                     base_url='http://127.0.0.1:8000') as client:
+            r = await client.delete('/v1/topics/t/imports', headers={'Authorization':'Bearer '+token})
+            assert r.status_code == 405
+            assert r.json() == {'error': {'code': 'method_not_allowed'}}
+>           assert r.headers.get('allow'), dict(r.headers)
+E           AssertionError: {'content-length': '39', 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff'}
+E           assert None
+E            +  where None = get('allow')
+E            +    where get = Headers({'content-length': '39', 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff'}).get
+E            +      where Headers({'content-length': '39', 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff'}) = <Response [405 Method Not Allowed]>.headers
+
+/private/tmp/dev008-harness-review/test_harness_faults.py:33: AssertionError
+_____ test_smoke_failure_preserves_report_before_cluster_cleanup[prepare] ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b6e2510>
+tmp_path = PosixPath('/private/tmp/dev008-final-review/independent-temp/test_smoke_failure_preserves_r0')
+stage = 'prepare'
+
+    @pytest.mark.parametrize('stage', ['prepare', 'after_restart'])
+    def test_smoke_failure_preserves_report_before_cluster_cleanup(monkeypatch, tmp_path, stage):
+        # ALL process execution and queue calls are replaced. The harness only creates
+        # and removes its own scratch directory; no postgres, sockets or model is run.
+        monkeypatch.syspath_prepend(str(REPO / 'scripts'))
+        harness = importlib.import_module('test_pg_queue')
+        smoke = importlib.import_module('http_import_smoke')
+        import vka_core.queue as queue
+        report = tmp_path / 'failure.json'
+        monkeypatch.setattr(harness.sys, 'argv', ['test_pg_queue.py', '--import-smoke-only',
+            '--http-import-report', str(report), '--model-root', str(tmp_path / 'no-model'),
+            '--assets', str(tmp_path / 'no-assets')])
+        monkeypatch.setattr(harness.shutil, 'which', lambda name: '/private/tmp/fake-' + name)
+        monkeypatch.setattr(harness.subprocess, 'check_output', lambda *args, **kw: 'postgres (PostgreSQL) 17.0')
+        roots = []
+        def process(args, **kw):
+            if args[0].endswith('initdb'):
+                data = Path(args[args.index('-D') + 1])
+                data.mkdir()
+                roots.append(data.parent)
+            return SimpleNamespace(returncode=0)
+        monkeypatch.setattr(harness.subprocess, 'run', process)
+        class FakeQueue:
+            def __init__(self, dsn): pass
+            def migrate(self): pass
+            def enqueue(self, key): return {'id':'synthetic-task'}
+            def events(self, task_id): return []
+            def get(self, task_id): return {'state':'queued'}
+        monkeypatch.setattr(queue, 'QueueRepository', FakeQueue)
+        def fail(*args):
+            raise RuntimeError('synthetic stage failure')
+        monkeypatch.setattr(smoke, 'prepare', fail if stage == 'prepare' else lambda *args: {'task':{}})
+        monkeypatch.setattr(smoke, 'after_restart', fail)
+        with pytest.raises(RuntimeError, match='synthetic stage failure'):
+            harness.main()
+        assert roots and all(not path.exists() for path in roots), 'harness must clean its owned scratch'
+>       assert report.exists(), f'{stage}: failure escaped, scratch/logs removed, requested report missing'
+E       AssertionError: prepare: failure escaped, scratch/logs removed, requested report missing
+E       assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/private/tmp/dev008-final-review/independent-temp/test_smoke_failure_preserves_r0/failure.json').exists
+
+/private/tmp/dev008-harness-review/test_harness_faults.py:72: AssertionError
+----------------------------- Captured stdout call -----------------------------
+Isolated postgres (PostgreSQL) 17.0; private Unix socket, no TCP
+SKIP: PG regression; explicit real import smoke only
+__ test_smoke_failure_preserves_report_before_cluster_cleanup[after_restart] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10969f950>
+tmp_path = PosixPath('/private/tmp/dev008-final-review/independent-temp/test_smoke_failure_preserves_r1')
+stage = 'after_restart'
+
+    @pytest.mark.parametrize('stage', ['prepare', 'after_restart'])
+    def test_smoke_failure_preserves_report_before_cluster_cleanup(monkeypatch, tmp_path, stage):
+        # ALL process execution and queue calls are replaced. The harness only creates
+        # and removes its own scratch directory; no postgres, sockets or model is run.
+        monkeypatch.syspath_prepend(str(REPO / 'scripts'))
+        harness = importlib.import_module('test_pg_queue')
+        smoke = importlib.import_module('http_import_smoke')
+        import vka_core.queue as queue
+        report = tmp_path / 'failure.json'
+        monkeypatch.setattr(harness.sys, 'argv', ['test_pg_queue.py', '--import-smoke-only',
+            '--http-import-report', str(report), '--model-root', str(tmp_path / 'no-model'),
+            '--assets', str(tmp_path / 'no-assets')])
+        monkeypatch.setattr(harness.shutil, 'which', lambda name: '/private/tmp/fake-' + name)
+        monkeypatch.setattr(harness.subprocess, 'check_output', lambda *args, **kw: 'postgres (PostgreSQL) 17.0')
+        roots = []
+        def process(args, **kw):
+            if args[0].endswith('initdb'):
+                data = Path(args[args.index('-D') + 1])
+                data.mkdir()
+                roots.append(data.parent)
+            return SimpleNamespace(returncode=0)
+        monkeypatch.setattr(harness.subprocess, 'run', process)
+        class FakeQueue:
+            def __init__(self, dsn): pass
+            def migrate(self): pass
+            def enqueue(self, key): return {'id':'synthetic-task'}
+            def events(self, task_id): return []
+            def get(self, task_id): return {'state':'queued'}
+        monkeypatch.setattr(queue, 'QueueRepository', FakeQueue)
+        def fail(*args):
+            raise RuntimeError('synthetic stage failure')
+        monkeypatch.setattr(smoke, 'prepare', fail if stage == 'prepare' else lambda *args: {'task':{}})
+        monkeypatch.setattr(smoke, 'after_restart', fail)
+        with pytest.raises(RuntimeError, match='synthetic stage failure'):
+            harness.main()
+        assert roots and all(not path.exists() for path in roots), 'harness must clean its owned scratch'
+>       assert report.exists(), f'{stage}: failure escaped, scratch/logs removed, requested report missing'
+E       AssertionError: after_restart: failure escaped, scratch/logs removed, requested report missing
+E       assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/private/tmp/dev008-final-review/independent-temp/test_smoke_failure_preserves_r1/failure.json').exists
+
+/private/tmp/dev008-harness-review/test_harness_faults.py:72: AssertionError
+----------------------------- Captured stdout call -----------------------------
+Isolated postgres (PostgreSQL) 17.0; private Unix socket, no TCP
+SKIP: PG regression; explicit real import smoke only
+PASS: restart retained queued task and stable event IDs
+=========================== short test summary info ============================
+FAILED ../../../../../private/tmp/dev008-main-review/test_main_faults.py::test_handler_timeout_is_not_body_timeout
+FAILED ../../../../../private/tmp/dev008-harness-review/test_harness_faults.py::test_framework_405_retains_allow_header
+FAILED ../../../../../private/tmp/dev008-harness-review/test_harness_faults.py::test_smoke_failure_preserves_report_before_cluster_cleanup[prepare]
+FAILED ../../../../../private/tmp/dev008-harness-review/test_harness_faults.py::test_smoke_failure_preserves_report_before_cluster_cleanup[after_restart]
+4 failed, 7 passed in 0.85s

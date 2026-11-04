@@ -116,9 +116,10 @@ class LocalHTTP:
                 )
             await send(message)
 
+        body_deadline = asyncio.timeout(BODY_SECONDS)
         try:
             body = bytearray()
-            async with asyncio.timeout(BODY_SECONDS):
+            async with body_deadline:
                 while True:
                     message = await receive()
                     if message["type"] == "http.disconnect":
@@ -156,7 +157,10 @@ class LocalHTTP:
             await asyncio.shield(handler_task)
         except TimeoutError:
             if not response_started:
-                await reject(408, "body_timeout")
+                if body_deadline.expired():
+                    await reject(408, "body_timeout")
+                else:
+                    await reject(500, "operation_failed")
         except Exception:
             # Never serialize/log exception repr, which can hold input or credentials.
             if not response_started:
