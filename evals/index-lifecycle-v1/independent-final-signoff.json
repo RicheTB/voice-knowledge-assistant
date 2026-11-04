@@ -1,0 +1,196 @@
+{
+  "artifact_version": "dev006-independent-final-signoff-v1",
+  "captured_at": "2026-11-04T11:07:29.418981+00:00",
+  "reviewer": {
+    "name": "Mencius",
+    "model": "gpt-6-astra",
+    "author_id": "01a1a620-0bfe-73f0-9121-0d477c47434f"
+  },
+  "verdict": "PASS",
+  "independent_signoff": true,
+  "open_independent_findings": [],
+  "scope": "DEV006 frozen core lifecycle plus second CLI stdout repair, documentation and five integrated expiry probes. No broader MVP or production-model approval.",
+  "resolved_findings": [
+    {
+      "id": "CLI-RECEIPT-STATUS",
+      "status": "CLOSED",
+      "fix": "Removed optional success stdout notice. Successful file receipt is the sole success artifact. Actual write failures retain existing 2/3 split.",
+      "verification": "153 focused repository tests passed; 21 independent real subprocess stdout cases passed. Prior first-fix exit120 evidence retained in p2-real-stdout.json."
+    },
+    {
+      "id": "ACTIVATION-RECEIPT-DATA-REVISION",
+      "status": "CLOSED_BY_EXPLICIT_CONTRACT",
+      "resolution": "activate receipt data_revision means current facts at operation/recovery time, not the original generation snapshot. Original snapshot remains generations.built_data_revision. README/task agree with implementation; added PG assertion checks data_revision=2 while index_revision remains 1. The changed assertion was read, not independently rerun."
+    },
+    {
+      "id": "RELEASE-NOTES",
+      "status": "CLOSED",
+      "resolution": "CHANGELOG v0.7.0 present with lifecycle, no-GC, fact publication and migration boundaries."
+    }
+  ],
+  "new_independent_execution": {
+    "repository_tests": {
+      "passed": 153,
+      "seconds": 1.82,
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_index_cli.py",
+        "tests/test_vector_cli.py",
+        "--basetemp",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final-tmp",
+        "--junitxml",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-final.xml"
+      ],
+      "log": "/private/tmp/vka-dev006-review-04o0eudk/p2-final.log",
+      "junit": "/private/tmp/vka-dev006-review-04o0eudk/p2-final.xml"
+    },
+    "real_subprocess_cases": {
+      "passed": 21,
+      "operations": [
+        "status",
+        "activate",
+        "acquire",
+        "renew",
+        "release",
+        "search",
+        "resolve"
+      ],
+      "stdout_modes": [
+        "broken pipe with no reader",
+        "closed TextIO stream",
+        "closed file descriptor 1"
+      ],
+      "process_exit": 0,
+      "stderr": "empty in all 21 cases",
+      "receipt": "complete and equal expected payload",
+      "repository_calls": "exactly one per case",
+      "database": "repository doubles only; no actual PG in these new cases",
+      "real_io": "real os.pipe / close, actual write_new JSON persistence, actual interpreter shutdown",
+      "evidence": "/private/tmp/vka-dev006-review-04o0eudk/p2-final-evidence.json",
+      "runner": "/private/tmp/vka-dev006-review-04o0eudk/run_p2_final.py",
+      "child": "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_final_child.py"
+    }
+  },
+  "preserved_independent_core_acceptance": {
+    "offline": {
+      "passed": 279,
+      "seconds": 1.98
+    },
+    "actual_pg": {
+      "passed": 88,
+      "repository": 83,
+      "private_probes": 5,
+      "seconds": 31.65
+    },
+    "frozen_vectors": "18 evidence + 17 query; old/new ranking equal; cosine difference 0; ABA/restart/delete PASS",
+    "environment": "Python3.11.16/macOS26.1 arm64/PG17.11/pgvector0.8.6/psycopg3.3.7",
+    "source_hash_equivalence": {
+      "packages/core/vka_core/index_lifecycle.py": true,
+      "packages/core/vka_core/vector_store.py": true,
+      "packages/core/vka_core/vector_sql/001_vectors.sql": true,
+      "packages/core/vka_core/vector_sql/002_index_lifecycle.sql": true,
+      "scripts/index_smoke.py": true,
+      "scripts/vector_smoke.py": true,
+      "scripts/test_pg_queue.py": true
+    },
+    "rerun_this_round": false,
+    "reason": "Only CLI success notice changed; previously verified core/SQL/smoke source hashes remain identical."
+  },
+  "five_probe_integration": {
+    "verdict": "PASS_READ_ONLY_REVIEW",
+    "file": "tests/integration/test_index_review_pg.py",
+    "author_preserved": true,
+    "shared_pg_dsn_fixture": true,
+    "private_output_hook_removed": true,
+    "ast_equivalence": {
+      "require": true,
+      "ObservedRepository": true,
+      "prepared": true,
+      "operation": true,
+      "wait_event": true,
+      "test_expiry_while_waiting_for_scope_lock": true,
+      "test_expiry_during_actual_database_query": true
+    },
+    "checks_preserved": [
+      "advisory observed",
+      "PgSleep observed",
+      "no content query after expired lock wait",
+      "no expired renewal",
+      "post-query expiry rejects results",
+      "aware datetime equality"
+    ],
+    "executed_after_integration_by_reviewer": false
+  },
+  "documentation_review": {
+    "verdict": "PASS",
+    "task_read": "v0.2.1 in_review",
+    "no_gc_retired_tables_retained": true,
+    "eight_generation_cap_failclosed": true,
+    "facts_publish_separately_before_index_activation": true,
+    "stale_evidence_filtered": true,
+    "002_no_direct_old_app_downgrade": true,
+    "explicit_migration_only": true,
+    "output_parent_must_exist": true,
+    "activate_current_fact_revision_semantics": true,
+    "main_and_independent_evidence_separated": true,
+    "administrative_closeout": "Main may record this PASS and final main-run/build counts, then update task state; this reviewer does not edit shared records.",
+    "sha256": {
+      "README.md": "dbd633f927c39154440d1b7dca24e7aaace06c03487f147af5c614698381741d",
+      "docs/tasks/DEV-006.md": "2f7d1aa46b24d5f73717bb1034638f944250c7597605c2e3be3aef161acde76a",
+      "infra/README.md": "a76277dc5dddd375862e0df9b8dd6db88c82e0d47beec8b6d334d4cf22188a1d",
+      "tests/README.md": "cffdef48685ecb7adaa5c9aca15b0f34855cd853c097ac3c3c287a9413a1aee3",
+      "packages/README.md": "c5c302cb2b0ffabb4ed8a8467f8901e2df7cf23515bce8c14323ba3653c760f6",
+      "CHANGELOG.md": "997bf32fcbad89789bf53ad3e4ac091300e87791d146f38a61d20cc8bea97d38",
+      "evals/index-lifecycle-v1/README.md": "e061a1d6ca64719dec8470434575e91db0f5fc86c798daa4c600e62e926f5b4b"
+    }
+  },
+  "archived_prior_evidence": {
+    "independent-review.json": {
+      "source": "/private/tmp/vka-dev006-review-04o0eudk/review.json",
+      "byte_identical": true,
+      "json_identical": true
+    },
+    "independent-expiry.json": {
+      "source": "/private/tmp/vka-dev006-review-04o0eudk/supplemental.json",
+      "byte_identical": true,
+      "json_identical": true
+    },
+    "independent-lifecycle.json": {
+      "source": "/private/tmp/vka-dev006-review-04o0eudk/lifecycle.json",
+      "byte_identical": true,
+      "json_identical": true
+    },
+    "independent-script-audit.json": {
+      "source": "/private/tmp/vka-dev006-review-04o0eudk/script-audit.json",
+      "byte_identical": true,
+      "json_identical": true
+    },
+    "independent-offline-run.json": {
+      "source": "/private/tmp/vka-dev006-review-04o0eudk/offline-run.json",
+      "byte_identical": true,
+      "json_identical": true
+    },
+    "independent-pg-recheck-run.json": {
+      "source": "/private/tmp/vka-dev006-review-04o0eudk/pg-recheck-run.json",
+      "byte_identical": true,
+      "json_identical": true
+    }
+  },
+  "current_source_sha256": {
+    "packages/core/vka_core/index_cli.py": "dc5e6145e73bf72473b5769355410fc45be201bdd730a3e1aa0befecbd78d562",
+    "tests/test_index_cli.py": "b921a3b6d06f3fa9a6025ff64377fe85d050213d70a79b1f9c1bfb55b2c4bad7",
+    "tests/integration/test_index_review_pg.py": "2c2838f6fb63fa43ef17934a8f830ac59b282f42c0097d3135b06cfccad1cfa6",
+    "tests/integration/test_index_lifecycle_pg.py": "ab93b3ac92a7dc83a78d1b6ce56e27cb82935032c6ec023f27334913d14e96c0"
+  },
+  "evidence_boundary": {
+    "independent": "Prior 279 offline/88 real PG/frozen-vector lifecycle plus current 153 targeted tests and 21 real stdout subprocess probes. Counts overlap and must not be summed into a unique full-suite total.",
+    "main_only": "Main latest 88PG/38.91s, result-final.json, full-suite reruns and rebuilt-wheel validation are attributed to main; not independently rerun in this final pass.",
+    "repo_bm_git_writes": false,
+    "original_review_overwritten": false,
+    "models_network_existing_databases_accessed": false
+  }
+}

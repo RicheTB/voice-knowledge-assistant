@@ -1,0 +1,55 @@
+{
+  "captured_at": "2026-11-04T11:06:16.967560+00:00",
+  "artifact_version": "dev006-main-verification-v1",
+  "package_version": "0.7.0",
+  "verified_by": "Codex main / 01a0c21b-9bf6-70d3-9896-385321ddb39e",
+  "offline": {
+    "command": ".venv/bin/pytest --ignore=tests/integration -q",
+    "passed": 601,
+    "seconds": 11.33,
+    "revision": "final CLI without optional stdout notice"
+  },
+  "postgres": {
+    "command": ".venv/bin/python scripts/test_pg_queue.py --vector-batch evals/pgvector-smoke-v1/encoded-corpus.json --vector-report /private/tmp/vka-dev006-vector-final.json --lifecycle-report evals/index-lifecycle-v1/result-final.json",
+    "passed": 88,
+    "seconds": 38.91,
+    "revision": "before removal of optional CLI success stdout notice; core and SQL unchanged afterward",
+    "full_pg_repeated_after_stdout_removal": false
+  },
+  "ruff": {
+    "check": "passed",
+    "format_files": 73
+  },
+  "installed_package": {
+    "all_core_python_sql_hashes_match": true,
+    "no_dev_or_embedding_groups": true,
+    "cli_help_passed": [
+      "vka-index",
+      "vka-vectors"
+    ],
+    "artifact_sha256": {
+      "voice_knowledge_assistant-0.7.0.tar.gz": "e00eb370445e91eda4b738ffb0d1bdd325e2e318e3fa93f98d12335fc47ebd14",
+      ".gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+      "voice_knowledge_assistant-0.7.0-py3-none-any.whl": "456b1823065a419399f04dc4e909d214ea38a3b80d2a5a627585bd1c8080280b"
+    },
+    "source_sha256": {
+      "packages/core/vka_core/queue.py": "229aeddaf0d0e49e0b5171b9d211d680c0cee5bf2ac8895cd427d50ee43be36e",
+      "packages/core/vka_core/index_lifecycle.py": "f0728398c77cd858213c3dadeb178107f38ad2a879d6c827fdd0ad4805f1fa1d",
+      "packages/core/vka_core/config.py": "0ef4a4f75b5be65a65a8ff769a40db9f9b3f938beac6162ce316e83d8cb9a3cb",
+      "packages/core/vka_core/vector_store.py": "999e4a2c677d924d2b60ddd964b8f99893a092e8bb9127e6534cd4993deff214",
+      "packages/core/vka_core/text_import.py": "84e1c1d581af23d6d7c09037a9ef8b71744c9ccc9b4f06687070cda293b4ef8d",
+      "packages/core/vka_core/queue_cli.py": "0435953ee199b83baf5df7fdce7c448154343f9d2bfc08ab46425a9ade0b1b3d",
+      "packages/core/vka_core/index_cli.py": "dc5e6145e73bf72473b5769355410fc45be201bdd730a3e1aa0befecbd78d562",
+      "packages/core/vka_core/retrieval_eval.py": "9ee6f5285345c65fa11e73e90326f04d005bca3d195e89c9c04adfaae0db2017",
+      "packages/core/vka_core/__init__.py": "036009e9993eb73a7068aa41936428d89da84483aa059a92f1672c7b9acb9a72",
+      "packages/core/vka_core/eval_cli.py": "a712d078bec96423ffbbcba8357f00b63f68c63a5b910b11639610ca1f3762fb",
+      "packages/core/vka_core/model_assets.py": "9f24cbdf5fe6ea5fd9bd3f2341704c7df4595b1d4dc5e834a712c84d7ec97cc8",
+      "packages/core/vka_core/embedding_eval.py": "b0ee6ae5f5a1cbfc54db8b6dc8b0e351b270403e5f96aa33f65532a4bf7a3559",
+      "packages/core/vka_core/vector_cli.py": "84fb235ccaaddf5ca54ec4d89d92276a6850bf7fe122bb787eb016e4b132a3a6",
+      "packages/core/vka_core/vector_sql/001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+      "packages/core/vka_core/vector_sql/002_index_lifecycle.sql": "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495",
+      "packages/core/vka_core/sql/001_queue.sql": "ece605a2f6aa67fc3bc3f3024485a1d57374bd78847b61cbe820f0208db6a3ff"
+    }
+  },
+  "evidence_boundary": "real PG and frozen synthetic embeddings; no model re-inference, business deployment, cache or RAG acceptance"
+}

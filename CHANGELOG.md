@@ -1,5 +1,17 @@
 # 版本记录
 
+## v0.7.1 — 2026-11-04 — DEV-006交付登记
+
+- 仅修改DEV-006票与本文件，登记已发布PR4、独立PASS、已关闭成员及等内容本地/远端实现SHA。包仍0.7.0；合并与共享最终参与记录见PR和basic-book。不修改已验收实现或冻结报告。
+
+## v0.7.0 — 2026-11-04 — DEV-006索引原子切换与有界读者
+
+- 主Codex实现IndexRepository、002迁移、向量仓储读锁/快照与真实生命周期smoke；Sartre实现vka-index七命令/测试；Mencius独立279离线和88实际PG（含5故障补测）及冻结向量复验。完整ID/返工/最终签收见DEV006任务票。
+- 单scope唯一active，data_revision/index_revision单调，完整当前事实覆盖和CAS检查后原子切换；旧读者固定代次/profile，查询前后检查租约，删除/旧正文仍过滤。TTL1–60秒、硬300秒、128活读者，最多8代，旧代不物理回收。
+- 0.7.0无新增运行依赖。主最终601离线、88实际PG、35真实向量切换/重启/删除和无dev/embedding独立安装通过；独立153定向/21真实断管进程关闭P2，最终PASS。88PG在移除成功stdout提示前运行，之后核心/SQL不变，真实进程及全离线复验；不虚构数据库重复执行。
+- 新增index_lifecycle.py/index_cli.py/vector_sql/002_index_lifecycle.sql、生命周期与CLI离线/PG测试及Mencius五项过期故障回归、scripts/index_smoke.py、docs/tasks/DEV-006.md及evals/index-lifecycle-v1证据；修改vector_store.py、test_vector_store_pg.py、test_pg_queue.py、pyproject.toml/uv.lock、README/ARCHITECTURE/CONTRIBUTING及infra/packages/tests说明和本文件。
+- 事实发布和索引激活独立：更新间隔允许少召回，不返回旧证据；返回的data_revision为当前事实版本，非原激活快照。002升级后不能直接降到只认识001的版本，保留兼容层或前向修复。API/Worker/RAG/Redis未接线，正式业务/模型门禁不变。
+
 ## v0.6.1 — 2026-11-04 — DEV-005交付身份登记
 
 - 仅修改DEV-005票与本文件，登记PR3、等内容本地/远端提交及GitHub connector传输恢复；包版本仍0.6.0。共享准备文档及协作索引按basic-book版本审计。未修改已验收代码/冻结向量/原始结果。

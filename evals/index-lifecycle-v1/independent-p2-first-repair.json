@@ -1,0 +1,87 @@
+{
+  "test_command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_index_cli.py",
+    "tests/test_vector_cli.py",
+    "--basetemp",
+    "/private/tmp/vka-dev006-review-04o0eudk/p2-tmp",
+    "--junitxml",
+    "/private/tmp/vka-dev006-review-04o0eudk/p2.xml"
+  ],
+  "test_exit": 0,
+  "elapsed_seconds": 2.087575375000597,
+  "source_sha256": {
+    "packages/core/vka_core/index_cli.py": "6a390b46ec2b5a7936122573a4aa7e7135f0359b4b550f33b98ef4bbaef3108f",
+    "tests/test_index_cli.py": "64b4c72c498af78d4c5f502f467f2ecf207297d864e90a5f40706aabce693e09"
+  },
+  "real_stdout_cases": [
+    {
+      "mode": "broken-pipe",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_child.py",
+        "broken-pipe",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-broken-pipe.json"
+      ],
+      "process_return": 120,
+      "stdout": "",
+      "stderr": "Exception ignored in: <_io.TextIOWrapper name='<stdout>' mode='w' encoding='utf-8'>\nBrokenPipeError: [Errno 32] Broken pipe\n",
+      "receipt": {
+        "lease_token": "22222222-2222-4222-8222-222222222222",
+        "generation_id": "11111111-1111-4111-8111-111111111111"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": 1
+      }
+    },
+    {
+      "mode": "closed-stream",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_child.py",
+        "closed-stream",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-closed-stream.json"
+      ],
+      "process_return": 0,
+      "stdout": "",
+      "stderr": "",
+      "receipt": {
+        "lease_token": "22222222-2222-4222-8222-222222222222",
+        "generation_id": "11111111-1111-4111-8111-111111111111"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": 1
+      }
+    },
+    {
+      "mode": "closed-fd",
+      "command": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "/private/tmp/vka-dev006-review-04o0eudk/probe_stdout_child.py",
+        "closed-fd",
+        "/private/tmp/vka-dev006-review-04o0eudk/p2-closed-fd.json"
+      ],
+      "process_return": 120,
+      "stdout": "",
+      "stderr": "Exception ignored in: <_io.TextIOWrapper name='<stdout>' mode='w' encoding='utf-8'>\nOSError: [Errno 9] Bad file descriptor\n",
+      "receipt": {
+        "lease_token": "22222222-2222-4222-8222-222222222222",
+        "generation_id": "11111111-1111-4111-8111-111111111111"
+      },
+      "call": {
+        "main_return": 0,
+        "calls": 1
+      }
+    }
+  ],
+  "unchanged": true
+}

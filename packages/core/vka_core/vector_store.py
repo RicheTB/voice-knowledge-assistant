@@ -371,9 +371,10 @@ class VectorRepository:
             if previous:
                 if previous["payload_sha256"] != payload_hash:
                     raise ValueError("idempotency payload differs")
-                self._generation(
-                    conn, owner_id, scope_id, previous["generation_id"], profile.profile_id
-                )
+                # An idempotent receipt is not authorization to read an active/retired table.
+                if previous["profile_id"] != profile.profile_id:
+                    raise VectorError("generation profile mismatch")
+                _physical_table(previous["generation_id"], previous["physical_table"])
                 return self._receipt(previous)
             # Check the whole batch before creating a generation or changing facts.
             # Identical retries above never apply a stale write or recheck old CAS.
@@ -435,6 +436,12 @@ class VectorRepository:
             )
             for document in documents:
                 self._write_document(conn, owner_id, scope_id, document, table)
+            conn.execute(
+                "UPDATE vka_vector.generations SET built_data_revision="
+                "(SELECT data_revision FROM vka_vector.scopes WHERE owner_id=%s AND scope_id=%s),"
+                "size_bytes=pg_total_relation_size(%s::regclass) WHERE generation_id=%s",
+                (owner_id, scope_id, "vka_vector." + table, generation_id),
+            )
             return {
                 "generation_id": str(generation_id),
                 "profile_id": profile.profile_id,
@@ -532,6 +539,7 @@ class VectorRepository:
         if type(k) is not int or not 1 <= k <= 50:
             raise ValueError("k must be between 1 and 50")
         with self._transaction() as conn:
+            self._lock_scope(conn, owner_id, scope_id)
             table = self._generation(conn, owner_id, scope_id, generation_id, profile_id)
             statement = self._visible_query(table, scored=True) + sql.SQL(
                 'ORDER BY score DESC, c.chunk_id COLLATE "C" ASC LIMIT %s'
@@ -548,6 +556,7 @@ class VectorRepository:
         for chunk_id in chunk_ids:
             _digest(chunk_id)
         with self._transaction() as conn:
+            self._lock_scope(conn, owner_id, scope_id)
             table = self._generation(conn, owner_id, scope_id, generation_id, profile_id)
             rows = conn.execute(
                 self._visible_query(table) + sql.SQL("AND c.chunk_id = ANY(%s::text[])"),

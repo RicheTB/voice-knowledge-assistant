@@ -16,11 +16,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Disposable PG17 integration verification")
     parser.add_argument("--vector-batch", type=Path)
     parser.add_argument("--vector-report", type=Path)
+    parser.add_argument("--lifecycle-report", type=Path)
     args = parser.parse_args()
     if bool(args.vector_batch) != bool(args.vector_report):
         parser.error("vector batch and report must be supplied together")
     if args.vector_report and (args.vector_report.exists() or args.vector_report.is_symlink()):
         parser.error("vector report must be new")
+    if args.lifecycle_report and not args.vector_batch:
+        parser.error("lifecycle report requires a frozen vector batch and vector report")
+    if args.lifecycle_report and (
+        args.lifecycle_report.exists() or args.lifecycle_report.is_symlink()
+    ):
+        parser.error("lifecycle report must be new")
     required = {name: shutil.which(name) for name in ("initdb", "pg_ctl", "postgres")}
     if not all(required.values()):
         print("PostgreSQL 17 binaries are required; no service will be installed.", file=sys.stderr)
@@ -91,6 +98,11 @@ def main() -> int:
             from vector_smoke import prepare
 
             vector_state = prepare(env["PGTEST_DSN"], args.vector_batch)
+        index_state = None
+        if args.lifecycle_report:
+            from index_smoke import prepare as prepare_index
+
+            index_state = prepare_index(env["PGTEST_DSN"], args.vector_batch)
         subprocess.run(
             [required["pg_ctl"], "-D", str(data), "-m", "fast", "-w", "restart", "-l", str(log)],
             env=env,
@@ -110,6 +122,14 @@ def main() -> int:
             write_new(args.vector_report, report)
             print(
                 "PASS: real vectors, cosine rankings, restart, deletion and late-write fencing",
+                flush=True,
+            )
+        if index_state is not None:
+            from index_smoke import after_restart as index_after_restart
+
+            write_new(args.lifecycle_report, index_after_restart(env["PGTEST_DSN"], index_state))
+            print(
+                "PASS: real-vector index switching, pinned readers, restart and deletion",
                 flush=True,
             )
         return 0

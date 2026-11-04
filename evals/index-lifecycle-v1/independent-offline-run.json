@@ -1,0 +1,72 @@
+{
+  "mode": "offline",
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_index_cli.py",
+    "tests/test_index_lifecycle.py",
+    "tests/test_vector_cli.py",
+    "tests/test_vector_store.py",
+    "tests/test_vector_smoke.py",
+    "--basetemp",
+    "/private/tmp/vka-dev006-review-04o0eudk/offline-tmp",
+    "--junitxml",
+    "/private/tmp/vka-dev006-review-04o0eudk/offline.xml"
+  ],
+  "environment": {
+    "PATH": "/opt/homebrew/bin:/Users/zyb/.qoder/entry:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/opt/pmk/env/global/bin:/opt/homebrew/bin:/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-path:/Users/zyb/.codex/tmp/arg0-macos/codex-arg0HjaK3U:/Users/zyb/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override:/Users/zyb/.opencode/bin:/Users/zyb/.local/bin:/Users/zyb/.nvm/versions/node/v20.19.2/bin:/Applications/Sublime Text.app/Contents/SharedSupport/bin:/Users/zyb/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/fallback:/Applications/ChatGPT.app/Contents/Resources:/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTEST_ADDOPTS": "-p no:cacheprovider"
+  },
+  "platform": "macOS-26.1-arm64-arm-64bit",
+  "python": "3.11.16",
+  "psycopg": "3.3.7",
+  "pytest": "9.2.0",
+  "exit_code": 0,
+  "elapsed_seconds": 2.424124583005323,
+  "source_sha256_before": {
+    "packages/core/vka_core/index_lifecycle.py": "f0728398c77cd858213c3dadeb178107f38ad2a879d6c827fdd0ad4805f1fa1d",
+    "packages/core/vka_core/index_cli.py": "aa0c5b9004390683a0e679fe62a73e20e93a1830526aa024cc367b952c59aed0",
+    "packages/core/vka_core/vector_store.py": "999e4a2c677d924d2b60ddd964b8f99893a092e8bb9127e6534cd4993deff214",
+    "packages/core/vka_core/vector_sql/001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+    "packages/core/vka_core/vector_sql/002_index_lifecycle.sql": "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495",
+    "tests/test_index_cli.py": "78036612eabbc7960dc522d871f83b4bd852bd6cba56338543a278f72a820f52",
+    "tests/test_index_lifecycle.py": "75717e76e74b44f658812c411b233b543d49fa54a760e5e7c4f66346de9fe755",
+    "tests/integration/test_index_cli_pg.py": "088f7aecfce315bd2722f423e6e5b14fdffb5c54bdbe3578810e8d9d17082266",
+    "tests/integration/test_index_lifecycle_pg.py": "8f7d8804360e5990583be9feedf5ab03a05db450f4fad2c16243bde9bddedffa",
+    "scripts/test_pg_queue.py": "9d25ad193cc4aa30accc3510d8e067c7210b0a3bbdc7756da615de5c9a422456",
+    "scripts/index_smoke.py": "a41f5eff6c7afbae77d5d4d85a1bca309c092271c4ea91338428605696dadc3c",
+    "scripts/vector_smoke.py": "41dc30031c3f2e442fe0fce5a430c54b2d89e3e12ae5b68983cf0615a6d811b3",
+    "evals/pgvector-smoke-v1/encoded-corpus.json": "6e3547ccd5e4b73195367591cf3a7c702316caec4d2d0131beee0e43534bb2b1",
+    "evals/bge-m3-cpu-v1/result.json": "4e62624998b54d492d51f721ef51f447b924d739805aadafc172586311f1bfb3",
+    "evals/pgvector-smoke-v1/provenance.json": "a6094991ce58cfcdaa934a9b2390d3e1ad25d10d95e9fc34f53ab821e8c562f5",
+    "evals/pgvector-smoke-v1/encoding-watch.json": "1b8292d0a8f6da398639997689deeec3cb6d49ff3449355a1ddf2be3dc98a58b"
+  },
+  "source_sha256_after": {
+    "packages/core/vka_core/index_lifecycle.py": "f0728398c77cd858213c3dadeb178107f38ad2a879d6c827fdd0ad4805f1fa1d",
+    "packages/core/vka_core/index_cli.py": "aa0c5b9004390683a0e679fe62a73e20e93a1830526aa024cc367b952c59aed0",
+    "packages/core/vka_core/vector_store.py": "999e4a2c677d924d2b60ddd964b8f99893a092e8bb9127e6534cd4993deff214",
+    "packages/core/vka_core/vector_sql/001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+    "packages/core/vka_core/vector_sql/002_index_lifecycle.sql": "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495",
+    "tests/test_index_cli.py": "78036612eabbc7960dc522d871f83b4bd852bd6cba56338543a278f72a820f52",
+    "tests/test_index_lifecycle.py": "75717e76e74b44f658812c411b233b543d49fa54a760e5e7c4f66346de9fe755",
+    "tests/integration/test_index_cli_pg.py": "088f7aecfce315bd2722f423e6e5b14fdffb5c54bdbe3578810e8d9d17082266",
+    "tests/integration/test_index_lifecycle_pg.py": "8f7d8804360e5990583be9feedf5ab03a05db450f4fad2c16243bde9bddedffa",
+    "scripts/test_pg_queue.py": "9d25ad193cc4aa30accc3510d8e067c7210b0a3bbdc7756da615de5c9a422456",
+    "scripts/index_smoke.py": "a41f5eff6c7afbae77d5d4d85a1bca309c092271c4ea91338428605696dadc3c",
+    "scripts/vector_smoke.py": "41dc30031c3f2e442fe0fce5a430c54b2d89e3e12ae5b68983cf0615a6d811b3",
+    "evals/pgvector-smoke-v1/encoded-corpus.json": "6e3547ccd5e4b73195367591cf3a7c702316caec4d2d0131beee0e43534bb2b1",
+    "evals/bge-m3-cpu-v1/result.json": "4e62624998b54d492d51f721ef51f447b924d739805aadafc172586311f1bfb3",
+    "evals/pgvector-smoke-v1/provenance.json": "a6094991ce58cfcdaa934a9b2390d3e1ad25d10d95e9fc34f53ab821e8c562f5",
+    "evals/pgvector-smoke-v1/encoding-watch.json": "1b8292d0a8f6da398639997689deeec3cb6d49ff3449355a1ddf2be3dc98a58b"
+  },
+  "changed_files": [],
+  "script_asserts": {
+    "scripts/test_pg_queue.py": [],
+    "scripts/index_smoke.py": [],
+    "scripts/vector_smoke.py": []
+  }
+}

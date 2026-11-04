@@ -11,3 +11,5 @@ DEV-003（v0.4.0）：text_import提供有界UTF-8/NFC导入及来源隔离ID；
 DEV-004（v0.5.0，2026-11-04，Codex）：model_assets提供有界本地文件验证（Linnaeus实现）；embedding_eval提供显式BGE-M3固定profile编码/排名/测量（主Codex实现）。NumPy/ONNX/tokenizers仅在显式创建编码器时导入，使用可选embedding依赖组。不是API默认模型接入或正式索引，真实成绩以DEV-004票为准。
 
 DEV-005（v0.6.0，2026-11-04，Codex）：vector_store及独立vector_sql资源提供ready代次、facts/派生分离、profile/owner/scope/版本校验、CAS更新和软删除；Banach实现核心，主Codex实现vector_cli及实际向量闭环，Averroes独立复核。包不自动连接数据库，migrate与encode-eval都须显式执行。存储输入模型位于vector_store.py，EncodedCorpus交换格式位于vector_cli.py；当前没有HTTP/TS向量接口，不虚构Schema生成或业务active索引已完成。
+
+DEV-006（v0.7.0，2026-11-04，Codex）：index_lifecycle/002迁移提供原子active指针、单调事实/索引版本及有界读者租约；index_cli由Sartre实现，主集成并由Mencius独立复核。vector_store增加代次快照、激活后幂等回执兼容及ready读锁；原001资源不改。无新增运行依赖，API/Worker仍未接业务索引。

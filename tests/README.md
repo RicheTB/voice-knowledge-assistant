@@ -17,3 +17,5 @@ DEV-005（v0.6.0，2026-11-04，Codex）：test_vector_store验证有界输入�
 `scripts/test_pg_queue.py --vector-batch evals/pgvector-smoke-v1/encoded-corpus.json --vector-report /absolute/new-report.json`执行全部隔离PG测试、真实18证据/17查询向量与内存排名比较、重启及删除复验，最后关闭并清理自己的临时集群。合成坐标测试和真实BGE向量证据分开，实际回执以DEV-005票为准。
 
 DEV005最终验收：438离线/68真实PG；`test_vector_smoke.py`覆盖冻结产物证据绑定、重复ID、优化模式检查与副作用保留；真实CLI用例覆盖已提交但输出失败及幂等回执恢复。独立测试归属和原始证据见DEV-005票。
+
+DEV-006（v0.7.0，2026-11-04，Codex）：新增index生命周期/CLI离线和实际PG测试，覆盖迁移升级、并发CAS/ABA、提交失败、旧读者/删除、过期/硬截止/容量。主最终601离线/88真实PG通过；新增Mencius五项实际advisory/PgSleep过期回归，独立证据与测试时点以DEV006票为准。上面真实向量命令增加`--lifecycle-report /absolute/new-lifecycle.json`，验证切换、双代读者、真实重启和删除；父目录须已存在。发布包在无dev/embedding组独立环境核对所有源码和SQL资源hash、命令入口。
