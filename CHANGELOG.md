@@ -2,6 +2,8 @@
 
 ## v0.11.0 — 2026-11-04 — DEV010混合检索与候选缓存
 
+- 工程验收已完成；[PR8](https://github.com/RicheTB/voice-knowledge-assistant/pull/8)为交付入口，合并状态以GitHub/basic-book为准。主最终130文件lint/format，65签收hash未变；两成员已关闭。
+
 - 固定jieba/词典→PG FTS simple、每代tsvector/GIN及兼容003迁移；dense50/FTS50等权RRF60。旧代保持dense，混合显式新key重建；默认dense/cache off。
 - 专用私有Unix socket Redis，只缓存HMAC绑定的ID/score，TTL/内存/超时/零重试；命中跳过编码仍PG当前快照重验，Redis错回源，PG错不答复。
 - 主1732离线/158PG/4Redis/38步真实HTTP、0.11.0独立安装包通过；Socrates独立560冻结测试/31安装资源/65文件签收，Bernoulli缓存及三个验收脚本。真实调用ID、测试归属、初始4skip及发布身份见DEV010任务票。
