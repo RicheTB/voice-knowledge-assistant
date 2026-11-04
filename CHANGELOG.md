@@ -1,5 +1,31 @@
 # 版本记录
 
+## v0.5.3 — 2026-11-04 — DEV-004真实评测完成
+
+- 同SHA权重恢复完成，7资产共2284696739字节逐一验证；仅下载分发来源改变，冻结HF模型/profile不变。原失败证据保留，权重不提交。
+- 主Codex实际运行：Recall@5/@10=1，MRR=0.922222，暖查询p95约141ms，峰值RSS1.593GiB、14.462秒墙钟。无答案空结果率0/2，整体质量预筛仍FAIL，model_approval=false。Averroes独立复算/资产复核PASS，评测任务done；正式生产选型及RAG未验收。
+- 新增`evals/bge-m3-cpu-v1/{result.json,resource-watch.json,provenance.json,recovery.json}`；修改同目录README、根README、DEV-004票和本文件。运行基线7a61864，主最终321离线测试通过；本批只归档结果/说明，包版本仍0.5.0。
+
+## v0.5.2 — 2026-11-04 — DEV-004真实评测续办
+
+- 修改`docs/tasks/DEV-004.md`、`scripts/benchmark_bge_m3.py`、`tests/test_bge_supervisor.py`和本文件；包版本仍0.5.0。
+- Averroes独立预审发现子进程末尾超过墙钟可能返回成功、sysctl非零未记观测错误；主Codex修复并补两项回归，8项监控测试通过。真实模型测量随后独立验收。
+- 下载诊断发现CLI未继承已配置系统代理；直连有TLS/零字节失败，经已有本机代理探测同一官方Range成功。开始有界恢复，固定模型/门禁不变，不覆盖旧失败报告。
+
+## v0.5.1 — 2026-11-04 — DEV-004草稿交付登记
+
+- 仅修改`docs/tasks/DEV-004.md`和本文件；包版本仍0.5.0。登记实现80dd304远端SHA、草稿PR2、basic-book参与索引v1.6.0及全局版本回读。任务仍blocked，真实模型NOT_RUN，不把GitHub同步当验收完成。
+
+## v0.5.0 — 2026-11-04 — DEV-004本地模型评测工具（待真实推理验收）
+
+- 主Codex实现固定BGE-M3 ONNX CPU profile、显式CLI与watchdog；Linnaeus实现本地资产校验；Huygens修复顺序下载器；Beauvoir三轮只读复核工具PASS。实际ID/返工/签收边界见DEV-004与basic-book共享参与索引。
+- 采用可选embedding依赖组，默认API/Worker不下载或加载模型。固定官方revision、资产hash、NFC/512tokens不截断、1024维；报告不覆盖、假编码器不伪造真实成绩，model_approval始终false。
+- 主319离线测试通过5.44秒；独立319通过5.17秒，ruff/52文件格式通过；0.5.0 sdist/wheel与无可选依赖的安装CLI验证通过。正式权重三次下载未完成，最后900秒截止停止；6小资产校验/tokenizer预检通过，真实推理及资源质量NOT_RUN，本票blocked，禁止标完成。
+- 首审修复FIFO/receipt覆盖/partial/截止；二审修复清单双读和watchdog异常缺回执。临时Range原型及其测试撤出交付，保留失败记录；未作为已解决通用方案发布。
+- 新增：`docs/tasks/DEV-004.md`、`packages/core/vka_core/{model_assets,embedding_eval}.py`、`scripts/{download_bge_m3,benchmark_bge_m3}.py`、`tests/{test_model_assets,test_model_download,test_embedding_eval,test_bge_supervisor}.py`、`evals/bge-m3-cpu-v1/{README.md,assets.json,download.json,transfer-status.json}`。
+- 修改：`pyproject.toml`、`uv.lock`、`README.md`、`CONTRIBUTING.md`、`packages/README.md`、`tests/README.md`、`CHANGELOG.md`。模型/缓存/凭证不提交。无数据库迁移，revert或回DEV003可恢复，保留失败证据。
+- 同步既有DEV-001～003分支并经[PR #1](https://github.com/RicheTB/voice-knowledge-assistant/pull/1)合并；本机仓库局部SSH443实测恢复传输，保留严格host key检查，GitHub CI尚未配置。
+
 ## v0.4.1 — 2026-11-04 — DEV-003验收收口
 
 - 修改 `docs/tasks/DEV-003.md` 与本文件：登记独立三轮语义复验PASS、119离线测试与安装CLI验证、实现提交03134fb及basic-book参与索引/全局版本回读，关闭任务。

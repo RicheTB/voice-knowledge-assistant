@@ -1,0 +1,322 @@
+"""Isolated CPU evaluation of the pinned public BGE-M3 ONNX dense model.
+
+This is an explicit development command, not an API/Worker default or business index.
+All inference inputs remain local; optional packages are imported only when invoked.
+"""
+
+import argparse
+import hashlib
+import importlib.metadata
+import json
+import math
+import os
+import platform
+import resource
+import sys
+import time
+import unicodedata
+from datetime import datetime, timezone
+from pathlib import Path
+
+from vka_core.model_assets import AssetManifest, verify_assets
+from vka_core.retrieval_eval import RetrievalRun, load_dataset, read_json, score
+
+REPO = "BAAI/bge-m3"
+REVISION = "5617a9f61b028005a4858fdac845db406aefb181"
+PROFILE = "bge-m3-5617a9f-onnx-fp32-cpu-v1"
+ASSETS_SHA256 = "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b"
+MAX_TOKENS = 512
+DIMENSION = 1024
+MAX_RSS = 4 * 1024**3
+MAX_SECONDS = 600
+
+
+def rss_bytes() -> int:
+    value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return int(value if sys.platform == "darwin" else value * 1024)
+
+
+def check_budget(started: float) -> None:
+    if time.monotonic() - started > MAX_SECONDS or rss_bytes() > MAX_RSS:
+        raise ValueError("evaluation resource limit exceeded")
+
+
+def prepare_text(text: str) -> str:
+    if not isinstance(text, str) or not text.strip() or len(text) > 8000:
+        raise ValueError("invalid embedding input")
+    if any(char == "\0" or 0xD800 <= ord(char) <= 0xDFFF for char in text):
+        raise ValueError("invalid embedding input")
+    return unicodedata.normalize("NFC", text.replace("\r\n", "\n").replace("\r", "\n"))
+
+
+def normalized_vector(value: list[float]) -> list[float]:
+    if len(value) != DIMENSION or any(not math.isfinite(x) for x in value):
+        raise ValueError("invalid embedding output")
+    norm = math.sqrt(sum(float(x) ** 2 for x in value))
+    if not 0.99 <= norm <= 1.01:
+        raise ValueError("unexpected model normalization")
+    return [float(x) / norm for x in value]
+
+
+class BgeM3Encoder:
+    def __init__(self, root: Path):
+        import numpy as np
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
+
+        self.np = np
+        self.tokenizer = Tokenizer.from_file(str(root / "onnx/tokenizer.json"))
+        self.tokenizer.no_truncation()
+        self.tokenizer.no_padding()  # Batch size is one; no hidden padding/truncation.
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = 2
+        options.inter_op_num_threads = 1
+        options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+        options.enable_cpu_mem_arena = False
+        options.enable_mem_pattern = False
+        options.add_session_config_entry("session.disable_prepacking", "1")
+        options.log_severity_level = 3
+        self.session = ort.InferenceSession(
+            str(root / "onnx/model.onnx"),
+            sess_options=options,
+            providers=["CPUExecutionProvider"],
+        )
+        self.session.disable_fallback()
+        if self.session.get_providers() != ["CPUExecutionProvider"]:
+            raise ValueError("unexpected model provider")
+        inputs = {item.name: item.type for item in self.session.get_inputs()}
+        if inputs != {"input_ids": "tensor(int64)", "attention_mask": "tensor(int64)"}:
+            raise ValueError("unexpected model inputs")
+        if "sentence_embedding" not in {x.name for x in self.session.get_outputs()}:
+            raise ValueError("unexpected model outputs")
+
+    def encode(self, text: str) -> tuple[list[float], int]:
+        encoded = self.tokenizer.encode(prepare_text(text), add_special_tokens=True)
+        count = len(encoded.ids)
+        if count > MAX_TOKENS or count < 3 or encoded.ids[0] != 0 or encoded.ids[-1] != 2:
+            raise ValueError("input token limit or special-token mismatch")
+        feeds = {
+            "input_ids": self.np.asarray([encoded.ids], dtype=self.np.int64),
+            "attention_mask": self.np.asarray([encoded.attention_mask], dtype=self.np.int64),
+        }
+        output = self.session.run(["sentence_embedding"], feeds)[0]
+        if output.shape != (1, DIMENSION):
+            raise ValueError("unexpected embedding shape")
+        return normalized_vector(output[0].tolist()), count
+
+
+def ranked_run(dataset, documents, queries) -> tuple[RetrievalRun, dict]:
+    if len(documents) != len(dataset.data.evidence) or len(queries) != len(dataset.data.queries):
+        raise ValueError("embedding count mismatch")
+    documents = [normalized_vector(v) for v in documents]
+    queries = [normalized_vector(v) for v in queries]
+    ranks, scores = {}, {}
+    for query, vector in zip(dataset.data.queries, queries, strict=True):
+        values = [
+            (e.id, sum(a * b for a, b in zip(vector, doc, strict=True)))
+            for e, doc in zip(dataset.data.evidence, documents, strict=True)
+        ]
+        values.sort(key=lambda item: (-item[1], item[0]))
+        ranks[query.id] = [key for key, _ in values[:10]]
+        scores[query.id] = [{"evidence_id": key, "cosine": value} for key, value in values[:10]]
+    return (
+        RetrievalRun(
+            dataset_sha256=dataset.sha256,
+            profile_id=PROFILE,
+            stage="candidate",
+            rankings=ranks,
+        ),
+        scores,
+    )
+
+
+def percentile95(values: list[float]) -> float:
+    return sorted(values)[math.ceil(0.95 * len(values)) - 1]
+
+
+def evaluate(dataset, encoder, started: float) -> dict:
+    if len(dataset.data.evidence) > 100 or len(dataset.data.queries) > 100:
+        raise ValueError("evaluation corpus exceeds limit")
+    if (
+        sum(len(e.quote) for e in dataset.data.evidence)
+        + sum(len(q.text) for q in dataset.data.queries)
+        > 100_000
+    ):
+        raise ValueError("evaluation text exceeds limit")
+    check_budget(started)
+    mark = time.perf_counter()
+    first, _ = encoder.encode(dataset.data.queries[0].text)
+    first_seconds = time.perf_counter() - mark
+    documents, query_vectors, token_counts, timings = [], [], [], []
+    mark = time.perf_counter()
+    for item in dataset.data.evidence:
+        check_budget(started)
+        vector, count = encoder.encode(item.quote)
+        documents.append(vector)
+        token_counts.append(count)
+    document_seconds = time.perf_counter() - mark
+    for item in dataset.data.queries:
+        check_budget(started)
+        mark = time.perf_counter()
+        vector, count = encoder.encode(item.text)
+        timings.append(time.perf_counter() - mark)
+        query_vectors.append(vector)
+        token_counts.append(count)
+    check_budget(started)
+    run, similarities = ranked_run(dataset, documents, query_vectors)
+    reports = {str(k): score(dataset, run, k) for k in (5, 10)}
+    for report in reports.values():
+        report["not_measured"] = [
+            "answer_faithfulness",
+            "generated_citation_accuracy",
+            "real_topic_generalization",
+            "reranker_quality",
+            "hardware_energy_cost",
+        ]
+    by_id = {x["query_id"]: x for x in reports["5"]["per_query"]}
+    by_tag = {}
+    for tag in ("single_hop", "multi_evidence", "negation", "entity", "mixed_language"):
+        values = [
+            by_id[q.id]["recall_at_k"]
+            for q in dataset.data.queries
+            if tag in q.tags and q.relevant_ids
+        ]
+        by_tag[tag] = {
+            "count": len(values),
+            "recall_at_5": sum(values) / len(values) if values else None,
+        }
+    p95 = percentile95(timings)
+    peak = rss_bytes()
+    return {
+        "run": run.model_dump(),
+        "reports": reports,
+        "similarities": similarities,
+        "per_tag": by_tag,
+        "measurement": {
+            "first_inference_seconds": first_seconds,
+            "document_encode_seconds": document_seconds,
+            "documents_per_second": len(documents) / document_seconds,
+            "warm_query_seconds": timings,
+            "warm_query_p95_seconds": p95,
+            "max_input_tokens": max(token_counts),
+            "total_evidence_query_tokens": sum(token_counts),
+            "peak_rss_bytes": peak,
+            "repeat_query_max_abs_difference": max(
+                abs(a - b) for a, b in zip(first, query_vectors[0], strict=True)
+            ),
+        },
+        "quality_gate": {
+            "recall_at_5": (reports["5"]["recall_at_k"] or 0) >= 0.90,
+            "mrr_at_5": (reports["5"]["mrr_at_k"] or 0) >= 0.80,
+            "recall_at_10": (reports["10"]["recall_at_k"] or 0) >= 0.95,
+            "per_tag_recall": all(
+                v["recall_at_5"] is not None and v["recall_at_5"] >= 0.80 for v in by_tag.values()
+            ),
+            "no_answer_empty": reports["5"]["unanswerable_empty_rate"] == 1.0,
+            "model_approval": False,
+        },
+        "resource_gate": {
+            "peak_rss": peak <= MAX_RSS,
+            "document_seconds": document_seconds <= 60,
+            "document_throughput": len(documents) / document_seconds >= 0.3,
+            "warm_query_p95": p95 <= 3.0,
+        },
+    }
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Local pinned BGE-M3 CPU evaluation; no download")
+    parser.add_argument("--dataset", required=True, type=Path)
+    parser.add_argument("--assets", required=True, type=Path)
+    parser.add_argument("--model-root", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args(argv)
+    started = time.monotonic()
+    started_at = datetime.now(timezone.utc).isoformat()
+    created_identity = None
+    phase = "inputs"
+    try:
+        if args.output.exists() or args.output.is_symlink():
+            raise ValueError("output already exists")
+        dataset = load_dataset(args.dataset)
+        manifest_value, raw = read_json(args.assets)
+        asset_digest = hashlib.sha256(raw).hexdigest()
+        if asset_digest != ASSETS_SHA256:
+            raise ValueError("unrecognized pinned asset manifest")
+        manifest = AssetManifest.model_validate(manifest_value)
+        if manifest.repo_id != REPO or manifest.revision != REVISION:
+            raise ValueError("unexpected model identity")
+        phase = "asset_verification"
+        verified = verify_assets(args.model_root, manifest)
+        check_budget(started)
+        mark = time.perf_counter()
+        phase = "model_load"
+        encoder = BgeM3Encoder(args.model_root)
+        load_seconds = time.perf_counter() - mark
+        phase = "inference"
+        artifact = evaluate(dataset, encoder, started)
+        artifact.update(
+            {
+                "artifact_version": "bge-m3-local-eval-v1",
+                "started_at": started_at,
+                "execution": "real_local_onnx_inference",
+                "model": {
+                    "repo_id": REPO,
+                    "revision": REVISION,
+                    "profile_id": PROFILE,
+                    "assets_sha256": asset_digest,
+                    "weights": verified,
+                    "provider": "CPUExecutionProvider",
+                    "precision": "float32",
+                    "batch_size": 1,
+                    "intra_op_threads": 2,
+                    "graph_optimization": "ORT_ENABLE_BASIC",
+                    "prepacking": False,
+                    "cpu_mem_arena": False,
+                    "mem_pattern": False,
+                    "max_tokens": MAX_TOKENS,
+                    "truncation": False,
+                    "query_instruction": "",
+                    "pooling": "official_ONNX_sentence_embedding_CLS_L2",
+                    "dimension": DIMENSION,
+                    "preprocessing": "NFC_LF_v1",
+                },
+                "environment": {
+                    "system": platform.system(),
+                    "machine": platform.machine(),
+                    "python": platform.python_version(),
+                    "packages": {
+                        key: importlib.metadata.version(key)
+                        for key in ("onnxruntime", "tokenizers", "numpy")
+                    },
+                },
+                "provider_inference_calls": 0,
+            }
+        )
+        artifact["measurement"].update(
+            {"load_seconds": load_seconds, "wall_seconds": time.monotonic() - started}
+        )
+        check_budget(started)
+        phase = "output"
+        payload = json.dumps(artifact, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        with args.output.open("x", encoding="utf-8") as handle:
+            info = os.fstat(handle.fileno())
+            created_identity = (info.st_dev, info.st_ino)
+            handle.write(payload)
+    except Exception:
+        if created_identity is not None:
+            try:
+                info = args.output.lstat()
+                if (info.st_dev, info.st_ino) == created_identity:
+                    args.output.unlink()
+            except OSError:
+                pass
+        print(f"Local embedding evaluation failed during {phase}.", file=sys.stderr)
+        return 2
+    print("Local embedding measurements saved; model approval remains false.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

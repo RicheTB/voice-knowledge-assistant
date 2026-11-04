@@ -91,8 +91,12 @@ TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符of
 
 评测题集/使用协议/真实词法结果见 [评测说明](evals/chinese-smoke-v3/README.md)。Recall/MRR只统计有答案题，无答案单独统计空结果率。合成词法结果只验证工具，不能选择embedding模型或批准生产；未来candidate与reranked使用同一题集hash分别评分。
 
+## BGE-M3本地评测工具（DEV-004）
+
+已完成模型资产恢复/校验及真实ONNX CPU评测；固定revision、结果和复现见[评测说明](evals/bge-m3-cpu-v1/README.md)。15道有答案题Recall@5=1、MRR@5=0.9222，暖查询p95约141ms、峰值RSS1.593GiB；2道无答案题未拒绝，整体质量预筛未全过。默认API/Worker不加载模型，权重不进入Git，不以合成实测批准生产选型。
+
 ## 当前任务与下一步
 
-任务真源：[DEV-001](docs/tasks/DEV-001.md)、[DEV-002](docs/tasks/DEV-002.md)、[DEV-003](docs/tasks/DEV-003.md)。下一阶段优先BGE-M3本机隔离评测与固定模型revision/资源报告，不把本票词法分数作为模型定案；真实研究队列的权限/预算、长任务心跳与业务API仍须逐项实现验收。Web、真实采集/问答尚未实现。
+任务真源：[DEV-001](docs/tasks/DEV-001.md)、[DEV-002](docs/tasks/DEV-002.md)、[DEV-003](docs/tasks/DEV-003.md)、[DEV-004](docs/tasks/DEV-004.md)。DEV-001～003已经通过[PR #1](https://github.com/RicheTB/voice-knowledge-assistant/pull/1)合并main。当前优先完成BGE-M3本机隔离评测，不把词法分数作为模型定案；真实研究队列的权限/预算、长任务心跳与业务API仍须逐项实现验收。Web、真实采集/问答尚未实现。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
