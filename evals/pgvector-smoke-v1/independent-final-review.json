@@ -1,0 +1,53 @@
+{
+  "reviewer": "Averroes",
+  "agent_id": "01a1a5c9-5872-7a51-b50c-46bd11da9af1",
+  "model_parameter": "gpt-6-astra",
+  "status": "passed_for_isolated_development_vector_storage",
+  "checks": {
+    "source_sha256": {
+      "packages/core/vka_core/vector_cli.py": "84fb235ccaaddf5ca54ec4d89d92276a6850bf7fe122bb787eb016e4b132a3a6",
+      "scripts/vector_smoke.py": "41dc30031c3f2e442fe0fce5a430c54b2d89e3e12ae5b68983cf0615a6d811b3",
+      "scripts/test_pg_queue.py": "e33b9f10263206eee656c4ff879c9216fcc73ce09fa25da3c6cd19620192ec0b",
+      "tests/test_vector_cli.py": "a4a3ea59d6b9043780e0e694b18f23bd38b263e3909150023b4e1f9823662885",
+      "tests/test_vector_smoke.py": "b355d21d81a48fd68f7c5cccd632e07a43465b199e46a6cbeed33883b6be6df0",
+      "tests/integration/test_vector_cli_pg.py": "5e2b95f9f892c7cf16a53dbe34317fdea378eb943f791d2e777913e3a3c695ad"
+    },
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "tests/test_vector_cli.py",
+      "tests/test_vector_smoke.py",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "--basetemp=/private/tmp/vka-dev005-fix-review-u3wtuo4l/pytest"
+    ],
+    "returncode": 0,
+    "source_unchanged": true
+  },
+  "supplementary": {
+    "checks": [
+      "duplicate_query_changed_vector_rejected",
+      "duplicate_source_rejected",
+      "duplicate_key_across_sources_rejected",
+      "commit_classification_pass",
+      "receipt_classification_pass",
+      "smoke_and_harness_no_assert_statements",
+      "watch_hash_binding_rejected",
+      "assets_hash_binding_rejected",
+      "dataset_hash_binding_rejected",
+      "final_PG_report_matches_independently_verified_batch_rankings_metrics_error",
+      "original_batch_watch_PG_report_bytes_unchanged",
+      "expanded_provenance_preserves_original_encoder_hash_and_binds_final_code_report"
+    ],
+    "final_pg_report_sha256": "96dd8344e1b1c1a62985d3bc2aa8b5966f0f5c9ee6172b33ad8b2df83e499cac",
+    "current_sources_match_12_test_run": true,
+    "final_PG_executed_by": "main agent; independent reviewer checked final report only",
+    "no_model_or_PG_started": true,
+    "note": "Provenance JSON was extended with original/final PG hash maps and superseded_by_later_code=true; the earlier full-file hash is intentionally different. Original encoding source_sha256 and batch/watch/first PG report retained."
+  },
+  "test_log": "............                                                             [100%]\n12 passed in 0.71s\n",
+  "scope": "12 targeted offline tests and additional memory fault checks; final main PG report compared; no repeat model or 438 full tests; earlier independent PG68 and 3 fault checks recorded separately"
+}
