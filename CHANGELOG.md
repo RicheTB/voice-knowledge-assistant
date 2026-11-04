@@ -2,6 +2,8 @@
 
 ## v0.10.0 — 2026-11-04 — DEV009本机文本检索与证据重验
 
+- 正式交付入口[PR7](https://github.com/RicheTB/voice-knowledge-assistant/pull/7)，任务票v1.0.0；主最终1365离线18.61s、109文件lint/format通过。独立签收/当前PR状态与本地/远端等tree身份见任务票，包仍0.10.0。
+
 - 独立默认关闭的POST search/evidence/resolve；固定本地模型、显式绝对路径，无自动下载。严格query/JSON/来源、白名单证据及OpenAPI，保留本机认证/8业务在途；每实例1个完整search，查询编码30秒wall/4GiB观测RSS且不持DB事务/lease。
 - 当前active短lease→dense排名→同scope锁校验active/data/index并resolve→finally释放。变化含ABA返回409，不交付旧正文；未知释放503无假成功。旧向量读取默认字段及retired reader行为保持，新交付才启用provenance字段；无SQL迁移或新依赖。
 - 主Codex负责core/config/main/真实集成/发布，Descartes(gpt-6.1-sol/high)两路由文件和311测试，Wegener(gpt-6-astra/high)独立48故障/13PG用例及501冻结测试签收。实际ID/范围/证据见DEV009票；独立审核核对33产品/构建/验证文件hash、28安装资源。
