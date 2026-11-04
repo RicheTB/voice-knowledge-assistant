@@ -1,5 +1,9 @@
 # 版本记录
 
+## v0.6.1 — 2026-11-04 — DEV-005交付身份登记
+
+- 仅修改DEV-005票与本文件，登记PR3、等内容本地/远端提交及GitHub connector传输恢复；包版本仍0.6.0。共享准备文档及协作索引按basic-book版本审计。未修改已验收代码/冻结向量/原始结果。
+
 ## v0.6.0 — 2026-11-04 — DEV-005隔离开发向量仓储
 
 - Banach实现VectorRepository/独立SQL迁移及测试；主Codex实现显式CLI、真实编码/PG闭环、版本CAS主审和交付；Averroes独立复核。完整调用ID、返工和签收见DEV-005及basic-book共享参与索引。
