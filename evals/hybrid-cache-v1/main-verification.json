@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "model_approval": false,
+  "source_base": "a26bd97796fddb7fd3e2bde49e37a7ec6c743d35",
+  "package": "0.11.0",
+  "independent_immutable_hashes_verified": 65,
+  "commands": [
+    {
+      "command": ".venv/bin/pytest tests --ignore=tests/integration -q",
+      "result": "1732 passed in21.00s",
+      "evidence": "offline-final.txt"
+    },
+    {
+      "command": "PATH=/opt/homebrew/opt/postgresql@17/bin:/opt/homebrew/bin:$PATH .venv/bin/python scripts/test_pg_queue.py --vector-batch evals/pgvector-smoke-v1/encoded-corpus.json --vector-report evals/hybrid-cache-v1/vector-check.json --hybrid-quality-report evals/hybrid-cache-v1/quality.json",
+      "result": "158 PG passed57.64s; real vectors/quality/restart/deletion passed",
+      "evidence": "pg-initial.txt"
+    },
+    {
+      "command": "PATH=/opt/homebrew/bin:$PATH .venv/bin/python scripts/test_redis_cache.py",
+      "result": "4 passed .08s",
+      "evidence": "redis-final.txt"
+    },
+    {
+      "command": "PATH=/opt/homebrew/opt/postgresql@17/bin:/opt/homebrew/bin:$PATH .venv/bin/python scripts/test_pg_queue.py --hybrid-report evals/hybrid-cache-v1/http-result.json --model-root models/bge-m3-5617a9f --assets evals/bge-m3-cpu-v1/assets.json --import-smoke-only",
+      "result": "38 actual steps passed; explicit PG regression skip since already separately run",
+      "evidence": "http-result.json"
+    },
+    {
+      "command": "UV_CACHE_DIR=/private/tmp/vka-uv-cache uv lock --offline && UV_CACHE_DIR=/private/tmp/vka-uv-cache uv build --offline",
+      "result": "47 packages;0.11.0 wheel/sdist passed"
+    },
+    {
+      "command": ".venv/bin/python /private/tmp/vka-dev010-package-check.py",
+      "result": "no dev/embedding;31 resources,8CLI,realAPI start/stop,enabled hybrid/cache factory",
+      "evidence": "package-verification.json"
+    },
+    {
+      "command": ".venv/bin/ruff check . && .venv/bin/ruff format --check . && git diff --check",
+      "result": "127 files passed; final check repeats after evidence/docs only"
+    }
+  ],
+  "limitations": [
+    "synthetic corpus only",
+    "hybrid quality not approved; dense default",
+    "unanswerable 0/2 FAIL",
+    "single-run latency is not SLO",
+    "Redis maxmemory not process RSS limit",
+    "no paid provider/private data"
+  ],
+  "failures": [
+    {
+      "kind": "redis_initial_skip",
+      "result": "4 skipped, not passed",
+      "cause": "root conftest removes VKA_",
+      "fix": "dedicated PGTEST_REDIS_SOCKET and owned runner",
+      "evidence": "redis-run.txt"
+    },
+    {
+      "kind": "reviewer_RESP_parser_probe",
+      "result": "wrong RESP3 parser failed; actual configured RESP2 callback passed",
+      "evidence": "independent-final-signoff.json"
+    }
+  ],
+  "final_static_files": 130
+}

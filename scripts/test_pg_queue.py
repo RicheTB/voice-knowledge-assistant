@@ -41,13 +41,24 @@ def main() -> int:
     parser.add_argument("--import-report", type=Path)
     parser.add_argument("--http-import-report", type=Path)
     parser.add_argument("--search-report", type=Path)
+    parser.add_argument("--hybrid-report", type=Path)
+    parser.add_argument("--hybrid-quality-report", type=Path)
     parser.add_argument("--model-root", type=Path)
     parser.add_argument("--assets", type=Path)
     parser.add_argument("--import-smoke-only", action="store_true")
     args = parser.parse_args()
-    if sum(bool(p) for p in (args.import_report, args.http_import_report, args.search_report)) > 1:
+    modes = (args.import_report, args.http_import_report, args.search_report, args.hybrid_report)
+    if sum(bool(p) for p in modes) > 1:
         parser.error("choose CLI import, HTTP import or HTTP search smoke")
-    import_report = args.search_report or args.http_import_report or args.import_report
+    import_report = (
+        args.hybrid_report or args.search_report or args.http_import_report or args.import_report
+    )
+    if args.hybrid_quality_report and (not args.vector_batch or not args.vector_report):
+        parser.error("hybrid quality requires frozen vector batch and vector report")
+    if args.hybrid_quality_report and (
+        args.hybrid_quality_report.exists() or args.hybrid_quality_report.is_symlink()
+    ):
+        parser.error("hybrid quality report must be new")
     if args.import_smoke_only and (not import_report or args.vector_batch or args.lifecycle_report):
         parser.error("import-smoke-only requires import report and excludes other smoke modes")
     if bool(import_report) != bool(args.model_root) or bool(import_report) != bool(args.assets):
@@ -141,6 +152,12 @@ def main() -> int:
             from vector_smoke import prepare
 
             vector_state = prepare(env["PGTEST_DSN"], args.vector_batch)
+        if args.hybrid_quality_report:
+            from hybrid_quality import evaluate
+            from vka_core.vector_cli import write_new
+
+            stage = "hybrid_quality"
+            write_new(args.hybrid_quality_report, evaluate(env["PGTEST_DSN"], args.vector_batch))
         index_state = None
         if args.lifecycle_report:
             from index_smoke import prepare as prepare_index
@@ -149,13 +166,17 @@ def main() -> int:
         import_state = None
         if import_report:
             stage = (
-                "search_prepare"
+                "hybrid_prepare"
+                if args.hybrid_report
+                else "search_prepare"
                 if args.search_report
                 else "http_prepare"
                 if args.http_import_report
                 else "import_prepare"
             )
-            if args.search_report:
+            if args.hybrid_report:
+                from hybrid_smoke import prepare as prepare_import
+            elif args.search_report:
                 from search_smoke import prepare as prepare_import
             elif args.http_import_report:
                 from http_import_smoke import prepare as prepare_import
@@ -195,13 +216,17 @@ def main() -> int:
             )
         if import_state is not None:
             stage = (
-                "search_after_restart"
+                "hybrid_after_restart"
+                if args.hybrid_report
+                else "search_after_restart"
                 if args.search_report
                 else "http_after_restart"
                 if args.http_import_report
                 else "import_after_restart"
             )
-            if args.search_report:
+            if args.hybrid_report:
+                from hybrid_smoke import after_restart as finish_import
+            elif args.search_report:
                 from search_smoke import after_restart as finish_import
             elif args.http_import_report:
                 from http_import_smoke import after_restart as finish_import

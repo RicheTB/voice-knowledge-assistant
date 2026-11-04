@@ -24,6 +24,10 @@ class IndexSnapshotChanged(VectorError):
     """The reader snapshot is no longer the currently deliverable snapshot."""
 
 
+class LexicalIndexNotReady(VectorError):
+    """Explicit rebuild is needed before this generation supports hybrid search."""
+
+
 def _integer(value, low, high):
     if type(value) is not int or not low <= value <= high:
         raise ValueError("integer outside allowed range")
@@ -62,7 +66,7 @@ class IndexRepository(VectorRepository):
             "data_revision": scope["data_revision"],
         }
 
-    def status(self, owner_id, scope_id):
+    def status(self, owner_id, scope_id, *, include_lexical=False):
         owner, scope = map(_identifier, (owner_id, scope_id))
         with self._transaction() as conn:
             self._lock_scope(conn, owner, scope)
@@ -87,7 +91,7 @@ class IndexRepository(VectorRepository):
                 "AND scope_id=%s AND expires_at>clock_timestamp()",
                 (owner, scope),
             ).fetchone()["n"]
-            return {
+            result = {
                 "active_generation_id": str(active) if active else None,
                 "profile_id": profile,
                 "index_revision": row["index_revision"] if row else 0,
@@ -95,6 +99,11 @@ class IndexRepository(VectorRepository):
                 "live_leases": live,
                 "generation_count": count,
             }
+            if include_lexical:
+                result["lexical_profile_id"] = (
+                    generation.get("lexical_profile_id") if active else None
+                )
+            return result
 
     @staticmethod
     def _validate_candidate(conn, owner, scope, generation):
@@ -348,3 +357,50 @@ class IndexRepository(VectorRepository):
             self._lease(conn, owner, scope, token, profile)
             visible = {r["chunk_id"]: r for r in rows}
             return [dict(visible[key]) for key in chunk_ids if key in visible]
+
+    def lexical_leased(self, owner_id, scope_id, lease_token, profile_id, expression, k=50):
+        """FTS candidates from the exact leased physical generation, with current facts only."""
+        import re
+
+        from vka_core.lexical import LEXICAL_PROFILE
+
+        owner, scope, profile = map(_identifier, (owner_id, scope_id, profile_id))
+        token = _generation_id(lease_token)
+        k = _integer(k, 1, 50)
+        if not isinstance(expression, str) or len(expression) > 256 * 1024:
+            raise ValueError("invalid lexical query")
+        parts = expression.split(" | ") if expression else []
+        if (
+            len(parts) > 768
+            or len(set(parts)) != len(parts)
+            or any(
+                re.fullmatch(r"(?:x(?:[0-9a-f]{2}){1,120}|h[0-9a-f]{64})", part) is None
+                for part in parts
+            )
+        ):
+            raise ValueError("invalid lexical query")
+        with self._transaction() as conn:
+            self._lock_scope(conn, owner, scope)
+            lease, table = self._lease(conn, owner, scope, token, profile)
+            generation = self._registered(conn, owner, scope, lease["generation_id"], profile)
+            if generation.get("lexical_profile_id") != LEXICAL_PROFILE:
+                raise LexicalIndexNotReady("lexical_index_not_ready")
+            rows = []
+            if parts:
+                rows = conn.execute(
+                    sql.SQL(
+                        "SELECT c.chunk_id, ts_rank(e.lexical,q.value,32) AS score "
+                        "FROM vka_vector.{} e CROSS JOIN "
+                        "(SELECT to_tsquery('pg_catalog.simple',%s) AS value) q "
+                        "JOIN vka_vector.chunks c ON c.chunk_id=e.chunk_id "
+                        "JOIN vka_vector.versions v ON v.version_id=c.version_id "
+                        "JOIN vka_vector.sources s ON s.owner_id=v.owner_id "
+                        "AND s.scope_id=v.scope_id AND s.source_id=v.source_id "
+                        "WHERE s.owner_id=%s AND s.scope_id=%s AND NOT s.deleted "
+                        "AND s.current_version_id=v.version_id AND e.lexical @@ q.value "
+                        'ORDER BY score DESC,c.chunk_id COLLATE "C" ASC LIMIT %s'
+                    ).format(sql.Identifier(table)),
+                    (expression, owner, scope, k),
+                ).fetchall()
+            self._lease(conn, owner, scope, token, profile)
+            return rows

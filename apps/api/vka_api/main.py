@@ -25,7 +25,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 app.state.search_service.close()
             app.state.started = False
 
-    app = FastAPI(title="Voice Knowledge Assistant", version="0.10.0", lifespan=lifespan)
+    app = FastAPI(title="Voice Knowledge Assistant", version="0.11.0", lifespan=lifespan)
     app.state.settings = config
     app.state.started = False
 
@@ -43,10 +43,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         from vka_api.search_routes import router as search_router
 
+        cache = None
+        if config.search_cache_enabled:
+            from vka_core.candidate_cache import CandidateCache
+
+            cache = CandidateCache(
+                config.search_cache_socket,
+                config.api_token.get_secret_value(),
+                ttl_seconds=config.search_cache_ttl_seconds,
+                timeout_seconds=config.search_cache_timeout_seconds,
+                maxmemory_bytes=config.search_cache_maxmemory_bytes,
+            )
         app.state.search_service = SearchService(
             IndexRepository(config.database_url.get_secret_value()),
             config.search_model_root,
             config.search_assets,
+            mode=config.search_retrieval_mode,
+            cache=cache,
         )
         app.include_router(search_router)
 
@@ -107,7 +120,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "database": "configured_unverified"
                     if config.api_imports_enabled or config.api_search_enabled
                     else "not_configured",
-                    "redis": "not_configured",
+                    "redis": "configured_unverified"
+                    if config.search_cache_enabled
+                    else "not_configured",
                     "queue": "configured_unverified"
                     if config.api_imports_enabled
                     else "not_configured",

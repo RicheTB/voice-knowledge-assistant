@@ -1,5 +1,13 @@
 # 版本记录
 
+## v0.11.0 — 2026-11-04 — DEV010混合检索与候选缓存
+
+- 固定jieba/词典→PG FTS simple、每代tsvector/GIN及兼容003迁移；dense50/FTS50等权RRF60。旧代保持dense，混合显式新key重建；默认dense/cache off。
+- 专用私有Unix socket Redis，只缓存HMAC绑定的ID/score，TTL/内存/超时/零重试；命中跳过编码仍PG当前快照重验，Redis错回源，PG错不答复。
+- 主1732离线/158PG/4Redis/38步真实HTTP、0.11.0独立安装包通过；Socrates独立560冻结测试/31安装资源/65文件签收，Bernoulli缓存及三个验收脚本。真实调用ID、测试归属、初始4skip及发布身份见DEV010任务票。
+- 冻结题集hybrid Recall=.933333低于dense1.0，q10遗漏；MRR=.933333与dense.922222，无答案0/2FAIL。混合仅实验，model_approval=false，精排/拒答后票。
+- 新增lexical/candidate_cache/vector003、混合/Redis/质量脚本与主/独立测试、任务及evals/hybrid-cache-v1；修改API/core配置和索引接线、依赖/锁、PG harness、迁移回归及对应文档。无新增供应商/费用。回滚dense/cacheoff，保留数据/兼容列，停旧Worker后迁移。
+
 ## v0.10.0 — 2026-11-04 — DEV009本机文本检索与证据重验
 
 - 正式交付入口[PR7](https://github.com/RicheTB/voice-knowledge-assistant/pull/7)，任务票v1.0.0；主最终1365离线18.61s、109文件lint/format通过。独立签收/当前PR状态与本地/远端等tree身份见任务票，包仍0.10.0。

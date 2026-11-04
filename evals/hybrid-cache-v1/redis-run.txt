@@ -1,0 +1,7 @@
+ssss                                                                     [100%]
+=========================== short test summary info ============================
+SKIPPED [2] tests/integration/test_cache_independent_redis.py:59: main agent must provide dedicated synthetic Redis socket
+SKIPPED [1] tests/integration/test_cache_independent_redis.py:68: main agent must provide dedicated synthetic Redis socket
+SKIPPED [1] tests/integration/test_cache_independent_redis.py:84: main agent must provide dedicated synthetic Redis socket
+4 skipped in 0.11s
+PASS: owned Redis stopped and scratch cleaned

@@ -1,6 +1,6 @@
 # 实时 API
 
-版本v0.10.0（2026-11-04，Codex）。默认只有离线健康端点；DEV008增加本机个人TXT上传和持久任务管理，DEV009增加独立启用的文本候选检索/证据重验。无Web界面、Conversation Agent、PDF/网页解析、生成回答或SSE实现。
+版本v0.11.0（2026-11-04，Codex）。默认只有离线健康端点；DEV008增加本机个人TXT上传和持久任务管理，DEV009增加文本候选检索/证据重验，DEV010追加可选混合检索和Redis候选缓存。无Web界面、Conversation Agent、PDF/网页解析、生成回答或SSE实现。
 
 ## 启用与恢复
 
@@ -49,6 +49,7 @@ topic_id、source_id、key各1–128字符，首字符字母数字，其余可�
 | v0.2.0 | 2026-11-04 | Codex | 离线健康骨架 |
 | v0.9.0 | 2026-11-04 | Codex | 本机上传/任务API、配置/边界/恢复与回滚 |
 | v0.10.0 | 2026-11-04 | Codex | 本机文本检索、证据版本重验与单查询资源/错误边界 |
+| v0.11.0 | 2026-11-04 | Codex | 混合检索、候选缓存、旧代升级、故障回源及专用Redis配置 |
 
 ## 文本检索与证据重验（DEV009）
 
@@ -94,6 +95,60 @@ sequenceDiagram
 
 验证点之后变更不能撤回已发送的字节，snapshot代表验证当时版本；引用使用前重新resolve，后续答案生成/交付还需再验证。检索/resolve不会写问题历史或access日志；监督编码使用0700/0600私有临时文件，正常结束清理，SIGKILL或主机崩溃可能残留。不能宣称查询从不落盘。
 
-cosine仅用于dense排序，**不代表可回答性**。model_approval=false、无答案门禁FAIL保持；空候选也不等于可安全断言知识库没有答案。无阈值、reranker、中文词法融合、Redis或付费推理。
+cosine仅用于dense排序，**不代表可回答性**。model_approval=false、无答案门禁FAIL保持；空候选也不等于可安全断言知识库没有答案。无阈值、reranker或付费推理；混合/Redis增量见下节。
 
 回滚仅关闭search开关，上传开关单独控制；已有数据/索引/独立Worker保留，无新增SQL迁移。降到0.9.0前从配置移除新增键（旧严格配置拒绝未知键）。真实合成HTTP/PG/model验证见evals/http-search-v1和DEV009票。
+
+## 混合检索与候选缓存（DEV010）
+
+**hybrid仅实验，质量未放行；默认保持dense。** 固定合成题集混合Recall@5/10=.933333，低于dense的1.0，q10漏召回；两无答案仍FAIL，不能把分数当置信度。
+
+本节覆盖DEV009图中的排名/缓存步骤；query和请求JSON不变，模式由服务器配置，响应`retrieval_mode`为`dense`或`hybrid`。dense score是cosine；hybrid是RRF排序分数，均非答案概率。固定jieba0.42.1词典hash、search模式/HMM关闭、不删除否定词；词项安全编码后用PG `simple` FTS / `ts_rank`（normalization32）召回50条，与dense50等权RRF60融合后取k。不是BM25；分词位置不替代原始字符引用位置。策略详见任务票。
+
+升级先停止旧API/Worker，执行`vka-import-jobs migrate`（增加vector003），安装新版本后再启动。003仅增加代次的可空词法profile，新代才建立tsvector/GIN；旧代不会被偷偷回填。默认`VKA_SEARCH_RETRIEVAL_MODE=dense`兼容旧代。要开启hybrid，先以**新幂等键**重新提交完整主题资料并等待新代激活，再设置`VKA_SEARCH_RETRIEVAL_MODE=hybrid`。旧代或不匹配词法profile返回409 `lexical_index_not_ready`；本机分词资产错误503 `lexical_unavailable`，不自动退回另一模式。旧key重试只恢复原回执。
+
+```mermaid
+sequenceDiagram
+    participant C as 本机客户端
+    participant A as API查询操作
+    participant P as PostgreSQL
+    participant R as 专用Redis
+    participant M as 本地编码子进程
+    C->>A: 认证后的search
+    A->>P: active/profile/词法能力及版本预检
+    A->>R: HMAC上下文键GETRANGE（可选）
+    alt 有效缓存命中
+        R-->>A: 仅候选ID和分数
+        A->>P: 获取当前租约并比较缓存快照
+    else 未命中、策略不合规或Redis故障
+        A->>A: 分词（hybrid；无DB租约）
+        A->>M: 有界编码（无DB租约）
+        A->>P: 当前租约、dense50与FTS50
+        A->>A: RRF60融合（hybrid）
+    end
+    A->>P: 同scope锁重验active/data/index、resolve正文
+    A->>P: finally释放租约
+    opt miss且检索、释放均成功
+        A->>R: 实际快照键SET EX；故障忽略
+    end
+    A-->>C: 当前证据或静态错误
+```
+
+Redis默认关闭。专用实例必须满足：当前用户0700直接父目录、0600 Unix socket、无TCP、`appendonly no`、`save ""`、`allkeys-lru`、0<maxmemory≤配置上限；检查只读，每次get/put执行。不要连接其他软件的Redis。以下在单独前台终端启动已有redis-server，目录须由本项目新建且保持私有：
+
+```sh
+umask 077
+VKA_REDIS_DIR=$(mktemp -d /private/tmp/vka-redis-local.XXXXXX)
+chmod 700 "$VKA_REDIS_DIR"
+printf '%s\n' "$VKA_REDIS_DIR/redis.sock"
+redis-server --port 0 --unixsocket "$VKA_REDIS_DIR/redis.sock" --unixsocketperm 600 \
+  --save '' --appendonly no --maxmemory 64mb --maxmemory-policy allkeys-lru
+```
+
+将打印的绝对socket路径填写私密配置`VKA_SEARCH_CACHE_SOCKET`，设置`VKA_SEARCH_CACHE_ENABLED=true`。TTL默认300秒（1..3600），单次socket读/连接超时.2秒（.05..1），应用允许的Redis maxmemory上限64MiB（1..256MiB）。Redis maxmemory是缓存驱逐限制，不是进程RSS硬上限；单次请求可能含多个有界socket操作。pool最多2、零重试、GETRANGE最多16KiB+1。策略不合规或Redis不可用均回源，不修改Redis配置、不切换到TCP/外部缓存。Ctrl-C停止该前台实例；新建目录可在确认进程退出后移除。重启必须使用仍为0700的同一目录/同一socket配置，缓存丢失后正常回源。
+
+缓存最多10个ID和分数，带HMAC及过期时间，不存问题明文、正文、向量或答案。键绑定owner/topic、query/k、模型/词法/融合策略、generation/index/data及本机token身份。命中跳过编码，但每次都从PG重验并取当前正文；PG失败仍503，绝不能靠缓存回答。删除/更新/切代使旧键不可用，竞争变化409；旧候选可能留至TTL/驱逐，但不再交付旧正文。这不是多用户ACL或物理删除证明。空候选同样重验并可缓存；query历史仍不持久化。
+
+回滚设置dense并关闭cache；已有资料/新列和旧代保留，不DROP。降至旧包前移除新增配置、停旧Worker，不能混版本写入。测试用自有临时服务与合成题集，见`docs/tasks/DEV-010.md`和`evals/hybrid-cache-v1/`。正式问答、拒答质量、Web和真实主题验收仍后续。
+
+实现依据：[jieba官方说明](https://github.com/fxsjy/jieba)、[PG17全文检索](https://www.postgresql.org/docs/17/textsearch-controls.html)、[redis-py连接](https://redis.readthedocs.io/en/stable/connections.html)、[Redis驱逐策略](https://redis.io/docs/latest/develop/reference/eviction/)。

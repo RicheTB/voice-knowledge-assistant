@@ -1,0 +1,1358 @@
+{
+  "schema_version": 1,
+  "status": "measured",
+  "model_approval": false,
+  "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+  "lexical_profile": "jieba0421-search-hmm0-7197c321-simple-hex-v1",
+  "strategy": "dense50-fts50-rrf60-v1:normalization32",
+  "frozen_before_measurement": true,
+  "query_count": 17,
+  "evidence_count": 18,
+  "reports": {
+    "dense": {
+      "run": {
+        "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+        "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+        "stage": "candidate",
+        "rankings": {
+          "q01": [
+            "doc-aurora-p2",
+            "doc-aurora-p3",
+            "doc-aurora-p5",
+            "doc-cirrus-p5",
+            "doc-aurora-p4",
+            "doc-cirrus-p4",
+            "doc-cirrus-p3",
+            "doc-aurora-p6",
+            "doc-boreal-p3",
+            "doc-cirrus-p2"
+          ],
+          "q02": [
+            "doc-aurora-p3",
+            "doc-aurora-p4",
+            "doc-cirrus-p4",
+            "doc-boreal-p6",
+            "doc-boreal-p4",
+            "doc-aurora-p1",
+            "doc-cirrus-p5",
+            "doc-aurora-p6",
+            "doc-boreal-p3",
+            "doc-cirrus-p2"
+          ],
+          "q03": [
+            "doc-aurora-p4",
+            "doc-aurora-p3",
+            "doc-boreal-p6",
+            "doc-boreal-p4",
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p1",
+            "doc-cirrus-p6",
+            "doc-cirrus-p3",
+            "doc-aurora-p1"
+          ],
+          "q04": [
+            "doc-aurora-p5",
+            "doc-aurora-p1",
+            "doc-aurora-p2",
+            "doc-cirrus-p3",
+            "doc-cirrus-p1",
+            "doc-boreal-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p3",
+            "doc-aurora-p6",
+            "doc-cirrus-p2"
+          ],
+          "q05": [
+            "doc-aurora-p6",
+            "doc-cirrus-p6",
+            "doc-boreal-p2",
+            "doc-boreal-p1",
+            "doc-cirrus-p4",
+            "doc-boreal-p3",
+            "doc-aurora-p4",
+            "doc-boreal-p4",
+            "doc-boreal-p6",
+            "doc-cirrus-p1"
+          ],
+          "q06": [
+            "doc-boreal-p2",
+            "doc-boreal-p1",
+            "doc-boreal-p6",
+            "doc-aurora-p1",
+            "doc-boreal-p3",
+            "doc-aurora-p6",
+            "doc-cirrus-p6",
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-boreal-p4"
+          ],
+          "q07": [
+            "doc-boreal-p3",
+            "doc-aurora-p1",
+            "doc-aurora-p3",
+            "doc-boreal-p4",
+            "doc-boreal-p6",
+            "doc-aurora-p6",
+            "doc-cirrus-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p5",
+            "doc-boreal-p1"
+          ],
+          "q08": [
+            "doc-boreal-p4",
+            "doc-boreal-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p3",
+            "doc-cirrus-p6",
+            "doc-boreal-p6",
+            "doc-cirrus-p1",
+            "doc-aurora-p1",
+            "doc-cirrus-p2",
+            "doc-cirrus-p3"
+          ],
+          "q09": [
+            "doc-boreal-p5",
+            "doc-aurora-p6",
+            "doc-boreal-p6",
+            "doc-boreal-p2",
+            "doc-cirrus-p6",
+            "doc-cirrus-p4",
+            "doc-aurora-p4",
+            "doc-cirrus-p2",
+            "doc-cirrus-p3",
+            "doc-cirrus-p5"
+          ],
+          "q10": [
+            "doc-boreal-p2",
+            "doc-boreal-p1",
+            "doc-boreal-p6",
+            "doc-cirrus-p6",
+            "doc-aurora-p6",
+            "doc-boreal-p4",
+            "doc-cirrus-p4",
+            "doc-cirrus-p1",
+            "doc-cirrus-p2",
+            "doc-cirrus-p3"
+          ],
+          "q11": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p5",
+            "doc-cirrus-p1",
+            "doc-cirrus-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p6",
+            "doc-aurora-p3",
+            "doc-boreal-p4",
+            "doc-aurora-p1"
+          ],
+          "q12": [
+            "doc-cirrus-p4",
+            "doc-cirrus-p2",
+            "doc-cirrus-p1",
+            "doc-cirrus-p5",
+            "doc-cirrus-p3",
+            "doc-aurora-p6",
+            "doc-boreal-p6",
+            "doc-aurora-p4",
+            "doc-boreal-p1",
+            "doc-aurora-p1"
+          ],
+          "q13": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p5",
+            "doc-cirrus-p3",
+            "doc-cirrus-p1",
+            "doc-aurora-p4",
+            "doc-boreal-p3",
+            "doc-boreal-p4",
+            "doc-aurora-p3",
+            "doc-boreal-p6"
+          ],
+          "q14": [
+            "doc-cirrus-p5",
+            "doc-cirrus-p3",
+            "doc-cirrus-p2",
+            "doc-aurora-p6",
+            "doc-cirrus-p4",
+            "doc-boreal-p6",
+            "doc-aurora-p2",
+            "doc-aurora-p3",
+            "doc-cirrus-p1",
+            "doc-aurora-p4"
+          ],
+          "q15": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p1",
+            "doc-cirrus-p6",
+            "doc-cirrus-p5",
+            "doc-aurora-p1",
+            "doc-boreal-p6",
+            "doc-boreal-p1",
+            "doc-boreal-p4",
+            "doc-cirrus-p3",
+            "doc-boreal-p2"
+          ],
+          "q16": [
+            "doc-aurora-p3",
+            "doc-aurora-p2",
+            "doc-aurora-p4",
+            "doc-boreal-p3",
+            "doc-aurora-p5",
+            "doc-cirrus-p3",
+            "doc-boreal-p4",
+            "doc-cirrus-p6",
+            "doc-aurora-p1",
+            "doc-boreal-p1"
+          ],
+          "q17": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p1",
+            "doc-cirrus-p5",
+            "doc-aurora-p3",
+            "doc-aurora-p1",
+            "doc-aurora-p4",
+            "doc-boreal-p4",
+            "doc-boreal-p3",
+            "doc-aurora-p5",
+            "doc-aurora-p6"
+          ]
+        }
+      },
+      "metrics": {
+        "5": {
+          "report_version": "retrieval-smoke-report-v1",
+          "dataset_version": "chinese-smoke-v3",
+          "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+          "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+          "stage": "candidate",
+          "k": 5,
+          "answerable_count": 15,
+          "unanswerable_count": 2,
+          "recall_at_k": 1.0,
+          "mrr_at_k": 0.9222222222222223,
+          "unanswerable_empty_rate": 0.0,
+          "screen": {
+            "version": "engineering-prescreen-v1",
+            "scope": "synthetic_development_only",
+            "thresholds": {
+              "k": 5,
+              "recall": 0.9,
+              "mrr": 0.8,
+              "empty_rate": 1.0
+            },
+            "passed": false,
+            "model_approval": false
+          },
+          "not_measured": [
+            "answer_faithfulness",
+            "generated_citation_accuracy",
+            "model_memory",
+            "model_latency",
+            "provider_cost",
+            "embedding_quality"
+          ],
+          "per_query": [
+            {
+              "query_id": "q01",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q02",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q03",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q04",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q05",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q06",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q07",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q08",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q09",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q10",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 0.3333333333333333
+            },
+            {
+              "query_id": "q11",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q12",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q13",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q14",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q15",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 0.5
+            },
+            {
+              "query_id": "q16",
+              "empty_result": false
+            },
+            {
+              "query_id": "q17",
+              "empty_result": false
+            }
+          ]
+        },
+        "10": {
+          "report_version": "retrieval-smoke-report-v1",
+          "dataset_version": "chinese-smoke-v3",
+          "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+          "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+          "stage": "candidate",
+          "k": 10,
+          "answerable_count": 15,
+          "unanswerable_count": 2,
+          "recall_at_k": 1.0,
+          "mrr_at_k": 0.9222222222222223,
+          "unanswerable_empty_rate": 0.0,
+          "screen": {
+            "version": "engineering-prescreen-v1",
+            "scope": "synthetic_development_only",
+            "thresholds": {
+              "k": 5,
+              "recall": 0.9,
+              "mrr": 0.8,
+              "empty_rate": 1.0
+            },
+            "passed": null,
+            "model_approval": false
+          },
+          "not_measured": [
+            "answer_faithfulness",
+            "generated_citation_accuracy",
+            "model_memory",
+            "model_latency",
+            "provider_cost",
+            "embedding_quality"
+          ],
+          "per_query": [
+            {
+              "query_id": "q01",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q02",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q03",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q04",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q05",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q06",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q07",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q08",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q09",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q10",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 0.3333333333333333
+            },
+            {
+              "query_id": "q11",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q12",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q13",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q14",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q15",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 0.5
+            },
+            {
+              "query_id": "q16",
+              "empty_result": false
+            },
+            {
+              "query_id": "q17",
+              "empty_result": false
+            }
+          ]
+        }
+      }
+    },
+    "fts": {
+      "run": {
+        "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+        "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+        "stage": "candidate",
+        "rankings": {
+          "q01": [
+            "doc-aurora-p2",
+            "doc-aurora-p3",
+            "doc-cirrus-p4",
+            "doc-cirrus-p6",
+            "doc-aurora-p6",
+            "doc-boreal-p6"
+          ],
+          "q02": [
+            "doc-aurora-p3",
+            "doc-cirrus-p2",
+            "doc-cirrus-p5",
+            "doc-aurora-p4",
+            "doc-boreal-p5",
+            "doc-boreal-p2",
+            "doc-aurora-p2",
+            "doc-aurora-p5",
+            "doc-boreal-p3",
+            "doc-boreal-p4"
+          ],
+          "q03": [
+            "doc-aurora-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p6",
+            "doc-aurora-p2",
+            "doc-aurora-p1",
+            "doc-boreal-p6",
+            "doc-boreal-p5",
+            "doc-boreal-p4",
+            "doc-cirrus-p1",
+            "doc-aurora-p5"
+          ],
+          "q04": [
+            "doc-aurora-p5",
+            "doc-aurora-p2",
+            "doc-cirrus-p4",
+            "doc-aurora-p4",
+            "doc-cirrus-p2",
+            "doc-boreal-p3",
+            "doc-boreal-p5",
+            "doc-cirrus-p6",
+            "doc-boreal-p4",
+            "doc-boreal-p2"
+          ],
+          "q05": [
+            "doc-aurora-p6",
+            "doc-aurora-p2",
+            "doc-aurora-p5"
+          ],
+          "q06": [
+            "doc-boreal-p2",
+            "doc-boreal-p1",
+            "doc-boreal-p3",
+            "doc-boreal-p6",
+            "doc-aurora-p2",
+            "doc-boreal-p5",
+            "doc-cirrus-p4",
+            "doc-aurora-p4",
+            "doc-boreal-p4",
+            "doc-cirrus-p3"
+          ],
+          "q07": [
+            "doc-boreal-p3",
+            "doc-aurora-p3",
+            "doc-aurora-p1",
+            "doc-boreal-p4",
+            "doc-boreal-p6"
+          ],
+          "q08": [
+            "doc-boreal-p3",
+            "doc-boreal-p4",
+            "doc-cirrus-p5",
+            "doc-aurora-p6",
+            "doc-boreal-p6",
+            "doc-boreal-p5",
+            "doc-aurora-p2",
+            "doc-cirrus-p2",
+            "doc-aurora-p5",
+            "doc-aurora-p3"
+          ],
+          "q09": [
+            "doc-boreal-p5",
+            "doc-boreal-p4",
+            "doc-aurora-p6"
+          ],
+          "q10": [
+            "doc-boreal-p4",
+            "doc-aurora-p2",
+            "doc-boreal-p3",
+            "doc-boreal-p2",
+            "doc-aurora-p6",
+            "doc-boreal-p1",
+            "doc-cirrus-p3",
+            "doc-aurora-p5",
+            "doc-cirrus-p4",
+            "doc-aurora-p4"
+          ],
+          "q11": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p3",
+            "doc-cirrus-p1",
+            "doc-cirrus-p5",
+            "doc-aurora-p4",
+            "doc-aurora-p2",
+            "doc-boreal-p3",
+            "doc-boreal-p5",
+            "doc-cirrus-p6"
+          ],
+          "q12": [
+            "doc-cirrus-p4",
+            "doc-cirrus-p2",
+            "doc-cirrus-p5",
+            "doc-cirrus-p3",
+            "doc-cirrus-p1",
+            "doc-boreal-p5",
+            "doc-aurora-p2",
+            "doc-aurora-p5",
+            "doc-boreal-p3",
+            "doc-aurora-p3"
+          ],
+          "q13": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p3",
+            "doc-cirrus-p5",
+            "doc-cirrus-p4",
+            "doc-aurora-p5",
+            "doc-boreal-p3",
+            "doc-aurora-p3",
+            "doc-boreal-p1",
+            "doc-cirrus-p1",
+            "doc-boreal-p4"
+          ],
+          "q14": [
+            "doc-cirrus-p5",
+            "doc-cirrus-p2",
+            "doc-cirrus-p3",
+            "doc-cirrus-p4",
+            "doc-boreal-p2",
+            "doc-boreal-p3",
+            "doc-aurora-p3",
+            "doc-aurora-p6",
+            "doc-aurora-p1",
+            "doc-cirrus-p1"
+          ],
+          "q15": [
+            "doc-cirrus-p1",
+            "doc-aurora-p1",
+            "doc-cirrus-p2",
+            "doc-cirrus-p5",
+            "doc-aurora-p5",
+            "doc-cirrus-p6",
+            "doc-aurora-p6",
+            "doc-boreal-p1"
+          ],
+          "q16": [
+            "doc-aurora-p2",
+            "doc-aurora-p3",
+            "doc-aurora-p6",
+            "doc-boreal-p6",
+            "doc-cirrus-p6",
+            "doc-boreal-p1",
+            "doc-cirrus-p1",
+            "doc-boreal-p5",
+            "doc-cirrus-p4",
+            "doc-aurora-p1"
+          ],
+          "q17": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p5",
+            "doc-cirrus-p1",
+            "doc-cirrus-p4",
+            "doc-cirrus-p6",
+            "doc-aurora-p6",
+            "doc-boreal-p6"
+          ]
+        }
+      },
+      "metrics": {
+        "5": {
+          "report_version": "retrieval-smoke-report-v1",
+          "dataset_version": "chinese-smoke-v3",
+          "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+          "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+          "stage": "candidate",
+          "k": 5,
+          "answerable_count": 15,
+          "unanswerable_count": 2,
+          "recall_at_k": 0.9333333333333333,
+          "mrr_at_k": 0.9333333333333333,
+          "unanswerable_empty_rate": 0.0,
+          "screen": {
+            "version": "engineering-prescreen-v1",
+            "scope": "synthetic_development_only",
+            "thresholds": {
+              "k": 5,
+              "recall": 0.9,
+              "mrr": 0.8,
+              "empty_rate": 1.0
+            },
+            "passed": false,
+            "model_approval": false
+          },
+          "not_measured": [
+            "answer_faithfulness",
+            "generated_citation_accuracy",
+            "model_memory",
+            "model_latency",
+            "provider_cost",
+            "embedding_quality"
+          ],
+          "per_query": [
+            {
+              "query_id": "q01",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q02",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q03",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q04",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q05",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q06",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q07",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q08",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q09",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q10",
+              "recall_at_k": 0.0,
+              "mrr_at_k": 0.0
+            },
+            {
+              "query_id": "q11",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q12",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q13",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q14",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q15",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q16",
+              "empty_result": false
+            },
+            {
+              "query_id": "q17",
+              "empty_result": false
+            }
+          ]
+        },
+        "10": {
+          "report_version": "retrieval-smoke-report-v1",
+          "dataset_version": "chinese-smoke-v3",
+          "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+          "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+          "stage": "candidate",
+          "k": 10,
+          "answerable_count": 15,
+          "unanswerable_count": 2,
+          "recall_at_k": 0.9333333333333333,
+          "mrr_at_k": 0.9333333333333333,
+          "unanswerable_empty_rate": 0.0,
+          "screen": {
+            "version": "engineering-prescreen-v1",
+            "scope": "synthetic_development_only",
+            "thresholds": {
+              "k": 5,
+              "recall": 0.9,
+              "mrr": 0.8,
+              "empty_rate": 1.0
+            },
+            "passed": null,
+            "model_approval": false
+          },
+          "not_measured": [
+            "answer_faithfulness",
+            "generated_citation_accuracy",
+            "model_memory",
+            "model_latency",
+            "provider_cost",
+            "embedding_quality"
+          ],
+          "per_query": [
+            {
+              "query_id": "q01",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q02",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q03",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q04",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q05",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q06",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q07",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q08",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q09",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q10",
+              "recall_at_k": 0.0,
+              "mrr_at_k": 0.0
+            },
+            {
+              "query_id": "q11",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q12",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q13",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q14",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q15",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q16",
+              "empty_result": false
+            },
+            {
+              "query_id": "q17",
+              "empty_result": false
+            }
+          ]
+        }
+      }
+    },
+    "hybrid": {
+      "run": {
+        "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+        "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+        "stage": "candidate",
+        "rankings": {
+          "q01": [
+            "doc-aurora-p2",
+            "doc-aurora-p3",
+            "doc-cirrus-p4",
+            "doc-aurora-p6",
+            "doc-cirrus-p6",
+            "doc-boreal-p6",
+            "doc-aurora-p5",
+            "doc-cirrus-p5",
+            "doc-aurora-p4",
+            "doc-cirrus-p3"
+          ],
+          "q02": [
+            "doc-aurora-p3",
+            "doc-aurora-p4",
+            "doc-cirrus-p5",
+            "doc-cirrus-p2",
+            "doc-boreal-p4",
+            "doc-boreal-p6",
+            "doc-aurora-p1",
+            "doc-boreal-p3",
+            "doc-boreal-p5",
+            "doc-boreal-p2"
+          ],
+          "q03": [
+            "doc-aurora-p3",
+            "doc-aurora-p4",
+            "doc-boreal-p6",
+            "doc-boreal-p4",
+            "doc-aurora-p6",
+            "doc-aurora-p1",
+            "doc-cirrus-p1",
+            "doc-cirrus-p2",
+            "doc-aurora-p2",
+            "doc-cirrus-p4"
+          ],
+          "q04": [
+            "doc-aurora-p5",
+            "doc-aurora-p2",
+            "doc-aurora-p4",
+            "doc-boreal-p3",
+            "doc-cirrus-p3",
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p1",
+            "doc-cirrus-p6",
+            "doc-aurora-p6"
+          ],
+          "q05": [
+            "doc-aurora-p6",
+            "doc-aurora-p5",
+            "doc-aurora-p2",
+            "doc-cirrus-p6",
+            "doc-boreal-p2",
+            "doc-boreal-p1",
+            "doc-cirrus-p4",
+            "doc-boreal-p3",
+            "doc-aurora-p4",
+            "doc-boreal-p4"
+          ],
+          "q06": [
+            "doc-boreal-p2",
+            "doc-boreal-p1",
+            "doc-boreal-p6",
+            "doc-boreal-p3",
+            "doc-cirrus-p4",
+            "doc-boreal-p4",
+            "doc-cirrus-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p2",
+            "doc-boreal-p5"
+          ],
+          "q07": [
+            "doc-boreal-p3",
+            "doc-aurora-p3",
+            "doc-aurora-p1",
+            "doc-boreal-p4",
+            "doc-boreal-p6",
+            "doc-aurora-p6",
+            "doc-cirrus-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p5",
+            "doc-boreal-p1"
+          ],
+          "q08": [
+            "doc-boreal-p3",
+            "doc-boreal-p4",
+            "doc-boreal-p6",
+            "doc-aurora-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p6",
+            "doc-cirrus-p2",
+            "doc-cirrus-p6",
+            "doc-cirrus-p5",
+            "doc-boreal-p5"
+          ],
+          "q09": [
+            "doc-boreal-p5",
+            "doc-aurora-p6",
+            "doc-boreal-p4",
+            "doc-boreal-p6",
+            "doc-boreal-p2",
+            "doc-cirrus-p6",
+            "doc-cirrus-p4",
+            "doc-aurora-p4",
+            "doc-cirrus-p2",
+            "doc-cirrus-p3"
+          ],
+          "q10": [
+            "doc-boreal-p2",
+            "doc-boreal-p4",
+            "doc-boreal-p1",
+            "doc-aurora-p6",
+            "doc-cirrus-p4",
+            "doc-boreal-p3",
+            "doc-cirrus-p3",
+            "doc-aurora-p2",
+            "doc-cirrus-p1",
+            "doc-aurora-p4"
+          ],
+          "q11": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p5",
+            "doc-cirrus-p3",
+            "doc-cirrus-p1",
+            "doc-aurora-p4",
+            "doc-boreal-p4",
+            "doc-aurora-p1",
+            "doc-boreal-p3",
+            "doc-cirrus-p6"
+          ],
+          "q12": [
+            "doc-cirrus-p4",
+            "doc-cirrus-p2",
+            "doc-cirrus-p5",
+            "doc-cirrus-p1",
+            "doc-cirrus-p3",
+            "doc-boreal-p6",
+            "doc-aurora-p6",
+            "doc-aurora-p4",
+            "doc-boreal-p5",
+            "doc-aurora-p5"
+          ],
+          "q13": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p3",
+            "doc-cirrus-p5",
+            "doc-boreal-p3",
+            "doc-cirrus-p1",
+            "doc-aurora-p3",
+            "doc-boreal-p4",
+            "doc-aurora-p4",
+            "doc-aurora-p5"
+          ],
+          "q14": [
+            "doc-cirrus-p5",
+            "doc-cirrus-p2",
+            "doc-cirrus-p3",
+            "doc-cirrus-p4",
+            "doc-aurora-p6",
+            "doc-aurora-p3",
+            "doc-boreal-p2",
+            "doc-cirrus-p1",
+            "doc-aurora-p1",
+            "doc-boreal-p3"
+          ],
+          "q15": [
+            "doc-cirrus-p1",
+            "doc-cirrus-p2",
+            "doc-aurora-p1",
+            "doc-cirrus-p5",
+            "doc-cirrus-p6",
+            "doc-boreal-p1",
+            "doc-aurora-p5",
+            "doc-aurora-p6",
+            "doc-boreal-p6",
+            "doc-boreal-p4"
+          ],
+          "q16": [
+            "doc-aurora-p2",
+            "doc-aurora-p3",
+            "doc-cirrus-p6",
+            "doc-boreal-p1",
+            "doc-aurora-p6",
+            "doc-boreal-p6",
+            "doc-aurora-p1",
+            "doc-cirrus-p1",
+            "doc-cirrus-p4",
+            "doc-boreal-p5"
+          ],
+          "q17": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p5",
+            "doc-cirrus-p1",
+            "doc-cirrus-p6",
+            "doc-aurora-p6",
+            "doc-cirrus-p4",
+            "doc-boreal-p6",
+            "doc-aurora-p3",
+            "doc-aurora-p1",
+            "doc-aurora-p4"
+          ]
+        }
+      },
+      "metrics": {
+        "5": {
+          "report_version": "retrieval-smoke-report-v1",
+          "dataset_version": "chinese-smoke-v3",
+          "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+          "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+          "stage": "candidate",
+          "k": 5,
+          "answerable_count": 15,
+          "unanswerable_count": 2,
+          "recall_at_k": 0.9333333333333333,
+          "mrr_at_k": 0.9333333333333333,
+          "unanswerable_empty_rate": 0.0,
+          "screen": {
+            "version": "engineering-prescreen-v1",
+            "scope": "synthetic_development_only",
+            "thresholds": {
+              "k": 5,
+              "recall": 0.9,
+              "mrr": 0.8,
+              "empty_rate": 1.0
+            },
+            "passed": false,
+            "model_approval": false
+          },
+          "not_measured": [
+            "answer_faithfulness",
+            "generated_citation_accuracy",
+            "model_memory",
+            "model_latency",
+            "provider_cost",
+            "embedding_quality"
+          ],
+          "per_query": [
+            {
+              "query_id": "q01",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q02",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q03",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q04",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q05",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q06",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q07",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q08",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q09",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q10",
+              "recall_at_k": 0.0,
+              "mrr_at_k": 0.0
+            },
+            {
+              "query_id": "q11",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q12",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q13",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q14",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q15",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q16",
+              "empty_result": false
+            },
+            {
+              "query_id": "q17",
+              "empty_result": false
+            }
+          ]
+        },
+        "10": {
+          "report_version": "retrieval-smoke-report-v1",
+          "dataset_version": "chinese-smoke-v3",
+          "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+          "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+          "stage": "candidate",
+          "k": 10,
+          "answerable_count": 15,
+          "unanswerable_count": 2,
+          "recall_at_k": 0.9333333333333333,
+          "mrr_at_k": 0.9333333333333333,
+          "unanswerable_empty_rate": 0.0,
+          "screen": {
+            "version": "engineering-prescreen-v1",
+            "scope": "synthetic_development_only",
+            "thresholds": {
+              "k": 5,
+              "recall": 0.9,
+              "mrr": 0.8,
+              "empty_rate": 1.0
+            },
+            "passed": null,
+            "model_approval": false
+          },
+          "not_measured": [
+            "answer_faithfulness",
+            "generated_citation_accuracy",
+            "model_memory",
+            "model_latency",
+            "provider_cost",
+            "embedding_quality"
+          ],
+          "per_query": [
+            {
+              "query_id": "q01",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q02",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q03",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q04",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q05",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q06",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q07",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q08",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q09",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q10",
+              "recall_at_k": 0.0,
+              "mrr_at_k": 0.0
+            },
+            {
+              "query_id": "q11",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q12",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q13",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q14",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q15",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q16",
+              "empty_result": false
+            },
+            {
+              "query_id": "q17",
+              "empty_result": false
+            }
+          ]
+        }
+      }
+    }
+  },
+  "query_seconds": [
+    0.02266358300403226,
+    0.019346250002854504,
+    0.018130707991076633,
+    0.019056832999922335,
+    0.019541000001481734,
+    0.01975933300855104,
+    0.020838166994508356,
+    0.022574082991923206,
+    0.020733583005494438,
+    0.01974745800544042,
+    0.018976749997818843,
+    0.020453541990718804,
+    0.01905354199698195,
+    0.01843829100835137,
+    0.020209458001772873,
+    0.019795875006821007,
+    0.019390458008274436
+  ],
+  "limitations": "Synthetic candidate comparison; no answerability threshold or reranker"
+}

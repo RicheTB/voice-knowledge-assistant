@@ -131,7 +131,7 @@ class _VersionedResponse(_StrictModel):
 
 class SearchResponse(_VersionedResponse):
     result_kind: Literal["evidence_candidates"]
-    retrieval_mode: Literal["dense"]
+    retrieval_mode: Literal["dense", "hybrid"]
     evidence: list[ScoredEvidence] = Field(max_length=10)
 
 
@@ -160,9 +160,11 @@ _ERROR_STATUS = {
     "index_not_ready": 409,
     "snapshot_changed": 409,
     "profile_mismatch": 409,
+    "lexical_index_not_ready": 409,
     "search_busy": 429,
     "retrieval_unavailable": 503,
     "encoding_unavailable": 503,
+    "lexical_unavailable": 503,
 }
 router = APIRouter(
     prefix="/v1/topics",

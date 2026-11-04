@@ -1,0 +1,69 @@
+{
+  "metrics": {
+    "dense": {
+      "5": {
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.9222222222222223,
+        "unanswerable_empty_rate": 0.0,
+        "answerable_count": 15,
+        "unanswerable_count": 2,
+        "missing_answerable_queries": []
+      },
+      "10": {
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.9222222222222223,
+        "unanswerable_empty_rate": 0.0,
+        "answerable_count": 15,
+        "unanswerable_count": 2,
+        "missing_answerable_queries": []
+      }
+    },
+    "fts": {
+      "5": {
+        "recall_at_k": 0.9333333333333333,
+        "mrr_at_k": 0.9333333333333333,
+        "unanswerable_empty_rate": 0.0,
+        "answerable_count": 15,
+        "unanswerable_count": 2,
+        "missing_answerable_queries": [
+          "q10"
+        ]
+      },
+      "10": {
+        "recall_at_k": 0.9333333333333333,
+        "mrr_at_k": 0.9333333333333333,
+        "unanswerable_empty_rate": 0.0,
+        "answerable_count": 15,
+        "unanswerable_count": 2,
+        "missing_answerable_queries": [
+          "q10"
+        ]
+      }
+    },
+    "hybrid": {
+      "5": {
+        "recall_at_k": 0.9333333333333333,
+        "mrr_at_k": 0.9333333333333333,
+        "unanswerable_empty_rate": 0.0,
+        "answerable_count": 15,
+        "unanswerable_count": 2,
+        "missing_answerable_queries": [
+          "q10"
+        ]
+      },
+      "10": {
+        "recall_at_k": 0.9333333333333333,
+        "mrr_at_k": 0.9333333333333333,
+        "unanswerable_empty_rate": 0.0,
+        "answerable_count": 15,
+        "unanswerable_count": 2,
+        "missing_answerable_queries": [
+          "q10"
+        ]
+      }
+    }
+  },
+  "dense_recomputed_matches": true,
+  "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+  "batch_sha256": "6e3547ccd5e4b73195367591cf3a7c702316caec4d2d0131beee0e43534bb2b1"
+}
