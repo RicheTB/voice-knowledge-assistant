@@ -1,5 +1,10 @@
 # 版本记录
 
+## v0.4.1 — 2026-11-04 — DEV-003验收收口
+
+- 修改 `docs/tasks/DEV-003.md` 与本文件：登记独立三轮语义复验PASS、119离线测试与安装CLI验证、实现提交03134fb及basic-book参与索引/全局版本回读，关闭任务。
+- 仅文档收口，软件包仍0.4.0。词法工程预筛FAIL、真实embedding未测、代码未推送边界保持；下一票优先BGE-M3本机实测。
+
 ## v0.4.0 — 2026-11-04 — DEV-003 TXT导入与中文检索评测
 
 - 主Codex实现严格证据/排名校验、Recall/MRR/无答案指标及CLI；Schrodinger（gpt-6.1-sol）实现TXT导入/自测；Bacon（gpt-6-luna）创作合成题集；Nietzsche（gpt-6-astra）独立复核代码、评分和gold。ID/真实回执见DEV-003和basic-book参与索引。
