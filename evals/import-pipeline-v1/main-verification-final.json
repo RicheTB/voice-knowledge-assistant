@@ -1,0 +1,35 @@
+{
+  "status": "passed_with_recorded_limits",
+  "package": "0.8.0",
+  "main_full_offline": {
+    "passed": 679,
+    "seconds": 17.58
+  },
+  "main_full_pg": {
+    "passed": 117,
+    "seconds": 46.24
+  },
+  "full_suite_timing": "Before final two-line ps wait/expected-test adjustment. The affected three offline files were then rerun:78 passed6.38s. No unrelated source changes.",
+  "final_targeted_offline": {
+    "passed": 78,
+    "seconds": 6.38
+  },
+  "final_independent": "independent-final-signoff.json;6 regressions1.97s plus78offline6.57s;66 source hashes match",
+  "main_real_reports": [
+    "runtime-recheck.json",
+    "result-accepted.json",
+    "result-repeat.json"
+  ],
+  "main_packaging": "package-verification-accepted.json;20 core resources,8 CLI help entries,API real loopback/shutdown,without dev/embedding packages",
+  "ruff_format_files": 86,
+  "prior_failure": "runtime-initial-failure.json; root cause unknown, later bounded repeats passed; no failure evidence erased",
+  "source_sha256": {
+    "packages/core/vka_core/import_jobs.py": "6a0872bb75ab91b90cc9f6c9265d3bfdc6b877441401119dd646fdc9ce959fb8",
+    "packages/core/vka_core/local_encoding.py": "4afb309713fea838f27317121724b37eea30efd3e5bca05eb6973f08cdb0870d",
+    "packages/core/vka_core/import_cli.py": "968d547311c3d1bb05600dcd176442d9699110c88923d5a86047432e163d71ca",
+    "apps/worker/vka_worker/main.py": "6c4c9a036d7913e7279a12f61ab55de5dbbdce15558d1eaeaa70b61ab536193e",
+    "scripts/import_smoke.py": "8faa397dfd4823c174a0338a71fc4ce42c7d5878ea038a221ff8b0ecbb675df6",
+    "scripts/test_pg_queue.py": "227fcce21398d51283d7ac46f0586da32845510290b1a555ff43b573b05afea9"
+  },
+  "model_approval": false
+}

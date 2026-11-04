@@ -17,7 +17,21 @@ def main() -> int:
     parser.add_argument("--vector-batch", type=Path)
     parser.add_argument("--vector-report", type=Path)
     parser.add_argument("--lifecycle-report", type=Path)
+    parser.add_argument("--import-report", type=Path)
+    parser.add_argument("--model-root", type=Path)
+    parser.add_argument("--assets", type=Path)
+    parser.add_argument("--import-smoke-only", action="store_true")
     args = parser.parse_args()
+    if args.import_smoke_only and (
+        not args.import_report or args.vector_batch or args.lifecycle_report
+    ):
+        parser.error("import-smoke-only requires import report and excludes other smoke modes")
+    if bool(args.import_report) != bool(args.model_root) or bool(args.import_report) != bool(
+        args.assets
+    ):
+        parser.error("import report, local model root and assets must be supplied together")
+    if args.import_report and (args.import_report.exists() or args.import_report.is_symlink()):
+        parser.error("import report must be new")
     if bool(args.vector_batch) != bool(args.vector_report):
         parser.error("vector batch and report must be supplied together")
     if args.vector_report and (args.vector_report.exists() or args.vector_report.is_symlink()):
@@ -78,14 +92,17 @@ def main() -> int:
         env["PGTEST_DSN"] = f"host={sock} user=vka_test dbname=postgres connect_timeout=3"
         env["PGTEST_CLUSTER_ROOT"] = str(root)
         print(f"Isolated {version}; private Unix socket, no TCP", flush=True)
-        tests = subprocess.run(
-            [sys.executable, "-m", "pytest", "tests/integration", "-ra"],
-            cwd=ROOT,
-            env=env,
-            timeout=180,
-        )
-        if tests.returncode:
-            return tests.returncode
+        if not args.import_smoke_only:
+            tests = subprocess.run(
+                [sys.executable, "-m", "pytest", "tests/integration", "-ra"],
+                cwd=ROOT,
+                env=env,
+                timeout=180,
+            )
+            if tests.returncode:
+                return tests.returncode
+        else:
+            print("SKIP: PG regression; explicit real import smoke only", flush=True)
 
         from vka_core.queue import QueueRepository
 
@@ -103,6 +120,11 @@ def main() -> int:
             from index_smoke import prepare as prepare_index
 
             index_state = prepare_index(env["PGTEST_DSN"], args.vector_batch)
+        import_state = None
+        if args.import_report:
+            from import_smoke import prepare as prepare_import
+
+            import_state = prepare_import(env["PGTEST_DSN"])
         subprocess.run(
             [required["pg_ctl"], "-D", str(data), "-m", "fast", "-w", "restart", "-l", str(log)],
             env=env,
@@ -130,6 +152,43 @@ def main() -> int:
             write_new(args.lifecycle_report, index_after_restart(env["PGTEST_DSN"], index_state))
             print(
                 "PASS: real-vector index switching, pinned readers, restart and deletion",
+                flush=True,
+            )
+        if import_state is not None:
+            from import_smoke import after_restart as finish_import
+            from vka_core.vector_cli import write_new
+
+            def restart_import_cluster():
+                subprocess.run(
+                    [
+                        required["pg_ctl"],
+                        "-D",
+                        str(data),
+                        "-m",
+                        "fast",
+                        "-w",
+                        "restart",
+                        "-l",
+                        str(log),
+                    ],
+                    env=env,
+                    check=True,
+                    capture_output=True,
+                    timeout=30,
+                )
+
+            report = finish_import(
+                env["PGTEST_DSN"],
+                import_state,
+                args.model_root.resolve(),
+                args.assets.resolve(),
+                restart_import_cluster,
+            )
+            write_new(args.import_report, report)
+            if report["status"] != "passed":
+                raise RuntimeError("real import verification failed; see saved report")
+            print(
+                "PASS: real TXT job, supervised CPU encoding, two PG restarts and leased search",
                 flush=True,
             )
         return 0

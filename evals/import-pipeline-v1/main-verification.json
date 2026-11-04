@@ -1,0 +1,55 @@
+{
+  "status": "passed",
+  "scope": "main integration and local synthetic verification; independent signoff recorded separately",
+  "baseline": "c92ee5017c3b0721781384e3d55f414e26b7aa08",
+  "package": "0.8.0",
+  "environment": {
+    "python": "3.11.16",
+    "platform": "macOS arm64",
+    "postgres": "17.11",
+    "pgvector": "0.8.6"
+  },
+  "offline": {
+    "command": ".venv/bin/pytest -q tests --ignore=tests/integration",
+    "passed": 674,
+    "seconds": 15.99
+  },
+  "pg": {
+    "command": "PATH=/opt/homebrew/opt/postgresql@17/bin:$PATH .venv/bin/python scripts/test_pg_queue.py --import-report evals/import-pipeline-v1/result-final.json --model-root models/bge-m3-5617a9f --assets evals/bge-m3-cpu-v1/assets.json",
+    "passed": 111,
+    "seconds": 45.78,
+    "isolated_cluster_cleaned": true
+  },
+  "lint": {
+    "ruff_check": "passed",
+    "ruff_format_files": 83
+  },
+  "package_verification": "package-verification.json",
+  "source_sha256": {
+    "packages/core/vka_core/import_jobs.py": "04d93c51eaeae85b7827e55a72ed9262d9d79d9fe1a800871ce2db765ffe7440",
+    "packages/core/vka_core/local_encoding.py": "e66fb5d3c55f4430138e1443fed282f28bf0d04b8c8a99e03a8bf4ba489d78aa",
+    "packages/core/vka_core/import_cli.py": "5cea8b40e97da1afa7a70fd6fd62c00e94754bbc47e04001cfc6e3c880de9a89",
+    "packages/core/vka_core/queue.py": "3c8fe807300673f9b0ae58dc48012de1748a7db7cee9e8b53d6745a9746b59fe",
+    "packages/core/vka_core/sql/002_import_jobs.sql": "c8596e395bb79c198d4ac41a465f37863ed46030afb40407bb65f7d4fc52a1ed",
+    "apps/worker/vka_worker/main.py": "6c4c9a036d7913e7279a12f61ab55de5dbbdce15558d1eaeaa70b61ab536193e"
+  },
+  "earlier_failures": [
+    {
+      "stage": "runtime first submission",
+      "result": "sandbox denied ps; writer reported 13 failures, reran with authorized observation and 647 passed"
+    },
+    {
+      "stage": "independent first review",
+      "result": "3 concrete regressions reproduced; see independent-first.json and original output"
+    },
+    {
+      "stage": "package check attempt 1",
+      "result": "checker incorrectly used vka-api --help, which starts server; replaced with existing loopback/shutdown test; no API change"
+    },
+    {
+      "stage": "package check attempt 2",
+      "result": "new environment vka-worker --help exceeded 10s; no cause inferred; bounded 30s per entry subsequent attempt passed"
+    }
+  ],
+  "model_approval": false
+}

@@ -1,6 +1,6 @@
 # 后台 Worker
 
-版本 v0.3.0（DEV-001，2026-11-04）。默认仍为离线idle；DEV-002新增显式--queue仅消费PostgreSQL noop任务，无供应商调用。
+版本 v0.8.0（DEV-007，2026-11-04）。默认仍为离线idle；DEV-002新增显式--queue仅消费PostgreSQL noop任务，无供应商调用。
 
 在仓库根目录由主配置安装依赖后运行：
 
@@ -23,7 +23,7 @@ uv run --locked vka-worker
 .venv/bin/python -m pytest tests/test_worker.py
 ```
 
-`--queue`要求VKA_DATABASE_URL及显式迁移，消费/恢复noop任务；租约/fencing、取消和有限恢复由vka_core.queue负责。事件与状态同事务，但无事件发布器。长任务心跳、业务权限/预算、采集/整理/索引仍未实现；idle就绪不代表数据库可用。详细规则见根infra/README.md及DEV-002票。
+`--queue`要求VKA_DATABASE_URL及显式迁移，消费/恢复noop任务；租约/fencing、取消和有限恢复由vka_core.queue负责。事件与状态同事务，但无事件发布器。noop不承担长任务；imports模式见下，研究业务权限/预算及网页采集仍未实现；idle就绪不代表数据库可用。详细规则见根infra/README.md及DEV-002票。
 
 ## 版本记录
 
@@ -32,3 +32,7 @@ uv run --locked vka-worker
 | v0.1.0 | 2026-11-04 | Codex子Agent Boole | 实现离线Worker与14项测试 |
 | v0.2.0 | 2026-11-04 | Codex | 同步复核后共享配置最小间隔约束 |
 | v0.3.0 | 2026-11-04 | Codex | 接入显式noop PG队列，保留默认离线及安全错误退出 |
+| v0.8.0 | 2026-11-04 | Codex/Galileo | 有界本地编码、独立监督与imports模式；保留offline/noop |
+
+
+DEV007新增互斥`--imports --model-root ... --assets ...`模式，参数和迁移见根README。无任务不加载模型；领取后使用PG快照，CPU模型子进程在事务外运行。父循环同步心跳；独立watchdog只监督/终止计算，不续租；资源/监控失败静态错误，停止/丢租交有界恢复器，确定性索引失败记index_failed，数据库提交未知不盲重试。`--once`为一次恢复/领取/执行，0不意味着一定领取了任务，实际结果以get为准。收到停止信号后不得在锁等待结束时继续发布，事务末尾再检查停止和原租约。

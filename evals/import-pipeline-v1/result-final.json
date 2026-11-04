@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "model_approval": false,
+  "evidence_kind": "synthetic pipeline smoke; not retrieval quality acceptance",
+  "model_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "assets_sha256": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b",
+  "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+  "source_count": 3,
+  "chunk_count": 3,
+  "dataset_sha256": "80b43c52b0d1028d169742d9a1ad48d67b6d7da363ae96a0030f24c78ba3d667",
+  "import_resource": {
+    "wall_seconds": 4.834,
+    "sampled_worker_tree_peak_rss_bytes": 1649082368,
+    "rss_samples": 38
+  },
+  "query_encode_seconds": 3.704,
+  "query_top_source": "postgres",
+  "query_top_score": 0.7291340728447265,
+  "checks": [
+    "source files removed before execution",
+    "queued task survives PG restart",
+    "actual supervised BGE-M3 CPU import",
+    "published index survives second PG restart",
+    "canonical retry after payload purge",
+    "actual query encoding and leased retrieval",
+    "cancelled late publication rejected",
+    "deleted hit and citation filtered",
+    "stale historical job result is not current"
+  ]
+}
