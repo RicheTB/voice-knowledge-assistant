@@ -1,5 +1,10 @@
 # 版本记录
 
+## v0.3.1 — 2026-11-04 — DEV-002验收收口
+
+- 修改 `docs/tasks/DEV-002.md` 与本文件：登记最终53离线+31PG、独立复验PASS、实现提交与basic-book参与索引回读，关闭任务。
+- 仅文档收口，软件包仍v0.3.0。记录谁开发、谁实际测试、谁独立签收及未验证边界；不将引用他人结果冒充本人实测。
+
 ## v0.3.0 — 2026-11-04 — DEV-002 PostgreSQL noop队列
 
 - 主Codex冻结契约、接入CLI/Worker、搭隔离PG环境；Chandrasekhar（gpt-6.1-sol）实现Repository/SQL/25项集成；Mendel（gpt-6-astra）独立复核及4项边界补测。完整调用ID和证据见DEV-002票及basic-book开发者与任务参与记录。
