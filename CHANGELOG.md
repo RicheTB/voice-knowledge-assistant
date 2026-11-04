@@ -1,5 +1,9 @@
 # 版本记录
 
+## v0.5.1 — 2026-11-04 — DEV-004草稿交付登记
+
+- 仅修改`docs/tasks/DEV-004.md`和本文件；包版本仍0.5.0。登记实现80dd304远端SHA、草稿PR2、basic-book参与索引v1.6.0及全局版本回读。任务仍blocked，真实模型NOT_RUN，不把GitHub同步当验收完成。
+
 ## v0.5.0 — 2026-11-04 — DEV-004本地模型评测工具（待真实推理验收）
 
 - 主Codex实现固定BGE-M3 ONNX CPU profile、显式CLI与watchdog；Linnaeus实现本地资产校验；Huygens修复顺序下载器；Beauvoir三轮只读复核工具PASS。实际ID/返工/签收边界见DEV-004与basic-book共享参与索引。
