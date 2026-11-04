@@ -1,5 +1,11 @@
 # 版本记录
 
+## v0.5.3 — 2026-11-04 — DEV-004真实评测完成
+
+- 同SHA权重恢复完成，7资产共2284696739字节逐一验证；仅下载分发来源改变，冻结HF模型/profile不变。原失败证据保留，权重不提交。
+- 主Codex实际运行：Recall@5/@10=1，MRR=0.922222，暖查询p95约141ms，峰值RSS1.593GiB、14.462秒墙钟。无答案空结果率0/2，整体质量预筛仍FAIL，model_approval=false。Averroes独立复算/资产复核PASS，评测任务done；正式生产选型及RAG未验收。
+- 新增`evals/bge-m3-cpu-v1/{result.json,resource-watch.json,provenance.json,recovery.json}`；修改同目录README、根README、DEV-004票和本文件。运行基线7a61864，主最终321离线测试通过；本批只归档结果/说明，包版本仍0.5.0。
+
 ## v0.5.2 — 2026-11-04 — DEV-004真实评测续办
 
 - 修改`docs/tasks/DEV-004.md`、`scripts/benchmark_bge_m3.py`、`tests/test_bge_supervisor.py`和本文件；包版本仍0.5.0。

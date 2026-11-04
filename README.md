@@ -93,7 +93,7 @@ TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符of
 
 ## BGE-M3本地评测工具（DEV-004）
 
-已实现显式模型资产下载/校验、可选ONNX CPU编码评测及资源watchdog；使用方法、固定revision和预设门禁见[评测说明](evals/bge-m3-cpu-v1/README.md)。默认API/Worker不加载模型，权重不进入Git。当前真实权重下载尚未完成，没有真实模型质量/资源成绩，不据此批准选型。
+已完成模型资产恢复/校验及真实ONNX CPU评测；固定revision、结果和复现见[评测说明](evals/bge-m3-cpu-v1/README.md)。15道有答案题Recall@5=1、MRR@5=0.9222，暖查询p95约141ms、峰值RSS1.593GiB；2道无答案题未拒绝，整体质量预筛未全过。默认API/Worker不加载模型，权重不进入Git，不以合成实测批准生产选型。
 
 ## 当前任务与下一步
 

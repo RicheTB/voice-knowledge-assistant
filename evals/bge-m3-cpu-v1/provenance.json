@@ -1,0 +1,23 @@
+{
+  "recorded_at": "2026-11-04T09:15:30.705980+00:00",
+  "git_head": "7a6186474d455054d8b2d11d903b455b32fcfac0",
+  "files_sha256": {
+    "packages/core/vka_core/embedding_eval.py": "b0ee6ae5f5a1cbfc54db8b6dc8b0e351b270403e5f96aa33f65532a4bf7a3559",
+    "packages/core/vka_core/retrieval_eval.py": "9ee6f5285345c65fa11e73e90326f04d005bca3d195e89c9c04adfaae0db2017",
+    "packages/core/vka_core/model_assets.py": "9f24cbdf5fe6ea5fd9bd3f2341704c7df4595b1d4dc5e834a712c84d7ec97cc8",
+    "scripts/benchmark_bge_m3.py": "7763fd1469804349c339c1a6df8ec5b3cc5cdaa129f12edb737a43441d3db979",
+    "uv.lock": "8d3a2257cce5fa7544f1c36a41da2f962b99856debafcd949fd70ea7529756fd",
+    "evals/chinese-smoke-v3/dataset.json": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+    "evals/bge-m3-cpu-v1/assets.json": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b"
+  },
+  "dirty_before_run": [
+    "?? evals/bge-m3-cpu-v1/recovery.json"
+  ],
+  "host": {
+    "system": "macOS",
+    "architecture": "arm64",
+    "processor": "Apple M4",
+    "memory_bytes": 17179869184
+  },
+  "scope": "local synthetic candidate evaluation; no model approval"
+}

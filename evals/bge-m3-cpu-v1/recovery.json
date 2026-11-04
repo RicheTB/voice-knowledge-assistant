@@ -1,0 +1,32 @@
+{
+  "method": "curl_parallel_verified_byte_equivalent_distribution",
+  "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "status": "verified",
+  "max_seconds": 1200,
+  "reserve_bytes": 8589934592,
+  "concurrency": 8,
+  "transport": "existing_system_http_proxy",
+  "download_host": "modelscope.cn",
+  "download_repository": "BAAI/bge-m3",
+  "download_revision": "e44369c5623cc146f016da906583db4ee0e3488d",
+  "prefix_bytes": 318179076,
+  "total_parts": 465,
+  "elapsed_seconds": 34.69083208400116,
+  "curl_exit_0": 0,
+  "size": 2266820608,
+  "sha256": "1eebfb28493f67bba03ce0ef64bfdc7fc5a3bd9d7493f818bb1d78cd798416b4",
+  "disk_free_after": 10095923200,
+  "verified_range_parts": 465,
+  "recorded_at": "2026-11-04T09:15:30.704888+00:00",
+  "reference_manifest": "assets.json",
+  "reference_manifest_sha256": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b",
+  "verification_authority": "frozen Hugging Face BAAI/bge-m3 official asset digest",
+  "download_metadata": {
+    "Path": "onnx/model.onnx_data",
+    "Revision": "e44369c5623cc146f016da906583db4ee0e3488d",
+    "Sha256": "1eebfb28493f67bba03ce0ef64bfdc7fc5a3bd9d7493f818bb1d78cd798416b4",
+    "Size": 2266820608
+  },
+  "provider_inference_calls": 0,
+  "model_profile_changed": false
+}
