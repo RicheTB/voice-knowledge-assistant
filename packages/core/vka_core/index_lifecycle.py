@@ -20,6 +20,10 @@ MAX_READERS = 128
 HARD_LEASE_SECONDS = 300
 
 
+class IndexSnapshotChanged(VectorError):
+    """The reader snapshot is no longer the currently deliverable snapshot."""
+
+
 def _integer(value, low, high):
     if type(value) is not int or not low <= value <= high:
         raise ValueError("integer outside allowed range")
@@ -305,6 +309,40 @@ class IndexRepository(VectorRepository):
             lease, table = self._lease(conn, owner, scope, token, profile)
             rows = conn.execute(
                 self._visible_query(table) + sql.SQL("AND c.chunk_id=ANY(%s::text[])"),
+                (str(lease["generation_id"]), profile, owner, scope, chunk_ids),
+            ).fetchall()
+            self._lease(conn, owner, scope, token, profile)
+            visible = {r["chunk_id"]: r for r in rows}
+            return [dict(visible[key]) for key in chunk_ids if key in visible]
+
+    def resolve_current_snapshot(self, owner_id, scope_id, lease_token, profile_id, chunk_ids):
+        """Revalidate the delivery snapshot and visible evidence under one scope lock.
+
+        Retired readers remain supported by resolve_leased; this stricter API
+        refuses even same-data index switches and ABA changes before delivery.
+        No lock can retract bytes after this transaction commits.
+        """
+        owner, scope, profile = map(_identifier, (owner_id, scope_id, profile_id))
+        token = _generation_id(lease_token)
+        if not isinstance(chunk_ids, list) or len(chunk_ids) > MAX_CHUNKS:
+            raise ValueError("invalid chunk ID batch size")
+        for chunk in chunk_ids:
+            _digest(chunk)
+        if len(set(chunk_ids)) != len(chunk_ids):
+            raise ValueError("duplicate chunk IDs")
+        with self._transaction() as conn:
+            self._lock_scope(conn, owner, scope)
+            lease, table = self._lease(conn, owner, scope, token, profile)
+            state = self._scope(conn, owner, scope)
+            if (
+                state["active_generation_id"] != lease["generation_id"]
+                or state["index_revision"] != lease["index_revision"]
+                or state["data_revision"] != lease["data_revision"]
+            ):
+                raise IndexSnapshotChanged("index snapshot changed")
+            rows = conn.execute(
+                self._visible_query(table, provenance=True)
+                + sql.SQL("AND c.chunk_id=ANY(%s::text[])"),
                 (str(lease["generation_id"]), profile, owner, scope, chunk_ids),
             ).fetchall()
             self._lease(conn, owner, scope, token, profile)

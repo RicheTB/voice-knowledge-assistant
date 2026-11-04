@@ -512,7 +512,7 @@ class VectorRepository:
         return _physical_table(generation_id, row["physical_table"])
 
     @staticmethod
-    def _visible_query(table, scored=False):
+    def _visible_query(table, scored=False, *, provenance=False):
         score = (
             sql.SQL(", 1 - (e.embedding OPERATOR(public.<=>) %s::public.vector) AS score")
             if scored
@@ -521,14 +521,18 @@ class VectorRepository:
         return sql.SQL(
             "SELECT c.chunk_id, v.source_id, v.version_sha256, c.key, c.text, "
             'c.start_offset AS start, c.end_offset AS "end", '
-            "%s::text AS generation_id, %s::text AS profile_id{} "
+            "%s::text AS generation_id, %s::text AS profile_id{}{} "
             "FROM vka_vector.{} e JOIN vka_vector.chunks c ON c.chunk_id=e.chunk_id "
             "JOIN vka_vector.versions v ON v.version_id=c.version_id "
             "JOIN vka_vector.sources s ON s.owner_id=v.owner_id AND s.scope_id=v.scope_id "
             "AND s.source_id=v.source_id "
             "WHERE s.owner_id=%s AND s.scope_id=%s AND NOT s.deleted "
             "AND s.current_version_id=v.version_id "
-        ).format(score, sql.Identifier(table))
+        ).format(
+            score,
+            sql.SQL(", c.chunker_id AS chunker, c.ordinal") if provenance else sql.SQL(""),
+            sql.Identifier(table),
+        )
 
     def search(
         self, owner_id, scope_id, generation_id, profile_id, query_vector, k=5

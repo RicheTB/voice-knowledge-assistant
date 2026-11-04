@@ -1,0 +1,762 @@
+................................................FFFFFFFF....F.........FF [ 71%]
+FFFFFF.......................                                            [100%]
+=================================== FAILURES ===================================
+____________ test_real_child_order_private_permissions_and_cleanup _____________
+
+texts = ['甲', '乙'], model_root = PosixPath('unused-model')
+assets = PosixPath('unused-assets')
+heartbeat = <function test_real_child_order_private_permissions_and_cleanup.<locals>.heartbeat at 0x10b3b19e0>
+stop = <threading.Event at 0x10b370b10: unset>, wall_seconds = 120
+
+    def encode_vectors(
+        texts: list[str],
+        model_root: Path,
+        assets: Path,
+        heartbeat: Callable[[], bool],
+        stop: threading.Event,
+        wall_seconds: float = MAX_WALL_SECONDS,
+    ) -> list[list[float]]:
+        """Encode in input order, with no background heartbeat or surviving child.
+    
+        RSS is sampled externally; the 4 GiB ceiling is an observed limit rather
+        than an OS allocation reservation. The wall budget includes input/result IO.
+        A watchdog kills the child even if a synchronous heartbeat blocks; returning
+        from that heartbeat still depends on the repository's existing DB timeout.
+        """
+        started = time.monotonic()
+        child = None
+        watchdog = None
+        directory = None
+        last_heartbeat = started
+    
+        def guard(force_heartbeat: bool = False) -> None:
+            nonlocal last_heartbeat
+            if watchdog is not None:
+                watchdog.check()
+            now = time.monotonic()
+            if stop.is_set():
+                raise EncodingError("stopped")
+            if now - started >= wall_seconds:
+                raise EncodingError("resource_limit")
+            if now - last_heartbeat >= LEASE_SECONDS:
+                raise EncodingError("lease_lost")
+            if force_heartbeat or now - last_heartbeat >= HEARTBEAT_SECONDS:
+                try:
+                    renewed = heartbeat()
+                except Exception:
+                    if watchdog is not None:
+                        watchdog.check()
+                    raise EncodingError("monitor_failed") from None
+                if watchdog is not None:
+                    watchdog.check()
+                finished = time.monotonic()
+                if stop.is_set():
+                    raise EncodingError("stopped")
+                if finished - started >= wall_seconds:
+                    raise EncodingError("resource_limit")
+                if not renewed or finished - last_heartbeat >= LEASE_SECONDS:
+                    raise EncodingError("lease_lost")
+                # Start of the call is conservative about time spent returning from DB.
+                last_heartbeat = now
+                if watchdog is not None:
+                    watchdog.renewed(now)
+    
+        try:
+            if (
+                type(wall_seconds) not in (int, float)
+                or not math.isfinite(wall_seconds)
+                or not 0 < wall_seconds <= MAX_WALL_SECONDS
+            ):
+                raise EncodingError()
+            texts = _texts(texts)
+            guard(force_heartbeat=True)
+            directory = Path(tempfile.mkdtemp(prefix="vka-encoding-"))
+            directory.chmod(0o700)
+            input_path, output_path = directory / "input.json", directory / "output.json"
+            _private_json(input_path, texts, MAX_INPUT_BYTES)
+            guard()
+            child = _start_child(
+                _child_command(
+                    input_path, output_path, Path(model_root).absolute(), Path(assets).absolute()
+                )
+            )
+            watchdog = _EncodingWatchdog(child, started, wall_seconds, last_heartbeat, stop)
+            watchdog.start()
+            while True:
+>               guard()
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:359: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:308: in guard
+    watchdog.check()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.local_encoding._EncodingWatchdog object at 0x10b0200d0>
+
+    def check(self) -> None:
+        with self._lock:
+            failure = self._failure
+        if failure is not None:
+>           raise EncodingError(failure)
+E           vka_core.local_encoding.EncodingError: monitor_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:217: EncodingError
+
+During handling of the above exception, another exception occurred:
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b3b2de0>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_real_child_order_private_0/vka-encoding-funkb0q_')])
+capfd = <_pytest.capture.CaptureFixture object at 0x10b3be0d0>
+
+    def test_real_child_order_private_permissions_and_cleanup(tiny_child, capfd):
+        tiny_child.configure(SUCCESS)
+        caller = threading.get_ident()
+        heartbeats = []
+    
+        def heartbeat():
+            heartbeats.append(threading.get_ident())
+            return True
+    
+>       vectors = encode(heartbeat=heartbeat)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:79: in encode
+    return local_encoding.encode_vectors(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:381: in encode_vectors
+    watchdog.close()
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:281: in close
+    self.check()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.local_encoding._EncodingWatchdog object at 0x10b0200d0>
+
+    def check(self) -> None:
+        with self._lock:
+            failure = self._failure
+        if failure is not None:
+>           raise EncodingError(failure)
+E           vka_core.local_encoding.EncodingError: monitor_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:217: EncodingError
+______________ test_real_child_wall_timeout_terminates_and_cleans ______________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b33ec00>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_real_child_wall_timeout_t0/vka-encoding-bzojze7a')])
+
+    def test_real_child_wall_timeout_terminates_and_cleans(tiny_child):
+        tiny_child.configure("import time; time.sleep(60)")
+>       with pytest.raises(local_encoding.EncodingError, match="^resource_limit$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:109: AssertionError
+____________ test_busy_child_keeps_synchronous_periodic_heartbeats _____________
+
+texts = ['甲', '乙'], model_root = PosixPath('unused-model')
+assets = PosixPath('unused-assets')
+heartbeat = <function test_busy_child_keeps_synchronous_periodic_heartbeats.<locals>.heartbeat at 0x10b33f880>
+stop = <threading.Event at 0x10b13ac50: unset>, wall_seconds = 120
+
+    def encode_vectors(
+        texts: list[str],
+        model_root: Path,
+        assets: Path,
+        heartbeat: Callable[[], bool],
+        stop: threading.Event,
+        wall_seconds: float = MAX_WALL_SECONDS,
+    ) -> list[list[float]]:
+        """Encode in input order, with no background heartbeat or surviving child.
+    
+        RSS is sampled externally; the 4 GiB ceiling is an observed limit rather
+        than an OS allocation reservation. The wall budget includes input/result IO.
+        A watchdog kills the child even if a synchronous heartbeat blocks; returning
+        from that heartbeat still depends on the repository's existing DB timeout.
+        """
+        started = time.monotonic()
+        child = None
+        watchdog = None
+        directory = None
+        last_heartbeat = started
+    
+        def guard(force_heartbeat: bool = False) -> None:
+            nonlocal last_heartbeat
+            if watchdog is not None:
+                watchdog.check()
+            now = time.monotonic()
+            if stop.is_set():
+                raise EncodingError("stopped")
+            if now - started >= wall_seconds:
+                raise EncodingError("resource_limit")
+            if now - last_heartbeat >= LEASE_SECONDS:
+                raise EncodingError("lease_lost")
+            if force_heartbeat or now - last_heartbeat >= HEARTBEAT_SECONDS:
+                try:
+                    renewed = heartbeat()
+                except Exception:
+                    if watchdog is not None:
+                        watchdog.check()
+                    raise EncodingError("monitor_failed") from None
+                if watchdog is not None:
+                    watchdog.check()
+                finished = time.monotonic()
+                if stop.is_set():
+                    raise EncodingError("stopped")
+                if finished - started >= wall_seconds:
+                    raise EncodingError("resource_limit")
+                if not renewed or finished - last_heartbeat >= LEASE_SECONDS:
+                    raise EncodingError("lease_lost")
+                # Start of the call is conservative about time spent returning from DB.
+                last_heartbeat = now
+                if watchdog is not None:
+                    watchdog.renewed(now)
+    
+        try:
+            if (
+                type(wall_seconds) not in (int, float)
+                or not math.isfinite(wall_seconds)
+                or not 0 < wall_seconds <= MAX_WALL_SECONDS
+            ):
+                raise EncodingError()
+            texts = _texts(texts)
+            guard(force_heartbeat=True)
+            directory = Path(tempfile.mkdtemp(prefix="vka-encoding-"))
+            directory.chmod(0o700)
+            input_path, output_path = directory / "input.json", directory / "output.json"
+            _private_json(input_path, texts, MAX_INPUT_BYTES)
+            guard()
+            child = _start_child(
+                _child_command(
+                    input_path, output_path, Path(model_root).absolute(), Path(assets).absolute()
+                )
+            )
+            watchdog = _EncodingWatchdog(child, started, wall_seconds, last_heartbeat, stop)
+            watchdog.start()
+            while True:
+>               guard()
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:359: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:308: in guard
+    watchdog.check()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.local_encoding._EncodingWatchdog object at 0x10b2fd490>
+
+    def check(self) -> None:
+        with self._lock:
+            failure = self._failure
+        if failure is not None:
+>           raise EncodingError(failure)
+E           vka_core.local_encoding.EncodingError: monitor_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:217: EncodingError
+
+During handling of the above exception, another exception occurred:
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b33fd80>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_busy_child_keeps_synchron0/vka-encoding-2zaofysy')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b2e7fd0>
+
+    def test_busy_child_keeps_synchronous_periodic_heartbeats(tiny_child, monkeypatch):
+        tiny_child.configure(
+            SUCCESS
+            + """
+    import time
+    until = time.monotonic() + 0.25
+    while time.monotonic() < until:
+        sum(range(1000))
+    """
+        )
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.03)
+        monkeypatch.setattr(local_encoding, "POLL_SECONDS", 0.01)
+        beats = []
+        caller = threading.get_ident()
+    
+        def heartbeat():
+            beats.append(threading.get_ident())
+            return True
+    
+>       encode(heartbeat=heartbeat)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:79: in encode
+    return local_encoding.encode_vectors(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:381: in encode_vectors
+    watchdog.close()
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:281: in close
+    self.check()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.local_encoding._EncodingWatchdog object at 0x10b2fd490>
+
+    def check(self) -> None:
+        with self._lock:
+            failure = self._failure
+        if failure is not None:
+>           raise EncodingError(failure)
+E           vka_core.local_encoding.EncodingError: monitor_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:217: EncodingError
+__________ test_blocked_heartbeat_cannot_disable_child_watchdog[wall] __________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b33ef20>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_blocked_heartbeat_cannot_0/vka-encoding-p1um5ioa')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b435e50>
+failure = 'wall'
+
+    @pytest.mark.parametrize("failure", ["wall", "stop", "lease", "rss", "monitor"])
+    def test_blocked_heartbeat_cannot_disable_child_watchdog(tiny_child, monkeypatch, failure):
+        tiny_child.configure("import time; time.sleep(60)")
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.03)
+        monkeypatch.setattr(local_encoding, "LEASE_SECONDS", 0.2 if failure == "lease" else 30)
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        calls = []
+        sample = local_encoding._sample_rss
+    
+        def observe(*args):
+            if entered.is_set():
+                if failure == "rss":
+                    return local_encoding.MAX_RSS_BYTES + 1
+                if failure == "monitor":
+                    raise OSError("private-observation-error")
+            return sample(*args)
+    
+        monkeypatch.setattr(local_encoding, "_sample_rss", observe)
+    
+        def heartbeat():
+            calls.append(threading.get_ident())
+            if len(calls) == 2:
+                entered.set()
+                released = release.wait(3)
+                assert released
+            return True
+    
+        def run():
+            with pytest.raises(local_encoding.EncodingError) as caught:
+                encode(stop=stop, heartbeat=heartbeat, wall_seconds=0.2 if failure == "wall" else 2)
+            return caught.value.code, threading.get_ident()
+    
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(run)
+            try:
+>               assert entered.wait(2), "the second synchronous DB callback must actually block"
+E               AssertionError: the second synchronous DB callback must actually block
+E               assert False
+E                +  where False = wait(2)
+E                +    where wait = <threading.Event at 0x10b436290: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: AssertionError
+__________ test_blocked_heartbeat_cannot_disable_child_watchdog[stop] __________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b33efc0>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_blocked_heartbeat_cannot_1/vka-encoding-z6pr2onp')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10af3a290>
+failure = 'stop'
+
+    @pytest.mark.parametrize("failure", ["wall", "stop", "lease", "rss", "monitor"])
+    def test_blocked_heartbeat_cannot_disable_child_watchdog(tiny_child, monkeypatch, failure):
+        tiny_child.configure("import time; time.sleep(60)")
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.03)
+        monkeypatch.setattr(local_encoding, "LEASE_SECONDS", 0.2 if failure == "lease" else 30)
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        calls = []
+        sample = local_encoding._sample_rss
+    
+        def observe(*args):
+            if entered.is_set():
+                if failure == "rss":
+                    return local_encoding.MAX_RSS_BYTES + 1
+                if failure == "monitor":
+                    raise OSError("private-observation-error")
+            return sample(*args)
+    
+        monkeypatch.setattr(local_encoding, "_sample_rss", observe)
+    
+        def heartbeat():
+            calls.append(threading.get_ident())
+            if len(calls) == 2:
+                entered.set()
+                released = release.wait(3)
+                assert released
+            return True
+    
+        def run():
+            with pytest.raises(local_encoding.EncodingError) as caught:
+                encode(stop=stop, heartbeat=heartbeat, wall_seconds=0.2 if failure == "wall" else 2)
+            return caught.value.code, threading.get_ident()
+    
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(run)
+            try:
+>               assert entered.wait(2), "the second synchronous DB callback must actually block"
+E               AssertionError: the second synchronous DB callback must actually block
+E               assert False
+E                +  where False = wait(2)
+E                +    where wait = <threading.Event at 0x10b170d90: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: AssertionError
+_________ test_blocked_heartbeat_cannot_disable_child_watchdog[lease] __________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b33e200>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_blocked_heartbeat_cannot_2/vka-encoding-49x1gp6c')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b21dbd0>
+failure = 'lease'
+
+    @pytest.mark.parametrize("failure", ["wall", "stop", "lease", "rss", "monitor"])
+    def test_blocked_heartbeat_cannot_disable_child_watchdog(tiny_child, monkeypatch, failure):
+        tiny_child.configure("import time; time.sleep(60)")
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.03)
+        monkeypatch.setattr(local_encoding, "LEASE_SECONDS", 0.2 if failure == "lease" else 30)
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        calls = []
+        sample = local_encoding._sample_rss
+    
+        def observe(*args):
+            if entered.is_set():
+                if failure == "rss":
+                    return local_encoding.MAX_RSS_BYTES + 1
+                if failure == "monitor":
+                    raise OSError("private-observation-error")
+            return sample(*args)
+    
+        monkeypatch.setattr(local_encoding, "_sample_rss", observe)
+    
+        def heartbeat():
+            calls.append(threading.get_ident())
+            if len(calls) == 2:
+                entered.set()
+                released = release.wait(3)
+                assert released
+            return True
+    
+        def run():
+            with pytest.raises(local_encoding.EncodingError) as caught:
+                encode(stop=stop, heartbeat=heartbeat, wall_seconds=0.2 if failure == "wall" else 2)
+            return caught.value.code, threading.get_ident()
+    
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(run)
+            try:
+>               assert entered.wait(2), "the second synchronous DB callback must actually block"
+E               AssertionError: the second synchronous DB callback must actually block
+E               assert False
+E                +  where False = wait(2)
+E                +    where wait = <threading.Event at 0x10af8ecd0: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: AssertionError
+__________ test_blocked_heartbeat_cannot_disable_child_watchdog[rss] ___________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b33f2e0>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_blocked_heartbeat_cannot_3/vka-encoding-acv28ld2')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b309110>
+failure = 'rss'
+
+    @pytest.mark.parametrize("failure", ["wall", "stop", "lease", "rss", "monitor"])
+    def test_blocked_heartbeat_cannot_disable_child_watchdog(tiny_child, monkeypatch, failure):
+        tiny_child.configure("import time; time.sleep(60)")
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.03)
+        monkeypatch.setattr(local_encoding, "LEASE_SECONDS", 0.2 if failure == "lease" else 30)
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        calls = []
+        sample = local_encoding._sample_rss
+    
+        def observe(*args):
+            if entered.is_set():
+                if failure == "rss":
+                    return local_encoding.MAX_RSS_BYTES + 1
+                if failure == "monitor":
+                    raise OSError("private-observation-error")
+            return sample(*args)
+    
+        monkeypatch.setattr(local_encoding, "_sample_rss", observe)
+    
+        def heartbeat():
+            calls.append(threading.get_ident())
+            if len(calls) == 2:
+                entered.set()
+                released = release.wait(3)
+                assert released
+            return True
+    
+        def run():
+            with pytest.raises(local_encoding.EncodingError) as caught:
+                encode(stop=stop, heartbeat=heartbeat, wall_seconds=0.2 if failure == "wall" else 2)
+            return caught.value.code, threading.get_ident()
+    
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(run)
+            try:
+>               assert entered.wait(2), "the second synchronous DB callback must actually block"
+E               AssertionError: the second synchronous DB callback must actually block
+E               assert False
+E                +  where False = wait(2)
+E                +    where wait = <threading.Event at 0x10b34b450: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: AssertionError
+________ test_blocked_heartbeat_cannot_disable_child_watchdog[monitor] _________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b3b3ec0>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_blocked_heartbeat_cannot_4/vka-encoding-1w4jmsqo')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b3481d0>
+failure = 'monitor'
+
+    @pytest.mark.parametrize("failure", ["wall", "stop", "lease", "rss", "monitor"])
+    def test_blocked_heartbeat_cannot_disable_child_watchdog(tiny_child, monkeypatch, failure):
+        tiny_child.configure("import time; time.sleep(60)")
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.03)
+        monkeypatch.setattr(local_encoding, "LEASE_SECONDS", 0.2 if failure == "lease" else 30)
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        calls = []
+        sample = local_encoding._sample_rss
+    
+        def observe(*args):
+            if entered.is_set():
+                if failure == "rss":
+                    return local_encoding.MAX_RSS_BYTES + 1
+                if failure == "monitor":
+                    raise OSError("private-observation-error")
+            return sample(*args)
+    
+        monkeypatch.setattr(local_encoding, "_sample_rss", observe)
+    
+        def heartbeat():
+            calls.append(threading.get_ident())
+            if len(calls) == 2:
+                entered.set()
+                released = release.wait(3)
+                assert released
+            return True
+    
+        def run():
+            with pytest.raises(local_encoding.EncodingError) as caught:
+                encode(stop=stop, heartbeat=heartbeat, wall_seconds=0.2 if failure == "wall" else 2)
+            return caught.value.code, threading.get_ident()
+    
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(run)
+            try:
+>               assert entered.wait(2), "the second synchronous DB callback must actually block"
+E               AssertionError: the second synchronous DB callback must actually block
+E               assert False
+E                +  where False = wait(2)
+E                +    where wait = <threading.Event at 0x10b4c8d10: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: AssertionError
+________ test_real_child_resource_observation_and_lease_failures[lease] ________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b3b3880>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_real_child_resource_obser3/vka-encoding-yz0ej917')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b519a10>
+failure = 'lease'
+
+    @pytest.mark.parametrize("failure", ["rss", "monitor", "heartbeat_error", "lease"])
+    def test_real_child_resource_observation_and_lease_failures(tiny_child, monkeypatch, failure):
+        tiny_child.configure("import time; time.sleep(60)")
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.01)
+        calls = 0
+    
+        def heartbeat():
+            nonlocal calls
+            calls += 1
+            if calls > 1 and failure == "heartbeat_error":
+                raise OSError("private-DSN-and-text")
+            return calls == 1 or failure != "lease"
+    
+        if failure == "rss":
+            monkeypatch.setattr(
+                local_encoding, "_sample_rss", lambda *args: local_encoding.MAX_RSS_BYTES + 1
+            )
+        elif failure == "monitor":
+    
+            def broken(*args):
+                raise local_encoding.EncodingError("monitor_failed")
+    
+            monkeypatch.setattr(local_encoding, "_sample_rss", broken)
+        code = {"rss": "resource_limit", "lease": "lease_lost"}.get(failure, "monitor_failed")
+>       with pytest.raises(local_encoding.EncodingError, match=f"^{code}$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + lease_lost
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:249: AssertionError
+_______________________ test_deadline_covers_result_read _______________________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b3b1080>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_deadline_covers_result_re0/vka-encoding-x18ykq89')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b43ba50>
+
+    def test_deadline_covers_result_read(tiny_child, monkeypatch):
+        tiny_child.configure(SUCCESS)
+        read = local_encoding._bounded_json
+    
+        def slow_read(*args):
+            value = read(*args)
+            time.sleep(0.3)
+            return value
+    
+        monkeypatch.setattr(local_encoding, "_bounded_json", slow_read)
+>       with pytest.raises(local_encoding.EncodingError, match="^resource_limit$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:340: AssertionError
+______________ test_parent_rejects_untrusted_child_results[count] ______________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b3b2b60>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_parent_rejects_untrusted_0/vka-encoding-x9s2n_8e')])
+bad = 'count'
+
+    @pytest.mark.parametrize("bad", ["count", "dimension", "nonfinite", "norm", "bool", "size"])
+    def test_parent_rejects_untrusted_child_results(tiny_child, bad):
+        mutation = {
+            "count": "vectors.pop()",
+            "dimension": "vectors[0].pop()",
+            "nonfinite": "vectors[0][0] = float('nan')",
+            "norm": "vectors[0][0] = 2.0",
+            "bool": "vectors[0][0] = True",
+            "size": "vectors = 'x' * (3 * 1024**2)",
+        }[bad]
+        tiny_child.configure(SUCCESS + "\n" + mutation + "\noutput.write_text(json.dumps(vectors))")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: AssertionError
+____________ test_parent_rejects_untrusted_child_results[dimension] ____________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b3b39c0>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_parent_rejects_untrusted_1/vka-encoding-xhnrfcsk')])
+bad = 'dimension'
+
+    @pytest.mark.parametrize("bad", ["count", "dimension", "nonfinite", "norm", "bool", "size"])
+    def test_parent_rejects_untrusted_child_results(tiny_child, bad):
+        mutation = {
+            "count": "vectors.pop()",
+            "dimension": "vectors[0].pop()",
+            "nonfinite": "vectors[0][0] = float('nan')",
+            "norm": "vectors[0][0] = 2.0",
+            "bool": "vectors[0][0] = True",
+            "size": "vectors = 'x' * (3 * 1024**2)",
+        }[bad]
+        tiny_child.configure(SUCCESS + "\n" + mutation + "\noutput.write_text(json.dumps(vectors))")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: AssertionError
+____________ test_parent_rejects_untrusted_child_results[nonfinite] ____________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b3b1760>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_parent_rejects_untrusted_2/vka-encoding-j4unsd0c')])
+bad = 'nonfinite'
+
+    @pytest.mark.parametrize("bad", ["count", "dimension", "nonfinite", "norm", "bool", "size"])
+    def test_parent_rejects_untrusted_child_results(tiny_child, bad):
+        mutation = {
+            "count": "vectors.pop()",
+            "dimension": "vectors[0].pop()",
+            "nonfinite": "vectors[0][0] = float('nan')",
+            "norm": "vectors[0][0] = 2.0",
+            "bool": "vectors[0][0] = True",
+            "size": "vectors = 'x' * (3 * 1024**2)",
+        }[bad]
+        tiny_child.configure(SUCCESS + "\n" + mutation + "\noutput.write_text(json.dumps(vectors))")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: AssertionError
+______________ test_parent_rejects_untrusted_child_results[norm] _______________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b3b2700>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_parent_rejects_untrusted_3/vka-encoding-hpwoihlv')])
+bad = 'norm'
+
+    @pytest.mark.parametrize("bad", ["count", "dimension", "nonfinite", "norm", "bool", "size"])
+    def test_parent_rejects_untrusted_child_results(tiny_child, bad):
+        mutation = {
+            "count": "vectors.pop()",
+            "dimension": "vectors[0].pop()",
+            "nonfinite": "vectors[0][0] = float('nan')",
+            "norm": "vectors[0][0] = 2.0",
+            "bool": "vectors[0][0] = True",
+            "size": "vectors = 'x' * (3 * 1024**2)",
+        }[bad]
+        tiny_child.configure(SUCCESS + "\n" + mutation + "\noutput.write_text(json.dumps(vectors))")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: AssertionError
+______________ test_parent_rejects_untrusted_child_results[bool] _______________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b3b2d40>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_parent_rejects_untrusted_4/vka-encoding-j4w5azve')])
+bad = 'bool'
+
+    @pytest.mark.parametrize("bad", ["count", "dimension", "nonfinite", "norm", "bool", "size"])
+    def test_parent_rejects_untrusted_child_results(tiny_child, bad):
+        mutation = {
+            "count": "vectors.pop()",
+            "dimension": "vectors[0].pop()",
+            "nonfinite": "vectors[0][0] = float('nan')",
+            "norm": "vectors[0][0] = 2.0",
+            "bool": "vectors[0][0] = True",
+            "size": "vectors = 'x' * (3 * 1024**2)",
+        }[bad]
+        tiny_child.configure(SUCCESS + "\n" + mutation + "\noutput.write_text(json.dumps(vectors))")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: AssertionError
+______________ test_parent_rejects_untrusted_child_results[size] _______________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b3b16c0>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_parent_rejects_untrusted_5/vka-encoding-3lxgh1kv')])
+bad = 'size'
+
+    @pytest.mark.parametrize("bad", ["count", "dimension", "nonfinite", "norm", "bool", "size"])
+    def test_parent_rejects_untrusted_child_results(tiny_child, bad):
+        mutation = {
+            "count": "vectors.pop()",
+            "dimension": "vectors[0].pop()",
+            "nonfinite": "vectors[0][0] = float('nan')",
+            "norm": "vectors[0][0] = 2.0",
+            "bool": "vectors[0][0] = True",
+            "size": "vectors = 'x' * (3 * 1024**2)",
+        }[bad]
+        tiny_child.configure(SUCCESS + "\n" + mutation + "\noutput.write_text(json.dumps(vectors))")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: AssertionError
+______________ test_child_failure_and_launch_failure_do_not_leak _______________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x10b3b2fc0>, cleanup=<function tiny_child.<locals>.che...tmp/vka-dev009-review/baseline-1793798653910454000/pytest-tmp/test_child_failure_and_launch_0/vka-encoding-1u2l1xn5')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b409010>
+capfd = <_pytest.capture.CaptureFixture object at 0x10b409110>
+
+    def test_child_failure_and_launch_failure_do_not_leak(tiny_child, monkeypatch, capfd):
+        tiny_child.configure("raise RuntimeError('private-text-and-path')")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:363: AssertionError
+=========================== short test summary info ============================
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_real_child_order_private_permissions_and_cleanup
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_real_child_wall_timeout_terminates_and_cleans
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_busy_child_keeps_synchronous_periodic_heartbeats
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[wall]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[stop]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[lease]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[rss]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[monitor]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_real_child_resource_observation_and_lease_failures[lease]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_deadline_covers_result_read
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[count]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[dimension]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[nonfinite]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[norm]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[bool]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[size]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py::test_child_failure_and_launch_failure_do_not_leak
+17 failed, 84 passed in 13.03s

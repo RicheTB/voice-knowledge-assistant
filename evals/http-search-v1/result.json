@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "transport": "actual_loopback_http",
+  "corpus": "three_synthetic_txt",
+  "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+  "assets_sha256": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b",
+  "model_approval": false,
+  "worker": {
+    "wall_seconds": 4.036,
+    "sampled_worker_tree_peak_rss_bytes": 1660289024,
+    "rss_samples": 32
+  },
+  "query_seconds": 2.724,
+  "top_source": "postgres",
+  "top_score": 0.7291340728447265,
+  "evidence_count": 3,
+  "checks": [
+    "unauthorized_rejected",
+    "no_active_conflict",
+    "http_txt_upload",
+    "real_model_worker",
+    "real_http_query",
+    "http_resolve",
+    "no_live_leases",
+    "two_pg_restarts",
+    "api_restart",
+    "deletion_snapshot_conflict"
+  ],
+  "limitation": "candidate retrieval only; unanswerable gate remains FAIL"
+}

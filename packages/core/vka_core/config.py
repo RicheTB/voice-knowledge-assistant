@@ -19,12 +19,15 @@ class Settings(BaseSettings):
     worker_poll_interval_seconds: float = Field(default=1.0, ge=0.1, le=60, allow_inf_nan=False)
     database_url: SecretStr | None = None
     api_imports_enabled: bool = False
+    api_search_enabled: bool = False
+    search_model_root: Path | None = None
+    search_assets: Path | None = None
     api_token: SecretStr | None = None
     api_owner_id: str = Field(default="local", pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
     @model_validator(mode="after")
     def validate_import_api(self):
-        if self.api_imports_enabled:
+        if self.api_imports_enabled or self.api_search_enabled:
             if self.api_token is None or not re.fullmatch(
                 r"[A-Za-z0-9_-]{32,128}", self.api_token.get_secret_value()
             ):
@@ -38,6 +41,10 @@ class Settings(BaseSettings):
                 QueueRepository(self.database_url.get_secret_value())
             except (ValueError, QueueError):
                 raise ValueError("invalid database configuration") from None
+        if self.api_search_enabled:
+            for path in (self.search_model_root, self.search_assets):
+                if path is None or not path.is_absolute():
+                    raise ValueError("explicit absolute search model paths required")
         return self
 
 

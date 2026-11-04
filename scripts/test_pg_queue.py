@@ -40,13 +40,14 @@ def main() -> int:
     parser.add_argument("--lifecycle-report", type=Path)
     parser.add_argument("--import-report", type=Path)
     parser.add_argument("--http-import-report", type=Path)
+    parser.add_argument("--search-report", type=Path)
     parser.add_argument("--model-root", type=Path)
     parser.add_argument("--assets", type=Path)
     parser.add_argument("--import-smoke-only", action="store_true")
     args = parser.parse_args()
-    if args.import_report and args.http_import_report:
-        parser.error("choose CLI or HTTP import smoke")
-    import_report = args.http_import_report or args.import_report
+    if sum(bool(p) for p in (args.import_report, args.http_import_report, args.search_report)) > 1:
+        parser.error("choose CLI import, HTTP import or HTTP search smoke")
+    import_report = args.search_report or args.http_import_report or args.import_report
     if args.import_smoke_only and (not import_report or args.vector_batch or args.lifecycle_report):
         parser.error("import-smoke-only requires import report and excludes other smoke modes")
     if bool(import_report) != bool(args.model_root) or bool(import_report) != bool(args.assets):
@@ -147,8 +148,16 @@ def main() -> int:
             index_state = prepare_index(env["PGTEST_DSN"], args.vector_batch)
         import_state = None
         if import_report:
-            stage = "http_prepare" if args.http_import_report else "import_prepare"
-            if args.http_import_report:
+            stage = (
+                "search_prepare"
+                if args.search_report
+                else "http_prepare"
+                if args.http_import_report
+                else "import_prepare"
+            )
+            if args.search_report:
+                from search_smoke import prepare as prepare_import
+            elif args.http_import_report:
                 from http_import_smoke import prepare as prepare_import
             else:
                 from import_smoke import prepare as prepare_import
@@ -185,8 +194,16 @@ def main() -> int:
                 flush=True,
             )
         if import_state is not None:
-            stage = "http_after_restart" if args.http_import_report else "import_after_restart"
-            if args.http_import_report:
+            stage = (
+                "search_after_restart"
+                if args.search_report
+                else "http_after_restart"
+                if args.http_import_report
+                else "import_after_restart"
+            )
+            if args.search_report:
+                from search_smoke import after_restart as finish_import
+            elif args.http_import_report:
                 from http_import_smoke import after_restart as finish_import
             else:
                 from import_smoke import after_restart as finish_import

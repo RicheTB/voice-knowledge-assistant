@@ -1,5 +1,16 @@
 # 测试入口
 
+DEV009（v0.10.0，2026-11-04）：新增local_search失败/容量测试、search_routes严格输入/白名单测试、当前快照真实PG测试，以及Wegener独立48离线/13PG故障用例。原有函数/类AST语义相同；测试归属见docs/tasks/DEV-009.md。实际模型链路：
+
+```sh
+PATH=/opt/homebrew/opt/postgresql@17/bin:$PATH .venv/bin/python scripts/test_pg_queue.py \
+  --search-report /absolute/new-search-report.json \
+  --model-root /absolute/models/bge-m3-5617a9f \
+  --assets /absolute/evals/bge-m3-cpu-v1/assets.json
+```
+
+--search-report与CLI/HTTP导入报告互斥，需新文件；运行全PG回归后再实际HTTP上传、固定模型Worker/查询、resolve、两次PG重启和删除后409。全部使用自建0700集群及合成资料。模型监督/Worker测试需要ps读取自建子进程RSS，受限沙箱会返回monitor_failed；不得把这种环境失败改成伪成功。直接.venv工具可避免uv自动重建触网，包另外`uv build --offline`验证。精确结果/失败日志见evals/http-search-v1。
+
 v0.2.0（2026-11-04，Codex）：新增配置/API/Worker基础测试，未覆盖产品RAG。
 
 根目录 `uv run --locked pytest`。测试隔离VKA_配置和当前目录，不读取个人.env；Worker用实际安装包启动子进程，验证单次运行、非法配置和信号退出。`scripts/smoke_backend.py`单独验证真实HTTP/console入口与关闭，需要loopback监听权限。

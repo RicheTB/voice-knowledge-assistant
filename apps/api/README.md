@@ -1,13 +1,13 @@
 # 实时 API
 
-版本v0.9.0（2026-11-04，Codex）。默认只有离线健康端点；DEV008增加显式启用的本机个人TXT上传和持久任务管理。无Web界面、Conversation Agent、PDF/网页解析、检索回答或SSE实现。
+版本v0.10.0（2026-11-04，Codex）。默认只有离线健康端点；DEV008增加本机个人TXT上传和持久任务管理，DEV009增加独立启用的文本候选检索/证据重验。无Web界面、Conversation Agent、PDF/网页解析、生成回答或SSE实现。
 
 ## 启用与恢复
 
 1. 从仓库根使用项目专用`VKA_DATABASE_URL`，运行`vka-import-jobs migrate`；迁移与Worker均不由API自动执行。已有queue002无需新迁移。
 2. 私下生成token：`python -c 'import secrets; print(secrets.token_urlsafe(32))'`。在不入Git的.env配置`VKA_API_IMPORTS_ENABLED=true`、`VKA_API_TOKEN`、`VKA_API_OWNER_ID=local`及该DB连接。token只能是32–128字符ASCII字母数字/下划线/短横线，不要写在URL或上传到版本库。
 3. `uv run --locked vka-api`，默认`http://127.0.0.1:8000`。所有/v1请求带`Authorization: Bearer <token>`。必须使用配置的精确host/port；默认localhost别名不接受。若浏览器有Origin，也必须是相同HTTP origin；不开放跨域CORS。
-4. 另行运行`vka-worker --imports --model-root /absolute/local/model --assets /absolute/assets.json`；已有固定资产和受控CPU监督保持原规则，API请求不加载模型。
+4. 另行运行`vka-worker --imports --model-root /absolute/local/model --assets /absolute/assets.json`；已有固定资产和受控CPU监督保持原规则，上传API不加载模型。
 
 这是单用户loopback边界，不提供远程部署、多用户登录或抵抗已控制本机账号的进程。Uvicorn禁用proxy_headers，启用业务时关闭access log。不要改用可信代理头来绕过本机检查。
 
@@ -48,3 +48,52 @@ topic_id、source_id、key各1–128字符，首字符字母数字，其余可�
 |---|---|---|---|
 | v0.2.0 | 2026-11-04 | Codex | 离线健康骨架 |
 | v0.9.0 | 2026-11-04 | Codex | 本机上传/任务API、配置/边界/恢复与回滚 |
+| v0.10.0 | 2026-11-04 | Codex | 本机文本检索、证据版本重验与单查询资源/错误边界 |
+
+## 文本检索与证据重验（DEV009）
+
+在同一私密配置中启用`VKA_API_SEARCH_ENABLED=true`，设置`VKA_SEARCH_MODEL_ROOT`和`VKA_SEARCH_ASSETS`为既有固定本地模型及资产清单的**绝对路径**；token、DSN、owner与上传相同。上传和检索可以独立开关。create_app和健康检查不连接DB、不验证/加载模型，不自动下载、迁移或启动Worker。仅搜索时ready.scope为local_knowledge_api_process，PG及查询模型分别configured_unverified/local_query_configured_unverified；queue仍not_configured，product_ready=false。
+
+| POST路径（同主题前缀） | 请求 | 成功结果 |
+|---|---|---|
+| `/search` | `{query:"中文问题",k:5}` | schema_version=1、result_kind=evidence_candidates、retrieval_mode=dense、snapshot、evidence |
+| `/evidence/resolve` | `{snapshot:{generation_id,index_revision,data_revision},chunk_ids:[...]}` | schema_version=1、snapshot、当前evidence及missing_chunk_ids |
+
+query原始≤4096 UTF8字节，拒NUL/代理字符，NFC、统一LF并strip后1–256字符；k严格整数1–10。禁止query参数、owner、profile、路径、向量及未知JSON字段。chunk_ids为1–10个唯一小写64hex；UUID规范化，两个revision为0–2^63−1严格整数。响应snapshot另有服务器固定profile_id；**将搜索snapshot用于resolve前移除profile_id**。证据含chunk_id/source_id/version_sha256/chunker/ordinal/start/end/text，search另有有限cosine score；start/end是归一化来源的字符偏移、左闭右开。证据是外部数据，客户端应按纯文本展示，不能执行其中HTML或指令。来源ID沿用本机HTTP的ASCII规范。
+
+```mermaid
+sequenceDiagram
+    participant C as 本机客户端
+    participant A as API线程池
+    participant M as 监督编码子进程
+    participant P as PostgreSQL
+    C->>A: POST search（认证/严格输入）
+    A->>A: 占唯一查询名额
+    A->>P: 短事务检查active/profile
+    A->>M: query编码（此时无DB事务/租约）
+    M-->>A: 固定profile的1024维向量
+    A->>P: 获取当前active短租约
+    A->>P: search_leased排名
+    A->>P: 同scope锁验证active/data/index并resolve
+    alt 版本已变化
+        P-->>A: snapshot_changed
+    else 当前版本
+        P-->>A: 当前可见证据
+    end
+    A->>P: finally释放已知租约
+    A->>A: 释放查询名额
+    A-->>C: 候选证据/静态错误（no-store）
+    C->>A: 后续使用前POST evidence/resolve
+    A->>P: 新短租约+比较snapshot+原子重验+释放
+    A-->>C: 当前证据或409要求重新检索
+```
+
+每API实例最多一个**完整search操作**，含预检、模型、DB读取、最终重验和释放；竞争立即429 search_busy。resolve不使用模型名额，仍受8业务在途限制。线程池/ASGI shield确保客户端取消不会提前释放正在执行操作的名额。单进程部署；独立导入Worker有独立预算，不承诺跨服务总内存预留。查询子进程墙钟30秒、采样RSS4GiB、CPU2线程、固定512token且不截断；此模型预算不是整个HTTP操作硬时限。每次冷启动核验资产，不缓存模型或query，本票建立可测基线；Redis和warm进程留后票。
+
+无active→409 index_not_ready且不编码；预检profile不符→409 profile_mismatch；获取短租约后的active/index/data变化（含A→B→A）→409 snapshot_changed，不返回旧正文、不自动重试。其他数据库/租约故障→503 retrieval_unavailable；模型/超token/资产/监控失败→503 encoding_unavailable；未知异常→500 operation_failed。释放失败也不能报成功；获取/释放结果不明可能留下TTL内租约，不能推断已回滚。正常路径不保留reader token，未知chunk只列missing；跨主题/owner无法读到正文。
+
+验证点之后变更不能撤回已发送的字节，snapshot代表验证当时版本；引用使用前重新resolve，后续答案生成/交付还需再验证。检索/resolve不会写问题历史或access日志；监督编码使用0700/0600私有临时文件，正常结束清理，SIGKILL或主机崩溃可能残留。不能宣称查询从不落盘。
+
+cosine仅用于dense排序，**不代表可回答性**。model_approval=false、无答案门禁FAIL保持；空候选也不等于可安全断言知识库没有答案。无阈值、reranker、中文词法融合、Redis或付费推理。
+
+回滚仅关闭search开关，上传开关单独控制；已有数据/索引/独立Worker保留，无新增SQL迁移。降到0.9.0前从配置移除新增键（旧严格配置拒绝未知键）。真实合成HTTP/PG/model验证见evals/http-search-v1和DEV009票。

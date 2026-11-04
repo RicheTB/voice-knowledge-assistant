@@ -21,9 +21,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
+            if config.api_search_enabled:
+                app.state.search_service.close()
             app.state.started = False
 
-    app = FastAPI(title="Voice Knowledge Assistant", version="0.9.0", lifespan=lifespan)
+    app = FastAPI(title="Voice Knowledge Assistant", version="0.10.0", lifespan=lifespan)
     app.state.settings = config
     app.state.started = False
 
@@ -31,10 +33,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         from vka_core.import_jobs import ImportRepository
 
         from vka_api.import_routes import router
-        from vka_api.local_http import LocalHTTP, problem
 
         app.state.import_repository = ImportRepository(config.database_url.get_secret_value())
         app.include_router(router)
+
+    if config.api_search_enabled:
+        from vka_core.index_lifecycle import IndexRepository
+        from vka_core.local_search import SearchService
+
+        from vka_api.search_routes import router as search_router
+
+        app.state.search_service = SearchService(
+            IndexRepository(config.database_url.get_secret_value()),
+            config.search_model_root,
+            config.search_assets,
+        )
+        app.include_router(search_router)
+
+    if config.api_imports_enabled or config.api_search_enabled:
+        from vka_api.local_http import LocalHTTP, problem
+
         app.add_middleware(LocalHTTP, config=config)
 
         @app.exception_handler(RequestValidationError)
@@ -79,19 +97,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             status_code=200 if app.state.started else 503,
             content={
                 "status": "ready" if app.state.started else "not_ready",
-                "scope": "local_import_api_process"
+                "scope": "local_knowledge_api_process"
+                if config.api_search_enabled
+                else "local_import_api_process"
                 if config.api_imports_enabled
                 else "offline_foundation",
                 "product_ready": False,
                 "dependencies": {
                     "database": "configured_unverified"
-                    if config.api_imports_enabled
+                    if config.api_imports_enabled or config.api_search_enabled
                     else "not_configured",
                     "redis": "not_configured",
                     "queue": "configured_unverified"
                     if config.api_imports_enabled
                     else "not_configured",
-                    "models": "worker_managed" if config.api_imports_enabled else "not_configured",
+                    "models": "local_query_configured_unverified"
+                    if config.api_search_enabled
+                    else "worker_managed"
+                    if config.api_imports_enabled
+                    else "not_configured",
                 },
             },
         )
@@ -112,7 +136,7 @@ def main() -> int:
         port=settings.api_port,
         log_level=settings.log_level.lower(),
         proxy_headers=False,
-        access_log=not settings.api_imports_enabled,
+        access_log=not (settings.api_imports_enabled or settings.api_search_enabled),
     )
     return 0
 

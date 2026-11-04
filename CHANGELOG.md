@@ -1,5 +1,16 @@
 # 版本记录
 
+## v0.10.0 — 2026-11-04 — DEV009本机文本检索与证据重验
+
+- 正式交付入口[PR7](https://github.com/RicheTB/voice-knowledge-assistant/pull/7)，任务票v1.0.0；主最终1365离线18.61s、109文件lint/format通过。独立签收/当前PR状态与本地/远端等tree身份见任务票，包仍0.10.0。
+
+- 独立默认关闭的POST search/evidence/resolve；固定本地模型、显式绝对路径，无自动下载。严格query/JSON/来源、白名单证据及OpenAPI，保留本机认证/8业务在途；每实例1个完整search，查询编码30秒wall/4GiB观测RSS且不持DB事务/lease。
+- 当前active短lease→dense排名→同scope锁校验active/data/index并resolve→finally释放。变化含ABA返回409，不交付旧正文；未知释放503无假成功。旧向量读取默认字段及retired reader行为保持，新交付才启用provenance字段；无SQL迁移或新依赖。
+- 主Codex负责core/config/main/真实集成/发布，Descartes(gpt-6.1-sol/high)两路由文件和311测试，Wegener(gpt-6-astra/high)独立48故障/13PG用例及501冻结测试签收。实际ID/范围/证据见DEV009票；独立审核核对33产品/构建/验证文件hash、28安装资源。
+- 主149真实PG通过，实际HTTP三TXT/固定模型Worker4.036秒、峰值采样树RSS1660289024字节、中文query2.724秒/top postgres、重验/两次PG及API重启/删除409通过。0.10.0无dev/embedding独立包、8CLI/API启动关闭和双开关factory通过。首轮旧响应字段148PG/1失败及沙箱ps导致19离线失败均保留，修复/权限复测分列；最终完整离线和证据索引见任务票。
+- 新增local_search/search_routes、search_smoke、DEV009票、主离线/PG及独立复核测试、evals/http-search-v1；修改config/main/index_lifecycle/vector_store、http_import_smoke/PG harness、config测试、版本/lock/.env及README/ARCHITECTURE/API/tests文档。
+- 只返回候选，不生成答案、不推断可回答性；中文词法融合/Redis/Agents SDK对话/Web仍待实现。model_approval=false和无答案FAIL不变。回滚关闭search开关，保留上传/Worker/资料；旧包移除新增配置键。
+
 ## v0.9.0 — 2026-11-04 — DEV008本机HTTP上传与任务管理
 
 - 默认关闭的个人loopback API：上传UTF-8 TXT内容、按key/UUID恢复与查询、显式取消；owner由服务端确定，不接受服务器文件路径。沿用DEV007持久快照/Worker，HTTP不加载模型或自动迁移，无新增运行依赖。
