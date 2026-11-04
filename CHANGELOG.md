@@ -2,6 +2,8 @@
 
 ## v0.12.0 — 2026-11-05 — DEV011本机Web工作区
 
+- 工程及独立冻结签收PASS，交付入口[PR9](https://github.com/RicheTB/voice-knowledge-assistant/pull/9)；DEV011票v1.0.0与最终签收原件已纳仓，两成员已关闭。合并状态以GitHub/basic-book发布回执为准。
+
 - React/TypeScript/Vite同源工作区：中文主题、TXT完整批次、任务状态/取消、未知结果按原key恢复、候选检索与证据重验；凭据仅内存，刷新重新登录。
 - 追加PG主题名称迁移004与有界目录/来源/任务列表；旧主题兼容、服务端owner、无正文或租约泄露。workspace默认关闭，不自动建库/迁移/启动Worker，Python wheel需另配前端dist。
 - 静态壳保留本机Host/Origin边界与CSP；独立复核修复编码换行路径别名及自有测试夹具继承PG环境两P2。页面修复轮询错误后切前台自动重试、任务成功目录元数据未更新。

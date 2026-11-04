@@ -1,6 +1,6 @@
 # DEV011 本机工作区验收
 
-版本v1.0.0，2026-11-05，主Codex汇总。只用合成TXT、固定本机BGE-M3 FP32、自建PG17 Unix socket/API；无收费推理、用户资料或既有数据库写入。工程验收不代表完整MVP或模型无答案质量放行。
+版本v1.1.0，2026-11-05，主Codex汇总。只用合成TXT、固定本机BGE-M3 FP32、自建PG17 Unix socket/API；无收费推理、用户资料或既有数据库写入。工程验收不代表完整MVP或模型无答案质量放行。
 
 |验证/执行者|结果|原件|
 |---|---|---|
@@ -14,7 +14,7 @@
 |主0.12.0隔离安装|35源码/SQL资源hash、8CLI帮助、实际API启动关闭；无dev/embedding|package-verification.json、package-run-final.txt|
 |Noether独立复核|55边界、24作者页面+4额外独立、前端逐字节重建、35安装资源与40源码hash|independent-source-review.md、independent-source-manifest.json、independent-client-build.json、independent-wheel.json|
 
-这些是重叠集合，不能累加为测试总数。Noether没有亲跑PG、模型或浏览器；独立3PG由主执行。Copernicus只实现apps/client的28文件并做24个mock行为测试，真实成员ID与分工见docs/tasks/DEV-011.md。最终交付签收与GitHub状态以任务票和追加的independent-final-signoff文件为准。
+这些是重叠集合，不能累加为测试总数。Noether没有亲跑PG、模型或浏览器；独立3PG由主执行。Copernicus只实现apps/client的28文件并做24个mock行为测试，真实成员ID与分工见docs/tasks/DEV-011.md。最终独立PASS原件已纳仓independent-final-signoff.md/.json，绑定冻结实现28708f15b6a88b79e62de91a0e987e0c17a75d3f及tree902a84ea80bac30de9cfea2aef33002f1508c333；GitHub状态以任务票所链PR9为准。
 
 ## 真实流程及边界
 
@@ -60,3 +60,10 @@ PATH=/opt/homebrew/opt/postgresql@17/bin:$PATH .venv/bin/python scripts/workspac
 |版本|日期|修改者|内容|
 |---|---|---|---|
 |v1.0.0|2026-11-05|Codex|汇总分层真实证据、独立复核、原始失败与恢复限制|
+
+## 版本记录
+
+|版本|日期|修改者|内容|
+|---|---|---|---|
+|v1.0.0|2026-11-05|Codex|汇总工程验收及原始失败/复验入口|
+|v1.1.0|2026-11-05|Codex|纳入独立最终冻结签收与PR9交付入口|
