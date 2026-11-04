@@ -1,10 +1,11 @@
 """Explicit, validated local configuration. Never log input values on failure."""
 
+import re
 from pathlib import Path
 from typing import Literal
 
 from dotenv.parser import parse_stream
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,6 +18,27 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     worker_poll_interval_seconds: float = Field(default=1.0, ge=0.1, le=60, allow_inf_nan=False)
     database_url: SecretStr | None = None
+    api_imports_enabled: bool = False
+    api_token: SecretStr | None = None
+    api_owner_id: str = Field(default="local", pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+
+    @model_validator(mode="after")
+    def validate_import_api(self):
+        if self.api_imports_enabled:
+            if self.api_token is None or not re.fullmatch(
+                r"[A-Za-z0-9_-]{32,128}", self.api_token.get_secret_value()
+            ):
+                raise ValueError("explicit local API token required")
+            if self.database_url is None:
+                raise ValueError("explicit database configuration required")
+            # Configuration parsing only; this constructor never connects to PG.
+            from vka_core.queue import QueueError, QueueRepository
+
+            try:
+                QueueRepository(self.database_url.get_secret_value())
+            except (ValueError, QueueError):
+                raise ValueError("invalid database configuration") from None
+        return self
 
 
 def load_settings(env_file: str | Path | None = ".env") -> Settings:

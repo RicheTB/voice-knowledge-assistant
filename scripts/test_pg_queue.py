@@ -12,25 +12,46 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _save_import_failure(path, stage):
+    """Keep the first report before owned scratch cleanup; never include exception input."""
+    if path is None or path.exists() or path.is_symlink():
+        return
+    from vka_core.vector_cli import write_new
+
+    try:
+        write_new(
+            path,
+            dict(
+                schema_version=1,
+                status="failed",
+                stage=stage,
+                error_code="verification_failed",
+                model_approval=False,
+            ),
+        )
+    except Exception:
+        print("Failure report could not be saved; verification remains failed.", file=sys.stderr)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Disposable PG17 integration verification")
     parser.add_argument("--vector-batch", type=Path)
     parser.add_argument("--vector-report", type=Path)
     parser.add_argument("--lifecycle-report", type=Path)
     parser.add_argument("--import-report", type=Path)
+    parser.add_argument("--http-import-report", type=Path)
     parser.add_argument("--model-root", type=Path)
     parser.add_argument("--assets", type=Path)
     parser.add_argument("--import-smoke-only", action="store_true")
     args = parser.parse_args()
-    if args.import_smoke_only and (
-        not args.import_report or args.vector_batch or args.lifecycle_report
-    ):
+    if args.import_report and args.http_import_report:
+        parser.error("choose CLI or HTTP import smoke")
+    import_report = args.http_import_report or args.import_report
+    if args.import_smoke_only and (not import_report or args.vector_batch or args.lifecycle_report):
         parser.error("import-smoke-only requires import report and excludes other smoke modes")
-    if bool(args.import_report) != bool(args.model_root) or bool(args.import_report) != bool(
-        args.assets
-    ):
+    if bool(import_report) != bool(args.model_root) or bool(import_report) != bool(args.assets):
         parser.error("import report, local model root and assets must be supplied together")
-    if args.import_report and (args.import_report.exists() or args.import_report.is_symlink()):
+    if import_report and (import_report.exists() or import_report.is_symlink()):
         parser.error("import report must be new")
     if bool(args.vector_batch) != bool(args.vector_report):
         parser.error("vector batch and report must be supplied together")
@@ -58,6 +79,7 @@ def main() -> int:
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("VKA_", "PG"))}
     env.pop("PYTHONPATH", None)
     started = False
+    stage = "cluster_init"
     try:
         subprocess.run(
             [
@@ -93,6 +115,7 @@ def main() -> int:
         env["PGTEST_CLUSTER_ROOT"] = str(root)
         print(f"Isolated {version}; private Unix socket, no TCP", flush=True)
         if not args.import_smoke_only:
+            stage = "pg_regression"
             tests = subprocess.run(
                 [sys.executable, "-m", "pytest", "tests/integration", "-ra"],
                 cwd=ROOT,
@@ -100,12 +123,14 @@ def main() -> int:
                 timeout=180,
             )
             if tests.returncode:
+                _save_import_failure(import_report, stage)
                 return tests.returncode
         else:
             print("SKIP: PG regression; explicit real import smoke only", flush=True)
 
         from vka_core.queue import QueueRepository
 
+        stage = "queue_prepare"
         repo = QueueRepository(env["PGTEST_DSN"])
         repo.migrate()
         task = repo.enqueue("restart-" + uuid4().hex)
@@ -121,10 +146,15 @@ def main() -> int:
 
             index_state = prepare_index(env["PGTEST_DSN"], args.vector_batch)
         import_state = None
-        if args.import_report:
-            from import_smoke import prepare as prepare_import
+        if import_report:
+            stage = "http_prepare" if args.http_import_report else "import_prepare"
+            if args.http_import_report:
+                from http_import_smoke import prepare as prepare_import
+            else:
+                from import_smoke import prepare as prepare_import
 
             import_state = prepare_import(env["PGTEST_DSN"])
+        stage = "pg_restart"
         subprocess.run(
             [required["pg_ctl"], "-D", str(data), "-m", "fast", "-w", "restart", "-l", str(log)],
             env=env,
@@ -155,7 +185,11 @@ def main() -> int:
                 flush=True,
             )
         if import_state is not None:
-            from import_smoke import after_restart as finish_import
+            stage = "http_after_restart" if args.http_import_report else "import_after_restart"
+            if args.http_import_report:
+                from http_import_smoke import after_restart as finish_import
+            else:
+                from import_smoke import after_restart as finish_import
             from vka_core.vector_cli import write_new
 
             def restart_import_cluster():
@@ -184,7 +218,7 @@ def main() -> int:
                 args.assets.resolve(),
                 restart_import_cluster,
             )
-            write_new(args.import_report, report)
+            write_new(import_report, report)
             if report["status"] != "passed":
                 raise RuntimeError("real import verification failed; see saved report")
             print(
@@ -192,6 +226,9 @@ def main() -> int:
                 flush=True,
             )
         return 0
+    except BaseException:
+        _save_import_failure(import_report, stage)
+        raise
     finally:
         # Never remove an active cluster if stop fails. Only this script's fresh directory is owned.
         if started or (data / "postmaster.pid").exists():

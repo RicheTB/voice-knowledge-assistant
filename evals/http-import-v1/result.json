@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "model_approval": false,
+  "evidence_kind": "synthetic real loopback HTTP pipeline; not product acceptance",
+  "assets_sha256": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b",
+  "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+  "source_count": 3,
+  "import_resource": {
+    "wall_seconds": 15.547,
+    "sampled_worker_tree_peak_rss_bytes": 1221279744,
+    "rss_samples": 117
+  },
+  "query_top_source": "postgres",
+  "query_top_score": 0.7291340728447265,
+  "checks": [
+    "token required on actual API process",
+    "upload contents without source files",
+    "queued receipt survives API and PG restart",
+    "actual supervised BGE-M3 worker",
+    "success status and canonical retry survive second PG and API restart",
+    "actual query encoding and leased retrieval",
+    "HTTP cancellation fences worker",
+    "topic isolation",
+    "no-store on success",
+    "owned API processes stopped"
+  ]
+}

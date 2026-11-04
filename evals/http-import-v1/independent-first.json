@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "task": "DEV008",
+  "reviewer": "Independent Codex review session",
+  "recorded_at_utc": "2026-11-04T12:49:41.741801+00:00",
+  "decision": "CHANGES_REQUESTED",
+  "unconditional_release_signoff": false,
+  "summary": "Terminal-receipt P1 resolved. Bounded auth/security, route domain errors, real-thread callback capacity and real isolated PG cases pass. Three reproduced P2 issues remain (four failing cases).",
+  "independent_results": [
+    {
+      "suite": "repository affected-scope regression",
+      "passed": 304,
+      "failed": 0,
+      "seconds": 6.95,
+      "exit_code": 0,
+      "log": "/private/tmp/dev008-final-review/scope.log",
+      "junit": "/private/tmp/dev008-final-review/scope.xml",
+      "scope": [
+        "tests/test_import_routes.py",
+        "tests/test_local_http.py",
+        "tests/test_config.py",
+        "tests/test_import_jobs.py",
+        "tests/test_api.py"
+      ]
+    },
+    {
+      "suite": "independent portable ASGI/threadpool/harness fault tests",
+      "passed": 7,
+      "failed": 4,
+      "seconds": 0.85,
+      "exit_code": 1,
+      "log": "/private/tmp/dev008-final-review/independent.log",
+      "junit": "/private/tmp/dev008-final-review/independent.xml",
+      "sources": [
+        "/private/tmp/dev008-main-review/test_main_faults.py",
+        "/private/tmp/dev008-harness-review/test_harness_faults.py"
+      ]
+    },
+    {
+      "suite": "owned private PG regression plus three independent PG cases",
+      "passed": 125,
+      "failed": 0,
+      "seconds": 50.99,
+      "exit_code": 0,
+      "restart_persistence": "PASS",
+      "cleanup": "Existing harness exited 0 after finally stop/remove; no cleanup error",
+      "log": "/private/tmp/dev008-final-review/pg-allowed.log",
+      "junit": "/private/tmp/dev008-final-review/pg-allowed.xml",
+      "independent_source": "/private/tmp/dev008-harness-review/test_http_pg_portable.py"
+    }
+  ],
+  "verified_scope": {
+    "auth_security": "Affected tests verify absent token, wrong Host/Origin, remote peer and duplicate/framing headers reject before receive/handler; body/deadline/media bounds, server-only owner, strict JSON/query/base64, public-field projection and no-store pass. Reviewed uvicorn proxy_headers=False and imports-enabled access_log=False.",
+    "callback_capacity": "Two independent cases each start eight actual Starlette threadpool workers. Outer task cancellation retains eight slots; replacement is 503; health responds within 0.2s; release completes all slots; detached sends are suppressed. Covers worker success and worker RuntimeError.",
+    "typed_errors": "Route QueueError mutation/read distinction, ImportJobError ordering, conflict mapping, no automatic retry and terminal cancelled/retry_exhausted projection pass. Middleware TimeoutError classification remains a separate failure.",
+    "independent_pg": "Real SQL cancellation and deadline exhaustion remain queryable by ID/key and same-key replay after payload cleanup. Deferred COMMIT trigger failure returns storage_outcome_unknown, leaves no task/payload rows, and identical-key retry succeeds after removing the test trigger. These tests use fixture-created databases in the owned private cluster.",
+    "core_config": "Affected config and bytes-helper/file-import regression passed; no concrete new issue found in these files.",
+    "resolved_findings": [
+      "P1 terminal cancelled/retry_exhausted receipts returning 500",
+      "Framework 404/405 detail envelope replaced by static error envelope"
+    ]
+  },
+  "open_findings": [
+    {
+      "id": "DEV008-TIMEOUT",
+      "priority": "P2",
+      "file": "apps/api/vka_api/local_http.py",
+      "line": 157,
+      "title": "Handler TimeoutError is reported as a request-body timeout",
+      "actual": "After body completion, injected handler TimeoutError yields 408 body_timeout, expected 500 operation_failed.",
+      "fix": "Scope TimeoutError conversion to body receipt/the actual expired body timeout.",
+      "failed_tests": [
+        "test_handler_timeout_is_not_body_timeout"
+      ],
+      "limit": "Current route _call catches repository exceptions; this is a proven generic middleware error-classification fault, not a demonstrated PG QueueError misclassification."
+    },
+    {
+      "id": "DEV008-ALLOW",
+      "priority": "P2",
+      "file": "apps/api/vka_api/main.py",
+      "line": 44,
+      "title": "Static HTTP exception handler drops Allow",
+      "actual": "Authenticated DELETE /v1/topics/t/imports returns 405 with static body but no Allow header.",
+      "fix": "Preserve the safe Allow header from Starlette HTTPException while retaining static body/no-store.",
+      "failed_tests": [
+        "test_framework_405_retains_allow_header"
+      ]
+    },
+    {
+      "id": "DEV008-FAILURE-EVIDENCE",
+      "priority": "P2",
+      "file": "scripts/test_pg_queue.py",
+      "line": 186,
+      "title": "Smoke exceptions can discard requested failure evidence",
+      "actual": "Synthetic prepare and after_restart exceptions escape before report writing; finally removes scratch/logs, leaving requested report absent.",
+      "fix": "Persist sanitized named-stage failure reports before cleanup for all smoke stages; retain first failure evidence.",
+      "failed_tests": [
+        "test_smoke_failure_preserves_report_before_cluster_cleanup[prepare]",
+        "test_smoke_failure_preserves_report_before_cluster_cleanup[after_restart]"
+      ],
+      "limit": "Mocked subprocess/queue harness probes; stdout mentioning isolated PG in these tests is mock output, not real PG evidence."
+    }
+  ],
+  "source_attestation": {
+    "statement": "I attest that the listed source/test/dependency bytes were identical before and after the independent test runs. This identifies the reviewed candidate; it is not an unconditional approval.",
+    "file_count": 72,
+    "before_after_identical": true,
+    "manifest_sha256": "55348823e56abc58dda26f5b5b5b69b6ee55561024e76fc7a0f08303713ce40e",
+    "files": {
+      "apps/api/vka_api/__init__.py": "45390889d8a4a81a685fa8f8fb38422e5f6ff8840d7df1405f088ab5347ae8e2",
+      "apps/api/vka_api/import_routes.py": "d24b9df8a38fb57237a95fbefad73665a60cae3a93ed753f8765d717057e398d",
+      "apps/api/vka_api/local_http.py": "5f74eb837aa9cc75c1c6f8437c0a2e609649e16e3eb19342c831c3c575853311",
+      "apps/api/vka_api/main.py": "cba3cafc1aab1200bcaca0c0ceac469cb07f853f5217a80ad99999c520aa49a9",
+      "apps/worker/vka_worker/__init__.py": "bba88b6c0885ca2d023616d3a95f4e4d8aaf961df8c47287c4fd8eba9c4245e8",
+      "apps/worker/vka_worker/main.py": "6c4c9a036d7913e7279a12f61ab55de5dbbdce15558d1eaeaa70b61ab536193e",
+      "packages/core/vka_core/__init__.py": "036009e9993eb73a7068aa41936428d89da84483aa059a92f1672c7b9acb9a72",
+      "packages/core/vka_core/config.py": "9d9865bb7d7d2b09f91f0a14b2aaf5d552f386edb29a8d6f7f1b18f34041ea57",
+      "packages/core/vka_core/embedding_eval.py": "b0ee6ae5f5a1cbfc54db8b6dc8b0e351b270403e5f96aa33f65532a4bf7a3559",
+      "packages/core/vka_core/eval_cli.py": "a712d078bec96423ffbbcba8357f00b63f68c63a5b910b11639610ca1f3762fb",
+      "packages/core/vka_core/import_cli.py": "968d547311c3d1bb05600dcd176442d9699110c88923d5a86047432e163d71ca",
+      "packages/core/vka_core/import_jobs.py": "c6893e4c98f5a71a6ad99837f0dc1e135a7590018228f6eea0ee34114a56b0bc",
+      "packages/core/vka_core/index_cli.py": "dc5e6145e73bf72473b5769355410fc45be201bdd730a3e1aa0befecbd78d562",
+      "packages/core/vka_core/index_lifecycle.py": "f0728398c77cd858213c3dadeb178107f38ad2a879d6c827fdd0ad4805f1fa1d",
+      "packages/core/vka_core/local_encoding.py": "4afb309713fea838f27317121724b37eea30efd3e5bca05eb6973f08cdb0870d",
+      "packages/core/vka_core/model_assets.py": "9f24cbdf5fe6ea5fd9bd3f2341704c7df4595b1d4dc5e834a712c84d7ec97cc8",
+      "packages/core/vka_core/queue.py": "3c8fe807300673f9b0ae58dc48012de1748a7db7cee9e8b53d6745a9746b59fe",
+      "packages/core/vka_core/queue_cli.py": "0435953ee199b83baf5df7fdce7c448154343f9d2bfc08ab46425a9ade0b1b3d",
+      "packages/core/vka_core/retrieval_eval.py": "9ee6f5285345c65fa11e73e90326f04d005bca3d195e89c9c04adfaae0db2017",
+      "packages/core/vka_core/sql/001_queue.sql": "ece605a2f6aa67fc3bc3f3024485a1d57374bd78847b61cbe820f0208db6a3ff",
+      "packages/core/vka_core/sql/002_import_jobs.sql": "c8596e395bb79c198d4ac41a465f37863ed46030afb40407bb65f7d4fc52a1ed",
+      "packages/core/vka_core/text_import.py": "84e1c1d581af23d6d7c09037a9ef8b71744c9ccc9b4f06687070cda293b4ef8d",
+      "packages/core/vka_core/vector_cli.py": "84fb235ccaaddf5ca54ec4d89d92276a6850bf7fe122bb787eb016e4b132a3a6",
+      "packages/core/vka_core/vector_sql/001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+      "packages/core/vka_core/vector_sql/002_index_lifecycle.sql": "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495",
+      "packages/core/vka_core/vector_store.py": "999e4a2c677d924d2b60ddd964b8f99893a092e8bb9127e6534cd4993deff214",
+      "pyproject.toml": "23c73d39380353ffce75aa7cc81b2e51fb9df825d4ba5432211cd68a75d4c14e",
+      "scripts/benchmark_bge_m3.py": "7763fd1469804349c339c1a6df8ec5b3cc5cdaa129f12edb737a43441d3db979",
+      "scripts/download_bge_m3.py": "d05a139659cb206f49f1c4861c1cce8360cc0eeaf43f3bf4aa65e6246875d3b7",
+      "scripts/http_import_smoke.py": "6da78d199671718461d0fbd1611c3dcc7fd9e92d310b147969a397188bae1786",
+      "scripts/import_smoke.py": "8faa397dfd4823c174a0338a71fc4ce42c7d5878ea038a221ff8b0ecbb675df6",
+      "scripts/index_smoke.py": "a41f5eff6c7afbae77d5d4d85a1bca309c092271c4ea91338428605696dadc3c",
+      "scripts/smoke_backend.py": "f553c74e212655e5752df24beabb987d0431d58d6165bcf465e2099592a1ad52",
+      "scripts/smoke_retrieval.py": "41fed670a158fca7ddf9e3bdc5e3c75e491ade6fa898d37ca7f3792b44d07362",
+      "scripts/test_pg_queue.py": "03610f36256c8e52ec6c72da3505fa1b1b4fbe4008cf5b9b2d1d16adde261057",
+      "scripts/vector_smoke.py": "41dc30031c3f2e442fe0fce5a430c54b2d89e3e12ae5b68983cf0615a6d811b3",
+      "tests/conftest.py": "9c00f516f6a59a87f89a2432f1c6d3f5fe1254b0e851ae345a4c01042396a561",
+      "tests/integration/conftest.py": "957ba44b44c2affee87c1536d90f00a8805fe807f07e8c961205265f66ed0dd6",
+      "tests/integration/test_import_cli_pg.py": "1e5d2ce87eec80c5f0b99757ec0ac531514b69bd1dcaec820943f20b2bbe44e8",
+      "tests/integration/test_import_http_pg.py": "3b5cf9c2de7101ce585944f7830bda95fdbe84899b53a082cfaddadcfcc70cf1",
+      "tests/integration/test_import_independent_pg.py": "667d7829a90e085a6c81ec20d71698f77c030193ac1d78d474d4db822e961490",
+      "tests/integration/test_import_jobs_pg.py": "08adea557f22c7f4617c7f792c4b9b1656b2d2f21f090d5abc6e6e0e4920a1eb",
+      "tests/integration/test_import_remaining_boundaries_pg.py": "4f798b8a68a667dd71a6c39072c934b5668d0fc401d837836d4552ed3f6edd6b",
+      "tests/integration/test_index_cli_pg.py": "088f7aecfce315bd2722f423e6e5b14fdffb5c54bdbe3578810e8d9d17082266",
+      "tests/integration/test_index_lifecycle_pg.py": "ab93b3ac92a7dc83a78d1b6ce56e27cb82935032c6ec023f27334913d14e96c0",
+      "tests/integration/test_index_review_pg.py": "2c2838f6fb63fa43ef17934a8f830ac59b282f42c0097d3135b06cfccad1cfa6",
+      "tests/integration/test_queue.py": "17ffc86d94bc5b6e9b008d572eaa677374bfd054d8a15d487dcdf27a4d67558b",
+      "tests/integration/test_queue_cli.py": "3209bfc22ca2246911476d5b11daf6355815ee63bc21f946b4dc9c8a4092f647",
+      "tests/integration/test_queue_review.py": "b20668a16195565b36eb0ba2e58e2598d21a852f373ffd7fb8c1e2209619a9cc",
+      "tests/integration/test_vector_cli_pg.py": "5e2b95f9f892c7cf16a53dbe34317fdea378eb943f791d2e777913e3a3c695ad",
+      "tests/integration/test_vector_store_pg.py": "9225338d8a0985e91d3fdb2dbe5911e75d19325a4594a36216df7e76222b3a2e",
+      "tests/test_api.py": "ab71f6552832aa5e9f2c9e5d83109d3c8f00d48caf030edae29e4a2a5c921afa",
+      "tests/test_bge_supervisor.py": "d97063d3f39a72b868eb7cfa7e5887939b2894d94ad4ee7acda310a782f8b6a7",
+      "tests/test_config.py": "b12fb783f1702ee1fca38112806231624a55c62325c7d28c28eb8baa7f632e2c",
+      "tests/test_embedding_eval.py": "ed5850a4571cf1fc12eb7bf82285f1499202fb749f8a938c670eb27f569ba12d",
+      "tests/test_import_jobs.py": "e12fab036db2d48cbc7b39a3d848c1a11c9c38d72491e5e21b9700f01a8b6741",
+      "tests/test_import_routes.py": "eaadf2372edf8a74190782f69d865da7cd50e01a5f3d0cbe1d92116198eefaa0",
+      "tests/test_import_worker.py": "c7c00c5b4cb8c6b9b9cc856dce549998e45245f9b9cface35d44ecc59c71ce9f",
+      "tests/test_index_cli.py": "b921a3b6d06f3fa9a6025ff64377fe85d050213d70a79b1f9c1bfb55b2c4bad7",
+      "tests/test_index_lifecycle.py": "75717e76e74b44f658812c411b233b543d49fa54a760e5e7c4f66346de9fe755",
+      "tests/test_local_encoding.py": "3c472d286cb0ecac39b2d245a10705805bde625643449b5c1f34c05d3ab2deab",
+      "tests/test_local_http.py": "f3cd75a30ea69a4c05b89c597f74a1090cfc9fa7c0412c6756dc0576d5754eec",
+      "tests/test_model_assets.py": "921445aee37fb599d0b509f326ee79f9d37ed8f9f890248631623f59b7f98636",
+      "tests/test_model_download.py": "ba70b4ca68c7fc3e50cd79dfb8e1e9c85f9a3be0d20b1fa861fff2ccfc75289b",
+      "tests/test_queue_cli.py": "194bfcbc9f2eceed4d45972b15935dcde7a7c6403a9a3b2c7430302e21bd9aba",
+      "tests/test_retrieval_eval.py": "7b3c13f89732e876419e7dafbebbe4513009f7da28562920d1979bf89e609a1d",
+      "tests/test_text_import.py": "82fce538bf2b468b4d46eb3e0f850c93b6f2ab7bcb9a2ebecea32ef0f90b6e41",
+      "tests/test_vector_cli.py": "a4a3ea59d6b9043780e0e694b18f23bd38b263e3909150023b4e1f9823662885",
+      "tests/test_vector_smoke.py": "b355d21d81a48fd68f7c5cccd632e07a43465b199e46a6cbeed33883b6be6df0",
+      "tests/test_vector_store.py": "c6ee3c62056f5736ccaa7f97deaa754d6c82a5f63610561f6d77e574f44c0b2b",
+      "tests/test_worker.py": "8be2ee9f8a4fbaa645c66f0785d3c1a57af69b6f511f3c7397f2d22d43256b82",
+      "uv.lock": "d5e22e1b9161a2d3d32acfe4cd791125bfdca92ba82254d54b5bcf49bfde6cac"
+    },
+    "before_manifest": "/private/tmp/dev008-final-review/before.json",
+    "after_manifest": "/private/tmp/dev008-final-review/after.json",
+    "signature_kind": "Reviewer attestation with SHA-256 integrity digest; no cryptographic signing key or credentials accessed"
+  },
+  "main_evidence_separately_attributed": {
+    "full_offline": {
+      "passed": 937,
+      "seconds": 23.74,
+      "source": "User report; not independently rerun in full"
+    },
+    "pg_model_log": "/private/tmp/vka-dev008-pg-final.log",
+    "pg": {
+      "passed": 122,
+      "seconds": 50.73,
+      "source": "Read main log"
+    },
+    "http_model_report": "evals/http-import-v1/result.json",
+    "observed_artifact": {
+      "status": "passed",
+      "worker_seconds": 15.547,
+      "worker_tree_peak_rss_bytes": 1221279744,
+      "query_top_source": "postgres",
+      "query_top_score": 0.7291340728447265,
+      "model_approval": false
+    },
+    "package_report": "evals/http-import-v1/package-verification.json",
+    "package_source_crosscheck": {
+      "matching_resource_hashes": 26,
+      "mismatches": 0,
+      "report": "/private/tmp/dev008-final-review/package-source-crosscheck.json"
+    },
+    "package_limit": "Read report and independently compared its 26 source hashes; did not rebuild/install wheel or rerun model",
+    "ruff": "All 94 check/format passes user-reported; no independent lint claim"
+  },
+  "environment_failure_preserved": {
+    "initial_pg_attempt": "initdb failed before tests under sandbox",
+    "reason": "shmget: Operation not permitted",
+    "diagnostic": "/private/tmp/dev008-final-review/initdb-diagnostic.json",
+    "initial_log": "/private/tmp/dev008-final-review/pg.log",
+    "recovery": "User-authorized owned-cluster harness ran outside sandbox after automatic approval; no existing service or user DB used"
+  },
+  "commands": {
+    "scope": "PYTHONDONTWRITEBYTECODE=1 UV_CACHE_DIR=/private/tmp/vka-uv-cache .venv/bin/python -B -m pytest -q -p no:cacheprovider --basetemp=/private/tmp/dev008-final-review/scope-temp --junitxml=/private/tmp/dev008-final-review/scope.xml tests/test_import_routes.py tests/test_local_http.py tests/test_config.py tests/test_import_jobs.py tests/test_api.py",
+    "independent": "PYTHONDONTWRITEBYTECODE=1 UV_CACHE_DIR=/private/tmp/vka-uv-cache .venv/bin/python -B -m pytest -q -p no:cacheprovider --basetemp=/private/tmp/dev008-final-review/independent-temp --junitxml=/private/tmp/dev008-final-review/independent.xml /private/tmp/dev008-main-review/test_main_faults.py /private/tmp/dev008-harness-review/test_harness_faults.py",
+    "pg": "TMPDIR=/private/tmp PYTHONDONTWRITEBYTECODE=1 UV_CACHE_DIR=/private/tmp/vka-uv-cache PYTEST_ADDOPTS='-p no:cacheprovider --basetemp=/private/tmp/dev008-final-review/pg-allowed-temp --junitxml=/private/tmp/dev008-final-review/pg-allowed.xml /private/tmp/dev008-harness-review/test_http_pg_portable.py' .venv/bin/python -B scripts/test_pg_queue.py"
+  },
+  "boundaries": {
+    "repository_bm_git_read_only": true,
+    "writes_only_under": "/private/tmp",
+    "credentials_or_userdb_accessed": false,
+    "real_model_rerun": false,
+    "no_new_scope_expansion": true
+  },
+  "remaining_gate": "Fix/disposition the three reproduced P2 findings, then rerun affected portable tests and attest updated hashes. No model repeat is needed for these fixes."
+}

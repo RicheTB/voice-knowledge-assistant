@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "task": "DEV008",
+  "reviewer": "Independent Codex review session",
+  "recorded_at_utc": "2026-11-04T13:01:13.393307+00:00",
+  "decision": "PASS",
+  "open_findings": [],
+  "scope": "Bounded independent final signoff of three P2 fixes plus callback capacity and PG test integration equivalence",
+  "current_execution": {
+    "passed": 6,
+    "failed": 0,
+    "seconds": 0.51,
+    "exit_code": 0,
+    "log": "/private/tmp/dev008-fix-signoff/results.log",
+    "junit": "/private/tmp/dev008-fix-signoff/results.xml",
+    "sources": "Executed ORIGINAL portable tests, not repository copies",
+    "cases": [
+      "handler TimeoutError -> 500 operation_failed",
+      "405 preserves Allow",
+      "prepare failure report survives cleanup",
+      "after_restart failure report survives cleanup",
+      "eight real threadpool workers retain capacity through outer cancellation; normal completion",
+      "eight real threadpool workers retain capacity through outer cancellation; exceptional completion"
+    ]
+  },
+  "resolved_findings": {
+    "DEV008-TIMEOUT": "PASS: actual expired body_deadline is required for 408; handler timeout test now 500",
+    "DEV008-ALLOW": "PASS: only Allow is preserved from HTTPException headers on 405",
+    "DEV008-FAILURE-EVIDENCE": "PASS: both original failure cases save static stage-labelled reports before cleanup; inspected exact generated JSON. Code preserves first existing report and handles nonzero PG regression return."
+  },
+  "callback_evidence": "Eight actual blocked Starlette threadpool calls retain all eight capacity slots after outer-task cancellation, reject replacement with 503, keep health responsive, suppress detached sends, and release slots after actual completion. Both success and exception completion passed.",
+  "test_integration": {
+    "http_harness_copies": [
+      {
+        "original": "/private/tmp/dev008-main-review/test_main_faults.py",
+        "copy": "tests/test_http_independent.py",
+        "ast_identical_except_repo_locator_and_module_docstring": true
+      },
+      {
+        "original": "/private/tmp/dev008-harness-review/test_harness_faults.py",
+        "copy": "tests/test_http_harness_independent.py",
+        "ast_identical_except_repo_locator_and_module_docstring": true
+      }
+    ],
+    "pg_copy": {
+      "original": "/private/tmp/dev008-harness-review/test_http_pg_portable.py",
+      "copy": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_http_independent_pg.py",
+      "functions_ast_identical_including_assertions_and_sql": {
+        "api": true,
+        "test_terminal_pg_codes_survive_id_key_and_replay": true,
+        "test_deferred_commit_failure_unknown_then_same_key_retry": true
+      },
+      "request_constants_ast_identical": {
+        "TOKEN": true,
+        "PATH": true,
+        "BODY": true
+      },
+      "fixture_change": "Removed manual fixture loader; uses unchanged existing integration conftest pg_dsn",
+      "collection_log": "tests/integration/test_http_independent_pg.py::test_terminal_pg_codes_survive_id_key_and_replay[cancelled]\ntests/integration/test_http_independent_pg.py::test_terminal_pg_codes_survive_id_key_and_replay[retry_exhausted]\ntests/integration/test_http_independent_pg.py::test_deferred_commit_failure_unknown_then_same_key_retry\n\n3 tests collected in 0.24s\n",
+      "execution_this_pass": "collection only; no PG/model"
+    },
+    "pg_cases_collected": 3,
+    "pg_collection_only": true,
+    "pg_collection_log": "/private/tmp/dev008-fix-signoff/pg-collection.log",
+    "assertions_sql_fixture_and_constants": "Original PG api fixture and both test-function ASTs including SQL/assertions/decorators are identical; TOKEN/PATH/BODY ASTs identical. Only manual fixture-loader removed in favor of unchanged guarded integration conftest."
+  },
+  "source_attestation": {
+    "statement": "Independent PASS within the stated scope on these source bytes. All 74 files stayed identical across the six-case run. Subsequently one PG test was added and one test module docstring changed; both were verified. All 75 final files stayed identical across PG collection. Product files did not change after the six-case run.",
+    "file_count": 75,
+    "product_files_unchanged": true,
+    "manifest_sha256": "055d6b1ca41e5331d2b61ecb18faa434bc2fe2281fc981caf7b164ac6eb489e7",
+    "files": {
+      "apps/api/vka_api/__init__.py": "45390889d8a4a81a685fa8f8fb38422e5f6ff8840d7df1405f088ab5347ae8e2",
+      "apps/api/vka_api/import_routes.py": "d24b9df8a38fb57237a95fbefad73665a60cae3a93ed753f8765d717057e398d",
+      "apps/api/vka_api/local_http.py": "adb20373693b7d287dcdfc65332aef8e999fdc5823677a9062a7ab80f243a83e",
+      "apps/api/vka_api/main.py": "17b4134039cf188353ec78bbb45728d7674509156ad96f4ab538350cc182f504",
+      "apps/worker/vka_worker/__init__.py": "bba88b6c0885ca2d023616d3a95f4e4d8aaf961df8c47287c4fd8eba9c4245e8",
+      "apps/worker/vka_worker/main.py": "6c4c9a036d7913e7279a12f61ab55de5dbbdce15558d1eaeaa70b61ab536193e",
+      "packages/core/vka_core/__init__.py": "036009e9993eb73a7068aa41936428d89da84483aa059a92f1672c7b9acb9a72",
+      "packages/core/vka_core/config.py": "9d9865bb7d7d2b09f91f0a14b2aaf5d552f386edb29a8d6f7f1b18f34041ea57",
+      "packages/core/vka_core/embedding_eval.py": "b0ee6ae5f5a1cbfc54db8b6dc8b0e351b270403e5f96aa33f65532a4bf7a3559",
+      "packages/core/vka_core/eval_cli.py": "a712d078bec96423ffbbcba8357f00b63f68c63a5b910b11639610ca1f3762fb",
+      "packages/core/vka_core/import_cli.py": "968d547311c3d1bb05600dcd176442d9699110c88923d5a86047432e163d71ca",
+      "packages/core/vka_core/import_jobs.py": "c6893e4c98f5a71a6ad99837f0dc1e135a7590018228f6eea0ee34114a56b0bc",
+      "packages/core/vka_core/index_cli.py": "dc5e6145e73bf72473b5769355410fc45be201bdd730a3e1aa0befecbd78d562",
+      "packages/core/vka_core/index_lifecycle.py": "f0728398c77cd858213c3dadeb178107f38ad2a879d6c827fdd0ad4805f1fa1d",
+      "packages/core/vka_core/local_encoding.py": "4afb309713fea838f27317121724b37eea30efd3e5bca05eb6973f08cdb0870d",
+      "packages/core/vka_core/model_assets.py": "9f24cbdf5fe6ea5fd9bd3f2341704c7df4595b1d4dc5e834a712c84d7ec97cc8",
+      "packages/core/vka_core/queue.py": "3c8fe807300673f9b0ae58dc48012de1748a7db7cee9e8b53d6745a9746b59fe",
+      "packages/core/vka_core/queue_cli.py": "0435953ee199b83baf5df7fdce7c448154343f9d2bfc08ab46425a9ade0b1b3d",
+      "packages/core/vka_core/retrieval_eval.py": "9ee6f5285345c65fa11e73e90326f04d005bca3d195e89c9c04adfaae0db2017",
+      "packages/core/vka_core/sql/001_queue.sql": "ece605a2f6aa67fc3bc3f3024485a1d57374bd78847b61cbe820f0208db6a3ff",
+      "packages/core/vka_core/sql/002_import_jobs.sql": "c8596e395bb79c198d4ac41a465f37863ed46030afb40407bb65f7d4fc52a1ed",
+      "packages/core/vka_core/text_import.py": "84e1c1d581af23d6d7c09037a9ef8b71744c9ccc9b4f06687070cda293b4ef8d",
+      "packages/core/vka_core/vector_cli.py": "84fb235ccaaddf5ca54ec4d89d92276a6850bf7fe122bb787eb016e4b132a3a6",
+      "packages/core/vka_core/vector_sql/001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+      "packages/core/vka_core/vector_sql/002_index_lifecycle.sql": "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495",
+      "packages/core/vka_core/vector_store.py": "999e4a2c677d924d2b60ddd964b8f99893a092e8bb9127e6534cd4993deff214",
+      "pyproject.toml": "23c73d39380353ffce75aa7cc81b2e51fb9df825d4ba5432211cd68a75d4c14e",
+      "scripts/benchmark_bge_m3.py": "7763fd1469804349c339c1a6df8ec5b3cc5cdaa129f12edb737a43441d3db979",
+      "scripts/download_bge_m3.py": "d05a139659cb206f49f1c4861c1cce8360cc0eeaf43f3bf4aa65e6246875d3b7",
+      "scripts/http_import_smoke.py": "6da78d199671718461d0fbd1611c3dcc7fd9e92d310b147969a397188bae1786",
+      "scripts/import_smoke.py": "8faa397dfd4823c174a0338a71fc4ce42c7d5878ea038a221ff8b0ecbb675df6",
+      "scripts/index_smoke.py": "a41f5eff6c7afbae77d5d4d85a1bca309c092271c4ea91338428605696dadc3c",
+      "scripts/smoke_backend.py": "f553c74e212655e5752df24beabb987d0431d58d6165bcf465e2099592a1ad52",
+      "scripts/smoke_retrieval.py": "41fed670a158fca7ddf9e3bdc5e3c75e491ade6fa898d37ca7f3792b44d07362",
+      "scripts/test_pg_queue.py": "a0d4d33ee09c9deb36718c5ac32b5b55d1d7779623bf4ded49fc2e32da548b6b",
+      "scripts/vector_smoke.py": "41dc30031c3f2e442fe0fce5a430c54b2d89e3e12ae5b68983cf0615a6d811b3",
+      "tests/conftest.py": "9c00f516f6a59a87f89a2432f1c6d3f5fe1254b0e851ae345a4c01042396a561",
+      "tests/integration/conftest.py": "957ba44b44c2affee87c1536d90f00a8805fe807f07e8c961205265f66ed0dd6",
+      "tests/integration/test_http_independent_pg.py": "5b0a11cc83a2ebe4007377fc5c50db1effd4a26ffcd763289f13577f3a93e244",
+      "tests/integration/test_import_cli_pg.py": "1e5d2ce87eec80c5f0b99757ec0ac531514b69bd1dcaec820943f20b2bbe44e8",
+      "tests/integration/test_import_http_pg.py": "3b5cf9c2de7101ce585944f7830bda95fdbe84899b53a082cfaddadcfcc70cf1",
+      "tests/integration/test_import_independent_pg.py": "667d7829a90e085a6c81ec20d71698f77c030193ac1d78d474d4db822e961490",
+      "tests/integration/test_import_jobs_pg.py": "08adea557f22c7f4617c7f792c4b9b1656b2d2f21f090d5abc6e6e0e4920a1eb",
+      "tests/integration/test_import_remaining_boundaries_pg.py": "4f798b8a68a667dd71a6c39072c934b5668d0fc401d837836d4552ed3f6edd6b",
+      "tests/integration/test_index_cli_pg.py": "088f7aecfce315bd2722f423e6e5b14fdffb5c54bdbe3578810e8d9d17082266",
+      "tests/integration/test_index_lifecycle_pg.py": "ab93b3ac92a7dc83a78d1b6ce56e27cb82935032c6ec023f27334913d14e96c0",
+      "tests/integration/test_index_review_pg.py": "2c2838f6fb63fa43ef17934a8f830ac59b282f42c0097d3135b06cfccad1cfa6",
+      "tests/integration/test_queue.py": "17ffc86d94bc5b6e9b008d572eaa677374bfd054d8a15d487dcdf27a4d67558b",
+      "tests/integration/test_queue_cli.py": "3209bfc22ca2246911476d5b11daf6355815ee63bc21f946b4dc9c8a4092f647",
+      "tests/integration/test_queue_review.py": "b20668a16195565b36eb0ba2e58e2598d21a852f373ffd7fb8c1e2209619a9cc",
+      "tests/integration/test_vector_cli_pg.py": "5e2b95f9f892c7cf16a53dbe34317fdea378eb943f791d2e777913e3a3c695ad",
+      "tests/integration/test_vector_store_pg.py": "9225338d8a0985e91d3fdb2dbe5911e75d19325a4594a36216df7e76222b3a2e",
+      "tests/test_api.py": "ab71f6552832aa5e9f2c9e5d83109d3c8f00d48caf030edae29e4a2a5c921afa",
+      "tests/test_bge_supervisor.py": "d97063d3f39a72b868eb7cfa7e5887939b2894d94ad4ee7acda310a782f8b6a7",
+      "tests/test_config.py": "b12fb783f1702ee1fca38112806231624a55c62325c7d28c28eb8baa7f632e2c",
+      "tests/test_embedding_eval.py": "ed5850a4571cf1fc12eb7bf82285f1499202fb749f8a938c670eb27f569ba12d",
+      "tests/test_http_harness_independent.py": "1e57afe317d815a4923274c3a6e94a43994d263c0bfcfb29396f1fcbf8118d82",
+      "tests/test_http_independent.py": "2c7d65e781611cd116e61287c2b9f892d862b6b094332382eac226205150a78b",
+      "tests/test_import_jobs.py": "e12fab036db2d48cbc7b39a3d848c1a11c9c38d72491e5e21b9700f01a8b6741",
+      "tests/test_import_routes.py": "eaadf2372edf8a74190782f69d865da7cd50e01a5f3d0cbe1d92116198eefaa0",
+      "tests/test_import_worker.py": "c7c00c5b4cb8c6b9b9cc856dce549998e45245f9b9cface35d44ecc59c71ce9f",
+      "tests/test_index_cli.py": "b921a3b6d06f3fa9a6025ff64377fe85d050213d70a79b1f9c1bfb55b2c4bad7",
+      "tests/test_index_lifecycle.py": "75717e76e74b44f658812c411b233b543d49fa54a760e5e7c4f66346de9fe755",
+      "tests/test_local_encoding.py": "3c472d286cb0ecac39b2d245a10705805bde625643449b5c1f34c05d3ab2deab",
+      "tests/test_local_http.py": "f3cd75a30ea69a4c05b89c597f74a1090cfc9fa7c0412c6756dc0576d5754eec",
+      "tests/test_model_assets.py": "921445aee37fb599d0b509f326ee79f9d37ed8f9f890248631623f59b7f98636",
+      "tests/test_model_download.py": "ba70b4ca68c7fc3e50cd79dfb8e1e9c85f9a3be0d20b1fa861fff2ccfc75289b",
+      "tests/test_queue_cli.py": "194bfcbc9f2eceed4d45972b15935dcde7a7c6403a9a3b2c7430302e21bd9aba",
+      "tests/test_retrieval_eval.py": "7b3c13f89732e876419e7dafbebbe4513009f7da28562920d1979bf89e609a1d",
+      "tests/test_text_import.py": "82fce538bf2b468b4d46eb3e0f850c93b6f2ab7bcb9a2ebecea32ef0f90b6e41",
+      "tests/test_vector_cli.py": "a4a3ea59d6b9043780e0e694b18f23bd38b263e3909150023b4e1f9823662885",
+      "tests/test_vector_smoke.py": "b355d21d81a48fd68f7c5cccd632e07a43465b199e46a6cbeed33883b6be6df0",
+      "tests/test_vector_store.py": "c6ee3c62056f5736ccaa7f97deaa754d6c82a5f63610561f6d77e574f44c0b2b",
+      "tests/test_worker.py": "8be2ee9f8a4fbaa645c66f0785d3c1a57af69b6f511f3c7397f2d22d43256b82",
+      "uv.lock": "d5e22e1b9161a2d3d32acfe4cd791125bfdca92ba82254d54b5bcf49bfde6cac"
+    },
+    "manifest_file": "/private/tmp/dev008-fix-signoff/final-hashes.json",
+    "test_only_changes_after_run": [
+      "tests/integration/test_http_independent_pg.py",
+      "tests/test_http_harness_independent.py"
+    ],
+    "signature_kind": "Reviewer attestation plus SHA-256 integrity digest; no private signing key accessed"
+  },
+  "portable_source_hashes": {
+    "/private/tmp/dev008-main-review/test_main_faults.py": "bf9700a6f156b0d751ebf546eecaf9c4d96206ac8828890d7e77a280eab90fe7",
+    "/private/tmp/dev008-harness-review/test_harness_faults.py": "3f9e4703de61f367475e6193c6026eeba01efd6e0a8e4144b009a7a71a66e262",
+    "/private/tmp/dev008-harness-review/test_http_pg_portable.py": "0dece443ef7331a6495f3eb5e0936726be7c63c15180739d61c4df97aa95816d"
+  },
+  "prior_independent_evidence": {
+    "private_pg": {
+      "passed": 125,
+      "seconds": 50.99,
+      "log": "/private/tmp/dev008-final-review/pg-allowed.log",
+      "junit": "/private/tmp/dev008-final-review/pg-allowed.xml",
+      "timing": "Executed before three P2 fixes; includes the three original independent PG cases. Not rerun after error/reporting fixes.",
+      "restart_and_cleanup": "PASS; owned private cluster stopped and removed, exit 0"
+    },
+    "auth_core_routes": "Prior 315 passing bounded checks cover auth-before-body, strict inputs, domain/storage errors and config/core helper; product auth/core/routes unchanged by these three fixes",
+    "prior_reports": [
+      "/private/tmp/dev008-final-review/independent-review.json",
+      "/private/tmp/dev008-release-gate-review.json"
+    ],
+    "prior_failure_evidence_preserved": true
+  },
+  "main_evidence_attributed_not_independently_rerun": {
+    "affected_tests": "58 passed, user-reported",
+    "full_offline": "948 passed in 14.79s, user-reported",
+    "model": "Prior main real HTTP/BGE/PG restart and retrieval evidence read previously; no model repeat",
+    "package": "Final package verification pending per user; no claim of completion"
+  },
+  "limits": [
+    "No real PG or model run this pass",
+    "Integrated PG tests collected only; prior 125 real-PG result predates fixes",
+    "This is bounded code/regression approval, not a claim that pending package/publish gates completed"
+  ],
+  "owned_processes": {
+    "active": [],
+    "cleanup_required": false
+  },
+  "permissions": {
+    "repository_bm_git_read_only": true,
+    "writes_only_under": "/private/tmp",
+    "credentials_userdb_accessed": false
+  }
+}
