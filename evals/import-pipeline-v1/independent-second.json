@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "task": "DEV-007",
+  "reviewer": "Avicenna",
+  "created_at": "2026-11-04T11:58:15.424367+00:00",
+  "status": "changes_requested",
+  "signoff": false,
+  "source_hashes": {
+    "packages/core/vka_core/import_jobs.py": "04d93c51eaeae85b7827e55a72ed9262d9d79d9fe1a800871ce2db765ffe7440",
+    "packages/core/vka_core/local_encoding.py": "e66fb5d3c55f4430138e1443fed282f28bf0d04b8c8a99e03a8bf4ba489d78aa",
+    "packages/core/vka_core/queue.py": "3c8fe807300673f9b0ae58dc48012de1748a7db7cee9e8b53d6745a9746b59fe",
+    "packages/core/vka_core/sql/002_import_jobs.sql": "c8596e395bb79c198d4ac41a465f37863ed46030afb40407bb65f7d4fc52a1ed",
+    "apps/worker/vka_worker/main.py": "6c4c9a036d7913e7279a12f61ab55de5dbbdce15558d1eaeaa70b61ab536193e",
+    "packages/core/vka_core/import_cli.py": "5cea8b40e97da1afa7a70fd6fd62c00e94754bbc47e04001cfc6e3c880de9a89",
+    "packages/core/vka_core/vector_store.py": "999e4a2c677d924d2b60ddd964b8f99893a092e8bb9127e6534cd4993deff214",
+    "packages/core/vka_core/index_lifecycle.py": "f0728398c77cd858213c3dadeb178107f38ad2a879d6c827fdd0ad4805f1fa1d",
+    "docs/tasks/DEV-007.md": "2d471fb1bd7a001433357cc168c98f03c49629befaedc7bc7a23dd3ed3561947"
+  },
+  "hashes_unchanged_during_original3_and_full_runs": true,
+  "hashes_still_current_at_report": true,
+  "runs": [
+    {
+      "name": "original_three_reproductions",
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python /private/tmp/dev007-avicenna-final-03/run_original3.py",
+      "pytest_result": {
+        "passed": 3,
+        "failed": 0,
+        "seconds": 1.39
+      },
+      "output": "/private/tmp/dev007-avicenna-final-03/pg-output.txt",
+      "xml": "/private/tmp/dev007-avicenna-final-03/pg-results.xml"
+    },
+    {
+      "name": "full_offline",
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -p no:cacheprovider --ignore=tests/integration -q --basetemp=/private/tmp/dev007-avicenna-final-03/offline-full --junitxml=/private/tmp/dev007-avicenna-final-03/offline-full.xml",
+      "pytest_result": {
+        "passed": 673,
+        "failed": 1,
+        "seconds": 16.87
+      },
+      "output": "/private/tmp/dev007-avicenna-final-03/offline-full-output.txt",
+      "failure": "test_real_child_wall_timeout_terminates_and_cleans: expected resource_limit, observed monitor_failed"
+    },
+    {
+      "name": "full_pg_and_independent_boundaries",
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python /private/tmp/dev007-avicenna-final-03/run_full_pg.py",
+      "pytest_result": {
+        "passed": 114,
+        "failed": 3,
+        "seconds": 48.11
+      },
+      "composition": "111 repository integration tests + 3 original independent regressions pass; 3 additional boundary tests fail. Includes real PostgreSQL and real tiny child process, not real model inference.",
+      "output": "/private/tmp/dev007-avicenna-final-03/full-pg-output.txt",
+      "xml": "/private/tmp/dev007-avicenna-final-03/full-pg-results.xml"
+    },
+    {
+      "name": "isolated_wall_timeout_recheck",
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -p no:cacheprovider tests/test_local_encoding.py::test_real_child_wall_timeout_terminates_and_cleans -q --basetemp=/private/tmp/dev007-avicenna-final-03/timeout-recheck --junitxml=/private/tmp/dev007-avicenna-final-03/timeout-recheck.xml",
+      "pytest_result": {
+        "passed": 1,
+        "failed": 0,
+        "seconds": 0.35
+      },
+      "output": "/private/tmp/dev007-avicenna-final-03/timeout-recheck-output.txt",
+      "interpretation": "Initial failure retained; single rerun passed. Timing/monitoring instability remains observed, not established as a fourth product blocker."
+    }
+  ],
+  "original_blockers": [
+    {
+      "id": "R1",
+      "status": "original lock-wait reproducer passes; final-SQL variant remains open as R1b"
+    },
+    {
+      "id": "R2",
+      "status": "original blocked-heartbeat child-liveness reproducer passes"
+    },
+    {
+      "id": "R3",
+      "status": "real 8-generation capacity test passes; Worker returns2, failed/index_failed, payload NULL, generation count stays8"
+    }
+  ],
+  "remaining_blockers": [
+    {
+      "id": "R1b",
+      "priority": "P1",
+      "test": "test_stop_after_last_lease_sql_rolls_back",
+      "actual": "Setting stop immediately after final _live SQL returns still commits; expected ImportJobError(stopped) not raised.",
+      "fix": "Check stop after final _live SQL and before transaction exit.",
+      "source": "packages/core/vka_core/import_jobs.py:469"
+    },
+    {
+      "id": "R4",
+      "priority": "P2",
+      "test": "test_lost_receipt_recovers_by_key_without_original_text",
+      "actual": "Real submit commits and receipt write fails with exit3. After deleting synthetic original TXT/manifest, get --key is rejected with exit2.",
+      "fix": "Add scoped read-only lookup by original owner/scope/user_key independent of source files.",
+      "source": "packages/core/vka_core/import_cli.py:31"
+    },
+    {
+      "id": "R5",
+      "priority": "P2",
+      "test": "test_accepted_chunks_are_compatible_with_encoder_preprocessing",
+      "actual": "256 spaces plus two Chinese characters accepted; resulting whitespace chunk fails actual encoder prepare_text. No model loaded.",
+      "fix": "Align accepted chunk policy with encoder preprocessing, or reject unsupported blank chunk batches before enqueue.",
+      "source": "packages/core/vka_core/import_jobs.py:103"
+    }
+  ],
+  "portable_regression_sources": {
+    "/private/tmp/dev007-avicenna-final-03/portable/test_import_independent_pg.py": {
+      "sha256": "667d7829a90e085a6c81ec20d71698f77c030193ac1d78d474d4db822e961490",
+      "function_ast_equal_to_executed_source": true,
+      "integration": "Place in tests/integration; repository pg_dsn fixture supplies a private per-test database."
+    },
+    "/private/tmp/dev007-avicenna-final-03/portable/test_import_remaining_boundaries_pg.py": {
+      "sha256": "4f798b8a68a667dd71a6c39072c934b5668d0fc401d837836d4552ed3f6edd6b",
+      "function_ast_equal_to_executed_source": true,
+      "integration": "Place in tests/integration; repository pg_dsn fixture supplies a private per-test database."
+    }
+  },
+  "portable_checks": "ruff check and format --check pass; only portable copies formatted, original executed evidence retained.",
+  "main_model_smoke": {
+    "execution_owner": "main, not independently executed",
+    "artifact": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/import-pipeline-v1/result-final.json",
+    "sha256": "0b72a0fdc58a0aba63ffbcfe9a066b6f529f5c3061184df3dc53a02467c9b955",
+    "reported_status": "passed",
+    "worker_seconds": 4.834,
+    "sampled_worker_tree_peak_rss_bytes": 1649082368,
+    "query_top_source": "postgres"
+  },
+  "boundaries": {
+    "no_repo_BM_Git_writes": true,
+    "no_network_or_model_calls": true,
+    "no_main_or_user_database_access": true,
+    "private_clusters": "Two new 0700 socket-only PG clusters created for this round; both stopped and removed.",
+    "PG_vectors": "synthetic unit vectors",
+    "runtime_children": "owned tiny Python children, actual ps monitoring",
+    "initial_first_failure_evidence": "retained unchanged in /private/tmp/dev007-avicenna-review-01; main archived separately",
+    "counts_overlap": "Original three are rerun in full PG; do not add as unique tests.",
+    "packaging": "Not independently revalidated in this round."
+  }
+}

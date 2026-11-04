@@ -1,0 +1,190 @@
+...................FFF                                                   [100%]
+=================================== FAILURES ===================================
+_____________ test_stop_during_publish_scope_wait_must_not_commit ______________
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_8c369f42e3214dc0915761ac167daebc host=/private/tmp/vka-pg-avicenna-afrvc31e/socket'
+tmp_path = PosixPath('/private/tmp/dev007-avicenna-review-01/pytest-pg/test_stop_during_publish_scope0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a40f690>
+
+    def test_stop_during_publish_scope_wait_must_not_commit(pg_dsn, tmp_path, monkeypatch):
+        repo, documents = prepare(pg_dsn, tmp_path)
+        task = repo.submit('o', 's', documents, 'stop-race')
+        stop = threading.Event()
+        entered, held = threading.Event(), threading.Event()
+        original = repo.publish
+        def publication(*args):
+            entered.set()
+            assert held.wait(3)
+            return original(*args)
+        monkeypatch.setattr(repo, 'publish', publication)
+        monkeypatch.setattr(local_encoding, 'encode_vectors', lambda *args: [[1.0]+[0.0]*1023])
+        def blocker():
+            assert entered.wait(3)
+            with psycopg.connect(pg_dsn) as lock:
+                IndexRepository._lock_scope(lock, 'o', 's')
+                held.set()
+                with psycopg.connect(pg_dsn, autocommit=True) as observer:
+                    until = time.monotonic()+1.5
+                    waiting = False
+                    while time.monotonic()<until:
+                        waiting = observer.execute("SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event='advisory')").fetchone()[0]
+                        if waiting:
+                            break
+                        time.sleep(.01)
+                    assert waiting, 'publish must actually wait for scope lock'
+                stop.set()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            held_future = pool.submit(blocker)
+            code = worker._poll_imports(repo, SimpleNamespace(model_root=Path('unused'), assets=Path('unused')), 'review', stop, logging.getLogger('review'))
+            held_future.result(3)
+        result = repo.get_import('o', 's', task['task_id'])
+>       assert result['state'] != 'succeeded', f"stop was set while publish waited, but code={code}, state={result['state']}"
+E       AssertionError: stop was set while publish waited, but code=0, state=succeeded
+E       assert 'succeeded' != 'succeeded'
+
+/private/tmp/dev007-avicenna-review-01/test_independent.py:66: AssertionError
+____________ test_capacity_vector_error_must_be_static_worker_exit _____________
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_71b3dec684ec4c2796111c74af7eaf3b host=/private/tmp/vka-pg-avicenna-afrvc31e/socket'
+tmp_path = PosixPath('/private/tmp/dev007-avicenna-review-01/pytest-pg/test_capacity_vector_error_mus0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a415650>
+
+    def test_capacity_vector_error_must_be_static_worker_exit(pg_dsn, tmp_path, monkeypatch):
+        repo, documents = prepare(pg_dsn, tmp_path)
+        vector = [[1.0]+[0.0]*1023]
+        for i in range(8):
+            repo.submit('o', 's', documents, str(i))
+            claim = repo.claim_import('preparer')
+            repo.publish(claim['id'], claim['lease_token'], vector)
+        repo.submit('o', 's', documents, 'ninth')
+        monkeypatch.setenv('VKA_DATABASE_URL', pg_dsn)
+        monkeypatch.setattr(local_encoding, 'encode_vectors', lambda *args: vector)
+>       assert worker.main(['--imports','--once','--model-root','unused','--assets','unused']) == 2
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/private/tmp/dev007-avicenna-review-01/test_independent.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+apps/worker/vka_worker/main.py:158: in main
+    if _poll_imports(repo, args, worker_id, stop, logger) != 0:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps/worker/vka_worker/main.py:63: in _poll_imports
+    repo.publish(task_id, token, vectors)
+packages/core/vka_core/import_jobs.py:443: in publish
+    generation = index.ingest(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.import_jobs._BoundIndex object at 0x10a460c50>, owner_id = 'o'
+scope_id = 's'
+profile = VectorProfile(profile_id='bge-m3-5617a9f-onnx-fp32-cpu-v1', model_revision='5617a9f61b028005a4858fdac845db406aefb181',...00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b', dimension=1024, preprocessing='NFC_LF_v1_CLS_L2_512_no_truncation')
+documents = [VectorDocument(source_id='a', normalized_text='独立合成测试资料。', version_sha256='d0fac42fe2051f1e9512d136cbbfcda74ec8663ace....0, 0.0, 0.0, 0.0, 0.0])], expected_current_sha256='d0fac42fe2051f1e9512d136cbbfcda74ec8663ace2478d6a355f8316a60806f')]
+idempotency_key = 'import:24264eb6-f3e7-49d7-9e7b-4f827cdc780d'
+
+    def ingest(self, owner_id, scope_id, profile, documents, idempotency_key) -> dict:
+        owner_id, scope_id, idempotency_key = map(
+            _identifier, (owner_id, scope_id, idempotency_key)
+        )
+        profile, documents, count, payload_hash = _batch(profile, documents)
+        with self._transaction() as conn:
+            self._lock_scope(conn, owner_id, scope_id)
+            current_sources = {}
+            # Even an identical retry must not authorize a tombstoned source again.
+            for document in documents:
+                source = conn.execute(
+                    "SELECT s.deleted, v.version_sha256 AS current_sha256 "
+                    "FROM vka_vector.sources s LEFT JOIN vka_vector.versions v "
+                    "ON v.version_id=s.current_version_id "
+                    "WHERE s.owner_id=%s AND s.scope_id=%s AND s.source_id=%s",
+                    (owner_id, scope_id, document.source_id),
+                ).fetchone()
+                if source and source["deleted"]:
+                    raise VectorError("source is deleted")
+                current_sources[document.source_id] = source
+            previous = conn.execute(
+                "SELECT * FROM vka_vector.generations "
+                "WHERE owner_id=%s AND scope_id=%s AND idempotency_key=%s",
+                (owner_id, scope_id, idempotency_key),
+            ).fetchone()
+            if previous:
+                if previous["payload_sha256"] != payload_hash:
+                    raise ValueError("idempotency payload differs")
+                # An idempotent receipt is not authorization to read an active/retired table.
+                if previous["profile_id"] != profile.profile_id:
+                    raise VectorError("generation profile mismatch")
+                _physical_table(previous["generation_id"], previous["physical_table"])
+                return self._receipt(previous)
+            # Check the whole batch before creating a generation or changing facts.
+            # Identical retries above never apply a stale write or recheck old CAS.
+            for document in documents:
+                source = current_sources[document.source_id]
+                _check_expected(document, source["current_sha256"] if source else None)
+                version_id = _identity(
+                    "version-v1", owner_id, scope_id, document.source_id, document.version_sha256
+                )
+                stored_chunks = conn.execute(
+                    "SELECT key,ordinal,start_offset,end_offset,text FROM vka_vector.chunks "
+                    "WHERE version_id=%s AND chunker_id=%s",
+                    (version_id, document.chunker_id),
+                ).fetchall()
+                _check_chunk_set(document, stored_chunks)
+            total = conn.execute(
+                "SELECT count(*) AS n FROM vka_vector.generations "
+                "WHERE owner_id=%s AND scope_id=%s",
+                (owner_id, scope_id),
+            ).fetchone()["n"]
+            if total >= MAX_GENERATIONS:
+>               raise VectorError("scope generation limit reached")
+E               vka_core.vector_store.VectorError: scope generation limit reached
+
+packages/core/vka_core/vector_store.py:399: VectorError
+----------------------------- Captured stderr call -----------------------------
+INFO vka_worker started mode=imports
+___________ test_blocked_heartbeat_cannot_keep_child_alive_past_wall ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a938fd0>
+
+    def test_blocked_heartbeat_cannot_keep_child_alive_past_wall(monkeypatch):
+        original_start = local_encoding._start_child
+        children = []
+        entered, release = threading.Event(), threading.Event()
+        stop = threading.Event()
+        calls = 0
+        def start(command):
+            child = original_start(command)
+            children.append(child)
+            return child
+        def heartbeat():
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                entered.set()
+                assert release.wait(3)
+            return True
+        monkeypatch.setattr(local_encoding, '_start_child', start)
+        monkeypatch.setattr(local_encoding, '_child_command', lambda *args: [sys.executable, '-c', 'import time; time.sleep(60)'])
+        monkeypatch.setattr(local_encoding, 'HEARTBEAT_SECONDS', .03)
+        def encode():
+            try:
+                local_encoding.encode_vectors(['合成'], Path('unused'), Path('unused'), heartbeat, stop, wall_seconds=.2)
+            except local_encoding.EncodingError as exc:
+                return exc.code
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(encode)
+            try:
+                assert entered.wait(2)
+                time.sleep(.4)
+                stop.set()
+                alive_after_deadline = children[0].poll() is None
+            finally:
+                release.set()
+            code = future.result(3)
+        assert all(c.poll() is not None for c in children)
+>       assert not alive_after_deadline, f'child remained alive >0.4s into blocked heartbeat despite 0.2s wall budget; eventual code={code}'
+E       AssertionError: child remained alive >0.4s into blocked heartbeat despite 0.2s wall budget; eventual code=stopped
+E       assert not True
+
+/private/tmp/dev007-avicenna-review-01/test_independent.py:118: AssertionError
+=========================== short test summary info ============================
+FAILED ::test_stop_during_publish_scope_wait_must_not_commit - AssertionError...
+FAILED ::test_capacity_vector_error_must_be_static_worker_exit - vka_core.vec...
+FAILED ::test_blocked_heartbeat_cannot_keep_child_alive_past_wall - Assertion...
+3 failed, 19 passed in 8.35s

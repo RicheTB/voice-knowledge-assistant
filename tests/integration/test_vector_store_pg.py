@@ -543,9 +543,9 @@ def test_migration_repeat_and_queue_resources_are_independent(repo, pg_dsn):
             ("001_vectors.sql",),
             ("002_index_lifecycle.sql",),
         ]
-        assert conn.execute("SELECT version FROM vka_queue.migrations").fetchall() == [
-            ("001_queue.sql",)
-        ]
+        assert conn.execute(
+            "SELECT version FROM vka_queue.migrations ORDER BY version"
+        ).fetchall() == [("001_queue.sql",), ("002_import_jobs.sql",)]
 
 
 @pytest.mark.parametrize("change,match", [("checksum", "checksum"), ("unknown", "unknown")])

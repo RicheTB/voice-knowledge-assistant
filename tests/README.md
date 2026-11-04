@@ -19,3 +19,5 @@ DEV-005（v0.6.0，2026-11-04，Codex）：test_vector_store验证有界输入�
 DEV005最终验收：438离线/68真实PG；`test_vector_smoke.py`覆盖冻结产物证据绑定、重复ID、优化模式检查与副作用保留；真实CLI用例覆盖已提交但输出失败及幂等回执恢复。独立测试归属和原始证据见DEV-005票。
 
 DEV-006（v0.7.0，2026-11-04，Codex）：新增index生命周期/CLI离线和实际PG测试，覆盖迁移升级、并发CAS/ABA、提交失败、旧读者/删除、过期/硬截止/容量。主最终601离线/88真实PG通过；新增Mencius五项实际advisory/PgSleep过期回归，独立证据与测试时点以DEV006票为准。上面真实向量命令增加`--lifecycle-report /absolute/new-lifecycle.json`，验证切换、双代读者、真实重启和删除；父目录须已存在。发布包在无dev/embedding组独立环境核对所有源码和SQL资源hash、命令入口。
+
+DEV-007（v0.8.0，2026-11-04，Codex）：导入快照/CLI、监督子进程/Worker离线及真实PG原子发布/停止/租约回滚测试。主完整679离线、117PG通过；最后监控两行调整后78针对性通过，独立6回归+78针对性PASS；命令在evals/import-pipeline-v1/README，真实smoke选项为`--import-report 新路径 --model-root 本地路径 --assets 固定清单`。默认测试不下载模型；监督测试需要观察自建子进程RSS（ps）。两轮六个独立失败、监控竞态及返修证据保留，不以主回归替代签收。

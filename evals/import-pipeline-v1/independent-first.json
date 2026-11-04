@@ -1,0 +1,26 @@
+{
+  "status": "changes_requested",
+  "reviewer": "Avicenna",
+  "agent_id": "01a1a64c-5834-7981-ab35-dc0e6d9ba35a",
+  "model": "gpt-6-astra",
+  "reported_tests": {
+    "offline": "64 passed in 4.56s",
+    "repo_import_pg": "19 passed",
+    "independent_regressions": "3 failed; combined PG run 8.35s"
+  },
+  "findings": [
+    {
+      "priority": "P1",
+      "issue": "stop received during publication scope-lock wait still commits"
+    },
+    {
+      "priority": "P1",
+      "issue": "blocking synchronous heartbeat delays child wall-time supervision"
+    },
+    {
+      "priority": "P2",
+      "issue": "ninth generation VectorError escapes worker static error boundary"
+    }
+  ],
+  "resolution_at_capture": "accepted for repair; this original failed review is preserved"
+}

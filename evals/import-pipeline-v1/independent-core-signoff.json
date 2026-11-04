@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "task": "DEV-007",
+  "reviewer": {
+    "name": "Avicenna",
+    "id": "01a1a64c-5834-7981-ab35-dc0e6d9ba35a"
+  },
+  "created_at": "2026-11-04T12:03:53.352720+00:00",
+  "status": "PASS",
+  "independent_signoff": true,
+  "signoff_scope": "Frozen DEV007 development/local CLI import pipeline changes and previously reported blockers; independent targeted verification as requested. Not production model approval or assertion that main release/package checks have completed.",
+  "remaining_blockers": [],
+  "source_integrity": {
+    "hashed_files": 66,
+    "inventory": "All rg-visible .py/.sql files plus pyproject.toml/uv.lock; filesystem audit under apps/packages/scripts/tests/infra found no missing source file.",
+    "before": "/private/tmp/dev007-avicenna-final-05/complete-source-hashes-before.json",
+    "after": "/private/tmp/dev007-avicenna-final-05/complete-source-hashes-after.json",
+    "changed_files": [],
+    "hashes": {
+      "apps/api/vka_api/__init__.py": "45390889d8a4a81a685fa8f8fb38422e5f6ff8840d7df1405f088ab5347ae8e2",
+      "apps/api/vka_api/main.py": "d434503ea69277ab7391207150aba58bf793666cf06b514fb697979aaad4683c",
+      "apps/worker/vka_worker/__init__.py": "bba88b6c0885ca2d023616d3a95f4e4d8aaf961df8c47287c4fd8eba9c4245e8",
+      "apps/worker/vka_worker/main.py": "6c4c9a036d7913e7279a12f61ab55de5dbbdce15558d1eaeaa70b61ab536193e",
+      "packages/core/vka_core/__init__.py": "036009e9993eb73a7068aa41936428d89da84483aa059a92f1672c7b9acb9a72",
+      "packages/core/vka_core/config.py": "0ef4a4f75b5be65a65a8ff769a40db9f9b3f938beac6162ce316e83d8cb9a3cb",
+      "packages/core/vka_core/embedding_eval.py": "b0ee6ae5f5a1cbfc54db8b6dc8b0e351b270403e5f96aa33f65532a4bf7a3559",
+      "packages/core/vka_core/eval_cli.py": "a712d078bec96423ffbbcba8357f00b63f68c63a5b910b11639610ca1f3762fb",
+      "packages/core/vka_core/import_cli.py": "968d547311c3d1bb05600dcd176442d9699110c88923d5a86047432e163d71ca",
+      "packages/core/vka_core/import_jobs.py": "6a0872bb75ab91b90cc9f6c9265d3bfdc6b877441401119dd646fdc9ce959fb8",
+      "packages/core/vka_core/index_cli.py": "dc5e6145e73bf72473b5769355410fc45be201bdd730a3e1aa0befecbd78d562",
+      "packages/core/vka_core/index_lifecycle.py": "f0728398c77cd858213c3dadeb178107f38ad2a879d6c827fdd0ad4805f1fa1d",
+      "packages/core/vka_core/local_encoding.py": "3d40093ac6e1598ef58ac44a7c7cc71d8491c89820bcb7890a63e1b2469b19a5",
+      "packages/core/vka_core/model_assets.py": "9f24cbdf5fe6ea5fd9bd3f2341704c7df4595b1d4dc5e834a712c84d7ec97cc8",
+      "packages/core/vka_core/queue.py": "3c8fe807300673f9b0ae58dc48012de1748a7db7cee9e8b53d6745a9746b59fe",
+      "packages/core/vka_core/queue_cli.py": "0435953ee199b83baf5df7fdce7c448154343f9d2bfc08ab46425a9ade0b1b3d",
+      "packages/core/vka_core/retrieval_eval.py": "9ee6f5285345c65fa11e73e90326f04d005bca3d195e89c9c04adfaae0db2017",
+      "packages/core/vka_core/sql/001_queue.sql": "ece605a2f6aa67fc3bc3f3024485a1d57374bd78847b61cbe820f0208db6a3ff",
+      "packages/core/vka_core/sql/002_import_jobs.sql": "c8596e395bb79c198d4ac41a465f37863ed46030afb40407bb65f7d4fc52a1ed",
+      "packages/core/vka_core/text_import.py": "84e1c1d581af23d6d7c09037a9ef8b71744c9ccc9b4f06687070cda293b4ef8d",
+      "packages/core/vka_core/vector_cli.py": "84fb235ccaaddf5ca54ec4d89d92276a6850bf7fe122bb787eb016e4b132a3a6",
+      "packages/core/vka_core/vector_sql/001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+      "packages/core/vka_core/vector_sql/002_index_lifecycle.sql": "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495",
+      "packages/core/vka_core/vector_store.py": "999e4a2c677d924d2b60ddd964b8f99893a092e8bb9127e6534cd4993deff214",
+      "pyproject.toml": "dedd95bf3ab722684d8ba2f9a4423ca1772609c3a64a5d8bf47e43e7b7d1f526",
+      "scripts/benchmark_bge_m3.py": "7763fd1469804349c339c1a6df8ec5b3cc5cdaa129f12edb737a43441d3db979",
+      "scripts/download_bge_m3.py": "d05a139659cb206f49f1c4861c1cce8360cc0eeaf43f3bf4aa65e6246875d3b7",
+      "scripts/import_smoke.py": "c793bbf213d3f7eb16cfbcd4638c00d28f45b470007e4f2a6bac475693ff9278",
+      "scripts/index_smoke.py": "a41f5eff6c7afbae77d5d4d85a1bca309c092271c4ea91338428605696dadc3c",
+      "scripts/smoke_backend.py": "f553c74e212655e5752df24beabb987d0431d58d6165bcf465e2099592a1ad52",
+      "scripts/smoke_retrieval.py": "41fed670a158fca7ddf9e3bdc5e3c75e491ade6fa898d37ca7f3792b44d07362",
+      "scripts/test_pg_queue.py": "70e30d05350e00fd319a7cfd246c8bbc747d730f3719313b6630b8d967c3d95a",
+      "scripts/vector_smoke.py": "41dc30031c3f2e442fe0fce5a430c54b2d89e3e12ae5b68983cf0615a6d811b3",
+      "tests/conftest.py": "9c00f516f6a59a87f89a2432f1c6d3f5fe1254b0e851ae345a4c01042396a561",
+      "tests/integration/conftest.py": "957ba44b44c2affee87c1536d90f00a8805fe807f07e8c961205265f66ed0dd6",
+      "tests/integration/test_import_cli_pg.py": "1e5d2ce87eec80c5f0b99757ec0ac531514b69bd1dcaec820943f20b2bbe44e8",
+      "tests/integration/test_import_independent_pg.py": "667d7829a90e085a6c81ec20d71698f77c030193ac1d78d474d4db822e961490",
+      "tests/integration/test_import_jobs_pg.py": "08adea557f22c7f4617c7f792c4b9b1656b2d2f21f090d5abc6e6e0e4920a1eb",
+      "tests/integration/test_import_remaining_boundaries_pg.py": "4f798b8a68a667dd71a6c39072c934b5668d0fc401d837836d4552ed3f6edd6b",
+      "tests/integration/test_index_cli_pg.py": "088f7aecfce315bd2722f423e6e5b14fdffb5c54bdbe3578810e8d9d17082266",
+      "tests/integration/test_index_lifecycle_pg.py": "ab93b3ac92a7dc83a78d1b6ce56e27cb82935032c6ec023f27334913d14e96c0",
+      "tests/integration/test_index_review_pg.py": "2c2838f6fb63fa43ef17934a8f830ac59b282f42c0097d3135b06cfccad1cfa6",
+      "tests/integration/test_queue.py": "17ffc86d94bc5b6e9b008d572eaa677374bfd054d8a15d487dcdf27a4d67558b",
+      "tests/integration/test_queue_cli.py": "3209bfc22ca2246911476d5b11daf6355815ee63bc21f946b4dc9c8a4092f647",
+      "tests/integration/test_queue_review.py": "b20668a16195565b36eb0ba2e58e2598d21a852f373ffd7fb8c1e2209619a9cc",
+      "tests/integration/test_vector_cli_pg.py": "5e2b95f9f892c7cf16a53dbe34317fdea378eb943f791d2e777913e3a3c695ad",
+      "tests/integration/test_vector_store_pg.py": "9225338d8a0985e91d3fdb2dbe5911e75d19325a4594a36216df7e76222b3a2e",
+      "tests/test_api.py": "ab71f6552832aa5e9f2c9e5d83109d3c8f00d48caf030edae29e4a2a5c921afa",
+      "tests/test_bge_supervisor.py": "d97063d3f39a72b868eb7cfa7e5887939b2894d94ad4ee7acda310a782f8b6a7",
+      "tests/test_config.py": "b12fb783f1702ee1fca38112806231624a55c62325c7d28c28eb8baa7f632e2c",
+      "tests/test_embedding_eval.py": "ed5850a4571cf1fc12eb7bf82285f1499202fb749f8a938c670eb27f569ba12d",
+      "tests/test_import_jobs.py": "e12fab036db2d48cbc7b39a3d848c1a11c9c38d72491e5e21b9700f01a8b6741",
+      "tests/test_import_worker.py": "c7c00c5b4cb8c6b9b9cc856dce549998e45245f9b9cface35d44ecc59c71ce9f",
+      "tests/test_index_cli.py": "b921a3b6d06f3fa9a6025ff64377fe85d050213d70a79b1f9c1bfb55b2c4bad7",
+      "tests/test_index_lifecycle.py": "75717e76e74b44f658812c411b233b543d49fa54a760e5e7c4f66346de9fe755",
+      "tests/test_local_encoding.py": "c289d1c33f35d30a321abc3bded3d0a29947d80f1e4a8f5362295351792b0e5a",
+      "tests/test_model_assets.py": "921445aee37fb599d0b509f326ee79f9d37ed8f9f890248631623f59b7f98636",
+      "tests/test_model_download.py": "ba70b4ca68c7fc3e50cd79dfb8e1e9c85f9a3be0d20b1fa861fff2ccfc75289b",
+      "tests/test_queue_cli.py": "194bfcbc9f2eceed4d45972b15935dcde7a7c6403a9a3b2c7430302e21bd9aba",
+      "tests/test_retrieval_eval.py": "7b3c13f89732e876419e7dafbebbe4513009f7da28562920d1979bf89e609a1d",
+      "tests/test_text_import.py": "82fce538bf2b468b4d46eb3e0f850c93b6f2ab7bcb9a2ebecea32ef0f90b6e41",
+      "tests/test_vector_cli.py": "a4a3ea59d6b9043780e0e694b18f23bd38b263e3909150023b4e1f9823662885",
+      "tests/test_vector_smoke.py": "b355d21d81a48fd68f7c5cccd632e07a43465b199e46a6cbeed33883b6be6df0",
+      "tests/test_vector_store.py": "c6ee3c62056f5736ccaa7f97deaa754d6c82a5f63610561f6d77e574f44c0b2b",
+      "tests/test_worker.py": "8be2ee9f8a4fbaa645c66f0785d3c1a57af69b6f511f3c7397f2d22d43256b82",
+      "uv.lock": "4f2f4f6df566907436e185183472bc3d404844ca07efa4f5a21868773976850b"
+    }
+  },
+  "portable_integration": {
+    "test_import_independent_pg.py": {
+      "sha256": "667d7829a90e085a6c81ec20d71698f77c030193ac1d78d474d4db822e961490",
+      "byte_equal_to_independent_original": true,
+      "ast_equal": true
+    },
+    "test_import_remaining_boundaries_pg.py": {
+      "sha256": "4f798b8a68a667dd71a6c39072c934b5668d0fc401d837836d4552ed3f6edd6b",
+      "byte_equal_to_independent_original": true,
+      "ast_equal": true
+    }
+  },
+  "runs": [
+    {
+      "name": "six_independent_regressions",
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python /private/tmp/dev007-avicenna-final-05/run_six.py",
+      "pytest_selection": [
+        "tests/integration/test_import_independent_pg.py",
+        "tests/integration/test_import_remaining_boundaries_pg.py"
+      ],
+      "result": "6 passed in 1.63s",
+      "junit_counts": {
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "output": "/private/tmp/dev007-avicenna-final-05/pg-output.txt",
+      "junit": "/private/tmp/dev007-avicenna-final-05/pg-results.xml",
+      "runner": "/private/tmp/dev007-avicenna-final-05/run_six.py",
+      "execution": "Fresh private socket-only PG17 cluster plus owned tiny child/actual ps. Synthetic vectors; no model inference. All six pass; tests include offline preprocessing and real child supervision as well as database cases."
+    },
+    {
+      "name": "targeted_offline",
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -p no:cacheprovider tests/test_local_encoding.py tests/test_import_jobs.py tests/test_import_worker.py -q --basetemp=/private/tmp/dev007-avicenna-final-05/offline-targeted --junitxml=/private/tmp/dev007-avicenna-final-05/offline-targeted.xml",
+      "result": "78 passed in 5.95s",
+      "junit_counts": {
+        "tests": 78,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "output": "/private/tmp/dev007-avicenna-final-05/offline-targeted-output.txt",
+      "junit": "/private/tmp/dev007-avicenna-final-05/offline-targeted.xml",
+      "deterministic_monitor_priority_cases": [
+        "test_monitor_timeout_rechecks_concurrent_bounds_before_latching[wall-resource_limit]",
+        "test_monitor_timeout_rechecks_concurrent_bounds_before_latching[stop-stopped]",
+        "test_monitor_timeout_rechecks_concurrent_bounds_before_latching[lease-lease_lost]",
+        "test_monitor_timeout_rechecks_concurrent_bounds_before_latching[none-monitor_failed]"
+      ]
+    }
+  ],
+  "resolved_findings": [
+    {
+      "id": "R1",
+      "finding": "Stop during scope lock wait must abort publication",
+      "evidence": "Integrated independent stop/wait case passes; publication receives stop and rolls back."
+    },
+    {
+      "id": "R1b",
+      "finding": "Stop after final lease SQL must abort publication",
+      "evidence": "Integrated final _live SQL stop injection now raises stopped and preserves running/unpublished state."
+    },
+    {
+      "id": "R2",
+      "finding": "Blocked heartbeat must not leave encoding child alive beyond wall budget",
+      "evidence": "Independent real child liveness case passes; watchdog does not call heartbeat and is joined on cleanup."
+    },
+    {
+      "id": "R3",
+      "finding": "VectorError on ninth generation must be handled as known rollback",
+      "evidence": "Real PG eight-generation setup; Worker exits2, task failed/index_failed, payload NULL, generation count8."
+    },
+    {
+      "id": "R4",
+      "finding": "Lost submit receipt must recover by known scoped key without source files",
+      "evidence": "Real submit receipt failure followed by deleting TXT/manifest; CLI get --key succeeds without body/token exposure."
+    },
+    {
+      "id": "R5",
+      "finding": "Whitespace-only chunks accepted but encoder rejects them",
+      "evidence": "Validation now rejects unsupported blank chunks before enqueue; independent compatibility case passes without loading model."
+    },
+    {
+      "id": "M1",
+      "finding": "Observed monitor timeout versus wall-error classification instability",
+      "evidence": "Final code rechecks stop, wall, lease when monitor_failed occurs; four deterministic priority cases and prior real wall-timeout test pass in 78-case targeted run."
+    }
+  ],
+  "historical_evidence_preserved": [
+    "/private/tmp/dev007-avicenna-review-01/pg-output.txt",
+    "/private/tmp/dev007-avicenna-final-03/independent-final-review.json",
+    "/private/tmp/dev007-avicenna-final-03/offline-full-output.txt",
+    "/private/tmp/dev007-avicenna-recheck-04/independent-six-recheck.json"
+  ],
+  "boundaries": {
+    "no_repo_BM_Git_writes": true,
+    "no_network_or_model_calls": true,
+    "no_existing_main_or_user_database_access": true,
+    "own_cluster": "new 0700 private Unix-socket-only cluster; stopped and removed; no TCP listener",
+    "source_tests": "Runtime fake/tiny encoder; synthetic vectors; actual PostgreSQL transactions and owned child process monitoring",
+    "full_regression": "Not rerun this round by explicit instruction; main owns final full offline/117PG/model execution",
+    "packaging": "Not independently revalidated this round; main owns package checks",
+    "real_model_smoke": "Previously read main result-final.json; no independent model inference claimed. Main plans latest final rerun.",
+    "counting": "Final 6+78 are this round; prior repeated tests are not added as unique coverage."
+  }
+}

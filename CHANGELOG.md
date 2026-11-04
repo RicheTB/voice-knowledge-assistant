@@ -1,5 +1,15 @@
 # 版本记录
 
+## v0.8.0 — 2026-11-04 — DEV-007本机TXT任务闭环
+
+- 完整主题TXT快照持久入队，Worker监督固定本地BGE-M3编码，同连接事务发布来源/向量/active指针/成功事件。输入1–16文件、64KiB/64块；幂等请求与首次DB快照分离；终态清任务payload，get只给无正文回执与result_current。
+- queue新增txt_import kind及002迁移；noop所有默认入口隔离。旧Worker必须停止后升级，不支持混版本消费；保留旧事实/八代上限，不自动GC或物理隐私清除。显式vka-import-jobs命令，回执0/2/3，不打印成功stdout。
+- 主Codex负责仓储/SQL/CLI/真实集成；Galileo限定编码监督/Worker及两测试；Avicenna独立复核。修复独立发现的锁等待stop失效、阻塞heartbeat延迟监督、容量VectorError逃逸；完整ID、实际范围和签收以DEV007票及basic-book为准。
+- 主完整679离线17.58s、117PG46.24s，最后监控两行调整后78针对性6.38s；独立6回归+78针对性PASS；真实3TXT/1query、两次PG重启、取消/删除通过。最终两次Worker12.912/8.989s、采样树RSS约1.44/1.46GiB；model_approval=false。一次真实非零未留错误码原因unknown，后续有界复测PASS，失败与诊断改进保留。0.8.0包无dev/embedding安装校验及API loopback/8CLI帮助通过；安装检查器两次失败原因保留main-verification.json。
+- 新增core/{import_jobs,import_cli,local_encoding}.py、sql/002_import_jobs.sql，三离线测试、两主PG导入测试、两Avicenna独立PG回归文件、scripts/import_smoke.py、docs/tasks/DEV-007.md和evals/import-pipeline-v1证据目录。修改queue.py、Worker main、pyproject/uv.lock、PG harness、旧迁移测试，以及README/ARCHITECTURE/Worker/infra/packages/tests文档和本日志。
+- 仅受信本机CLI闭环；HTTP上传、Web、网页/PDF、混合检索/Redis、付费授权和证据问答仍未实现。回滚保留新schema兼容层，停imports后可继续新版noop；不DROP用户资料或伪造降级。
+
+
 ## v0.7.1 — 2026-11-04 — DEV-006交付登记
 
 - 仅修改DEV-006票与本文件，登记已发布PR4、独立PASS、已关闭成员及等内容本地/远端实现SHA。包仍0.7.0；合并与共享最终参与记录见PR和basic-book。不修改已验收实现或冻结报告。

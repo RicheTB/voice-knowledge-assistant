@@ -2,7 +2,7 @@
 
 个人本机优先的知识助手。首版完成有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：已实现后端骨架、noop持久队列、TXT导入、真实BGE-M3评测、pgvector入库，以及DEV-006原子索引切换/读者租约；各票验收证据见docs/tasks。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、业务采集/问答接线或付费模型接入。
+**当前状态：已实现后端骨架、noop持久队列、TXT导入、真实BGE-M3评测、pgvector入库，DEV-006原子索引切换/读者租约，以及DEV-007本机TXT任务导入链路；各票验收证据见docs/tasks。** 可启动API、离线Worker或显式PG队列Worker；尚无Web界面、网页/PDF采集、HTTP上传、问答接线或付费模型接入。
 
 ## 仓库划分
 
@@ -97,7 +97,7 @@ TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符of
 
 ## 当前任务与下一步
 
-任务真源为[docs/tasks](docs/tasks/)；DEV001～003、DEV004、DEV005分别已合并PR1/2/3。当前DEV006补索引生命周期，接下来优先把TXT上传/导入、Worker和向量库连通，再做检索缓存与证据问答。正式模型无答案评测、研究队列权限/预算、长任务心跳和业务API仍需实现验收。Web、真实采集/问答尚未实现。
+任务真源为[docs/tasks](docs/tasks/)；DEV001～003、DEV004、DEV005分别已合并PR1/2/3。DEV006已合并PR4；DEV007接通本机TXT快照、Worker实际编码和索引原子发布，验收以该票为准。下一步优先HTTP上传/任务查询及中文混合检索，再做缓存与证据问答。正式模型无答案评测、研究队列权限/预算、收费研究恢复和业务API仍需实现验收。Web、真实采集/问答尚未实现。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -140,3 +140,31 @@ TTL默认30秒，允许1–60秒，总寿命最多300秒，每scope最多128活�
 activate回执的data_revision表示本次操作时当前事实版本（幂等恢复也如此），不是原建表快照。CLI码0/2/3含义沿用向量CLI。尤其acquire**不是幂等**：码3说明未知租约已占容量，最多等60秒过期后再申请；不盲重试。activate可用相同expected/目标重试恢复；ABA后的旧expected拒绝。旧代物理表保留，回滚只切索引且须同事实快照，不能恢复旧/删除正文。002升级后不直接降到只认识001的旧版本，保留兼容层或前向修复。
 
 真实切换/重启证据见[生命周期评测](evals/index-lifecycle-v1/README.md)，完整边界见[DEV-006](docs/tasks/DEV-006.md)。默认API/Worker尚不调用这些接口。
+
+
+## 本机TXT任务导入（DEV-007）
+
+显式迁移前停止旧Worker，新版本禁止与仅支持noop的旧版本混跑。安装本地编码依赖 `uv sync --locked --group embedding`，权重已按[固定清单](evals/bge-m3-cpu-v1/assets.json)准备；程序不会自动下载。配置专用VKA_DATABASE_URL，创建清单文件，例如：
+
+```json
+{"documents":[{"source_id":"my-doc","path":"/absolute/document.txt"}]}
+```
+
+```sh
+uv run --locked vka-import-jobs migrate --output /absolute/new-migration.json
+uv run --locked vka-import-jobs submit --owner-id local --scope-id topic-one \
+  --manifest /absolute/manifest.json --key import-001 --output /absolute/new-job.json
+uv run --locked --group embedding vka-worker --imports --once \
+  --model-root models/bge-m3-5617a9f --assets evals/bge-m3-cpu-v1/assets.json
+uv run --locked vka-import-jobs get --owner-id local --scope-id topic-one \
+  --task-id TASK_UUID --output /absolute/new-status.json
+# cancel提供相同owner/scope/task-id和新output；完成后的索引由vka-index获取租约检索
+```
+
+TASK_UUID取submit回执。一次提交该主题全部当前未删TXT（1–16文件、原始/归一化各≤64KiB、总≤64块；包含全空白块的输入提前拒绝），不能通过漏文件暗中删除来源。提交时保存归一化快照和raw hash，不保存原文件路径，不保证原始字节还原。Worker不会重读之后变化的原文件。正文/索引/成功事件同事务发布；资料或索引期间变化则失败，按当前完整批次显式重提，不自动合并。
+
+每主题最多4个queued/running任务、3次租约尝试、600秒总期限；编码子进程墙钟120秒、采样RSS4GiB，心跳5秒、租约30秒。独立监督避免阻塞DB心跳让计算失控；取消/停止/丢租不会发布迟到结果。正常停止清理自建子进程/私有临时正文；SIGKILL/断电残留可能需手工清理。监控依赖本机`/bin/ps`，不可观测时失败关闭，不能当成未受限执行。
+
+终态清任务payload，状态查询只含元数据；`result_current=false`表示历史结果已经失效。旧事实/物理向量表保留，八代满返回静态失败，不做自动GC。提交相同key和归一化内容恢复原任务；输入已变或提交回执丢失时使用`get --key 原提交key`（同时提供owner/scope）查询，不需要原文件或manifest；已知task-id也可查询，不能换key盲重试。CLI 0为新回执保存、2为操作失败（DB提交可能未知）、3为已提交但回执不可用；所有输出都必须是新文件且父目录存在。未来API需要鉴权和上传限制；本CLI只面向受信本机。
+
+[DEV007任务票](docs/tasks/DEV-007.md)记录实际开发者、返工与签收；[真实导入报告](evals/import-pipeline-v1/README.md)记录合成TXT/真实模型和两次PG重启。模型无答案质量门禁仍未通过，不将这个管线smoke算作完整RAG验收。

@@ -58,3 +58,7 @@ DEV-005向量迁移独立使用`vka-vectors migrate`，schema为vka_vector，SQL
 | v0.3.0 | 2026-11-04 | Codex | 新增隔离验收、可选专用实例操作、迁移与恢复边界 |
 | v0.6.0 | 2026-11-04 | Codex | 新增向量迁移/有界入库与隔离PG实测入口；不改既有数据库/服务 |
 | v0.7.0 | 2026-11-04 | Codex | 新增002索引生命周期迁移与不可直接降级说明，保留事实/旧代及容量限制 |
+| v0.8.0 | 2026-11-04 | Codex | 新增queue002导入快照/结果/清理保护及停旧Worker升级要求 |
+
+
+DEV007追加queue `sql/002_import_jobs.sql`，独立的vector002不改。先停止旧Worker，再显式`vka-import-jobs migrate --output 新回执`：先迁移vector再queue，跨schema不是一个整体事务，失败后可安全重试。任务kind不可变；DB触发器阻止无匹配active结果的import假成功，并在终态清任务payload。无混版本运行承诺。停imports后可用新版noop模式；回退只保留新schema兼容层或前向修复，不能删迁移记录降级。真实验证仅脚本自建集群，用户持久业务实例尚未部署。

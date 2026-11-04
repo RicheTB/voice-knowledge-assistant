@@ -1,0 +1,14 @@
+{
+  "status": "failed",
+  "stage": "real_worker_after_full_pg",
+  "observed": "Worker nonzero after 117 PG passed46.24s; smoke harness raised RuntimeError before reading task static code",
+  "root_cause": "unknown; original temporary cluster was cleaned before static code was captured",
+  "not_claimed": "ps timeout hypothesis is unproven; one-second observation tolerance is an engineering adjustment, not a proven root-cause repair",
+  "followup": [
+    "failure receipt persistence added to smoke harness",
+    "same-product-code retry runtime-recheck.json passed",
+    "one-second sample wait still capped by wall/lease; code/test changed by main and independently signed",
+    "result-accepted.json and result-repeat.json both passed"
+  ],
+  "model_approval": false
+}

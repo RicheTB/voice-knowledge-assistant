@@ -1,0 +1,40 @@
+{
+  "api_loopback_shutdown": true,
+  "status": "passed",
+  "package": "0.8.0",
+  "wheel_sha256": "20662c8432df0af792684c65ec75ce4119d6d79bf2d2406dca5004552c320c98",
+  "installed_core_resource_hashes": {
+    "queue.py": "3c8fe807300673f9b0ae58dc48012de1748a7db7cee9e8b53d6745a9746b59fe",
+    "local_encoding.py": "3d40093ac6e1598ef58ac44a7c7cc71d8491c89820bcb7890a63e1b2469b19a5",
+    "index_lifecycle.py": "f0728398c77cd858213c3dadeb178107f38ad2a879d6c827fdd0ad4805f1fa1d",
+    "config.py": "0ef4a4f75b5be65a65a8ff769a40db9f9b3f938beac6162ce316e83d8cb9a3cb",
+    "vector_store.py": "999e4a2c677d924d2b60ddd964b8f99893a092e8bb9127e6534cd4993deff214",
+    "text_import.py": "84e1c1d581af23d6d7c09037a9ef8b71744c9ccc9b4f06687070cda293b4ef8d",
+    "queue_cli.py": "0435953ee199b83baf5df7fdce7c448154343f9d2bfc08ab46425a9ade0b1b3d",
+    "index_cli.py": "dc5e6145e73bf72473b5769355410fc45be201bdd730a3e1aa0befecbd78d562",
+    "import_jobs.py": "6a0872bb75ab91b90cc9f6c9265d3bfdc6b877441401119dd646fdc9ce959fb8",
+    "retrieval_eval.py": "9ee6f5285345c65fa11e73e90326f04d005bca3d195e89c9c04adfaae0db2017",
+    "__init__.py": "036009e9993eb73a7068aa41936428d89da84483aa059a92f1672c7b9acb9a72",
+    "import_cli.py": "968d547311c3d1bb05600dcd176442d9699110c88923d5a86047432e163d71ca",
+    "eval_cli.py": "a712d078bec96423ffbbcba8357f00b63f68c63a5b910b11639610ca1f3762fb",
+    "model_assets.py": "9f24cbdf5fe6ea5fd9bd3f2341704c7df4595b1d4dc5e834a712c84d7ec97cc8",
+    "embedding_eval.py": "b0ee6ae5f5a1cbfc54db8b6dc8b0e351b270403e5f96aa33f65532a4bf7a3559",
+    "vector_cli.py": "84fb235ccaaddf5ca54ec4d89d92276a6850bf7fe122bb787eb016e4b132a3a6",
+    "vector_sql/001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+    "vector_sql/002_index_lifecycle.sql": "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495",
+    "sql/001_queue.sql": "ece605a2f6aa67fc3bc3f3024485a1d57374bd78847b61cbe820f0208db6a3ff",
+    "sql/002_import_jobs.sql": "c8596e395bb79c198d4ac41a465f37863ed46030afb40407bb65f7d4fc52a1ed"
+  },
+  "no_dev_or_embedding_dependencies": true,
+  "entrypoint_help": [
+    "vka-worker",
+    "vka-queue",
+    "vka-import-text",
+    "vka-eval",
+    "vka-embedding-eval",
+    "vka-vectors",
+    "vka-index",
+    "vka-import-jobs"
+  ],
+  "offline_worker_once": true
+}
