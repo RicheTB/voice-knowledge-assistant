@@ -2,7 +2,7 @@
 
 个人本机优先的知识助手。首版目标是有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：DEV001～014已发布；完整MVP仍未验收。** 已有本机Web、PG持久导入/pgvector、混合检索/Redis，以及[授权文本对话、历史和显式记忆](docs/authorized-chat.md)。DEV014已通过有界网页/PDF/上传、原文溯源与持久采集工程验收；准确测试与未完成项读[任务票](docs/tasks/DEV-014.md)。本地工程通过不代表真实供应商、完整质量或MVP最终验收通过。
+**当前状态：DEV001～014、DEV016～018已发布；完整MVP仍未验收。** 已有本机Web、PG持久导入/pgvector、混合检索/Redis，以及[授权文本对话、历史和显式记忆](docs/authorized-chat.md)。DEV014已通过有界网页/PDF/上传、原文溯源与持久采集工程验收；准确测试与未完成项读[任务票](docs/tasks/DEV-014.md)。本地工程通过不代表真实供应商、完整质量或MVP最终验收通过。
 
 本机运行/备份恢复工具在[DEV015草稿PR13](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，尚未合入main；异常信号动态签收仍有缺口。用户选择先使用模拟数据，[DEV016中文合成场景评测](docs/tasks/DEV-016.md)已交付：固定8份资料/16题、真实本地BGE和PG、模拟SDK响应。重跑方式和检索/生成质量边界见[评测说明](evals/synthetic-scenarios-v1/README.md)。真实主题/文本模型质量、问题驱动搜索补采、用户保留/RPO及最终验收仍待完成。
 
@@ -210,3 +210,4 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 |v0.15.1-doc|2026-11-05|Codex|更新DEV014工程签收与最终证据入口，保留发布和完整MVP未完成边界|
 |v0.15.4-doc|2026-11-05|Codex|同步已发布/草稿实际边界，增加DEV016模拟优先与分层评测入口；0.15.2/3在DEV015分支|
 |v0.15.5-doc|2026-11-05|Codex|新增运行时0.15.1中文追问与隔离/失效边界，保留旧评测和完整MVP门禁|
+|v0.16.0-doc|2026-11-05|Codex|补登记DEV018证据分类/规范拒答/资料入口及0.16.0已发布状态；真实语义质量未验收|
