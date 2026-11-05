@@ -1,0 +1,16 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+
+ ✓ evals/dogfood-ux-v1/reviewer-independent/expiry-fix1.test.tsx > fix1 1 hours: valid save uses absolute minute instant, shortcut alone never posts 109ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/expiry-fix1.test.tsx > fix1 24 hours: valid save uses absolute minute instant, shortcut alone never posts 17ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/expiry-fix1.test.tsx > fix1 168 hours: valid save uses absolute minute instant, shortcut alone never posts 15ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/expiry-fix1.test.tsx > fix1 shortcuts on empty form leave budget, every data checkbox and consent empty 28ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/expiry-fix1.test.tsx > fix1 manual edit replaces saved shortcut instant in payload 14ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/expiry-fix1.test.tsx > fix1 clearing or past manual edit "" invalidates old instant even on form submit 13ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/expiry-fix1.test.tsx > fix1 clearing or past manual edit "2026-10-31T12:00" invalidates old instant even on form submit 13ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  17:21:19
+   Duration  927ms (environment 53%, tests 24%, transform 14%, setup 7%, import 2%)
+

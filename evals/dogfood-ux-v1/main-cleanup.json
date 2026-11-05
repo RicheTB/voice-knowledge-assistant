@@ -1,0 +1,26 @@
+{
+  "owned_roots": [
+    {
+      "workspace": "/private/tmp/vka-dev031-baseline",
+      "state": "stopped",
+      "pid_absent": true,
+      "socket_empty": true,
+      "removed": true
+    },
+    {
+      "workspace": "/private/tmp/vka-dev031-final",
+      "state": "stopped",
+      "pid_absent": true,
+      "socket_empty": true,
+      "removed": true
+    }
+  ],
+  "user_default_workspace": "untouched",
+  "final_fixture_status_before_stop": {
+    "calls": 0,
+    "worker_failed": false,
+    "spent": 0,
+    "reserved": 0
+  },
+  "browser_space20_finished": true
+}

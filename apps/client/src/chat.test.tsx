@@ -72,7 +72,7 @@ test('topic change and logout abort pending chat and ignore private late replies
   await act(async () => pending.resolve(response({ response: answer })));
   expect(screen.queryByText(answer.result!.answer)).toBe(null);
   expect(fetcher.mock.calls.find(([path]) => path === `${conversationPath}/responses`)![1].signal?.aborted).toBe(true);
-  fireEvent.click(screen.getByRole('button', { name: '退出并清空' }));
+  fireEvent.click(screen.getByRole('button', { name: '退出登录' }));
   expect(screen.queryByText('中文问题')).toBe(null);
 });
 
@@ -234,4 +234,12 @@ test('conversation and audit history pagination use server cursors; history neve
   await screen.findByText('仅作审计的旧答案');
   expect(fetcher.mock.calls.some(([path]) => path === responsePath)).toBe(false);
   expect(screen.queryByRole('region', { name: '回答与证据' })).toBe(null);
+});
+
+test('memory data-scope denial explains the next action without expanding consent or resending', async () => {
+  const fetcher = chatFetch((path, init) => path === `${conversationPath}/responses` && init.method === 'POST' ? response({ response: { ...answer, state: 'failed', result: null, error_code: 'grant_scope_denied' } }) : undefined);
+  await openChat(); ask();
+  await screen.findByText(/问题或上下文包含未授权的数据类别/);
+  expect(screen.getByText(/问题或上下文包含未授权的数据类别/).textContent).toContain('不会自动扩大授权或重发');
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST').map(([path]) => path)).toEqual([`${conversationPath}/responses`]);
 });

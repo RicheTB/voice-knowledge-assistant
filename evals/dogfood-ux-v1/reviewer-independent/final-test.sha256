@@ -1,0 +1,5 @@
+9b2104f4495b1eb0d661f48aaf0782bbbc6f79c7c3fc04d1419fe5e205559670  apps/client/src/research.test.tsx
+c828d5d2c7453052818cc3325e11903fb8471129fb3fbf27388c7933924d7c6a  apps/client/src/chat.test.tsx
+7e9dc9044a7a210569d1b694fe0406d3376d2dbe371869bdc571d95aa4ef85eb  apps/client/src/workspace-experience.test.tsx
+212dc28c8e8990f57e6a6509fb2efd8466e352ec8143d8cfeeb9f2e0fbc9afb8  evals/dogfood-ux-v1/reviewer-independent/expiry-fix1.test.tsx
+2e64655096760ec9ca0b5a3727ce26f346c29d02adf8ae505d74bf2d04ded1ff  evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx

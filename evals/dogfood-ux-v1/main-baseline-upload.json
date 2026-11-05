@@ -1,0 +1,26 @@
+{
+  "kind": "baseline-txt-upload",
+  "uiMs": 2252.4000000059605,
+  "resources": [
+    {
+      "path": "/v1/topics/synthetic-chat/source-uploads/dogfood-note/source-50d410ec-1fff-4772-a4d2-61f1b047b894",
+      "duration": 16.19999998807907,
+      "start": 125.40000000596046
+    },
+    {
+      "path": "/v1/topics/synthetic-chat/collections/4cca6707-9fc6-45c2-b4f1-d27a2090ca67",
+      "duration": 11.600000023841858,
+      "start": 2145.2999999821186
+    },
+    {
+      "path": "/v1/topics/synthetic-chat/sources",
+      "duration": 8.5,
+      "start": 2157.9000000059605
+    },
+    {
+      "path": "/v1/topics",
+      "duration": 7.699999988079071,
+      "start": 2161.5999999940395
+    }
+  ]
+}

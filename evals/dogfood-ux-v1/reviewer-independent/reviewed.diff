@@ -1,0 +1,269 @@
+diff --git a/apps/client/src/App.tsx b/apps/client/src/App.tsx
+index 6880384..5dc226e 100644
+--- a/apps/client/src/App.tsx
++++ b/apps/client/src/App.tsx
+@@ -27,7 +27,7 @@ export function App() {
+     <a className="skip-link" href="#main">跳至工作区</a>
+     <header className="topbar">
+       <a className="brand" href="#main" aria-label="知序工作区"><span className="brand-mark" aria-hidden="true">知</span><span>知序<span className="brand-subtitle">本机知识工作区</span></span></a>
+-      <div className="header-actions"><span className="local-tag">本机 · 同源连接</span>{api && <button className="button-quiet" onClick={logout}>退出并清空</button>}</div>
++      <div className="header-actions"><span className="local-tag">本机 · 同源连接</span>{api && <button className="button-quiet" title="退出当前页面，保留本机资料和后台任务" onClick={logout}>退出登录</button>}</div>
+     </header>
+     {api ? <Session api={api} /> : <main id="main" className="login-layout">
+       <section className="intro"><p className="eyebrow">LOCAL KNOWLEDGE / 01</p><h1>让资料有序，<br />让证据可寻。</h1><p className="intro-copy">把本机文件或明确指定的静态网页整理为独立主题，从原文中检索线索，在使用前重新核验来源。</p><div className="intro-steps"><span>01 建立主题</span><span>02 采集资料</span><span>03 检索与问答</span></div><p className="muted">网页采集与模型问答各需明确授权；资料检索与记忆可独立使用。</p></section>
+diff --git a/apps/client/src/ChatSettings.tsx b/apps/client/src/ChatSettings.tsx
+index 35f2f42..a8c543d 100644
+--- a/apps/client/src/ChatSettings.tsx
++++ b/apps/client/src/ChatSettings.tsx
+@@ -79,6 +79,11 @@ function PolicyForm({ config, summary, disabled, save }: { config: ModelConfig;
+   const expiry = new Date(expires).getTime();
+   const validExpiry = Number.isFinite(expiry) && expiry > Date.now() && expiry <= Date.now() + 31 * 86400_000;
+   const valid = !!profile && !!config.model_id && config.enabled && config.configured && amounts.every(amount => amount !== null) && validExpiry && allowed.length > 0 && consent && !summary.frozen;
++  function chooseExpiry(hours: number) {
++    const date = new Date(Date.now() + hours * 3600_000);
++    const two = (value: number) => String(value).padStart(2, '0');
++    setExpires(`${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`);
++  }
+   function submit(event: FormEvent) {
+     event.preventDefault(); if (!valid || !profile || !config.model_id || disabled) return;
+     void save({ ...profile, provider: 'deepseek', model_id: config.model_id, output_token_limit: config.max_output_tokens,
+@@ -93,6 +98,8 @@ function PolicyForm({ config, summary, disabled, save }: { config: ModelConfig;
+       <label htmlFor="budget-call">单次预算 USD</label><input id="budget-call" inputMode="decimal" value={call} onChange={event => setCall(event.target.value)} placeholder="未授权" />
+       {[monthly, topic, call].some(value => value !== '' && usdToMicro(value) === null) && <Notice error>预算须为大于零的普通十进制，最多六位小数且不超过 1000000 USD；不做舍入。</Notice>}
+       <label htmlFor="grant-expiry">授权到期时间（本地时间，31 天内）</label><input id="grant-expiry" type="datetime-local" value={expires} onChange={event => setExpires(event.target.value)} />
++      <div className="inline-controls" aria-label="快捷选择授权期限">{[[1, '1 小时'], [24, '24 小时'], [168, '7 天']].map(([hours, label]) => <button type="button" className="button-quiet" key={hours} onClick={() => chooseExpiry(Number(hours))}>{label}</button>)}</div>
++      <p className="field-help">快捷选项只填写到期时间；仍须确认数据类别、预算并点击保存。</p>
+       {expires && !validExpiry && <Notice error>请选择未来 31 天内的有效时间。</Notice>}
+       <fieldset><legend>允许外发的数据类别（逐项明确选择）</legend>{(Object.keys(dataLabels) as DataKind[]).map(kind => <label className="check-label" key={kind}><input type="checkbox" checked={allowed.includes(kind)} onChange={event => setAllowed(previous => event.target.checked ? [...previous, kind] : previous.filter(value => value !== kind))} />{dataLabels[kind]}</label>)}</fieldset>
+       <label className="check-label"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />我同意向上述端点发送勾选数据，并按上述期限与三层预算调用指定模型</label>
+diff --git a/apps/client/src/SourcePanel.tsx b/apps/client/src/SourcePanel.tsx
+index 7a20c37..2c3b76b 100644
+--- a/apps/client/src/SourcePanel.tsx
++++ b/apps/client/src/SourcePanel.tsx
+@@ -146,29 +146,49 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
+     let timer: ReturnType<typeof setTimeout> | undefined;
+     let failures = 0;
+     let count = 0;
++    let halted = false;
++    let inProgress = false;
++    let deadline = Date.now() + 500;
++    let generation = 0;
+     const stop = () => { stopped = true; clearTimeout(timer); polls.cancel(); };
+     stopPoll.current = stop;
++    function schedule() {
++      if (stopped || halted || document.hidden || inProgress) return;
++      clearTimeout(timer);
++      timer = setTimeout(() => void poll(), Math.max(0, deadline - Date.now()));
++    }
+     async function poll() {
+-      if (stopped) return;
++      if (stopped || halted || document.hidden || inProgress) return;
++      inProgress = true;
++      const currentGeneration = generation;
+       try {
+         const value = envelope(await polls.get<unknown>(`${path}/collections/${encodeURIComponent(watch!.id)}`), 'job', isCollectionJob);
+-        if (stopped) return;
++        if (stopped || currentGeneration !== generation) return;
+         receive.current(value, watch!.key, watch!.id);
+         failures = 0; setError('');
+-        if (collectionTerminal(value)) return;
++        if (collectionTerminal(value)) { halted = true; return; }
+       } catch (cause) {
+-        if (stopped || aborted(cause)) return;
++        if (stopped || currentGeneration !== generation || aborted(cause)) return;
+         failures++;
+-        const stop = failures >= 5 || cause instanceof ApiError && (cause.status === 404 || cause.code === 'invalid_response');
+-        setError(`${sourceError(cause)} ${stop ? '自动查询已停止，请按原 key 手动查询。' : '仅重查任务状态，不重发提交。'}`);
+-        if (stop) return;
++        halted = failures >= 5 || cause instanceof ApiError && (cause.status === 404 || cause.code === 'invalid_response');
++        setError(`${sourceError(cause)} ${halted ? '自动查询已停止，请按原 key 手动查询。' : '仅重查任务状态，不重发提交。'}`);
++        if (halted) return;
++      } finally {
++        inProgress = false;
++        if (currentGeneration !== generation) schedule();
+       }
+-      if (++count >= 300) { setMessage('自动查询已达上限，请按原 key 手动查询；不会自动重新提交。'); return; }
++      if (++count >= 300) { halted = true; setMessage('自动查询已达上限，请按原 key 手动查询；不会自动重新提交。'); return; }
+       // Schedule only after the previous GET settles; delay is capped at 30 seconds.
+-      timer = setTimeout(() => void poll(), Math.min(30_000, 2000 * 2 ** failures));
++      deadline = Date.now() + Math.min(30_000, 2000 * 2 ** failures);
++      schedule();
++    }
++    function visibility() {
++      if (document.hidden) { generation++; clearTimeout(timer); polls.cancel(); }
++      else schedule();
+     }
+-    timer = setTimeout(() => void poll(), 2000);
+-    return stop;
++    document.addEventListener('visibilitychange', visibility);
++    schedule();
++    return () => { stop(); document.removeEventListener('visibilitychange', visibility); };
+   }, [watch, polls, path]);
+   function pausePolling() { stopPoll.current(); setWatch(null); }
+ 
+diff --git a/apps/client/src/Workspace.tsx b/apps/client/src/Workspace.tsx
+index 5e10691..2fa8e8e 100644
+--- a/apps/client/src/Workspace.tsx
++++ b/apps/client/src/Workspace.tsx
+@@ -29,6 +29,7 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
+   const [sourceLoading, setSourceLoading] = useState(true);
+   const [sourceError, setSourceError] = useState('');
+   const [jobsVersion, setJobsVersion] = useState(0);
++  const [advancedImport, setAdvancedImport] = useState(!!recoveryKey);
+   const [searchVersion, setSearchVersion] = useState(0);
+   const [privacyLocked, setPrivacyLocked] = useState(() => privacySession(api).attempts.has(topic.topic_id));
+   const [view, setView] = useState(privacyLocked ? 'privacy' : 'materials');
+@@ -61,20 +62,22 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
+     } catch (cause) { if (!aborted(cause)) { setSourceError(errorMessage(cause)); setSourceLoading(false); } }
+   }
+   useEffect(() => { if (!privacyLocked) void loadSources(); }, []);
++  useEffect(() => { if (recoveryKey) setAdvancedImport(true); }, [recoveryKey]);
+   return <section className="workspace-content" aria-label={privacyLocked ? '隐私清除回执工作区' : `${topic.name}工作区`}><div className="workspace-heading"><div><p className="eyebrow">TOPIC WORKSPACE</p><h1>{privacyLocked ? '隐私清除回执' : topic.name}</h1><p className="muted mono">{topic.topic_id}</p></div><span className="pill">采集资料 → 本机索引 → 原文证据</span></div>
+     <nav className="view-tabs" aria-label="主题工作视图">{[['materials', '资料与检索'], ['supplement', '问题补采'], ['research', '自动补采'], ['chat', '会话与聊天'], ['memory', '记忆管理'], ['settings', '模型与授权'], ['privacy', '主题隐私清除']].map(([id, label]) => <button key={id} disabled={privacyLocked && id !== 'privacy'} aria-pressed={view === id} onClick={() => openView(id)}>{label}</button>)}</nav>
+     {view === 'privacy' && <PrivacyPanel api={api} topicId={topic.topic_id} onStart={() => { clearContent(); setPrivacyLocked(true); }} onPurged={() => { setPrivacyLocked(true); onFactsChanged(); }} />}
+     {view === 'chat' && <ChatPanel api={api} topicId={topic.topic_id} recovery={chatRecovery} forgetConversation={forgetConversation} remember={(id, key, pending) => setChatRecovery(previous => ({ ...previous, [id]: { key, pending } }))} onOpenResearch={() => setView('research')} onOpenMaterials={() => setView('materials')} onOpenSupplement={question => { setSupplementQuestion(question); setView('supplement'); }} />}
+     {view === 'research' && <ResearchPanel api={api} topicId={topic.topic_id} />}
+-    {view === 'supplement' && <SourcePanel api={api} topicId={topic.topic_id} initialKind="supplement" initialQuestion={supplementQuestion} onFactsChanged={() => { void loadSources(); onFactsChanged(); }} onOpenChat={() => setView('chat')} />}
++    {view === 'supplement' && <SourcePanel api={api} topicId={topic.topic_id} initialKind="supplement" initialQuestion={supplementQuestion} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} />}
+     {view === 'memory' && <MemoryPanel api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}
+     {view === 'settings' && <ChatSettings api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}
+     {view === 'materials' && <><div className="workflow-note"><strong>先整理，再检索。</strong><span>采集指定资料，等待索引完成后检索候选；在使用证据前重新核验。</span></div>
+-    <div className="workbench"><div className="materials-column"><SourcePanel api={api} topicId={topic.topic_id} onFactsChanged={() => { void loadSources(); onFactsChanged(); }} onOpenChat={() => setView('chat')} /><section className="panel" aria-labelledby="import-title"><div className="section-heading"><div><p className="eyebrow">01 / MATERIALS</p><h2 id="import-title">高级完整快照 · TXT</h2></div><button className="button-quiet" disabled={sourceLoading} onClick={() => void loadSources()}>刷新来源</button></div>
++    <div className="workbench-jumps"><a href="#workspace-upload">添加资料</a><a href="#workspace-search">跳到检索</a></div>
++    <div className="workbench"><div className="materials-column" id="workspace-upload"><SourcePanel api={api} topicId={topic.topic_id} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} /><details className="advanced-import" open={advancedImport} onToggle={event => setAdvancedImport(event.currentTarget.open)}><summary>高级操作：完整 TXT 快照导入</summary><section className="panel" aria-labelledby="import-title"><div className="section-heading"><div><p className="eyebrow">01 / MATERIALS</p><h2 id="import-title">高级完整快照 · TXT</h2></div><button className="button-quiet" disabled={sourceLoading} onClick={() => void loadSources()}>刷新来源</button></div>
+       {sourceLoading && <Notice>正在读取当前来源…</Notice>}{sourceError && <Notice error>{sourceError}</Notice>}
+       <ImportPanel api={api} topicId={topic.topic_id} sources={sources} sourcesReady={!sourceLoading && !sourceError} hasMore={hasMore} recoveryKey={recoveryKey} rememberKey={rememberKey} onJob={() => { setJobsVersion(value => value + 1); void loadSources(); }} />
+-    </section><MaterialRemoval api={api} topicId={topic.topic_id} sources={sources} sourcesReady={!sourceLoading && !sourceError} hasMore={hasMore} onStart={() => setSearchVersion(value => value + 1)} onChanged={sourcesChanged} /><Jobs api={api} topicId={topic.topic_id} refreshVersion={jobsVersion} onSuccess={() => { void loadSources(); onFactsChanged(); }} /></div>
+-    <SearchPanel key={searchVersion} api={api} topicId={topic.topic_id} />
++    </section></details><MaterialRemoval api={api} topicId={topic.topic_id} sources={sources} sourcesReady={!sourceLoading && !sourceError} hasMore={hasMore} onStart={() => setSearchVersion(value => value + 1)} onChanged={sourcesChanged} /><Jobs api={api} topicId={topic.topic_id} refreshVersion={jobsVersion} onSuccess={() => { void loadSources(); onFactsChanged(); }} /></div>
++    <div className="search-slot" id="workspace-search" tabIndex={-1}><SearchPanel key={searchVersion} api={api} topicId={topic.topic_id} /></div>
+     </div></>}
+   </section>;
+ }
+diff --git a/apps/client/src/chat-settings.test.tsx b/apps/client/src/chat-settings.test.tsx
+index 63e3f06..2667b0a 100644
+--- a/apps/client/src/chat-settings.test.tsx
++++ b/apps/client/src/chat-settings.test.tsx
+@@ -119,3 +119,16 @@ test('settle usage requires real integer counts and uncertain reconcile never re
+   expect(posts).toHaveLength(1);
+   expect(JSON.parse(String(posts[0][1].body))).toMatchObject({ action: 'settle_usage', input_tokens: 12, output_tokens: 5 });
+ });
++
++test.each([[1, '1 小时'], [24, '24 小时'], [168, '7 天']] as const)('expiry shortcut %s hours fills a local minute without authorizing', async (hours, label) => {
++  const fetcher = chatFetch(); await settings();
++  const field = screen.getByLabelText('授权到期时间（本地时间，31 天内）') as HTMLInputElement;
++  expect(field.value).toBe('');
++  const before = Date.now(); fireEvent.click(screen.getByRole('button', { name: label }));
++  const elapsed = new Date(field.value).getTime() - before;
++  expect(elapsed).toBeGreaterThanOrEqual(hours * 3600_000 - 60_000);
++  expect(elapsed).toBeLessThanOrEqual(hours * 3600_000 + 1000);
++  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
++  expect((screen.getByRole('button', { name: '保存明确授权' }) as HTMLButtonElement).disabled).toBe(true);
++  expect((screen.getByLabelText('当前问题') as HTMLInputElement).checked).toBe(false);
++});
+diff --git a/apps/client/src/chat.test.tsx b/apps/client/src/chat.test.tsx
+index a7b8f16..dded3b8 100644
+--- a/apps/client/src/chat.test.tsx
++++ b/apps/client/src/chat.test.tsx
+@@ -72,7 +72,7 @@ test('topic change and logout abort pending chat and ignore private late replies
+   await act(async () => pending.resolve(response({ response: answer })));
+   expect(screen.queryByText(answer.result!.answer)).toBe(null);
+   expect(fetcher.mock.calls.find(([path]) => path === `${conversationPath}/responses`)![1].signal?.aborted).toBe(true);
+-  fireEvent.click(screen.getByRole('button', { name: '退出并清空' }));
++  fireEvent.click(screen.getByRole('button', { name: '退出登录' }));
+   expect(screen.queryByText('中文问题')).toBe(null);
+ });
+ 
+diff --git a/apps/client/src/import.test.tsx b/apps/client/src/import.test.tsx
+index 28a90fc..48e306e 100644
+--- a/apps/client/src/import.test.tsx
++++ b/apps/client/src/import.test.tsx
+@@ -49,7 +49,7 @@ test('a file read finishing after logout cannot reveal the filename or batch in
+   Object.defineProperty(file, 'arrayBuffer', { value: () => new Promise<ArrayBuffer>(done => { finish = done; }) });
+   installFetch(); render(<App />); connect(); await chooseTopic();
+   fireEvent.change(screen.getByLabelText(/选择 TXT 完整批次/), { target: { files: [file] } });
+-  fireEvent.click(screen.getByRole('button', { name: '退出并清空' }));
++  fireEvent.click(screen.getByRole('button', { name: '退出登录' }));
+   connect('second-token'); await chooseTopic();
+   await act(async () => finish(new TextEncoder().encode('abc').buffer));
+   expect(document.body.textContent).not.toContain('PRIVATE_FILE_SENTINEL');
+diff --git a/apps/client/src/session.test.tsx b/apps/client/src/session.test.tsx
+index aee0410..8831589 100644
+--- a/apps/client/src/session.test.tsx
++++ b/apps/client/src/session.test.tsx
+@@ -18,7 +18,7 @@ describe('session boundary', () => {
+     expect(options.credentials).toBe('omit');
+     expect(options.headers).toEqual({ Authorization: 'Bearer synthetic-private-token' });
+     expect(document.body.textContent).not.toContain('synthetic-private-token');
+-    fireEvent.click(screen.getByRole('button', { name: '退出并清空' }));
++    fireEvent.click(screen.getByRole('button', { name: '退出登录' }));
+     expect(options.signal?.aborted).toBe(true);
+     expect((screen.getByLabelText('访问令牌') as HTMLInputElement).value).toBe('');
+     expect(storageRead).not.toHaveBeenCalled(); expect(storageWrite).not.toHaveBeenCalled(); expect(cookieWrite).not.toHaveBeenCalled();
+@@ -39,7 +39,7 @@ describe('session boundary', () => {
+     installFetch(path => path === '/v1/topics' ? response({ error: { code: 'unauthorized' } }, 401) : undefined);
+     render(<App />); connect();
+     await screen.findByText('凭据无效或已过期，连接已退出，页面状态已清空。');
+-    expect(screen.queryByRole('button', { name: '退出并清空' })).toBe(null);
++    expect(screen.queryByRole('button', { name: '退出登录' })).toBe(null);
+   });
+ });
+ 
+diff --git a/apps/client/src/styles.css b/apps/client/src/styles.css
+index 1264383..2c4506b 100644
+--- a/apps/client/src/styles.css
++++ b/apps/client/src/styles.css
+@@ -1023,12 +1023,9 @@ details p {
+   .workbench {
+     grid-template-columns:minmax(0,1fr);
+   }
+-  .search-panel {
+-    grid-row:2;
+-  }
+-  .materials-column {
+-    grid-row:1;
+-  }
++  .search-slot { grid-row:2; }
++  .materials-column { display:contents; }
++  .source-panel { grid-row:1; }
+   .workspace-heading>.pill {
+     display:none;
+   }
+@@ -1223,3 +1220,11 @@ details p {
+   .getting-started-steps button { padding:14px 12px; gap:9px; }
+   .getting-started-content { padding:0 14px 16px; }
+ }
++
++/* DEV031: keep routine upload/search ahead of complete-snapshot maintenance. */
++.workbench-jumps { display:flex; gap:16px; margin:0 0 16px; }
++.workbench-jumps a { color:var(--accent); text-underline-offset:3px; }
++.search-slot { min-width:0; scroll-margin-top:20px; }
++.advanced-import { min-width:0; border:1px solid var(--line); border-radius:8px; background:#fff; }
++.advanced-import > summary { padding:16px 20px; color:var(--muted); cursor:pointer; font-weight:600; }
++.advanced-import > .panel { border:0; border-top:1px solid var(--line); border-radius:0 0 8px 8px; }
+diff --git a/apps/client/src/test-utils.ts b/apps/client/src/test-utils.ts
+index 97b3f50..9e8a2a0 100644
+--- a/apps/client/src/test-utils.ts
++++ b/apps/client/src/test-utils.ts
+@@ -33,6 +33,8 @@ export function connect(token = 'synthetic-test-token') {
+ }
+ export async function chooseTopic(name = '主题甲') {
+   fireEvent.click(await screen.findByRole('button', { name: new RegExp(name) }));
++  const advanced = screen.getByText('高级操作：完整 TXT 快照导入').closest('details');
++  if (advanced && !advanced.open) fireEvent.click(screen.getByText('高级操作：完整 TXT 快照导入'));
+   await screen.findByText('暂无来源，可以开始第一批导入。');
+ }
+ export function syntheticFile(name = '资料.txt', text = '合成资料') {
+diff --git a/apps/client/src/upload-readiness.test.tsx b/apps/client/src/upload-readiness.test.tsx
+index 6ebb031..00bf111 100644
+--- a/apps/client/src/upload-readiness.test.tsx
++++ b/apps/client/src/upload-readiness.test.tsx
+@@ -174,7 +174,7 @@ test.each(['unmount', 'topic-change', 'logout'] as const)('%s aborts a reader an
+   else if (lifetime === 'topic-change') {
+     view.rerender(<SourcePanel api={api!} topicId="topic-b" onFactsChanged={changed} />);
+     await screen.findByText('精确主机：无');
+-  } else fireEvent.click(button('退出并清空'));
++  } else fireEvent.click(button('退出登录'));
+   expect(reader.abort).toHaveBeenCalledTimes(1);
+   await act(async () => reader.complete());
+   expect(posts(fetcher)).toHaveLength(0); expect(uuid).not.toHaveBeenCalled(); expect(changed).not.toHaveBeenCalled();

@@ -1,0 +1,18 @@
+{
+  "kind": "baseline-answer",
+  "uiMs": 914,
+  "resources": [
+    {
+      "path": "/v1/topics/synthetic-chat/conversations/a6071a82-37ee-4dd7-a067-1a8848997f63/responses",
+      "duration": 397.5
+    },
+    {
+      "path": "/v1/topics/synthetic-chat/conversations/a6071a82-37ee-4dd7-a067-1a8848997f63/history",
+      "duration": 5.199999988079071
+    },
+    {
+      "path": "/v1/topics/synthetic-chat/responses/65ebfcbb-f740-4b72-ae7c-55e2e420cac8/research",
+      "duration": 12.399999976158142
+    }
+  ]
+}

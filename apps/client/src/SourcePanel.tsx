@@ -146,29 +146,49 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
     let timer: ReturnType<typeof setTimeout> | undefined;
     let failures = 0;
     let count = 0;
+    let halted = false;
+    let inProgress = false;
+    let deadline = Date.now() + 500;
+    let generation = 0;
     const stop = () => { stopped = true; clearTimeout(timer); polls.cancel(); };
     stopPoll.current = stop;
+    function schedule() {
+      if (stopped || halted || document.hidden || inProgress) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => void poll(), Math.max(0, deadline - Date.now()));
+    }
     async function poll() {
-      if (stopped) return;
+      if (stopped || halted || document.hidden || inProgress) return;
+      inProgress = true;
+      const currentGeneration = generation;
       try {
         const value = envelope(await polls.get<unknown>(`${path}/collections/${encodeURIComponent(watch!.id)}`), 'job', isCollectionJob);
-        if (stopped) return;
+        if (stopped || currentGeneration !== generation) return;
         receive.current(value, watch!.key, watch!.id);
         failures = 0; setError('');
-        if (collectionTerminal(value)) return;
+        if (collectionTerminal(value)) { halted = true; return; }
       } catch (cause) {
-        if (stopped || aborted(cause)) return;
+        if (stopped || currentGeneration !== generation || aborted(cause)) return;
         failures++;
-        const stop = failures >= 5 || cause instanceof ApiError && (cause.status === 404 || cause.code === 'invalid_response');
-        setError(`${sourceError(cause)} ${stop ? '自动查询已停止，请按原 key 手动查询。' : '仅重查任务状态，不重发提交。'}`);
-        if (stop) return;
+        halted = failures >= 5 || cause instanceof ApiError && (cause.status === 404 || cause.code === 'invalid_response');
+        setError(`${sourceError(cause)} ${halted ? '自动查询已停止，请按原 key 手动查询。' : '仅重查任务状态，不重发提交。'}`);
+        if (halted) return;
+      } finally {
+        inProgress = false;
+        if (currentGeneration !== generation) schedule();
       }
-      if (++count >= 300) { setMessage('自动查询已达上限，请按原 key 手动查询；不会自动重新提交。'); return; }
+      if (++count >= 300) { halted = true; setMessage('自动查询已达上限，请按原 key 手动查询；不会自动重新提交。'); return; }
       // Schedule only after the previous GET settles; delay is capped at 30 seconds.
-      timer = setTimeout(() => void poll(), Math.min(30_000, 2000 * 2 ** failures));
+      deadline = Date.now() + Math.min(30_000, 2000 * 2 ** failures);
+      schedule();
     }
-    timer = setTimeout(() => void poll(), 2000);
-    return stop;
+    function visibility() {
+      if (document.hidden) { generation++; clearTimeout(timer); polls.cancel(); }
+      else schedule();
+    }
+    document.addEventListener('visibilitychange', visibility);
+    schedule();
+    return () => { stop(); document.removeEventListener('visibilitychange', visibility); };
   }, [watch, polls, path]);
   function pausePolling() { stopPoll.current(); setWatch(null); }
 
