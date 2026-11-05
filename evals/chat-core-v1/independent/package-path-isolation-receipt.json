@@ -1,0 +1,20 @@
+{
+  "scope": "isolated interpreter import-resolution demonstration only; package verifier NOT executed",
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "-S",
+    "-c",
+    "import json; from pathlib import Path; import vka_core,vka_api,vka_worker; print(json.dumps({m.__name__:str(Path(m.__file__).resolve().parent) for m in (vka_core,vka_api,vka_worker)}))"
+  ],
+  "environment": {
+    "PATH": "/usr/bin:/bin",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core:/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/api:/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/worker"
+  },
+  "exit_code": 0,
+  "stdout": "{\"vka_core\": \"/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core\", \"vka_api\": \"/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/api/vka_api\", \"vka_worker\": \"/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/worker/vka_worker\"}\n",
+  "stderr": "",
+  "script_sha256_before": "21f5042d1ed877142e106acb23e6d6ac23960cf8d20e381c82517e5a29086ed0",
+  "script_sha256_after": "21f5042d1ed877142e106acb23e6d6ac23960cf8d20e381c82517e5a29086ed0"
+}

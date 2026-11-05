@@ -1,0 +1,65 @@
+FFF..................................................................... [ 25%]
+........................................................................ [ 51%]
+........................................................................ [ 77%]
+.............................................................            [100%]
+=================================== FAILURES ===================================
+_________ test_no_dispatch_if_revoked_during_preflight_resolve[forget] _________
+test_independent_core.py:97: in test_no_dispatch_if_revoked_during_preflight_resolve
+    asyncio.run(scenario())
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+test_independent_core.py:96: in scenario
+    assert len(runtime.calls) == 0, "revocation completed before dispatch, yet runtime was called"
+E   AssertionError: revocation completed before dispatch, yet runtime was called
+E   assert 1 == 0
+E    +  where 1 = len([{'question': '资料在哪？', 'history': [], 'memories': [{'scope': 'profile', 'key': 'synthetic', 'value': 'synthetic-forgot...thetic', 'version_sha256': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'start': 0, ...}], ...}])
+E    +    where [{'question': '资料在哪？', 'history': [], 'memories': [{'scope': 'profile', 'key': 'synthetic', 'value': 'synthetic-forgot...thetic', 'version_sha256': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'start': 0, ...}], ...}] = <test_independent_core.Runtime object at 0x10b2d0910>.calls
+_________ test_no_dispatch_if_revoked_during_preflight_resolve[cancel] _________
+test_independent_core.py:97: in test_no_dispatch_if_revoked_during_preflight_resolve
+    asyncio.run(scenario())
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+test_independent_core.py:96: in scenario
+    assert len(runtime.calls) == 0, "revocation completed before dispatch, yet runtime was called"
+E   AssertionError: revocation completed before dispatch, yet runtime was called
+E   assert 1 == 0
+E    +  where 1 = len([{'question': '资料在哪？', 'history': [], 'memories': [{'scope': 'profile', 'key': 'synthetic', 'value': 'synthetic-forgot...thetic', 'version_sha256': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'start': 0, ...}], ...}])
+E    +    where [{'question': '资料在哪？', 'history': [], 'memories': [{'scope': 'profile', 'key': 'synthetic', 'value': 'synthetic-forgot...thetic', 'version_sha256': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'start': 0, ...}], ...}] = <test_independent_core.Runtime object at 0x10b394dd0>.calls
+__________ test_cancel_during_begin_does_not_orphan_running_response ___________
+test_independent_core.py:125: in test_cancel_during_begin_does_not_orphan_running_response
+    asyncio.run(scenario())
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+test_independent_core.py:124: in scenario
+    assert repo.row["state"] == "failed", "begin committed but cancellation lost its response/token"
+E   AssertionError: begin committed but cancellation lost its response/token
+E   assert 'running' == 'failed'
+E     
+E     - failed
+E     + running
+=========================== short test summary info ============================
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant::test_no_dispatch_if_revoked_during_preflight_resolve[forget]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant::test_no_dispatch_if_revoked_during_preflight_resolve[cancel]
+FAILED ../../../Users/zyb/Desktop/mcp/voice-knowledge-assistant::test_cancel_during_begin_does_not_orphan_running_response
+3 failed, 274 passed in 1.33s

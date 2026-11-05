@@ -1,0 +1,74 @@
+.........................................FFFF                            [100%]
+=================================== FAILURES ===================================
+_______ test_real_pg_revocation_during_preflight_blocks_dispatch[forget] _______
+pg-tests/test_independent_races_pg.py:51: in test_real_pg_revocation_during_preflight_blocks_dispatch
+    asyncio.run(scenario())
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+pg-tests/test_independent_races_pg.py:43: in scenario
+    assert dispatched_count == 0, 'revocation committed before actual SDK transport was entered'
+E   AssertionError: revocation committed before actual SDK transport was entered
+E   assert 1 == 0
+_______ test_real_pg_revocation_during_preflight_blocks_dispatch[cancel] _______
+pg-tests/test_independent_races_pg.py:51: in test_real_pg_revocation_during_preflight_blocks_dispatch
+    asyncio.run(scenario())
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+pg-tests/test_independent_races_pg.py:43: in scenario
+    assert dispatched_count == 0, 'revocation committed before actual SDK transport was entered'
+E   AssertionError: revocation committed before actual SDK transport was entered
+E   assert 1 == 0
+_____ test_real_pg_forget_during_old_key_revalidation_never_replays_answer _____
+pg-tests/test_independent_races_pg.py:82: in test_real_pg_forget_during_old_key_revalidation_never_replays_answer
+    asyncio.run(scenario())
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+pg-tests/test_independent_races_pg.py:76: in scenario
+    with pytest.raises(AnswerError, match='context_changed'):
+E   Failed: DID NOT RAISE AnswerError
+____________ test_real_pg_cancel_during_committed_begin_is_terminal ____________
+pg-tests/test_independent_races_pg.py:116: in test_real_pg_cancel_during_committed_begin_is_terminal
+    asyncio.run(scenario())
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+pg-tests/test_independent_races_pg.py:111: in scenario
+    assert row['state'] == 'failed', 'committed response remains running after coroutine cancellation'
+E   AssertionError: committed response remains running after coroutine cancellation
+E   assert 'running' == 'failed'
+E     
+E     - failed
+E     + running
+=========================== short test summary info ============================
+FAILED pg-tests/test_independent_races_pg.py::test_real_pg_revocation_during_preflight_blocks_dispatch[forget]
+FAILED pg-tests/test_independent_races_pg.py::test_real_pg_revocation_during_preflight_blocks_dispatch[cancel]
+FAILED pg-tests/test_independent_races_pg.py::test_real_pg_forget_during_old_key_revalidation_never_replays_answer
+FAILED pg-tests/test_independent_races_pg.py::test_real_pg_cancel_during_committed_begin_is_terminal
+4 failed, 41 passed in 6.60s

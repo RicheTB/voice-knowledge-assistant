@@ -1,0 +1,23 @@
+[
+  {
+    "original": "test_independent_core.py",
+    "imported": "tests/test_chat_independent_core.py",
+    "original_sha256": "f05521d9d5812ad547f0e20ac3051e303fc88b4c96e6be5cc703c17a990c0916",
+    "imported_sha256": "7c18025a61b0316bd05e18485ceb693e9af2073bac51639faa1a395817159140",
+    "non_import_ast_equal": true
+  },
+  {
+    "original": "test_cancel_settle.py",
+    "imported": "tests/test_chat_cancel_settle.py",
+    "original_sha256": "94d138cc598d2cd9219930172d85475835ab25037c99532b3ad4443aa09b9815",
+    "imported_sha256": "4469563c08b390bf5377945c6a4780c105d1066ee87b9a4e5b66ca0dd5b3f288",
+    "non_import_ast_equal": true
+  },
+  {
+    "original": "pg-tests/test_independent_races_pg.py",
+    "imported": "tests/integration/test_chat_independent_pg.py",
+    "original_sha256": "3e33767bd42606e3f899c75da2044e27c84da5d543186be617eaef9088b44e75",
+    "imported_sha256": "c88971a999abef9d7532105da2ca74ef71b4f946fcaad53d65c95ddcd4548096",
+    "non_import_ast_equal": true
+  }
+]

@@ -1,0 +1,64 @@
+"""Read-only final manifest/wheel/receipt verification; no tests or subprocesses."""
+from pathlib import Path
+import hashlib
+import json
+import zipfile
+
+ROOT = Path('/Users/zyb/Desktop/mcp/voice-knowledge-assistant')
+BASE = Path('/private/tmp/vka-dev012-review')
+manifest_path = ROOT/'evals/chat-core-v1/final-source-sha256.json'
+manifest_raw = manifest_path.read_bytes()
+manifest = json.loads(manifest_raw)
+prior = json.loads((BASE/'frozen-tree-review.json').read_text())['source_hashes']
+allowed = ('packages/core/', 'apps/api/vka_api/', 'apps/worker/vka_worker/', 'tests/', 'scripts/')
+assert all((p.startswith(allowed) or p in ('pyproject.toml', 'uv.lock'))
+           and '..' not in Path(p).parts and not Path(p).is_absolute() for p in manifest)
+actual = {p: hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in manifest}
+changed = sorted(p for p in manifest if prior.get(p) != actual[p])
+wheel = ROOT/'dist/voice_knowledge_assistant-0.13.0-py3-none-any.whl'
+wheel_hash = hashlib.sha256(wheel.read_bytes()).hexdigest()
+with zipfile.ZipFile(wheel) as archive:
+    resources = {p: hashlib.sha256(archive.read(p)).hexdigest() for p in archive.namelist()
+                 if p.startswith(('vka_core/', 'vka_api/', 'vka_worker/')) and Path(p).suffix in ('.py', '.sql')}
+expected = {}
+for prefix, relative in [('vka_core/', 'packages/core/vka_core/'),
+                         ('vka_api/', 'apps/api/vka_api/'),
+                         ('vka_worker/', 'apps/worker/vka_worker/')]:
+    expected.update({prefix+p[len(relative):]: h for p,h in manifest.items() if p.startswith(relative)})
+author_path = ROOT/'evals/chat-core-v1/package-verification-isolated.json'
+author = json.loads(author_path.read_text())
+canonical = json.loads((BASE/'canonical-receipt.json').read_text())
+sdk_bound = all(actual[p] == canonical['after'][str(ROOT/p)]
+                for p in ('packages/core/vka_core/agent_runtime.py', 'tests/test_agent_runtime.py'))
+race = json.loads((BASE/'pg-fix-r123-receipt.json').read_text())
+race_bound = all(actual[p] == race['after'][p] for p in (
+    'packages/core/vka_core/grounded_chat.py', 'packages/core/vka_core/chat_store.py',
+    'packages/core/vka_core/chat_contracts.py', 'packages/core/vka_core/chat_sql/001_chat.sql'))
+comparison = json.loads((BASE/'imported-probe-comparison.json').read_text())
+probes_bound = all(r['non_import_ast_equal'] and actual[r['imported']] == r['imported_sha256'] for r in comparison)
+receipt = {
+    'manifest_sha256': hashlib.sha256(manifest_raw).hexdigest(),
+    'manifest_items': len(manifest), 'mismatches': [p for p in manifest if manifest[p] != actual[p]],
+    'changed_since_previous_freeze': changed, 'source_hashes': actual,
+    'manifest_file_unchanged_during_check': manifest_path.read_bytes() == manifest_raw,
+    'sdk_matches_independent_canonical_run': sdk_bound,
+    'chat_core_matches_independent_pg_fix_run': race_bound,
+    'imported_probes_match_ast_comparison': probes_bound,
+    'wheel_sha256': wheel_hash,
+    'wheel_matches_announced_hash': wheel_hash == 'bafdebb15ea2ce323c7c88a474412084d863e5bdfd41e3c85a28e51b49033d0c',
+    'wheel_resource_count': len(resources),
+    'wheel_resources_match_frozen_source': resources == expected,
+    'wheel_resources_match_author_isolated_receipt': resources == author['installed_resource_hashes'],
+    'author_isolated_receipt_status': author['status'],
+    'author_isolated_import_origins_verified': author['isolated_import_origins_verified'],
+    'author_isolated_receipt_sha256': hashlib.sha256(author_path.read_bytes()).hexdigest(),
+    'package_verifier_executed_by_reviewer': False,
+    'tests_executed_in_this_check': False,
+}
+(BASE/'final-freeze-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+print(json.dumps({k:v for k,v in receipt.items() if k != 'source_hashes'},indent=2))
+assert len(manifest) == 126 and not receipt['mismatches']
+assert changed == ['scripts/verify_chat_package.py']
+assert all((sdk_bound, race_bound, probes_bound, resources == expected,
+            resources == author['installed_resource_hashes'], receipt['wheel_matches_announced_hash'],
+            receipt['manifest_file_unchanged_during_check']))

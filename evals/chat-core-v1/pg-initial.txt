@@ -1,0 +1,60 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 204 items
+
+tests/integration/test_cache_independent_redis.py ssss                   [  1%]
+tests/integration/test_chat_store_pg.py sssssssssssssssssssssssssssssss  [ 17%]
+tests/integration/test_grounded_chat_pg.py .....                         [ 19%]
+tests/integration/test_http_independent_pg.py ...                        [ 21%]
+tests/integration/test_hybrid_independent_pg.py .......                  [ 24%]
+tests/integration/test_hybrid_pg.py ..                                   [ 25%]
+tests/integration/test_import_cli_pg.py ..                               [ 26%]
+tests/integration/test_import_http_pg.py .....                           [ 28%]
+tests/integration/test_import_independent_pg.py ...                      [ 30%]
+tests/integration/test_import_jobs_pg.py .....................           [ 40%]
+tests/integration/test_import_remaining_boundaries_pg.py ...             [ 42%]
+tests/integration/test_index_cli_pg.py ..                                [ 43%]
+tests/integration/test_index_lifecycle_pg.py .............               [ 49%]
+tests/integration/test_index_review_pg.py .....                          [ 51%]
+tests/integration/test_queue.py .........................                [ 64%]
+tests/integration/test_queue_cli.py ..                                   [ 65%]
+tests/integration/test_queue_review.py ....                              [ 67%]
+tests/integration/test_search_independent_pg.py .............            [ 73%]
+tests/integration/test_search_snapshot_pg.py ...........                 [ 78%]
+tests/integration/test_vector_cli_pg.py .                                [ 79%]
+tests/integration/test_vector_store_pg.py .............................. [ 94%]
+......                                                                   [ 97%]
+tests/integration/test_workspace_independent_pg.py ...                   [ 98%]
+tests/integration/test_workspace_pg.py ...                               [100%]
+
+=========================== short test summary info ============================
+SKIPPED [2] tests/integration/test_cache_independent_redis.py:59: main agent must provide dedicated synthetic Redis socket
+SKIPPED [1] tests/integration/test_cache_independent_redis.py:68: main agent must provide dedicated synthetic Redis socket
+SKIPPED [1] tests/integration/test_cache_independent_redis.py:84: main agent must provide dedicated synthetic Redis socket
+SKIPPED [1] tests/integration/test_chat_store_pg.py:186: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [2] tests/integration/test_chat_store_pg.py:207: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [2] tests/integration/test_chat_store_pg.py:221: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:233: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:245: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:259: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:268: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:284: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:309: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [3] tests/integration/test_chat_store_pg.py:333: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:363: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:382: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:408: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:416: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [4] tests/integration/test_chat_store_pg.py:432: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [4] tests/integration/test_chat_store_pg.py:456: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:481: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:495: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:519: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:539: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+SKIPPED [1] tests/integration/test_chat_store_pg.py:562: Opt in with CHAT_STORE_RUN_PG=1; fixture provisions a NEW private PG17
+======================= 169 passed, 35 skipped in 44.16s =======================
+PASS: restart retained queued task and stable event IDs
