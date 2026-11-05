@@ -80,7 +80,7 @@ def fetch(url, *, allowed_hosts, on_attempt, heartbeat, stop, wall_seconds):
     }
 
 
-def prepare_web(source: Path, destination: Path):
+def prepare_web(source: Path, destination: Path, *, persistent=False):
     """Copy a trusted local build; the original application is never edited."""
     if destination.exists() or destination.is_symlink():
         raise ValueError("new trial web directory required")
@@ -94,11 +94,20 @@ def prepare_web(source: Path, destination: Path):
     if original.count("<body>") != 1 or original.count("</head>") != 1:
         raise ValueError("unsupported trial build")
     urls = "、".join("<code>" + html.escape(url) + "</code>" for url in PAGES)
+    notice = (
+        "<strong>模拟模式 · 本机保留</strong>　回答、向量和费用数字均为模拟；不调用真实模型或外站。"
+        "请只使用合成资料。输入 stop 正常退出后数据保留；删除主题不等于删除整个工作区。"
+        if persistent
+        else (
+            "<strong>模拟模式 · 临时数据</strong>　回答、向量和费用数字均为模拟；"
+            "不调用真实模型或外站。"
+            "退出演示后本次资料与会话会删除。请使用合成资料。"
+        )
+    )
     banner = (
         '<aside class="vka-trial-banner" aria-label="模拟试用提示">'
-        "<strong>模拟模式 · 临时数据</strong>　回答、向量和费用数字均为模拟；不调用真实模型或外站。"
-        "退出演示后本次资料与会话会删除。请使用合成资料。"
-        "<details><summary>试用步骤与可用示例网址</summary>"
+        + notice
+        + "<details><summary>试用步骤与可用示例网址</summary>"
         "<p>先选择“青岚资料室 · 模拟试用”，在“模型与授权”明确设置模拟额度与数据类别，"
         "再进入会话提问并查看引用。也可新建空主题，授权后试自动补采。</p>"
         "<p>来源host仅填 <code>example.org</code>；支持的指定网址：" + urls + "。"

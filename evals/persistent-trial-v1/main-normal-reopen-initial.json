@@ -1,0 +1,12 @@
+{
+  "owned_base": "/private/tmp/vka-dev030-ox4_pxjx",
+  "workspace": "/private/tmp/vka-dev030-ox4_pxjx/workspace",
+  "external_business_calls": 0,
+  "cycles": [],
+  "status": "failed",
+  "error_type": "BillingError",
+  "cleanup_normal_exit": 0,
+  "owned_pg_stopped": true,
+  "diagnostic": "synthetic unknown probe incorrectly supplied snapshot=None for an active index; admission correctly rejected snapshot_changed before an operation; use snapshot of already completed answer",
+  "first_root_preserved_stopped": true
+}

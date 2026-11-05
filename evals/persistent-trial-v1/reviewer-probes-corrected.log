@@ -1,0 +1,12 @@
+....F                                                                    [100%]
+=================================== FAILURES ===================================
+_____________ test_api_thread_failure_must_not_count_as_clean_stop _____________
+evals/persistent-trial-v1/reviewer-probes.py:155: in test_api_thread_failure_must_not_count_as_clean_stop
+    with pytest.raises((retained.local.LocalError, RuntimeError)):
+E   Failed: DID NOT RAISE any of (LocalError, RuntimeError)
+----------------------------- Captured stdout call -----------------------------
+{"control_file": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/persistent-trial-v1/reviewer-probes-corrected-tmp/test_api_thread_failure_must_n0/control.json"}
+{"mode": "synthetic_persistent", "url": "http://127.0.0.1:12345/app/", "token_file": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/persistent-trial-v1/reviewer-probes-corrected-tmp/test_api_thread_failure_must_n0/api-token", "commands": ["status", "stop"], "data_deleted_on_exit": false, "workspace": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/persistent-trial-v1/reviewer-probes-corrected-tmp/test_api_thread_failure_must_n0"}
+=========================== short test summary info ============================
+FAILED evals/persistent-trial-v1/reviewer-probes.py::test_api_thread_failure_must_not_count_as_clean_stop
+1 failed, 4 passed in 1.02s

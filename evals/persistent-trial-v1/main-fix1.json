@@ -1,0 +1,12 @@
+{
+  "status": "fix1_ready",
+  "main_tests": 76,
+  "original_reviewer_counterexamples_pass": true,
+  "fixes": [
+    "strip PG and VKA environment before database entry",
+    "capture unexpected API thread return/error, including during shutdown; refuse resumable state"
+  ],
+  "formatting": "one missing blank fixed after initial Ruff format check",
+  "normal_reopen_before_fix": "main-normal-reopen-fixed.json retained; current bound inputs changed intentionally, do not alter old root binding",
+  "actual_fix1_not_yet_run": true
+}

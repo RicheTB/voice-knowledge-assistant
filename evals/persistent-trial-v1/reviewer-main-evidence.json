@@ -1,0 +1,53 @@
+{
+  "method": "Read-only JSON/file hashes/stat only; no DB query, process/service/signal/network action; no token plaintext recorded. Rotation/old401 and DB equality are author-run assertions inspected in source, not independently re-executed.",
+  "main_runtime_hashes_match_review": true,
+  "cycles_ledger_equal": true,
+  "roots": [
+    {
+      "base": "/private/tmp/vka-dev030-ox4_pxjx",
+      "marker_present": true,
+      "root_mode": "0o700",
+      "root_owner_matches": true,
+      "trial_state": "stopped",
+      "trial_mode": "synthetic_persistent",
+      "trial_root_matches": true,
+      "pidfile_absent": true,
+      "runtime_modes": {
+        "trial.json": "0o600",
+        "control.json": "0o600",
+        "api-token": "0o600",
+        "lifecycle.lock": "0o600"
+      },
+      "current_token_files_hash_match": true,
+      "control_synthetic_only": true,
+      "bound_scripts_match_review": true,
+      "pg_config_hashes_match": true
+    },
+    {
+      "base": "/private/tmp/vka-dev030-fgj1slpx",
+      "marker_present": true,
+      "root_mode": "0o700",
+      "root_owner_matches": true,
+      "trial_state": "stopped",
+      "trial_mode": "synthetic_persistent",
+      "trial_root_matches": true,
+      "pidfile_absent": true,
+      "runtime_modes": {
+        "trial.json": "0o600",
+        "control.json": "0o600",
+        "api-token": "0o600",
+        "lifecycle.lock": "0o600"
+      },
+      "current_token_files_hash_match": true,
+      "control_synthetic_only": true,
+      "bound_scripts_match_review": true,
+      "pg_config_hashes_match": true
+    }
+  ],
+  "evidence_sha256": {
+    "main-normal-reopen-fixed.json": "42321a87b196075a090de79bb08830eb5b411c845f992e784170ccadddbcbb50",
+    "main-normal-reopen-initial.json": "7fd0786a1bb0ede7dd8f96b54d5996ec4dc189cc476dc694562f0c6411116afb",
+    "main-normal-reopen.py": "3545565b94b599b53cc30693c517d17bb84baccae1f7cc7988a9c33617aa6dcf",
+    "main-normal-reopen-initial.py": "57eda0820c034ef22fa7262a00a6bbdcccbb7b6b61375655a9509aee2c6b564d"
+  }
+}

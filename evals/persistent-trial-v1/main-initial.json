@@ -1,0 +1,23 @@
+{
+  "task": "DEV-030",
+  "stage": "initial_offline",
+  "joint_cases": 70,
+  "author_subset": 45,
+  "main_state_subset": 25,
+  "ruff": "main 3 and author3 passed",
+  "failures": [
+    "Main initial programmatic indentation selected pg helper instead of init block; syntax and long-line checks failed before any execution; corrected and Ruff formatted.",
+    "First main test identity parameter root collided with helper positional root; 69pass1fail; renamed helper argument directory, subsequent70passed."
+  ],
+  "source_sha256": {
+    "scripts/trial_workspace.py": "d5252104cb74012178eaad080f2d5c546a92ec4f1fe2cdb61017e31476224195",
+    "scripts/chat_fixture.py": "ace51f69895486516ba3509b8ec315933db240f5bc8f936f07a6f5186f6a5ff8",
+    "scripts/try_mvp.py": "d20433512d416466dc8a81251f93f591656f1f3df175a7d7e230510fb051e614",
+    "scripts/trial_support.py": "579867046895aa93d14963dc5ed759dcba0cd975988edd71e3f3713e924c3899",
+    "tests/test_trial_workspace.py": "65cabbde57d5393ed8cefc010dc79fffd126b538b5682598917c8a57ee05e729",
+    "tests/test_persistent_trial_entry.py": "70bc34f6ece2c5550b80f72defe585c4975f9e230ae4b8201223d4bd3383f0b5",
+    "打开保留模拟试用.command": "df117af8d1a9ac7653671007204dff79e260161d1231c7cfe29ecf5bc5b3fe86"
+  },
+  "actual_pg_not_started": true,
+  "venv": "editable0.28 self only offline/no-deps install; no external changes"
+}

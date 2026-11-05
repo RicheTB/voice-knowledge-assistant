@@ -1,0 +1,10 @@
+{
+  "command": "uv build --offline (without --wheel)",
+  "status": "failed",
+  "reason": "untracked historical reviewer pytest symlinks entered default sdist; uv rejects absolute external symlink on unpack",
+  "wheel_created": false,
+  "artifact_never_delivered": true,
+  "correction": "only wheel is a supported release artifact for this task; build --wheel explicitly; do not delete unrelated reviewer work",
+  "discarded_sdist_sha256": "4a87953e557c2fd0f2d227d94b0cf4b0164078d77b0b312d254ab0a5580a4fc3",
+  "own_failed_sdist_removed": true
+}

@@ -1,0 +1,11 @@
+{
+  "python": "3.11.16 (main, Sep  1 2026, 14:08:22) [Clang 22.1.3 ]",
+  "executable": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+  "project_version": "0.28.0",
+  "pytest_plugin_autoload": false,
+  "bytecode_writes": false,
+  "pytest_cache": false,
+  "services_started": false,
+  "signals_tested": false,
+  "network_tests": false
+}
