@@ -1,0 +1,28 @@
+{
+  "at_utc": "2026-11-05T20:09:53.553407+00:00",
+  "before": {
+    "scripts/try_mvp.py": "f63a279b86dfb0f2fd952371ee712469f5e00ca1575e63de0a4d1cabda21d4bb",
+    "tests/test_trial_preflight.py": "655204ca5e7683b9ecf49c2a39ca0944ad3f3f665e7c680bc70a695cc1f26d97",
+    "tests/test_trial_launcher.py": "f95a3e807ab13dd35114ec5f05999901e04086af9725e10c0b3b99a10b228df6",
+    "启动模拟试用.command": "be70e09c7f90c6c0e5dbc7b91e024401e077ef95cc0d3af059c5b00733254cc7",
+    "scripts/chat_fixture.py": "53dd693d35ea6a9ddbf925332ecab3bd95e3d483211f0d90178a34b417ec9be5",
+    "scripts/trial_support.py": "4458401a278a9ceec271acadf43c8a9dec2f9766c37c25cf8ffa055d36cb3441",
+    "apps/api/vka_api/web_routes.py": "d08f69a3ec4fed1284ca94044b9bdf2402ac80fb3e0f71c07c2d70405f5ea746",
+    "pyproject.toml": "2e4808f5e08fc121512747fbac3ef830b9777a20b9d0b7a8d5b8907d3c310efb",
+    "uv.lock": "b766475910b5d43ac79a895981930a427887b6feaa0ce3e82c34b9cffcb48903",
+    "evals/trial-launcher-v1/reviewer-probes.py": "5362830a74a7fc1782c51e8ae111421683c83571c32bf7e320808bb9e7671e0f"
+  },
+  "after": {
+    "scripts/try_mvp.py": "f63a279b86dfb0f2fd952371ee712469f5e00ca1575e63de0a4d1cabda21d4bb",
+    "tests/test_trial_preflight.py": "655204ca5e7683b9ecf49c2a39ca0944ad3f3f665e7c680bc70a695cc1f26d97",
+    "tests/test_trial_launcher.py": "f95a3e807ab13dd35114ec5f05999901e04086af9725e10c0b3b99a10b228df6",
+    "启动模拟试用.command": "be70e09c7f90c6c0e5dbc7b91e024401e077ef95cc0d3af059c5b00733254cc7",
+    "scripts/chat_fixture.py": "53dd693d35ea6a9ddbf925332ecab3bd95e3d483211f0d90178a34b417ec9be5",
+    "scripts/trial_support.py": "4458401a278a9ceec271acadf43c8a9dec2f9766c37c25cf8ffa055d36cb3441",
+    "apps/api/vka_api/web_routes.py": "d08f69a3ec4fed1284ca94044b9bdf2402ac80fb3e0f71c07c2d70405f5ea746",
+    "pyproject.toml": "2e4808f5e08fc121512747fbac3ef830b9777a20b9d0b7a8d5b8907d3c310efb",
+    "uv.lock": "b766475910b5d43ac79a895981930a427887b6feaa0ce3e82c34b9cffcb48903",
+    "evals/trial-launcher-v1/reviewer-probes.py": "5362830a74a7fc1782c51e8ae111421683c83571c32bf7e320808bb9e7671e0f"
+  },
+  "unchanged_during_test": true
+}

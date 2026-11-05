@@ -1,0 +1,66 @@
+{
+  "at_utc": "2026-11-05T20:11:17.580655+00:00",
+  "provenance": "Main executed real launch before Fix1; reviewer only read receipts and hashed build files. No reviewer PG/browser/network execution.",
+  "main_evidence_sha256": {
+    "main-normal-launch.json": "cedeecb006689a541ada5a38c265c95db5efab3261e870f8e190cb830d495fc9",
+    "main-build-final.json": "0b07adc4c13fea6764ac05e196069e9e502cf3438e86bce8f4eeaccaecc8357c",
+    "main-package.json": "11cb0a88e9f30e09ab9ad28b7a1bff1dc8431d8ef40503a1e0c9fbdcac607488"
+  },
+  "actual_dist_sha256": {
+    "index.html": "6f27d14110cec9fd82196f52ce7a9807b67ab512be026627268c72b9d15bf64f",
+    "assets/index-Dl8qItXv.css": "300a62e212061ed376668a866ca65ce261f9768d864edf69f4de308e1c9afd0b",
+    "assets/index-Dii15MO3.js": "66d5817c8829c622187d77f97ba241312d393c60a78f289475a79982c2e664e1"
+  },
+  "matches_main_build_report": true,
+  "matches_dev026_final_archive": true,
+  "launch_asset_matches_final_js": true,
+  "main_receipts": {
+    "main-normal-launch.json": {
+      "entry": "./启动模拟试用.command",
+      "startup": "passed",
+      "url": "http://127.0.0.1:51741/app/",
+      "owned_root": "/private/tmp/vka-pg-wouay89t",
+      "http_app_status": 200,
+      "trial_banner_visible_in_html": true,
+      "asset_http_status": 200,
+      "asset_sha256": "66d5817c8829c622187d77f97ba241312d393c60a78f289475a79982c2e664e1",
+      "topic_route_status": 200,
+      "credentials_printed": false,
+      "external_provider_calls": 0,
+      "mode": "synthetic_temporary",
+      "browser_workflow_repeated": false,
+      "normal_stdin_status": {
+        "calls": 0,
+        "worker_failed": false,
+        "spent": 0,
+        "reserved": 0
+      },
+      "normal_stdin_stop_exit": 0,
+      "owned_root_absent_after": true
+    },
+    "main-build-final.json": {
+      "build": "npm run build with existing Node24.22.2 and node_modules",
+      "exit": 0,
+      "typecheck": "passed",
+      "same_as_dev026_final": true,
+      "current_dist_sha256": {
+        "index.html": "6f27d14110cec9fd82196f52ce7a9807b67ab512be026627268c72b9d15bf64f",
+        "assets/index-Dl8qItXv.css": "300a62e212061ed376668a866ca65ce261f9768d864edf69f4de308e1c9afd0b",
+        "assets/index-Dii15MO3.js": "66d5817c8829c622187d77f97ba241312d393c60a78f289475a79982c2e664e1"
+      }
+    },
+    "main-package.json": {
+      "wheel": "voice_knowledge_assistant-0.26.0-py3-none-any.whl",
+      "sha256": "160fc6193bf921549d189d8db0d4a4ccf70545b868e90c17ceb1f28d50a17b30",
+      "external_packages_unchanged": 70,
+      "direct_dependencies_unchanged": true,
+      "agents_requirement": "0.24.0",
+      "api_bytes_equal": true,
+      "offline_lock_build_passed": true,
+      "fresh_install_repeated": false,
+      "launcher_is_repository_script_not_wheel_entry": true,
+      "normal_launch_source_version": "0.25.0 before marker-only0.26",
+      "installed_project_metadata": "0.22.0"
+    }
+  }
+}

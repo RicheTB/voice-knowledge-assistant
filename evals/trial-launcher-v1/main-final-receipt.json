@@ -1,0 +1,33 @@
+{
+  "task": "DEV-028",
+  "status": "accepted_scope_only",
+  "main_id": "01a0c21b-9bf6-70d3-9896-385321ddb39e",
+  "main_model": "gpt-6-astra",
+  "author": {
+    "id": "01a1ad4d-5abc-71b2-80e3-14a3366b9e98",
+    "nickname": "Godel",
+    "model": "gpt-6.1-terra",
+    "effort": "high",
+    "status": "closed",
+    "tests": 10
+  },
+  "reviewer": {
+    "id": "01a1ad50-18a8-79a1-b0f1-8ab00097115a",
+    "nickname": "Zeno",
+    "model": "gpt-6-astra inherited",
+    "effort": "high",
+    "status": "closed",
+    "tests": 42
+  },
+  "checks": "author10/main11/main21/reviewer42 overlap; not additive",
+  "real_launch": "main-normal-launch.json; before stricter-only preflight fixes; final check ready",
+  "package": "main-package.json",
+  "forbidden_signal_probes_run": false,
+  "external_calls": 0,
+  "source_sha256": {
+    "scripts/try_mvp.py": "32e98ec22cbe08f74667480c031e0b6cd5e2f5544d425d9a425b4fb8558ed9d7",
+    "启动模拟试用.command": "be70e09c7f90c6c0e5dbc7b91e024401e077ef95cc0d3af059c5b00733254cc7",
+    "tests/test_trial_preflight.py": "655204ca5e7683b9ecf49c2a39ca0944ad3f3f665e7c680bc70a695cc1f26d97",
+    "tests/test_trial_launcher.py": "f95a3e807ab13dd35114ec5f05999901e04086af9725e10c0b3b99a10b228df6"
+  }
+}

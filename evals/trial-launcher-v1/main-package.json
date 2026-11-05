@@ -1,0 +1,13 @@
+{
+  "wheel": "voice_knowledge_assistant-0.26.0-py3-none-any.whl",
+  "sha256": "160fc6193bf921549d189d8db0d4a4ccf70545b868e90c17ceb1f28d50a17b30",
+  "external_packages_unchanged": 70,
+  "direct_dependencies_unchanged": true,
+  "agents_requirement": "0.24.0",
+  "api_bytes_equal": true,
+  "offline_lock_build_passed": true,
+  "fresh_install_repeated": false,
+  "launcher_is_repository_script_not_wheel_entry": true,
+  "normal_launch_source_version": "0.25.0 before marker-only0.26",
+  "installed_project_metadata": "0.22.0"
+}

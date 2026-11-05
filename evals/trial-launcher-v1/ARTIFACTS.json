@@ -1,0 +1,43 @@
+{
+  "format": "vka-task-artifacts-v1",
+  "task": "DEV-028",
+  "source_sha256": {
+    "scripts/try_mvp.py": "32e98ec22cbe08f74667480c031e0b6cd5e2f5544d425d9a425b4fb8558ed9d7",
+    "启动模拟试用.command": "be70e09c7f90c6c0e5dbc7b91e024401e077ef95cc0d3af059c5b00733254cc7",
+    "tests/test_trial_preflight.py": "655204ca5e7683b9ecf49c2a39ca0944ad3f3f665e7c680bc70a695cc1f26d97",
+    "tests/test_trial_launcher.py": "f95a3e807ab13dd35114ec5f05999901e04086af9725e10c0b3b99a10b228df6",
+    "docs/tasks/DEV-028.md": "607b883849aca3534ef03570436082b972f593da8895d05e21fa24028732179f",
+    "docs/FIRST-TRIAL.md": "713f396a8861d662cad48d9581323cf2b18a8947942eb8312707103949ffaa80",
+    "docs/OVERNIGHT-MVP.md": "92561def51c6b509a768b10944f289eaa5396ef1b8cfebf21dcc120d0bd6d62b",
+    "README.md": "1b2771e01a7c62a6bfdbd793a115bfed19223b3b6ca5e853f1dbbac866b7ca5b",
+    "ARCHITECTURE.md": "aea11e6e3db618c5ed11aff98e4dce19cc06abd545e54808998969c110a10aa9",
+    "CHANGELOG.md": "5b5cbacc738cc2a4a662e8bac284e31a1981d0a9ed48f93e9e31eab3a4013fdd",
+    "pyproject.toml": "c5c6f98ff1c0614b444b6e4e5af4b98de6339d16c73f6740dbf79e3cfe695cc6",
+    "uv.lock": "c65cb5cb622c07fde8bf4da4f67a722d0f6c27abcc758f66cb75834035726728",
+    "apps/api/vka_api/main.py": "6c6e65402cd886ebbbe6c31b8fafcc57b1e214b1041ccd10cea0ed102272daed"
+  },
+  "artifacts": {
+    "evals/trial-launcher-v1/README.md": "61cdfbccaa9fe8d3c478bd73bc6b24cca76a23eb639ef3809847d42d4482067b",
+    "evals/trial-launcher-v1/author-receipt.md": "7d2f785b728bf05211f57d9bb341c0a6f529f274d2763c30c7721f18c2161abc",
+    "evals/trial-launcher-v1/main-build-final.json": "0b07adc4c13fea6764ac05e196069e9e502cf3438e86bce8f4eeaccaecc8357c",
+    "evals/trial-launcher-v1/main-build-identity.json": "0f5e27f7f380ee5c76b1a2656b111951134908a983a5d9f00d72b8cfface9300",
+    "evals/trial-launcher-v1/main-final-receipt.json": "422771f80879e219c83c96f59e22e98b84b04d976d71b71813f0497f0ca12efd",
+    "evals/trial-launcher-v1/main-normal-launch.json": "cedeecb006689a541ada5a38c265c95db5efab3261e870f8e190cb830d495fc9",
+    "evals/trial-launcher-v1/main-package.json": "11cb0a88e9f30e09ab9ad28b7a1bff1dc8431d8ef40503a1e0c9fbdcac607488",
+    "evals/trial-launcher-v1/main-receipt.json": "3e3b854eb1a796ec53c40c3b413031e953e87b00278c5a52623f0aa8cb304d0c",
+    "evals/trial-launcher-v1/reviewer-artifacts.json": "34b1386c41a4b14e83d4a0a10633b065ea38db259cf8cf1079faf4eba9d5e9c9",
+    "evals/trial-launcher-v1/reviewer-base-initial.txt": "9fcee0cfb65bf2d1152a115d612fffe118e2bab8d5fa0195427f1b50d6e8751c",
+    "evals/trial-launcher-v1/reviewer-base-probe.py": "e12153f906cdf03023a338c91439a75c75a842655d0f6a56b92f1587294f500f",
+    "evals/trial-launcher-v1/reviewer-final-tests.txt": "2a87f202723b380fb5bc4a0a83c29c1bc1707f8aa52ef547e5bdaa66462fe483",
+    "evals/trial-launcher-v1/reviewer-final.md": "32cc5475fcdfa1f862e4b4d6ccdc59a4ea3ea69403259dba7c0e5cb7539bf31f",
+    "evals/trial-launcher-v1/reviewer-fix1-retest.txt": "22c679d201502b05a87ae1f65206f570b7ade5bc9effcc930c64a24b6be3d775",
+    "evals/trial-launcher-v1/reviewer-initial.md": "731bdcd8e0360ca884b40b52adeb639c3520376257b9261dd7183bd02359805f",
+    "evals/trial-launcher-v1/reviewer-main-evidence.json": "58096b936761f06d3a481a796f2b26d3732a534adc83804aa02278e0f82c2a91",
+    "evals/trial-launcher-v1/reviewer-probes-initial.txt": "a642052c24b8803310d7d4870a8f86ad9b49ea064cdf6518010413868b7eb3ac",
+    "evals/trial-launcher-v1/reviewer-probes.py": "5362830a74a7fc1782c51e8ae111421683c83571c32bf7e320808bb9e7671e0f",
+    "evals/trial-launcher-v1/reviewer-source-final.json": "a182273f9862535c45599a712a86666a7e61969cb182e4896e7205a16a08869a",
+    "evals/trial-launcher-v1/reviewer-source-fix1.json": "0c1eca6fa8cfa32c41a11a51b45858f5163b50ef13655748aedf934bcac618ff",
+    "evals/trial-launcher-v1/reviewer-source-initial.json": "03c3aff153bf2ef4b745855f936bff366bfb01fdc662a1d36909af9e608ff08a",
+    "evals/trial-launcher-v1/reviewer-ticket21-initial.txt": "aab836a1930dcd9847522ead407532327cf23391802eb5a17851db3c1f379495"
+  }
+}

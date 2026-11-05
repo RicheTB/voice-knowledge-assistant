@@ -1,0 +1,28 @@
+{
+  "main_model": "gpt-6-astra",
+  "main_id": "01a0c21b-9bf6-70d3-9896-385321ddb39e",
+  "main_preflight_initial": 11,
+  "main_joint_fix1": 21,
+  "author_cli": 10,
+  "reviewer_fix1_joint_and_probes": 41,
+  "subset_counts_not_additive": true,
+  "original_failures": [
+    "web path /app mount omitted; initial check returned not ready although build present",
+    "author initial process guard intercepted readonly postgres version; corrected isolated fixture, then10pass",
+    "author system py_compile cache permission failure; AST parse succeeded",
+    "main Ruff imports and2longlines in author test; sorted/formatted",
+    "independent8/20 probes detected preflight/serve mismatch and uncaught malformed path/TOML"
+  ],
+  "normal_launch": "main-normal-launch.json",
+  "check_after_fix1": "ready true,7checks true; no services",
+  "main_check_command": ".venv/bin/python -I scripts/try_mvp.py --check --json",
+  "main_joint_command": ".venv/bin/pytest -q tests/test_trial_preflight.py tests/test_trial_launcher.py",
+  "forbidden_signal_probes_run": false,
+  "actual_network": "owned loopback only; no external provider/fetch",
+  "source_hashes": {
+    "scripts/try_mvp.py": "f63a279b86dfb0f2fd952371ee712469f5e00ca1575e63de0a4d1cabda21d4bb",
+    "启动模拟试用.command": "be70e09c7f90c6c0e5dbc7b91e024401e077ef95cc0d3af059c5b00733254cc7",
+    "tests/test_trial_preflight.py": "655204ca5e7683b9ecf49c2a39ca0944ad3f3f665e7c680bc70a695cc1f26d97",
+    "tests/test_trial_launcher.py": "f95a3e807ab13dd35114ec5f05999901e04086af9725e10c0b3b99a10b228df6"
+  }
+}

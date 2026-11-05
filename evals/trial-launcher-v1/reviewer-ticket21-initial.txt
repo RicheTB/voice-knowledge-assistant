@@ -1,0 +1,4 @@
+COMMAND ["/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python", "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_trial_preflight.py", "tests/test_trial_launcher.py", "--basetemp=/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-work/ticket-21"]
+EXIT 0
+.....................                                                    [100%]
+21 passed in 0.05s
