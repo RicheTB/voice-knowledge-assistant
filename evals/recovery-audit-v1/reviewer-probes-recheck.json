@@ -1,0 +1,72 @@
+{
+  "valid_unknown_control": {
+    "rejected": false,
+    "equal_projection": true,
+    "consistency_issues": {
+      "reference": [],
+      "restored": []
+    },
+    "safe_to_resume": false
+  },
+  "duplicate_response_id": {
+    "rejected": false,
+    "equal_projection": true,
+    "consistency_issues": {
+      "reference": [],
+      "restored": []
+    },
+    "safe_to_resume": false
+  },
+  "duplicate_deletion_request_key": {
+    "rejected": false,
+    "equal_projection": true,
+    "consistency_issues": {
+      "reference": [],
+      "restored": []
+    },
+    "safe_to_resume": false
+  },
+  "grant_scope_missing": {
+    "rejected": false,
+    "equal_projection": true,
+    "consistency_issues": {
+      "reference": [],
+      "restored": []
+    },
+    "safe_to_resume": false
+  },
+  "released_but_charged": {
+    "rejected": false,
+    "equal_projection": true,
+    "consistency_issues": {
+      "reference": [],
+      "restored": []
+    },
+    "safe_to_resume": false
+  },
+  "unknown_balance_gap_control": {
+    "rejected": false,
+    "equal_projection": true,
+    "consistency_issues": {
+      "reference": [
+        {
+          "code": "ledger_totals_mismatch",
+          "table": "months",
+          "key": "2026-11"
+        }
+      ],
+      "restored": [
+        {
+          "code": "ledger_totals_mismatch",
+          "table": "months",
+          "key": "2026-11"
+        }
+      ]
+    },
+    "safe_to_resume": false
+  },
+  "file_roundtrip_0600": "pass",
+  "actual_input_mutation": "rejected",
+  "directory_replacement_pinned_fd": "pass",
+  "core_sha256": "6db47ab34a4c5e4d24ed5fab547d6cab28af51197d5d77f4ecb1e8ef8152e7a7"
+}

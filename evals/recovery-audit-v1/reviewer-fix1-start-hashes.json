@@ -1,0 +1,10 @@
+{
+  "packages/core/vka_core/recovery_audit.py": "772fa454413c6983c9c60b8f11cdbcd2e04d5197b93d850bc370d16ff2d206ea",
+  "tests/test_recovery_audit.py": "963626d2b3aa1288cb2aea1697fcbbd8a7702d605d58f4a2fbe380be33c362a7",
+  "scripts/local_mvp.py": "be89bef925f53dd94ba13cca06486af6fb054837212db7d0748d52b929c4b5f1",
+  "tests/test_local_recovery_audit.py": "97753b959626702a432a07bdf03332c398db657495bc649fcc84ae2d1d016f4a",
+  "evals/recovery-audit-v1/reviewer-probes.py": "bd42ec545182d24bf673bf7bf6580b339dfc84843e395f2fec2d2775fa408bbf",
+  "evals/recovery-audit-v1/reviewer-pg-evidence-check.py": "412db30bcdf6a1c26ce437896219d0be889e8df43cd890d765a97ad68c4ea38c",
+  "evals/recovery-audit-v1/reviewer-initial-review.md": "9f2fb422c838d825ed0ca5e31db0e431a2e48a8d0a49944829940b3701dc5ea6",
+  "evals/recovery-audit-v1/main-offline-fix1.txt": "3dfb972afb9f34703fa0175341317f075dbab29fb3d605058f64ffeaa321f3bf"
+}

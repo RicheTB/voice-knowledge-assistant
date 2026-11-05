@@ -1,0 +1,13 @@
+{
+  "corrected_accidental_project_version_global_replacement": true,
+  "unpublished_initial_wheel_not_delivered": true,
+  "dependency_package_records_unchanged": 70,
+  "pyproject_dependencies_equal_base": true,
+  "wheel_agents_requirement": "0.24.0",
+  "wheel": "/private/tmp/vka-dev027-dist-fix2/voice_knowledge_assistant-0.25.0-py3-none-any.whl",
+  "wheel_sha256": "d5d3af39e1f02ea9a66b135ec1ac4fac2bd2bf82bdd7a98a8643c1980d6ee29f",
+  "core_and_api_bytes_equal": true,
+  "fresh_install_tested": false,
+  "initial_inspection_failure": "system python3 lacks tomllib; repeated with repository Python3.11",
+  "offline_lock_and_build_exit_code": 0
+}

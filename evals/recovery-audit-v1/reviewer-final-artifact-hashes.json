@@ -1,0 +1,7 @@
+{
+  "evals/recovery-audit-v1/reviewer-final-review.md": "49112c2158cb7e608849d35c103d29cc56e93c8aad72cbb9bd0e4fd311f3680c",
+  "evals/recovery-audit-v1/reviewer-final-hashes.json": "2cd0e71ffef0a7fda5c50c69b50608db26e9f29238fd40506da74e7b6b5deba5",
+  "evals/recovery-audit-v1/reviewer-probes-fix1.json": "b7f50951c05517cd5cd91efb962cbd01d3b210a195989224b310f3a424441f4f",
+  "evals/recovery-audit-v1/reviewer-pg-evidence-fix1.json": "45f57d1519bca4e9fc66171a415087e25fd408368cc4a6205366352dd8a0b0d9",
+  "evals/recovery-audit-v1/reviewer-offline-fix1.txt": "adf05ced3f78f0ef69a6e00398bd51daced8df1829421effe664ceb7c23b41cf"
+}

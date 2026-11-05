@@ -1,0 +1,95 @@
+{
+  "format": "vka-recovery-state-v1",
+  "owner_id": "local",
+  "instance_id": "fb0d6208-0b5f-4037-8190-d6598ed92dcd",
+  "captured_at": "2026-11-05T19:38:46.316630+00:00",
+  "tables": {
+    "accounts": [
+      {
+        "version": 2,
+        "monthly_limit_microusd": 1000,
+        "frozen": false
+      }
+    ],
+    "months": [
+      {
+        "month": "2026-11",
+        "spent": 0,
+        "reserved": 40
+      }
+    ],
+    "grants": [
+      {
+        "topic_id": "kept",
+        "version": 1,
+        "active": true,
+        "expires_at": "2026-11-06T19:38:42.253317+00:00",
+        "spent": 0,
+        "reserved": 20,
+        "spec_sha256": "f7583fb3a3ad9c08463396c9db3d7aec3bef9ce43d272355087c9697437d5052"
+      },
+      {
+        "topic_id": "target",
+        "version": 1,
+        "active": true,
+        "expires_at": "2026-11-06T19:38:42.219247+00:00",
+        "spent": 0,
+        "reserved": 20,
+        "spec_sha256": "96a1e85e8c6c8ac098060cf69a32c9c56583c699f74c9e6846b806e06ab37644"
+      }
+    ],
+    "operations": [
+      {
+        "operation_id": "989d7f8c-ac20-412f-a22c-0660ad0d5184",
+        "topic_id": "target",
+        "response_id": "53f6c836-badb-426c-88ec-e1585889842e",
+        "month": "2026-11",
+        "grant_version": 1,
+        "spec_sha256": "96a1e85e8c6c8ac098060cf69a32c9c56583c699f74c9e6846b806e06ab37644",
+        "input_tokens_bound": 10,
+        "output_tokens_bound": 5,
+        "reserved_microusd": 20,
+        "state": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "actual_microusd": null,
+        "overrun": false,
+        "created_at": "2026-11-05T19:38:42.243335+00:00",
+        "updated_at": "2026-11-05T19:38:42.248802+00:00",
+        "deadline_at": "2026-11-05T19:43:42.232754+00:00"
+      },
+      {
+        "operation_id": "d851ea72-c308-48b7-8156-889d679306ac",
+        "topic_id": "kept",
+        "response_id": "04afd654-6b38-4ecb-9ec1-4320d2c1976a",
+        "month": "2026-11",
+        "grant_version": 1,
+        "spec_sha256": "f7583fb3a3ad9c08463396c9db3d7aec3bef9ce43d272355087c9697437d5052",
+        "input_tokens_bound": 10,
+        "output_tokens_bound": 5,
+        "reserved_microusd": 20,
+        "state": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "actual_microusd": null,
+        "overrun": false,
+        "created_at": "2026-11-05T19:38:42.271213+00:00",
+        "updated_at": "2026-11-05T19:38:42.275607+00:00",
+        "deadline_at": "2026-11-05T19:43:42.261773+00:00"
+      }
+    ],
+    "receipts": [],
+    "deletions": [],
+    "topics": [
+      {
+        "topic_id": "kept",
+        "privacy_purged": false
+      },
+      {
+        "topic_id": "target",
+        "privacy_purged": false
+      }
+    ]
+  },
+  "sha256": "e10ded8e5ad167d8dc8c00ac0316ed87b3cd063236ffbff68c43890d56ce2112"
+}

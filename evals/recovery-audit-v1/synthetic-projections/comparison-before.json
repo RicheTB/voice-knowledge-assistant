@@ -1,0 +1,153 @@
+{
+  "format": "vka-recovery-comparison-v1",
+  "owner_id": "local",
+  "instance_id": "fb0d6208-0b5f-4037-8190-d6598ed92dcd",
+  "reference_sha256": "477f109bfae55cd39e2ffaaf4e5069679483c71a50efb46b15831c00009c4f84",
+  "restored_sha256": "e10ded8e5ad167d8dc8c00ac0316ed87b3cd063236ffbff68c43890d56ce2112",
+  "equal_projection": false,
+  "differences": {
+    "accounts": {
+      "missing_in_restored": [],
+      "extra_in_restored": [],
+      "changed": []
+    },
+    "months": {
+      "missing_in_restored": [],
+      "extra_in_restored": [],
+      "changed": [
+        {
+          "key": [
+            "2026-11"
+          ],
+          "reference": {
+            "spent": 4,
+            "reserved": 20
+          },
+          "restored": {
+            "spent": 0,
+            "reserved": 40
+          }
+        }
+      ]
+    },
+    "grants": {
+      "missing_in_restored": [],
+      "extra_in_restored": [],
+      "changed": [
+        {
+          "key": [
+            "target"
+          ],
+          "reference": {
+            "version": 2,
+            "active": false,
+            "spent": 4,
+            "reserved": 0,
+            "spec_sha256": "95dd7a257648c103608e51f4165eba60dddec28078ea4876b1641955e592d3f6"
+          },
+          "restored": {
+            "version": 1,
+            "active": true,
+            "spent": 0,
+            "reserved": 20,
+            "spec_sha256": "96a1e85e8c6c8ac098060cf69a32c9c56583c699f74c9e6846b806e06ab37644"
+          }
+        }
+      ]
+    },
+    "operations": {
+      "missing_in_restored": [],
+      "extra_in_restored": [],
+      "changed": [
+        {
+          "key": [
+            "989d7f8c-ac20-412f-a22c-0660ad0d5184"
+          ],
+          "reference": {
+            "spec_sha256": "95dd7a257648c103608e51f4165eba60dddec28078ea4876b1641955e592d3f6",
+            "state": "settled",
+            "input_tokens": 2,
+            "output_tokens": 1,
+            "actual_microusd": 4,
+            "updated_at": "2026-11-05T19:38:43.257073+00:00"
+          },
+          "restored": {
+            "spec_sha256": "96a1e85e8c6c8ac098060cf69a32c9c56583c699f74c9e6846b806e06ab37644",
+            "state": "unknown",
+            "input_tokens": null,
+            "output_tokens": null,
+            "actual_microusd": null,
+            "updated_at": "2026-11-05T19:38:42.248802+00:00"
+          }
+        }
+      ]
+    },
+    "receipts": {
+      "missing_in_restored": [
+        [
+          "07fce169c64eb794dc22e87022d282d990783e711931f1882da87398586034d0"
+        ]
+      ],
+      "extra_in_restored": [],
+      "changed": []
+    },
+    "deletions": {
+      "missing_in_restored": [
+        [
+          "target"
+        ]
+      ],
+      "extra_in_restored": [],
+      "changed": []
+    },
+    "topics": {
+      "missing_in_restored": [],
+      "extra_in_restored": [],
+      "changed": [
+        {
+          "key": [
+            "target"
+          ],
+          "reference": {
+            "privacy_purged": true
+          },
+          "restored": {
+            "privacy_purged": false
+          }
+        }
+      ]
+    }
+  },
+  "unresolved": {
+    "reference": [
+      {
+        "operation_id": "d851ea72-c308-48b7-8156-889d679306ac",
+        "topic_id": "kept",
+        "state": "unknown",
+        "reserved_microusd": 20
+      }
+    ],
+    "restored": [
+      {
+        "operation_id": "989d7f8c-ac20-412f-a22c-0660ad0d5184",
+        "topic_id": "target",
+        "state": "unknown",
+        "reserved_microusd": 20
+      },
+      {
+        "operation_id": "d851ea72-c308-48b7-8156-889d679306ac",
+        "topic_id": "kept",
+        "state": "unknown",
+        "reserved_microusd": 20
+      }
+    ]
+  },
+  "consistency_issues": {
+    "reference": [],
+    "restored": []
+  },
+  "external_verification_required": true,
+  "safe_to_resume": false,
+  "modifies_restore_hold": false,
+  "coverage": "bounded_owner_financial_and_topic_deletion_projection_only"
+}
