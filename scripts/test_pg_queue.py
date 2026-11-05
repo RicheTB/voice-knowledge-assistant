@@ -42,6 +42,7 @@ def main() -> int:
     parser.add_argument("--http-import-report", type=Path)
     parser.add_argument("--search-report", type=Path)
     parser.add_argument("--source-report", type=Path)
+    parser.add_argument("--scenario-report", type=Path)
     parser.add_argument("--hybrid-report", type=Path)
     parser.add_argument("--hybrid-quality-report", type=Path)
     parser.add_argument("--model-root", type=Path)
@@ -49,6 +50,7 @@ def main() -> int:
     parser.add_argument("--import-smoke-only", action="store_true")
     args = parser.parse_args()
     modes = (
+        args.scenario_report,
         args.import_report,
         args.http_import_report,
         args.search_report,
@@ -58,7 +60,8 @@ def main() -> int:
     if sum(bool(p) for p in modes) > 1:
         parser.error("choose CLI import, HTTP import or HTTP search smoke")
     import_report = (
-        args.source_report
+        args.scenario_report
+        or args.source_report
         or args.hybrid_report
         or args.search_report
         or args.http_import_report
@@ -177,7 +180,9 @@ def main() -> int:
         import_state = None
         if import_report:
             stage = (
-                "source_prepare"
+                "scenario_prepare"
+                if args.scenario_report
+                else "source_prepare"
                 if args.source_report
                 else "hybrid_prepare"
                 if args.hybrid_report
@@ -187,7 +192,9 @@ def main() -> int:
                 if args.http_import_report
                 else "import_prepare"
             )
-            if args.source_report:
+            if args.scenario_report:
+                from scenario_smoke import prepare as prepare_import
+            elif args.source_report:
                 from source_smoke import prepare as prepare_import
             elif args.hybrid_report:
                 from hybrid_smoke import prepare as prepare_import
@@ -231,7 +238,9 @@ def main() -> int:
             )
         if import_state is not None:
             stage = (
-                "source_after_restart"
+                "scenario_after_restart"
+                if args.scenario_report
+                else "source_after_restart"
                 if args.source_report
                 else "hybrid_after_restart"
                 if args.hybrid_report
@@ -241,7 +250,9 @@ def main() -> int:
                 if args.http_import_report
                 else "import_after_restart"
             )
-            if args.source_report:
+            if args.scenario_report:
+                from scenario_smoke import after_restart as finish_import
+            elif args.source_report:
                 from source_smoke import after_restart as finish_import
             elif args.hybrid_report:
                 from hybrid_smoke import after_restart as finish_import
@@ -283,7 +294,9 @@ def main() -> int:
             if report["status"] != "passed":
                 raise RuntimeError("real import verification failed; see saved report")
             print(
-                "PASS: durable import, supervised CPU encoding, two PG restarts and search",
+                "PASS: synthetic scenario engineering checks; quality limits in report"
+                if args.scenario_report
+                else "PASS: durable import, supervised CPU encoding, two PG restarts and search",
                 flush=True,
             )
         return 0
