@@ -220,11 +220,14 @@ test('switching recovery key after A success clears its association and 404 keep
 });
 
 test('conversation and audit history pagination use server cursors; history never auto-validates', async () => {
+  // The API issues a continuation cursor only after a full 50-row page.
+  const firstPage = [...Array.from({ length: 49 }, (_, i) => ({ ...conversation, conversation_id: `100000${(i + 1).toString(16).padStart(2, '0')}-1234-4234-8234-123456789012`, title: `历史会话 ${i + 1}` })), conversation];
+  const historyPage = Array.from({ length: 50 }, (_, i) => ({ seq: i + 1, role: 'user', text: `旧问题 ${i + 1}`, response_id: answer.response_id }));
   const fetcher = chatFetch(path => {
-    if (path === '/v1/topics/topic-a/conversations') return response({ conversations: [conversation], next_after: conversation.conversation_id });
+    if (path === '/v1/topics/topic-a/conversations') return response({ conversations: firstPage, next_after: conversation.conversation_id });
     if (path.includes('/conversations?after=')) return response({ conversations: [{ ...conversation, conversation_id: '52345678-1234-4234-8234-123456789012', title: '下一页中文会话' }], next_after: null });
-    if (path === `${conversationPath}/history`) return response({ conversation, messages: [{ seq: 1, role: 'user', text: '旧问题', response_id: answer.response_id }], next_after: 1 });
-    if (path === `${conversationPath}/history?after=1`) return response({ conversation, messages: [{ seq: 2, role: 'assistant', text: '仅作审计的旧答案', response_id: answer.response_id }], next_after: null });
+    if (path === `${conversationPath}/history`) return response({ conversation, messages: historyPage, next_after: 50 });
+    if (path === `${conversationPath}/history?after=50`) return response({ conversation, messages: [{ seq: 51, role: 'assistant', text: '仅作审计的旧答案', response_id: answer.response_id }], next_after: null });
   });
   await workspace(); fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
   fireEvent.click(await screen.findByRole('button', { name: '加载更多会话' }));

@@ -1,0 +1,13 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  24 passed (24)
+      Tests  498 passed (498)
+   Start at  07:34:02
+   Duration  4.23s (tests 62%, environment 29%, setup 5%, transform 3%, import 2%)
+
+Environment  jsdom was created 24 times · 10.13s total, 29% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

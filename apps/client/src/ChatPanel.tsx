@@ -10,6 +10,7 @@ import { ChatResult } from './ChatResult';
 import { ResearchOutcome } from './ResearchPanel';
 import { deletedReceipt, removalSession } from './removal-contracts';
 import type { ConversationRemoval } from './removal-contracts';
+import { conversationCreated, conversationHistory, conversationPage } from './conversation-contracts';
 
 export function ChatPanel({ api, topicId, recovery, remember, forgetConversation, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; forgetConversation?: (id: string) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string) => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
   const requests = useRequests(api);
@@ -62,8 +63,7 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
     if (removing) return;
     setRemoving(true);
     try {
-      const value = await removalRequests.get<{ conversation: Conversation; messages: Message[]; next_after: number | null }>(`${path}/${encodeURIComponent(item.conversation.conversation_id)}/history`);
-      if (!value?.conversation || value.conversation.conversation_id !== item.conversation.conversation_id || value.conversation.topic_id !== topicId || !Array.isArray(value.messages)) throw new ApiError(502, 'invalid_response');
+      conversationHistory(await removalRequests.get<unknown>(`${path}/${encodeURIComponent(item.conversation.conversation_id)}/history`), topicId, item.conversation.conversation_id);
       saveRemoval({ ...item, state: 'available', message: '原会话仍可访问，尚未确认移除。不会自动重新提交；可刷新会话目录核对。' });
     } catch (cause) {
       if (aborted(cause)) return;
@@ -74,7 +74,7 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
   async function load(cursor?: string) {
     requests.cancel(); setBusy(true); setError('');
     try {
-      const result = await requests.get<{ conversations: Conversation[]; next_after: string | null }>(`${path}${cursor ? `?after=${encodeURIComponent(cursor)}` : ''}`);
+      const result = conversationPage(await requests.get<unknown>(`${path}${cursor ? `?after=${encodeURIComponent(cursor)}` : ''}`), topicId, cursor);
       setConversations(previous => cursor ? [...previous.filter(item => !result.conversations.some(next => next.conversation_id === item.conversation_id)), ...result.conversations] : result.conversations); setAfter(result.next_after);
       const created = result.conversations.find(item => item.conversation_id === createId);
       if (created) { setSelected(created); setCreateId(''); setTitle(''); }
@@ -95,8 +95,9 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
     event.preventDefault(); if (!config?.enabled || !validText(title, 128) || createId || busy) return;
     const id = crypto.randomUUID(); setCreateId(id); setBusy(true); setError('');
     try {
-      const result = await requests.get<{ conversation: Conversation }>(path, { conversation_id: id, title: title.trim().normalize('NFC') });
-      setSelected(result.conversation); setConversations(previous => [result.conversation, ...previous]); setCreateId(''); setTitle('');
+      const normalizedTitle = title.trim().normalize('NFC');
+      const result = conversationCreated(await requests.get<unknown>(path, { conversation_id: id, title: normalizedTitle }), topicId, id, normalizedTitle);
+      setSelected(result); setConversations(previous => [result, ...previous]); setCreateId(''); setTitle('');
     } catch (cause) { if (!aborted(cause)) setError(`${errorMessage(cause)} 请刷新会话目录核对原 ID，不自动再次创建。`); }
     finally { setBusy(false); }
   }
@@ -169,12 +170,13 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
     setError(errorMessage(cause));
   }
   async function loadHistory(cursor?: number) {
+    if (cursor !== undefined && (!historyReady || historyBusy || cursor !== after)) return;
     historyRequests.cancel(); setHistoryBusy(true); setError('');
-    if (cursor === undefined) { setHistory([]); setHistoryReady(false); }
+    if (cursor === undefined) { setHistory([]); setAfter(null); setHistoryReady(false); }
     try {
-      const result = await historyRequests.get<{ messages: Message[]; next_after: number | null }>(`${path}/history${cursor === undefined ? '' : `?after=${cursor}`}`);
+      const result = conversationHistory(await historyRequests.get<unknown>(`${path}/history${cursor === undefined ? '' : `?after=${cursor}`}`), topicId, conversation.conversation_id, cursor);
       setHistory(previous => cursor === undefined ? result.messages : [...previous.filter(item => !result.messages.some(next => next.seq === item.seq)), ...result.messages]); setAfter(result.next_after); setHistoryReady(true);
-    } catch (cause) { failure(cause); }
+    } catch (cause) { if (!aborted(cause)) setHistoryReady(false); failure(cause); }
     finally { setHistoryBusy(false); }
   }
   useEffect(() => {
@@ -247,7 +249,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
     <details className="chat-history"><summary>会话历史（审计记录，引用未作当前核验）</summary>
       {historyBusy && <p>正在读取历史…</p>}{historyReady && history.length === 0 && <p>还没有历史消息。</p>}
       <ol>{history.map(message => <li key={message.seq}><strong>{message.role === 'user' ? '你' : '助手'} · #{message.seq}</strong><p className="evidence-text">{message.text}</p><button disabled={busy} onClick={() => void lookup(message.response_id)}>核验响应 {message.response_id}</button></li>)}</ol>
-      {after !== null && <button disabled={historyBusy} onClick={() => void loadHistory(after)}>加载更多历史</button>}
+      {historyReady && after !== null && <button disabled={historyBusy} onClick={() => void loadHistory(after)}>加载更多历史</button>}
     </details>
     <form onSubmit={send}><label htmlFor="chat-question">你的问题</label><textarea id="chat-question" value={question} onChange={event => setQuestion(event.target.value)} maxLength={2000} disabled={locked || posting || busy} placeholder="基于当前主题资料提问…" /><p className="field-help">问题最多 2000 字；可用中文、换行和制表，不接受隐形控制字符。</p>
       <button className="button-primary" disabled={!canSend || !historyReady || locked || posting || busy || !!(response && running(response)) || !validText(question)}>发送问题</button></form>

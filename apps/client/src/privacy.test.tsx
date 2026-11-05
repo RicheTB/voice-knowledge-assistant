@@ -337,9 +337,9 @@ test.each(['search', 'resolve'])('privacy view clears old %s, aborts pending wor
 test('switching to privacy clears displayed conversation content and aborts late history', async () => {
   const late = deferred<Response>(); let history = 0;
   const fetcher = chatFetch(url => {
-    if (url.includes('/history')) { history++; return history === 1 ? response({ conversation, messages: [
-      { seq: 1, response_id: answer.response_id, role: 'assistant', text: '合成旧会话正文' },
-    ], next_after: 1 }) : late.promise; }
+    if (url.includes('/history')) { history++; return history === 1 ? response({ conversation, messages: Array.from({ length: 50 }, (_, i) =>
+      ({ seq: i + 1, response_id: answer.response_id, role: 'assistant', text: i === 0 ? '合成旧会话正文' : `旧正文 ${i + 1}` })),
+    next_after: 50 }) : late.promise; }
   });
   render(<App />); connect(); fireEvent.click(await screen.findByRole('button', { name: /主题甲/ }));
   fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
@@ -349,8 +349,8 @@ test('switching to privacy clears displayed conversation content and aborts late
   fireEvent.click(screen.getByRole('button', { name: '加载更多历史' }));
   expect(screen.getByText('合成旧会话正文')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: '主题隐私清除' }));
-  expect(fetcher.mock.calls.find(([url]) => url === `${conversationPath}/history?after=1`)![1].signal?.aborted).toBe(true);
-  await act(async () => late.resolve(response({ messages: [{ seq: 2, response_id: answer.response_id, role: 'assistant', text: '迟到旧会话正文' }], next_after: null })));
+  expect(fetcher.mock.calls.find(([url]) => url === `${conversationPath}/history?after=50`)![1].signal?.aborted).toBe(true);
+  await act(async () => late.resolve(response({ conversation, messages: [{ seq: 51, response_id: answer.response_id, role: 'assistant', text: '迟到旧会话正文' }], next_after: null })));
   expect(screen.queryByText('合成旧会话正文')).toBeNull();
   expect(screen.queryByText('迟到旧会话正文')).toBeNull();
   expect(screen.queryByRole('heading', { name: conversation.title })).toBeNull();
