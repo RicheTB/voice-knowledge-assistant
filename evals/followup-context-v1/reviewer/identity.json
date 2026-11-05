@@ -1,0 +1,27 @@
+{
+  "transcript": "/Users/zyb/.codex/sessions/2026/11/05/rollout-2026-11-05T20-13-53-01a1aba1-3cb8-7f22-9446-1cf8766ec36f.jsonl",
+  "metadata": [
+    {
+      "type": "session_meta",
+      "id": "01a1aba1-3cb8-7f22-9446-1cf8766ec36f",
+      "model_provider": "openai",
+      "source": {
+        "subagent": {
+          "thread_spawn": {
+            "parent_thread_id": "01a0c21b-9bf6-70d3-9896-385321ddb39e",
+            "depth": 1,
+            "agent_path": null,
+            "agent_nickname": "Goodall",
+            "agent_role": null
+          }
+        }
+      },
+      "agent_nickname": "Goodall"
+    },
+    {
+      "type": "turn_context",
+      "model": "gpt-6-astra",
+      "effort": "high"
+    }
+  ]
+}

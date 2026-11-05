@@ -1,0 +1,93 @@
+{
+  "files": {
+    "audit_scope.py": {
+      "sha256": "48d86be9685a636b22e76cd55ba1b3e0705aea9049de2d3ba0e2cd674724ca48",
+      "bytes": 3806
+    },
+    "base-diff-01.txt": {
+      "sha256": "a3f75c7fc9320a694ea81c6425d8857cdb5800aa2e9b9641a7f6814d532547e1",
+      "bytes": 6415
+    },
+    "base-diff-final.txt": {
+      "sha256": "72434cc51f93d5c9c1279077d05642aa0f1d9e8f11ef831a566b8bdac92153c6",
+      "bytes": 10826
+    },
+    "behavior-audit-01.json": {
+      "sha256": "1823b74a30b61dfc3c1e0a77e506993809541aad81521388b1b0455f35965e42",
+      "bytes": 1755
+    },
+    "behavior-audit-01.txt": {
+      "sha256": "1823b74a30b61dfc3c1e0a77e506993809541aad81521388b1b0455f35965e42",
+      "bytes": 1755
+    },
+    "behavior_audit.py": {
+      "sha256": "59207cd217f61bcd947235a7b43153c2b8a04dd2f6444d0931adedc49a5e5e33",
+      "bytes": 3515
+    },
+    "check_main_evidence.py": {
+      "sha256": "17ac994f6b6922421735265bbbba2a97d534aed06a27978582254e8c429ddf74",
+      "bytes": 2637
+    },
+    "commands.json": {
+      "sha256": "ccf3144ed019d00345945e7efccff9178de49b1dd46e902cd4ec7e07f8535e0b",
+      "bytes": 1469
+    },
+    "identity.json": {
+      "sha256": "e4a619edc61cc4318d5c8d593149a47a9447d920fcfa1a04169b9cd7f2cdf5d3",
+      "bytes": 709
+    },
+    "main-evidence-review-01.json": {
+      "sha256": "c4d9ab8c5eb44283a80cb03e80104efaba0c7f19e84edb62d8d4e6d3895ddea5",
+      "bytes": 7138
+    },
+    "main-evidence-review-01.txt": {
+      "sha256": "60f613cdbff7bd5f4854b96b4fe8add7b8d23fc19a43273b0f14a12bd22b64a1",
+      "bytes": 1711
+    },
+    "offline-01-command.json": {
+      "sha256": "e62b65f05276df4715dad5f63afc2dc9c11b2efd9008f8cc511b359f3fb69b02",
+      "bytes": 3018
+    },
+    "offline-01.txt": {
+      "sha256": "27d0d80afa3b6a769912cc931ebc973c5ce07224cac70106a28474e9f271558c",
+      "bytes": 99
+    },
+    "pg-01-command.json": {
+      "sha256": "9a8cc1cc637b1888120e77993ff45129779eb4f458df98763dec44bfd0c86d1d",
+      "bytes": 3001
+    },
+    "pg-01.txt": {
+      "sha256": "b52c96cd38b677322dc8e142e6e0bfe85f167f9ce2340d6e4abc0eb73088d155",
+      "bytes": 596
+    },
+    "report.md": {
+      "sha256": "da8c1eca5c63106b3eba3e00fe1ec3f9b6a2bd311aa67fdfe001da49896f7743",
+      "bytes": 8416
+    },
+    "run_review_command.py": {
+      "sha256": "580bc9e1cf6912bbc0586d29dba5ac9ad9809861b208875eadd11c6ee7dda0f6",
+      "bytes": 2195
+    },
+    "scope-audit-01.json": {
+      "sha256": "1f4b4d3de0b0efef9c9c5f1a889dafde1dc828c235c162bf9f38cc74ae37f0ab",
+      "bytes": 170925
+    },
+    "scope-audit-01.txt": {
+      "sha256": "15a84a268e559b9553f8c13f047790ca850397c52bae65f37f53d16d038f1c2a",
+      "bytes": 8411
+    },
+    "scope-audit-final.json": {
+      "sha256": "cdda5f838eac6fa228a461d85139ca9f25bb4074a5e0224bfa496ce17c5980fb",
+      "bytes": 171371
+    },
+    "scope-audit-final.txt": {
+      "sha256": "2a49d8bffee1016c80e5dfed2de85111a5f20223b5b9691f165cac12a4825a81",
+      "bytes": 13268
+    },
+    "source-manifest-final.json": {
+      "sha256": "bf2ecfe35e10f683b3c3fac28fb039de89b929219abcb77425f45e74b47dac8f",
+      "bytes": 9067
+    }
+  },
+  "scope": "all reviewer artifacts except this self-referential manifest"
+}
