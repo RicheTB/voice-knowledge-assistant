@@ -1,0 +1,42 @@
+2026-11-05 13:44:07.487 CST [39052] LOG:  starting PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.1.1.101), 64-bit
+2026-11-05 13:44:07.487 CST [39052] LOG:  listening on Unix socket "/private/tmp/vka-pg-dev014-review-http-h7getg8h/socket/.s.PGSQL.5432"
+2026-11-05 13:44:07.494 CST [39055] LOG:  database system was shut down at 2026-11-05 13:44:07 CST
+2026-11-05 13:44:07.499 CST [39052] LOG:  database system is ready to accept connections
+2026-11-05 13:44:10.465 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:10.467 CST [39053] LOG:  checkpoint complete: wrote 6 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=5, longest=0.001 s, average=0.001 s; distance=5291 kB, estimate=5291 kB; lsn=0/1A45868, redo lsn=0/1A45810
+2026-11-05 13:44:10.834 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:10.850 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 1 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.017 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5248 kB, estimate=5287 kB; lsn=0/1F659F8, redo lsn=0/1F659A0
+2026-11-05 13:44:11.308 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:11.309 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5248 kB, estimate=5283 kB; lsn=0/2485C78, redo lsn=0/2485C20
+2026-11-05 13:44:11.560 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:11.561 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.001 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5248 kB, estimate=5280 kB; lsn=0/29A5FB0, redo lsn=0/29A5F58
+2026-11-05 13:44:11.853 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:11.854 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.001 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5292 kB, estimate=5292 kB; lsn=0/2ED1050, redo lsn=0/2ED0FF8
+2026-11-05 13:44:12.387 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:12.388 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5247 kB, estimate=5287 kB; lsn=0/33F0D88, redo lsn=0/33F0D30
+2026-11-05 13:44:12.612 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:12.613 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.001 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5248 kB, estimate=5283 kB; lsn=0/3911180, redo lsn=0/3911128
+2026-11-05 13:44:13.587 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:13.588 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5246 kB, estimate=5280 kB; lsn=0/3E30CE0, redo lsn=0/3E30C88
+2026-11-05 13:44:13.909 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:13.911 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5243 kB, estimate=5276 kB; lsn=0/434FC48, redo lsn=0/434FBF0
+2026-11-05 13:44:14.235 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:14.237 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5247 kB, estimate=5273 kB; lsn=0/486F980, redo lsn=0/486F928
+2026-11-05 13:44:14.573 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:14.574 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5248 kB, estimate=5271 kB; lsn=0/4D8FBD8, redo lsn=0/4D8FB80
+2026-11-05 13:44:14.918 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:14.919 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5250 kB, estimate=5268 kB; lsn=0/52B0460, redo lsn=0/52B0408
+2026-11-05 13:44:15.658 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:15.659 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5309 kB, estimate=5309 kB; lsn=0/57DF9B0, redo lsn=0/57DF958
+2026-11-05 13:44:15.918 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:15.920 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5254 kB, estimate=5303 kB; lsn=0/5D01550, redo lsn=0/5D014F8
+2026-11-05 13:44:16.186 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:16.187 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5251 kB, estimate=5298 kB; lsn=0/6222428, redo lsn=0/62223D0
+2026-11-05 13:44:16.418 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:16.419 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.001 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5250 kB, estimate=5293 kB; lsn=0/6742F98, redo lsn=0/6742F40
+2026-11-05 13:44:16.661 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:16.662 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.001 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5252 kB, estimate=5289 kB; lsn=0/6C64120, redo lsn=0/6C640C8
+2026-11-05 13:44:16.836 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:16.837 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5251 kB, estimate=5285 kB; lsn=0/7184E48, redo lsn=0/7184DF0
+2026-11-05 13:44:17.156 CST [39053] LOG:  checkpoint starting: immediate force wait
+2026-11-05 13:44:17.157 CST [39053] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=5246 kB, estimate=5281 kB; lsn=0/76A4650, redo lsn=0/76A45F8

@@ -1,0 +1,5 @@
+2026-11-05 13:38:31.022 CST [37594] LOG:  starting PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.1.1.101), 64-bit
+2026-11-05 13:38:31.022 CST [37594] LOG:  listening on Unix socket "/private/tmp/vka-pg-dev014-review-http-jnjgv_j7/socket/.s.PGSQL.5432"
+2026-11-05 13:38:31.023 CST [37594] FATAL:  postmaster became multithreaded during startup
+2026-11-05 13:38:31.023 CST [37594] HINT:  Set the LC_ALL environment variable to a valid locale.
+2026-11-05 13:38:31.024 CST [37594] LOG:  database system is shut down

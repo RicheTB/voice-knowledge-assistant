@@ -1,0 +1,19 @@
+属于此数据库系统的文件宿主为用户 "zyb".
+此用户也必须为服务器进程的宿主.
+
+数据库集簇将以区域环境设置 "C" 进行初始化.
+默认的文本搜索配置将被设为 "english".
+
+禁止为数据页生成校验和.
+
+正在创建目录 /private/tmp/vka-pg-dev014-review-http-ujbzro7_/data ... 成功
+正在创建子目录 ... 成功
+正在选择动态共享内存实现 ... sysv
+正在选择默认最大连接数 (max_connections) ... 25
+正在选择默认共享缓冲区 (shared_buffers) ... 400kB
+正在选择默认时区 ... Asia/Shanghai
+正在创建配置文件 ... 成功
+正在运行启动脚本 ... 2026-11-05 13:37:39.065 CST [37527] FATAL:  could not create shared memory segment: Operation not permitted
+2026-11-05 13:37:39.065 CST [37527] DETAIL:  Failed system call was shmget(key=38472685, size=56, 03600).
+子进程已退出, 退出码为 1
+initdb: 正在删除数据目录 "/private/tmp/vka-pg-dev014-review-http-ujbzro7_/data"

@@ -1,0 +1,7 @@
+export-runtime-offline passed
+create-venv-offline passed
+install-wheel-offline passed
+installed-dependency-check passed
+installed-resources passed
+FAIL: 'hashes'
+FAILED: /private/tmp/vka-dev014-package-author/run-fourth.json

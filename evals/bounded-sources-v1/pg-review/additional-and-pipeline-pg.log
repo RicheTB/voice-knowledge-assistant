@@ -1,0 +1,290 @@
+postgres (PostgreSQL) 17.11 (Homebrew)
+COMMAND: ['/usr/bin/sandbox-exec', '-p', '(version 1)(allow default)(deny file-write* (require-not (subpath "/private/tmp/vka-dev014-review-pg")))(allow file-write* (literal "/dev/null"))', '/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python', '-B', '-m', 'pytest', '-p', 'no:cacheprovider', '--basetemp', '/private/tmp/vka-dev014-review-pg/vka-pg-u2sjkuqe/pytest', '-ra', '-vv', 'tests/test_review_additional.py', 'tests/test_source_pipeline_pg.py']
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python
+rootdir: /private/tmp/vka-dev014-review-pg
+collecting ... collected 16 items
+
+tests/test_review_additional.py::test_slow_last_sql_itself_cannot_bypass_natural_expiry FAILED [  6%]
+tests/test_review_additional.py::test_child_publish_rejects_changed_context[expire] PASSED [ 12%]
+tests/test_review_additional.py::test_child_publish_rejects_changed_context[revoke] PASSED [ 18%]
+tests/test_review_additional.py::test_child_publish_rejects_changed_context[cancel] PASSED [ 25%]
+tests/test_review_additional.py::test_child_publish_rejects_changed_context[delete] PASSED [ 31%]
+tests/test_review_additional.py::test_late_store_rejects_changed_context_without_raw_write[expire] PASSED [ 37%]
+tests/test_review_additional.py::test_late_store_rejects_changed_context_without_raw_write[revoke] PASSED [ 43%]
+tests/test_review_additional.py::test_late_store_rejects_changed_context_without_raw_write[cancel] PASSED [ 50%]
+tests/test_review_additional.py::test_late_store_rejects_changed_context_without_raw_write[delete] PASSED [ 56%]
+tests/test_review_additional.py::test_provenance_survives_accepted_leading_unicode_bom FAILED [ 62%]
+tests/test_source_pipeline_pg.py::test_actual_worker_cli_pdf_to_pg_and_index_provenance FAILED [ 68%]
+tests/test_source_pipeline_pg.py::test_failed_real_parser_is_durable_and_creates_no_index[<script>hidden</script>-text/html-no_text] FAILED [ 75%]
+tests/test_source_pipeline_pg.py::test_failed_real_parser_is_durable_and_creates_no_index[%PDF-1.7\nbroken private pdf-application/pdf-parse_failed] FAILED [ 81%]
+tests/test_source_pipeline_pg.py::test_failed_real_parser_is_durable_and_creates_no_index[bad\xff-text/plain-invalid_source] FAILED [ 87%]
+tests/test_source_pipeline_pg.py::test_fetch_callback_commits_each_attempt_before_controlled_fetch_returns FAILED [ 93%]
+tests/test_source_pipeline_pg.py::test_source_cli_requires_explicit_database_and_no_model_arguments PASSED [100%]
+
+=================================== FAILURES ===================================
+____________ test_slow_last_sql_itself_cannot_bypass_natural_expiry ____________
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x10c59fb10>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_1835839380bd46509689c64e4246fd7c host=/private/tmp/vka-dev014-review-pg/vka-pg-u2sjkuqe/socket'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10c07c150>
+
+    def test_slow_last_sql_itself_cannot_bypass_natural_expiry(repo,pg_dsn,monkeypatch):
+        _,task=network_result(repo)
+        repo.prepare_index(task['id'],task['lease_token'])
+        imports=ImportRepository(pg_dsn); child=imports.claim_import('indexer')
+        original=imports._live
+        checks=0
+        class SlowLastSQL:
+            def __init__(self,conn): self.conn=conn
+            def execute(self,query,args):
+                assert query=='SELECT clock_timestamp()<%s AND clock_timestamp()<%s AS live'
+                # Same predicate, actual server-side delay in the final SQL statement.
+                return self.conn.execute(query+' FROM pg_sleep(1.0)',args)
+        def slow(conn,row,token):
+            nonlocal checks
+            checks+=1
+            return original(SlowLastSQL(conn) if checks==3 else conn,row,token)
+        monkeypatch.setattr(imports,'_live',slow)
+        sql(pg_dsn,"UPDATE vka_source.policies SET expires_at=clock_timestamp()+interval '0.5 second' RETURNING revision")
+        error=None
+        try:
+            imports.publish(child['id'],child['lease_token'],[[1.0]+[0.0]*1023])
+        except ImportJobError as e: error=e.code
+        evidence=dict(error=error,calls=checks,expired=sql(pg_dsn,'SELECT expires_at<clock_timestamp() FROM vka_source.policies'),
+            state=sql(pg_dsn,'SELECT state FROM vka_queue.tasks WHERE id=%s',(child['id'],)),
+            sources=sql(pg_dsn,'SELECT count(*) FROM vka_vector.sources'))
+        print('SLOW_SQL_EVIDENCE',evidence)
+>       assert error is not None,evidence
+E       AssertionError: {'error': None, 'calls': 3, 'expired': [(True,)], 'state': [('succeeded',)], 'sources': [(1,)]}
+E       assert None is not None
+
+/private/tmp/vka-dev014-review-pg/tests/test_review_additional.py:38: AssertionError
+----------------------------- Captured stdout call -----------------------------
+SLOW_SQL_EVIDENCE {'error': None, 'calls': 3, 'expired': [(True,)], 'state': [('succeeded',)], 'sources': [(1,)]}
+____________ test_provenance_survives_accepted_leading_unicode_bom _____________
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x10c97e310>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_a8585fd9280e4b53a0ac936f35f6a236 host=/private/tmp/vka-dev014-review-pg/vka-pg-u2sjkuqe/socket'
+
+    def test_provenance_survives_accepted_leading_unicode_bom(repo,pg_dsn):
+        raw=b'<p>&#xfeff;Accepted HTML source.</p>'
+        extracted=extract_source(raw,'text/html')
+        assert extracted['text'].startswith('\ufeff')
+        receipt=repo.submit_upload('owner','topic','html',raw,'text/html','html')
+        task=repo.claim_source('w')
+        repo.store_result(task['id'],task['lease_token'],'html',raw,extracted,original_uri='upload:html',
+            resolved_uri='upload:html',fetched_at=datetime.now(UTC).isoformat())
+        handoff=repo.prepare_index(task['id'],task['lease_token'])
+        indexed_version=handoff['index']['inputs'][0]['version_sha256']
+        stored_version=sql(pg_dsn,'SELECT version_sha256 FROM vka_source.items')[0][0]
+        assert publish(pg_dsn)['result_current']
+        provenance=repo.provenance('owner','topic','html',indexed_version)
+        evidence=dict(indexed_version=indexed_version,stored_version=stored_version,provenance=provenance)
+        print('BOM_PROVENANCE_EVIDENCE',evidence)
+>       assert provenance is not None,evidence
+E       AssertionError: {'indexed_version': '3d12f10e8e2542b926c5bc379c1e61c1e921e2e692aa38963112887f652c7c76', 'stored_version': '9a289d89cf0b7bd7d5c47311bcbefbbefcd895e0a3c4ddc61f69bdf93b1c3337', 'provenance': None}
+E       assert None is not None
+
+/private/tmp/vka-dev014-review-pg/tests/test_review_additional.py:95: AssertionError
+----------------------------- Captured stdout call -----------------------------
+BOM_PROVENANCE_EVIDENCE {'indexed_version': '3d12f10e8e2542b926c5bc379c1e61c1e921e2e692aa38963112887f652c7c76', 'stored_version': '9a289d89cf0b7bd7d5c47311bcbefbbefcd895e0a3c4ddc61f69bdf93b1c3337', 'provenance': None}
+____________ test_actual_worker_cli_pdf_to_pg_and_index_provenance _____________
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x10c98d010>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_807a703291c64507ac54713d694d6571 host=/private/tmp/vka-dev014-review-pg/vka-pg-u2sjkuqe/socket'
+tmp_path = PosixPath('/private/tmp/vka-dev014-review-pg/vka-pg-u2sjkuqe/pytest/test_actual_worker_cli_pdf_to_0')
+
+    def test_actual_worker_cli_pdf_to_pg_and_index_provenance(repo, pg_dsn, tmp_path):
+        raw = synthetic_pdf(["项目原文存储在PostgreSQL。", "采集来源需要单独授权。"], title="合成指南")
+        run = repo.submit_upload("owner", "topic", "guide", raw, "application/pdf", "pdf")
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("VKA_", "PG"))}
+        env.pop("PYTHONPATH", None)
+        env["VKA_DATABASE_URL"] = pg_dsn
+        process = subprocess.run(
+            [sys.executable, "-B", "-m", "vka_worker.main", "--sources", "--once"],
+            env=env,
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+>       assert process.returncode == 0, process.stderr
+E       AssertionError: INFO vka_worker started mode=sources
+E         ERROR vka_worker Source collection failed code=monitor_failed
+E         
+E       assert 2 == 0
+E        +  where 2 = CompletedProcess(args=['/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python', '-B', '-m', 'vka_worker.main', '--sources', '--once'], returncode=2, stdout='', stderr='INFO vka_worker started mode=sources\nERROR vka_worker Source collection failed code=monitor_failed\n').returncode
+
+/private/tmp/vka-dev014-review-pg/tests/test_source_pipeline_pg.py:54: AssertionError
+_ test_failed_real_parser_is_durable_and_creates_no_index[<script>hidden</script>-text/html-no_text] _
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x10fece150>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_bdd38f9f8b1749e7b4cd6320d395b740 host=/private/tmp/vka-dev014-review-pg/vka-pg-u2sjkuqe/socket'
+raw = b'<script>hidden</script>', media = 'text/html', error = 'no_text'
+
+    @pytest.mark.parametrize(
+        "raw,media,error",
+        [
+            (b"<script>hidden</script>", "text/html", "no_text"),
+            (b"%PDF-1.7\nbroken private pdf", "application/pdf", "parse_failed"),
+            (b"bad\xff", "text/plain", "invalid_source"),
+        ],
+    )
+    def test_failed_real_parser_is_durable_and_creates_no_index(repo, pg_dsn, raw, media, error):
+        run = repo.submit_upload("owner", "topic", "bad", raw, media, "bad")
+        assert source_worker.poll_sources(repo, "worker", Event(), logging.getLogger("test")) == 2
+        receipt = repo.get_source("owner", "topic", run["task_id"])
+>       assert receipt["state"] == "failed" and receipt["error_code"] == error
+E       AssertionError: assert ('failed' == 'failed'
+E         
+E           failed and 'monitor_failed' == 'no_text'
+E         
+E         - no_text
+E         + monitor_failed)
+
+/private/tmp/vka-dev014-review-pg/tests/test_source_pipeline_pg.py:77: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    test:source_worker.py:83 Source collection failed code=monitor_failed
+_ test_failed_real_parser_is_durable_and_creates_no_index[%PDF-1.7\nbroken private pdf-application/pdf-parse_failed] _
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x10bfd2890>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_c12f2d15328b47aaa62a7b162fbc7daa host=/private/tmp/vka-dev014-review-pg/vka-pg-u2sjkuqe/socket'
+raw = b'%PDF-1.7\nbroken private pdf', media = 'application/pdf'
+error = 'parse_failed'
+
+    @pytest.mark.parametrize(
+        "raw,media,error",
+        [
+            (b"<script>hidden</script>", "text/html", "no_text"),
+            (b"%PDF-1.7\nbroken private pdf", "application/pdf", "parse_failed"),
+            (b"bad\xff", "text/plain", "invalid_source"),
+        ],
+    )
+    def test_failed_real_parser_is_durable_and_creates_no_index(repo, pg_dsn, raw, media, error):
+        run = repo.submit_upload("owner", "topic", "bad", raw, media, "bad")
+        assert source_worker.poll_sources(repo, "worker", Event(), logging.getLogger("test")) == 2
+        receipt = repo.get_source("owner", "topic", run["task_id"])
+>       assert receipt["state"] == "failed" and receipt["error_code"] == error
+E       AssertionError: assert ('failed' == 'failed'
+E         
+E           failed and 'monitor_failed' == 'parse_failed'
+E         
+E         - parse_failed
+E         + monitor_failed)
+
+/private/tmp/vka-dev014-review-pg/tests/test_source_pipeline_pg.py:77: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    test:source_worker.py:83 Source collection failed code=monitor_failed
+_ test_failed_real_parser_is_durable_and_creates_no_index[bad\xff-text/plain-invalid_source] _
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x10fee7c50>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_748f4221e82249a69e3cbb5767e977fb host=/private/tmp/vka-dev014-review-pg/vka-pg-u2sjkuqe/socket'
+raw = b'bad\xff', media = 'text/plain', error = 'invalid_source'
+
+    @pytest.mark.parametrize(
+        "raw,media,error",
+        [
+            (b"<script>hidden</script>", "text/html", "no_text"),
+            (b"%PDF-1.7\nbroken private pdf", "application/pdf", "parse_failed"),
+            (b"bad\xff", "text/plain", "invalid_source"),
+        ],
+    )
+    def test_failed_real_parser_is_durable_and_creates_no_index(repo, pg_dsn, raw, media, error):
+        run = repo.submit_upload("owner", "topic", "bad", raw, media, "bad")
+        assert source_worker.poll_sources(repo, "worker", Event(), logging.getLogger("test")) == 2
+        receipt = repo.get_source("owner", "topic", run["task_id"])
+>       assert receipt["state"] == "failed" and receipt["error_code"] == error
+E       AssertionError: assert ('failed' == 'failed'
+E         
+E           failed and 'monitor_failed' == 'invalid_source'
+E         
+E         - invalid_source
+E         + monitor_failed)
+
+/private/tmp/vka-dev014-review-pg/tests/test_source_pipeline_pg.py:77: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    test:source_worker.py:83 Source collection failed code=monitor_failed
+___ test_fetch_callback_commits_each_attempt_before_controlled_fetch_returns ___
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x10fee5410>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_a6065c6c2a4a46ddb135bb69d29fbf8d host=/private/tmp/vka-dev014-review-pg/vka-pg-u2sjkuqe/socket'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10c98fe90>
+
+    def test_fetch_callback_commits_each_attempt_before_controlled_fetch_returns(
+        repo, pg_dsn, monkeypatch
+    ):
+        repo.set_policy(
+            "owner", "topic", mode="progressive", allowed_hosts=["example.org"], ttl_seconds=600
+        )
+        run = repo.submit_urls(
+            "owner", "topic", [{"source_id": "web", "url": "https://example.org/a"}], "web"
+        )
+        seen = []
+    
+        def controlled_fetch(url, *, on_attempt, heartbeat, stop, wall_seconds, allowed_hosts):
+            assert heartbeat() and not stop.is_set() and 0 < wall_seconds <= 60
+            assert allowed_hosts == ["example.org"]
+            for path in ["a", "b"]:
+                assert on_attempt("https://example.org/" + path)
+                # Independent connection observes the commit before simulated HTTP.
+                with psycopg.connect(pg_dsn) as conn:
+                    seen.append(conn.execute("SELECT request_count FROM vka_source.runs").fetchone()[0])
+            return dict(
+                raw=b"<p>Verified source.</p>",
+                media_type="text/html",
+                original_uri=url,
+                resolved_uri="https://example.org/b",
+                fetched_at=datetime.now(UTC).isoformat(),
+                attempts=2,
+                redirects=1,
+            )
+    
+        monkeypatch.setattr(source_worker, "fetch_supervised", controlled_fetch)
+>       assert source_worker.poll_sources(repo, "worker", Event(), logging.getLogger("test")) == 0
+E       AssertionError: assert 2 == 0
+E        +  where 2 = <function poll_sources at 0x10c958c20>(<vka_core.source_jobs.SourceRepository object at 0x10fee5410>, 'worker', <threading.Event at 0x10be98650: unset>, <Logger test (WARNING)>)
+E        +    where <function poll_sources at 0x10c958c20> = source_worker.poll_sources
+E        +    and   <threading.Event at 0x10be98650: unset> = Event()
+E        +    and   <Logger test (WARNING)> = <function getLogger at 0x10a9d53a0>('test')
+E        +      where <function getLogger at 0x10a9d53a0> = logging.getLogger
+
+/private/tmp/vka-dev014-review-pg/tests/test_source_pipeline_pg.py:112: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    test:source_worker.py:83 Source collection failed code=monitor_failed
+=========================== short test summary info ============================
+FAILED tests/test_review_additional.py::test_slow_last_sql_itself_cannot_bypass_natural_expiry - AssertionError: {'error': None, 'calls': 3, 'expired': [(True,)], 'state': [('succeeded',)], 'sources': [(1,)]}
+assert None is not None
+FAILED tests/test_review_additional.py::test_provenance_survives_accepted_leading_unicode_bom - AssertionError: {'indexed_version': '3d12f10e8e2542b926c5bc379c1e61c1e921e2e692aa38963112887f652c7c76', 'stored_version': '9a289d89cf0b7bd7d5c47311bcbefbbefcd895e0a3c4ddc61f69bdf93b1c3337', 'provenance': None}
+assert None is not None
+FAILED tests/test_source_pipeline_pg.py::test_actual_worker_cli_pdf_to_pg_and_index_provenance - AssertionError: INFO vka_worker started mode=sources
+  ERROR vka_worker Source collection failed code=monitor_failed
+  
+assert 2 == 0
+ +  where 2 = CompletedProcess(args=['/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python', '-B', '-m', 'vka_worker.main', '--sources', '--once'], returncode=2, stdout='', stderr='INFO vka_worker started mode=sources\nERROR vka_worker Source collection failed code=monitor_failed\n').returncode
+FAILED tests/test_source_pipeline_pg.py::test_failed_real_parser_is_durable_and_creates_no_index[<script>hidden</script>-text/html-no_text] - AssertionError: assert ('failed' == 'failed'
+  
+    failed and 'monitor_failed' == 'no_text'
+  
+  - no_text
+  + monitor_failed)
+FAILED tests/test_source_pipeline_pg.py::test_failed_real_parser_is_durable_and_creates_no_index[%PDF-1.7\nbroken private pdf-application/pdf-parse_failed] - AssertionError: assert ('failed' == 'failed'
+  
+    failed and 'monitor_failed' == 'parse_failed'
+  
+  - parse_failed
+  + monitor_failed)
+FAILED tests/test_source_pipeline_pg.py::test_failed_real_parser_is_durable_and_creates_no_index[bad\xff-text/plain-invalid_source] - AssertionError: assert ('failed' == 'failed'
+  
+    failed and 'monitor_failed' == 'invalid_source'
+  
+  - invalid_source
+  + monitor_failed)
+FAILED tests/test_source_pipeline_pg.py::test_fetch_callback_commits_each_attempt_before_controlled_fetch_returns - AssertionError: assert 2 == 0
+ +  where 2 = <function poll_sources at 0x10c958c20>(<vka_core.source_jobs.SourceRepository object at 0x10fee5410>, 'worker', <threading.Event at 0x10be98650: unset>, <Logger test (WARNING)>)
+ +    where <function poll_sources at 0x10c958c20> = source_worker.poll_sources
+ +    and   <threading.Event at 0x10be98650: unset> = Event()
+ +    and   <Logger test (WARNING)> = <function getLogger at 0x10a9d53a0>('test')
+ +      where <function getLogger at 0x10a9d53a0> = logging.getLogger
+========================= 7 failed, 9 passed in 4.95s ==========================
+CLEANED: /private/tmp/vka-dev014-review-pg/vka-pg-u2sjkuqe

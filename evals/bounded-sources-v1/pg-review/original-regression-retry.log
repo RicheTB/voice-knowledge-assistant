@@ -1,0 +1,14 @@
+postgres (PostgreSQL) 17.11 (Homebrew)
+COMMAND FAILED: ['initdb', '-D', '/private/tmp/vka-dev014-review-pg/vka-pg-v1a9a_7e/data', '-U', 'vka_test', '-A', 'trust', '--no-locale', '-E', 'UTF8']
+2026-11-05 13:24:55.485 CST [32973] FATAL:  could not create shared memory segment: Operation not permitted
+2026-11-05 13:24:55.485 CST [32973] DETAIL:  Failed system call was shmget(key=38408890, size=56, 03600).
+child process exited with exit code 1
+initdb: removing data directory "/private/tmp/vka-dev014-review-pg/vka-pg-v1a9a_7e/data"
+
+CLEANED: /private/tmp/vka-dev014-review-pg/vka-pg-v1a9a_7e
+Traceback (most recent call last):
+  File "/private/tmp/vka-dev014-review-pg/run_pg.py", line 21, in <module>
+    subprocess.run(['initdb','-D',str(data),'-U','vka_test','-A','trust','--no-locale','-E','UTF8'], env=env, check=True, capture_output=True, timeout=60)
+  File "/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['initdb', '-D', '/private/tmp/vka-dev014-review-pg/vka-pg-v1a9a_7e/data', '-U', 'vka_test', '-A', 'trust', '--no-locale', '-E', 'UTF8']' returned non-zero exit status 1.

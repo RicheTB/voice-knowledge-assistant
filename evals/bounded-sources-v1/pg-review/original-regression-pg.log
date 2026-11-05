@@ -1,0 +1,110 @@
+postgres (PostgreSQL) 17.11 (Homebrew)
+COMMAND: ['/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python', '-B', '-m', 'pytest', '-p', 'no:cacheprovider', '--basetemp', '/private/tmp/vka-dev014-review-pg/vka-pg-0vkm9qot/pytest', '-ra', '-vv', 'tests/test_source_jobs_pg.py', 'tests/test_queue.py', 'tests/test_queue_review.py', 'tests/test_import_jobs_pg.py', 'tests/test_import_independent_pg.py', 'tests/test_import_remaining_boundaries_pg.py']
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python
+rootdir: /private/tmp/vka-dev014-review-pg
+collecting ... collected 70 items
+
+tests/test_source_jobs_pg.py::test_upload_to_index_provenance_is_versioned_and_noop_isolated PASSED [  1%]
+tests/test_source_jobs_pg.py::test_same_content_different_sources_preserves_identity_and_complete_snapshot PASSED [  2%]
+tests/test_source_jobs_pg.py::test_idempotency_collision_and_raw_hash_distinct_from_text PASSED [  4%]
+tests/test_source_jobs_pg.py::test_network_requires_explicit_scope_each_request_counts_and_never_retries PASSED [  5%]
+tests/test_source_jobs_pg.py::test_late_network_admission_cannot_survive_context_change[revoke] PASSED [  7%]
+tests/test_source_jobs_pg.py::test_late_network_admission_cannot_survive_context_change[expire] PASSED [  8%]
+tests/test_source_jobs_pg.py::test_late_network_admission_cannot_survive_context_change[cancel] PASSED [ 10%]
+tests/test_source_jobs_pg.py::test_late_network_admission_cannot_survive_context_change[snapshot] PASSED [ 11%]
+tests/test_source_jobs_pg.py::test_url_result_requires_prior_admission_and_retains_exact_provenance PASSED [ 12%]
+tests/test_source_jobs_pg.py::test_prepared_index_remains_fenced_by_collection[policy] PASSED [ 14%]
+tests/test_source_jobs_pg.py::test_prepared_index_remains_fenced_by_collection[cancel] PASSED [ 15%]
+tests/test_source_jobs_pg.py::test_prepared_index_remains_fenced_by_collection[deadline] PASSED [ 17%]
+tests/test_source_jobs_pg.py::test_handoff_rollback_on_stop_keeps_no_partial_index_job PASSED [ 18%]
+tests/test_source_jobs_pg.py::test_raw_capacity_and_complete_snapshot_chunk_limit_fail_explicitly PASSED [ 20%]
+tests/test_queue.py::test_migration_and_concurrent_idempotency PASSED    [ 21%]
+tests/test_queue.py::test_parallel_claim_complete PASSED                 [ 22%]
+tests/test_queue.py::test_skip_locked PASSED                             [ 24%]
+tests/test_queue.py::test_token_expiry_retry_and_exhaustion PASSED       [ 25%]
+tests/test_queue.py::test_cancel[False] PASSED                           [ 27%]
+tests/test_queue.py::test_cancel[True] PASSED                            [ 28%]
+tests/test_queue.py::test_deadline[False] PASSED                         [ 30%]
+tests/test_queue.py::test_deadline[True] PASSED                          [ 31%]
+tests/test_queue.py::test_bounded_recovery_delay_and_locked_rows PASSED  [ 32%]
+tests/test_queue.py::test_event_failure_rolls_back[enqueue] PASSED       [ 34%]
+tests/test_queue.py::test_event_failure_rolls_back[claim] PASSED         [ 35%]
+tests/test_queue.py::test_event_failure_rolls_back[complete] PASSED      [ 37%]
+tests/test_queue.py::test_event_failure_rolls_back[renew] PASSED         [ 38%]
+tests/test_queue.py::test_event_failure_rolls_back[cancel] PASSED        [ 40%]
+tests/test_queue.py::test_event_failure_rolls_back[recover] PASSED       [ 41%]
+tests/test_queue.py::test_migration_checksum_conflict PASSED             [ 42%]
+tests/test_queue.py::test_boundaries PASSED                              [ 44%]
+tests/test_queue.py::test_migration_unknown_version PASSED               [ 45%]
+tests/test_queue.py::test_migration_unrelated_schema PASSED              [ 47%]
+tests/test_queue.py::test_cancel_recovered_task PASSED                   [ 48%]
+tests/test_queue.py::test_renew_current_token PASSED                     [ 50%]
+tests/test_queue.py::test_enqueue_upper_bounds[max_attempts-11] PASSED   [ 51%]
+tests/test_queue.py::test_enqueue_upper_bounds[deadline_seconds-86401] PASSED [ 52%]
+tests/test_queue.py::test_lease_and_retry_upper_bounds PASSED            [ 54%]
+tests/test_queue.py::test_maximum_valid_parameters PASSED                [ 55%]
+tests/test_queue_review.py::test_expiry_during_row_lock PASSED           [ 57%]
+tests/test_queue_review.py::test_cancel_complete_race PASSED             [ 58%]
+tests/test_queue_review.py::test_database_error_redaction_and_lock_timeout PASSED [ 60%]
+tests/test_queue_review.py::test_worker_sigterm_during_db_wait PASSED    [ 61%]
+tests/test_import_jobs_pg.py::test_snapshot_idempotency_public_receipt_and_atomic_success PASSED [ 62%]
+tests/test_import_jobs_pg.py::test_noop_all_entrypoints_and_old_success_sql_are_fenced PASSED [ 64%]
+tests/test_import_jobs_pg.py::test_canonical_retry_and_complete_topic_update PASSED [ 65%]
+tests/test_import_jobs_pg.py::test_pending_capacity_and_cancel_purge PASSED [ 67%]
+tests/test_import_jobs_pg.py::test_late_publication_never_writes_facts[cancel] PASSED [ 68%]
+tests/test_import_jobs_pg.py::test_late_publication_never_writes_facts[lease] PASSED [ 70%]
+tests/test_import_jobs_pg.py::test_late_publication_never_writes_facts[deadline] PASSED [ 71%]
+tests/test_import_jobs_pg.py::test_late_publication_never_writes_facts[delete] PASSED [ 72%]
+tests/test_import_jobs_pg.py::test_late_publication_never_writes_facts[other_publish] PASSED [ 74%]
+tests/test_import_jobs_pg.py::test_publication_fault_rolls_back_all_business_state[after_ingest] PASSED [ 75%]
+tests/test_import_jobs_pg.py::test_publication_fault_rolls_back_all_business_state[after_activate] PASSED [ 77%]
+tests/test_import_jobs_pg.py::test_publication_fault_rolls_back_all_business_state[event] PASSED [ 78%]
+tests/test_import_jobs_pg.py::test_publication_fault_rolls_back_all_business_state[receipt] PASSED [ 80%]
+tests/test_import_jobs_pg.py::test_publication_fault_rolls_back_all_business_state[commit] PASSED [ 81%]
+tests/test_import_jobs_pg.py::test_publication_fault_rolls_back_all_business_state[expiry] PASSED [ 82%]
+tests/test_import_jobs_pg.py::test_lock_wait_expiring_lease_rechecks_after_lock[scope] PASSED [ 84%]
+tests/test_import_jobs_pg.py::test_lock_wait_expiring_lease_rechecks_after_lock[row] PASSED [ 85%]
+tests/test_import_jobs_pg.py::test_retry_tokens_and_terminal_payload_cleanup PASSED [ 87%]
+tests/test_import_jobs_pg.py::test_upgrade_preserves_queue_001_and_noop_data PASSED [ 88%]
+tests/test_import_jobs_pg.py::test_stop_fences_publication_transaction[scope_wait] PASSED [ 90%]
+tests/test_import_jobs_pg.py::test_stop_fences_publication_transaction[after_result] PASSED [ 91%]
+tests/test_import_independent_pg.py::test_stop_during_publish_scope_wait_must_not_commit PASSED [ 92%]
+tests/test_import_independent_pg.py::test_capacity_vector_error_must_be_static_worker_exit PASSED [ 94%]
+tests/test_import_independent_pg.py::test_blocked_heartbeat_cannot_keep_child_alive_past_wall PASSED [ 95%]
+tests/test_import_remaining_boundaries_pg.py::test_stop_after_last_lease_sql_rolls_back FAILED [ 97%]
+tests/test_import_remaining_boundaries_pg.py::test_lost_receipt_recovers_by_key_without_original_text PASSED [ 98%]
+tests/test_import_remaining_boundaries_pg.py::test_accepted_chunks_are_compatible_with_encoder_preprocessing PASSED [100%]
+
+=================================== FAILURES ===================================
+__________________ test_stop_after_last_lease_sql_rolls_back ___________________
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_0d7cee1b9c084d6dab02ae0b38071473 host=/private/tmp/vka-dev014-review-pg/vka-pg-0vkm9qot/socket'
+tmp_path = PosixPath('/private/tmp/vka-dev014-review-pg/vka-pg-0vkm9qot/pytest/test_stop_after_last_lease_sql0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x108083010>
+
+    def test_stop_after_last_lease_sql_rolls_back(pg_dsn, tmp_path, monkeypatch):
+        repo, job, claim = setup_job(pg_dsn, tmp_path)
+        stop = threading.Event()
+        original = repo._live
+        calls = 0
+    
+        def stop_after_final_sql(conn, row, token):
+            nonlocal calls
+            result = original(conn, row, token)
+            calls += 1
+            if calls == 2:
+                stop.set()
+            return result
+    
+        monkeypatch.setattr(repo, "_live", stop_after_final_sql)
+        with pytest.raises(ImportJobError, match="stopped"):
+            repo.publish(claim["id"], claim["lease_token"], [[1.0] + [0.0] * 1023], stop=stop)
+>       assert calls == 2
+E       assert 3 == 2
+
+/private/tmp/vka-dev014-review-pg/tests/test_import_remaining_boundaries_pg.py:43: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_import_remaining_boundaries_pg.py::test_stop_after_last_lease_sql_rolls_back - assert 3 == 2
+======================== 1 failed, 69 passed in 26.16s =========================
+CLEANED: /private/tmp/vka-dev014-review-pg/vka-pg-0vkm9qot

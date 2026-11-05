@@ -1,0 +1,16 @@
+
+> vka-local-workspace@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  11 passed (11)
+      Tests  114 passed (114)
+   Start at  13:44:06
+   Duration  4.32s (tests 52%, environment 40%, setup 6%, import 1%, transform 1%)
+
+    Isolate  11 workers spawned · ~1.24s startup each (spawn + environment, per file)
+             at least ~276ms faster with isolate: false — reuses workers across files instead of one per file
+

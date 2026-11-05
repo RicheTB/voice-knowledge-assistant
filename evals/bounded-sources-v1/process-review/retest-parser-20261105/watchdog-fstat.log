@@ -1,0 +1,30 @@
+[
+  {
+    "parent_blocked": true,
+    "child_alive": false,
+    "elapsed_s": 0.616,
+    "watchdogs_alive": [],
+    "module": "parse",
+    "outcomes": [
+      "monitor_failed"
+    ],
+    "child_returncode": -9,
+    "cleanup_removed": true,
+    "stderr": "",
+    "leaked_marker": false
+  },
+  {
+    "parent_blocked": true,
+    "child_alive": false,
+    "elapsed_s": 0.619,
+    "watchdogs_alive": [],
+    "module": "fetch",
+    "outcomes": [
+      "monitor_failed"
+    ],
+    "child_returncode": -9,
+    "cleanup_removed": true,
+    "stderr": "",
+    "leaked_marker": false
+  }
+]

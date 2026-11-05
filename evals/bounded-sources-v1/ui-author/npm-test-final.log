@@ -1,0 +1,13 @@
+
+> vka-local-workspace@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  11 passed (11)
+      Tests  114 passed (114)
+   Start at  13:36:59
+   Duration  3.90s (tests 48%, environment 40%, setup 6%, transform 4%, import 1%, worker 1%)
+
