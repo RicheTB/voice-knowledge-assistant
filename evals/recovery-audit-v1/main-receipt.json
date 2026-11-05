@@ -1,0 +1,44 @@
+{
+  "stage": "fix1_waiting_independent",
+  "sources": {
+    "packages/core/vka_core/recovery_audit.py": "6db47ab34a4c5e4d24ed5fab547d6cab28af51197d5d77f4ecb1e8ef8152e7a7",
+    "scripts/local_mvp.py": "be89bef925f53dd94ba13cca06486af6fb054837212db7d0748d52b929c4b5f1",
+    "tests/test_recovery_audit.py": "15a82f4a9a97e2eae880e743fa4b2c94d80165436f8e1446ee107e3aa17c0d9c",
+    "tests/test_local_recovery_audit.py": "97753b959626702a432a07bdf03332c398db657495bc649fcc84ae2d1d016f4a"
+  },
+  "main": {
+    "id": "01a0c21b-9bf6-70d3-9896-385321ddb39e",
+    "model": "gpt-6-astra",
+    "core_tests": 26,
+    "joint_tests": 125,
+    "ruff": "passed after two import fixes"
+  },
+  "author": {
+    "name": "Laplace",
+    "id": "01a1ad30-0276-7980-884f-537e5d02aa16",
+    "model": "gpt-6.1-terra",
+    "effort": "high",
+    "tests": 7,
+    "status": "closed_after_receipt"
+  },
+  "reviewer": {
+    "name": "Mill",
+    "id": "01a1ad35-9941-7e22-83cc-6835a64d2570",
+    "model": "gpt-6-astra inherited",
+    "effort": "high",
+    "status": "in_progress"
+  },
+  "normal_pg": "main-normal-pg.json",
+  "forbidden_signal_probes_run": false,
+  "real_supplier_calls": 0,
+  "fix1": {
+    "findings": [
+      "duplicate response_id/deletion request_key",
+      "grant missing topic",
+      "released nonzero actual charge"
+    ],
+    "joint_tests": 129,
+    "source": "772fa454413c6983c9c60b8f11cdbcd2e04d5197b93d850bc370d16ff2d206ea",
+    "normal_pg_evidence": "before validator/consistency-only fix; independent read-only recheck pending"
+  }
+}

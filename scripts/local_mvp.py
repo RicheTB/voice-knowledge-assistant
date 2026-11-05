@@ -1112,6 +1112,43 @@ def privacy_operation(args):
         }
 
 
+def export_recovery_state(args):
+    from vka_core.recovery_audit import capture, output_file
+
+    root, output = absolute(args.root), Path(args.output)
+    with locked(root):
+        c = config(root)
+        if artifact_state(c) != c["prerequisites"]:
+            fail("runtime_artifacts_changed")
+        with output_file(output) as write:
+            with database(c), connect(root) as conn:
+                conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+                verify_migrations(conn)
+                snapshot = capture(conn, owner_id="local")
+                write(snapshot)
+        return {
+            "status": "recovery_state_exported",
+            "output": str(output),
+            "restore_hold": c["restore_hold"],
+            "outside_verification_required": True,
+        }
+
+
+def compare_recovery_state(args):
+    from vka_core.recovery_audit import compare, output_file, read_snapshot
+
+    output = Path(args.output)
+    with output_file(output) as write:
+        reference = read_snapshot(Path(args.reference))
+        restored = read_snapshot(Path(args.restored))
+        write(compare(reference, restored))
+    return {
+        "status": "recovery_state_compared",
+        "output": str(output),
+        "outside_verification_required": True,
+    }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -1128,6 +1165,12 @@ def main(argv=None):
     load = commands.add_parser("restore")
     load.add_argument("--root", type=Path, required=True)
     load.add_argument("--backup", type=Path, required=True)
+    export_audit = commands.add_parser("export-recovery-state", allow_abbrev=False)
+    export_audit.add_argument("--root", type=Path, required=True)
+    export_audit.add_argument("--output", type=Path, required=True)
+    compare_audit = commands.add_parser("compare-recovery-state", allow_abbrev=False)
+    for name in ("reference", "restored", "output"):
+        compare_audit.add_argument("--" + name, type=Path, required=True)
     for name in ("replay-deletion", "export-deletion", "deletion-receipt"):
         privacy = commands.add_parser(name, allow_abbrev=False)
         privacy.add_argument("--root", type=Path, required=True)
@@ -1158,6 +1201,8 @@ def main(argv=None):
                 "run": serve,
                 "backup": backup,
                 "restore": restore,
+                "export-recovery-state": export_recovery_state,
+                "compare-recovery-state": compare_recovery_state,
                 "replay-deletion": privacy_operation,
                 "export-deletion": privacy_operation,
                 "deletion-receipt": privacy_operation,

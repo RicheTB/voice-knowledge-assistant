@@ -1,0 +1,80 @@
+{
+  "valid_unknown_control": {
+    "rejected": false,
+    "equal_projection": true,
+    "consistency_issues": {
+      "reference": [],
+      "restored": []
+    },
+    "safe_to_resume": false
+  },
+  "duplicate_response_id": {
+    "rejected": true
+  },
+  "duplicate_deletion_request_key": {
+    "rejected": true
+  },
+  "grant_scope_missing": {
+    "rejected": false,
+    "equal_projection": true,
+    "consistency_issues": {
+      "reference": [
+        {
+          "code": "grant_topic_missing",
+          "topic_id": "a"
+        }
+      ],
+      "restored": [
+        {
+          "code": "grant_topic_missing",
+          "topic_id": "a"
+        }
+      ]
+    },
+    "safe_to_resume": false
+  },
+  "released_but_charged": {
+    "rejected": false,
+    "equal_projection": true,
+    "consistency_issues": {
+      "reference": [
+        {
+          "code": "released_operation_has_charge",
+          "operation_id": "00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "restored": [
+        {
+          "code": "released_operation_has_charge",
+          "operation_id": "00000000-0000-4000-8000-000000000002"
+        }
+      ]
+    },
+    "safe_to_resume": false
+  },
+  "unknown_balance_gap_control": {
+    "rejected": false,
+    "equal_projection": true,
+    "consistency_issues": {
+      "reference": [
+        {
+          "code": "ledger_totals_mismatch",
+          "table": "months",
+          "key": "2026-11"
+        }
+      ],
+      "restored": [
+        {
+          "code": "ledger_totals_mismatch",
+          "table": "months",
+          "key": "2026-11"
+        }
+      ]
+    },
+    "safe_to_resume": false
+  },
+  "file_roundtrip_0600": "pass",
+  "actual_input_mutation": "rejected",
+  "directory_replacement_pinned_fd": "pass",
+  "core_sha256": "772fa454413c6983c9c60b8f11cdbcd2e04d5197b93d850bc370d16ff2d206ea"
+}

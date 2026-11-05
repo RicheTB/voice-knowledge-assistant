@@ -1,0 +1,6 @@
+{
+  "evals/recovery-audit-v1/main-offline-initial.txt": "bd7bd3496fbbb3b24f9f923e5e8ace5ceaceb8ad4a45c84d12cf8f03cd6dfb0d",
+  "evals/recovery-audit-v1/reviewer-probes.py": "bd42ec545182d24bf673bf7bf6580b339dfc84843e395f2fec2d2775fa408bbf",
+  "evals/recovery-audit-v1/reviewer-pg-evidence-check.py": "412db30bcdf6a1c26ce437896219d0be889e8df43cd890d765a97ad68c4ea38c",
+  "evals/recovery-audit-v1/reviewer-initial-review.md": "9f2fb422c838d825ed0ca5e31db0e431a2e48a8d0a49944829940b3701dc5ea6"
+}

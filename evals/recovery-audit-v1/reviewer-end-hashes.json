@@ -1,0 +1,21 @@
+{
+  "AGENTS.md": "566c10526c3e8d26d15f8f361548d59ab60cba5f217b5c496a6c72a9bd9928c1",
+  "CONTRIBUTING.md": "dbed0958cdeb0e9902f4252f6a4d61956c2cf3a669747d9ed5f87d86c784913b",
+  "README.md": "eac6003aa940be4b764667d57a58fb3634a2e2d9d086a8bbb661453e6be4deb4",
+  "ARCHITECTURE.md": "d8144fb3af5b0f3af58931a9b23798602cf7f7ce743f752fb9c624581a87e347",
+  "docs/tasks/DEV-027.md": "790b33c80664b5a6f8aa14ce332d3639edc09687013c26e1ff6dffb461332b3c",
+  "packages/core/vka_core/recovery_audit.py": "6db47ab34a4c5e4d24ed5fab547d6cab28af51197d5d77f4ecb1e8ef8152e7a7",
+  "tests/test_recovery_audit.py": "15a82f4a9a97e2eae880e743fa4b2c94d80165436f8e1446ee107e3aa17c0d9c",
+  "scripts/local_mvp.py": "be89bef925f53dd94ba13cca06486af6fb054837212db7d0748d52b929c4b5f1",
+  "tests/test_local_recovery_audit.py": "97753b959626702a432a07bdf03332c398db657495bc649fcc84ae2d1d016f4a",
+  "packages/core/vka_core/privacy_cli.py": "5b89c981e24a5b01563ec46491f6d15a8d9623c69aa32c152769da5968c94554",
+  "packages/core/vka_core/billing_sql/001_billing.sql": "1777dc5916355643652cff31346ba3b875a3364c84c00568a2da1b339998535f",
+  "packages/core/vka_core/vector_sql/005_topic_privacy.sql": "79bb4c0679800e35964b1b594c90744f2a45cb862a620ec87916c040bb10fa86",
+  "packages/core/vka_core/billing.py": "8cd6b1a45872e338b53d62f13de7bc7d87ef65b5c2aad707e8f23bb5c96c8ddd",
+  "packages/core/vka_core/privacy.py": "68362f0f575479da22c4b9d1f4a4241d5224377edeb02c8d767f9abeb08c0fcb",
+  "tests/conftest.py": "9c00f516f6a59a87f89a2432f1c6d3f5fe1254b0e851ae345a4c01042396a561",
+  "pyproject.toml": "ace66a28678327962a0945492b37d026d6ae47204c57f93f0a943727f2d42849",
+  "packages/core/vka_core/vector_store.py": "aee95a9d406cf353d23538ced2c9f6a523dac97c523361ac688f2e1749c05b06",
+  "evals/recovery-audit-v1/author-cli-boundary-receipt.md": "7855e9defd8a7f352ed413194d4b82849dfc34940d2ef55ab5e1704b77e752ae",
+  "evals/recovery-audit-v1/reviewer-probes.py": "bd42ec545182d24bf673bf7bf6580b339dfc84843e395f2fec2d2775fa408bbf"
+}

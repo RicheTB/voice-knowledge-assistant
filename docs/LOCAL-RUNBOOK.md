@@ -1,6 +1,6 @@
 # 本机启动、停机与备份恢复
 
-版本v1.0.0；2026-11-06；DEV024当前版本操作手册，验收边界见[DEV024任务](tasks/DEV-024.md)。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，不代表完整MVP或真实DeepSeek质量已验收。
+版本v1.1.0；2026-11-06；DEV024当前版本操作手册，验收边界见[DEV024任务](tasks/DEV-024.md)。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，不代表完整MVP或真实DeepSeek质量已验收。
 
 ## 准备固定依赖与私有目录
 
@@ -99,6 +99,27 @@ npm run build
 
 `privacy_outcome_unknown_check_original_receipt`不能当回滚；只用deletion-receipt查询原清单中的key到新输出，不自动重放。错误清单/实例/确认也可能统一返回此保守错误，需检查私有文件与原记录。单清单成功不证明删除尾账完备，核账和所有后续删除未确认时hold保持；这个版本没有解除hold入口。
 
+## 恢复费用与删除状态的只读核对（DEV027）
+
+分别正常停止原实例和恢复实例。保持恢复hold，从两个私有根导出状态，再离线比较。输出必须是全新绝对路径，父目录已存在；用与备份匹配且已安装本工具的运行环境，不手改配置中的资源hash。原实例不可取得时，没有这个权威参考，保持受限并另行核对供应商/备份外记录。
+
+```sh
+.venv/bin/python -I scripts/local_mvp.py export-recovery-state \
+  --root /absolute/original-root --output /absolute/private/original-state.json
+.venv/bin/python -I scripts/local_mvp.py export-recovery-state \
+  --root /absolute/restored-root --output /absolute/private/restored-state.json
+.venv/bin/python -I scripts/local_mvp.py compare-recovery-state \
+  --reference /absolute/private/original-state.json \
+  --restored /absolute/private/restored-state.json \
+  --output /absolute/private/recovery-comparison.json
+```
+
+导出持有停机锁，仅启动该根PG，在同一REPEATABLE READ READ ONLY事务验证迁移并读取固定local所有者。七类投影包含账户/月账/授权的金额、费用操作、回执摘要、主题封存标志、删除回执；合计最多10,000行、文件最多16MiB，超限拒绝，不输出截断快照。不包含资料/对话正文、访问令牌、dispatch token或核账说明；模型配置与回执事件只存SHA摘要。ID、时间、金额和摘要仍是私人可关联信息，文件0600，应留在私有本机目录；SHA不证明文件来源可信或匿名化。
+
+比较只读两个文件，不启动任何服务。先验证严格格式、摘要、无重复身份及相同owner/实例UUID；报告逐表的missing_in_restored、extra_in_restored和changed，以及两边unknown/dispatching未决操作、金额汇总、授权缺失主题、已释放却带费用及删除封存/回执不一致。equal_projection=true仅表示这两个有界投影相同，不证明参考文件最新/完整、所有外部费用和删除尾账已收齐或已满足RPO。报告始终safe_to_resume=false、external_verification_required=true。
+
+差异报告不重放、改账、退款、关闭unknown或解除hold。仅重放删除后，金融差异仍须显示；按原操作和已核实的供应商记录另行处理，不能因为“删除完成”把钱账清零。输出失败时导出/比较不会改变业务事实；保持原文件，选择新输出路径重新只读核对。该工具不升级旧备份格式，也不绕过备份运行资源匹配。
+
 ## 升级、回退与问题定位
 
 本版FORMAT3不接纳旧草稿FORMAT2，不能手工改数字或hash。跨版本升级自动工具尚未提供；先保留可运行的旧版代码/依赖/Web，停写并完成旧版可验证备份，再按单独审查的新版本显式迁移方案升级；run只读校验迁移，遇版本差异直接拒绝。恢复需要匹配备份的代码/依赖版本；保留对应Git提交、lockfile和前端构建。源码回退不能自动回退数据库，禁止DROP新表/清账本实现“降级”。本地任务分支支持审核后的revert/前向修复，GitHub同步故障不改变备份点。
@@ -113,3 +134,4 @@ npm run build
 |v0.4.0|2026-11-05|Codex|同步第五轮实际运行/恢复、事务接线与依赖绑定边界；明确真实中断尚未独立复验|
 |v0.5.0|2026-11-05|Codex|最终85项与第七轮/BGE通过，A/helper独立签收；保留新版异常信号/用户验收范围|
 |v1.0.0|2026-11-06|Codex|整合当前迁移/七schema FORMAT3备份、hold删除清单重放与原key恢复，更新自动补采及旧格式升级限制|
+|v1.1.0|2026-11-06|Codex|新增停机受限财务/删除投影导出与纯文件差异核对；等值不授权上线、unknown不清零|

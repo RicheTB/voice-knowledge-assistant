@@ -1,0 +1,146 @@
+{
+  "status": "passed",
+  "scope": "bounded_read_only_package_correction_review",
+  "head_read_only_reference": "fe760713e7c2f6b6ef551065dcb5c90466928526",
+  "wheel": {
+    "path": "/private/tmp/vka-dev027-dist-fix2/voice_knowledge_assistant-0.25.0-py3-none-any.whl",
+    "sha256": "d5d3af39e1f02ea9a66b135ec1ac4fac2bd2bf82bdd7a98a8643c1980d6ee29f",
+    "bytes": 187860,
+    "members": 75,
+    "name": "voice-knowledge-assistant",
+    "version": "0.25.0",
+    "requires_python": "<3.12,>=3.11",
+    "requires_dist": [
+      "fastapi<1,>=0.115",
+      "httpx==0.28.1",
+      "jieba==0.42.1",
+      "openai-agents==0.24.0",
+      "psycopg[binary]<4,>=3.2",
+      "pydantic-settings<3,>=2.7",
+      "pypdf==6.21.4",
+      "python-dotenv==1.2.4",
+      "redis==8.1.0",
+      "uvicorn<1,>=0.34"
+    ]
+  },
+  "external_lock_records_unchanged": 70,
+  "files": {
+    "pyproject.toml": {
+      "head_sha256": "ace66a28678327962a0945492b37d026d6ae47204c57f93f0a943727f2d42849",
+      "current_sha256": "2e4808f5e08fc121512747fbac3ef830b9777a20b9d0b7a8d5b8907d3c310efb",
+      "diff": "--- HEAD/pyproject.toml\n+++ working/pyproject.toml\n@@ -4,7 +4,7 @@\n \n [project]\n name = \"voice-knowledge-assistant\"\n-version = \"0.24.0\"\n+version = \"0.25.0\"\n description = \"Local-first knowledge assistant: API and worker foundation\"\n requires-python = \">=3.11,<3.12\"\n dependencies = ["
+    },
+    "uv.lock": {
+      "head_sha256": "3aff890a730da0cce6f16b141c5e1b3d106db046293b8df342a5cbd10e30c47d",
+      "current_sha256": "b766475910b5d43ac79a895981930a427887b6feaa0ce3e82c34b9cffcb48903",
+      "diff": "--- HEAD/uv.lock\n+++ working/uv.lock\n@@ -1045,7 +1045,7 @@\n \n [[package]]\n name = \"voice-knowledge-assistant\"\n-version = \"0.24.0\"\n+version = \"0.25.0\"\n source = { editable = \".\" }\n dependencies = [\n     { name = \"fastapi\" },"
+    }
+  },
+  "signed_sources": {
+    "packages/core/vka_core/recovery_audit.py": "772fa454413c6983c9c60b8f11cdbcd2e04d5197b93d850bc370d16ff2d206ea",
+    "tests/test_recovery_audit.py": "963626d2b3aa1288cb2aea1697fcbbd8a7702d605d58f4a2fbe380be33c362a7",
+    "scripts/local_mvp.py": "be89bef925f53dd94ba13cca06486af6fb054837212db7d0748d52b929c4b5f1",
+    "tests/test_local_recovery_audit.py": "97753b959626702a432a07bdf03332c398db657495bc649fcc84ae2d1d016f4a"
+  },
+  "final_review_sha256": "49112c2158cb7e608849d35c103d29cc56e93c8aad72cbb9bd0e4fd311f3680c",
+  "checks": [
+    {
+      "check": "pyproject_only_project_version_changed",
+      "passed": true
+    },
+    {
+      "check": "openai_agents_requirement_remains_0.24.0",
+      "passed": true
+    },
+    {
+      "check": "all_70_external_lock_records_exactly_identical",
+      "passed": true
+    },
+    {
+      "check": "one_editable_local_project",
+      "passed": true
+    },
+    {
+      "check": "lock_only_local_project_version_changed",
+      "passed": true
+    },
+    {
+      "check": "pyproject.toml_exact_text_diff_only_version_line",
+      "passed": true
+    },
+    {
+      "check": "uv.lock_exact_text_diff_only_version_line",
+      "passed": true
+    },
+    {
+      "check": "final_wheel_sha256_matches",
+      "passed": true
+    },
+    {
+      "check": "bounded_unique_regular_wheel_members",
+      "passed": true
+    },
+    {
+      "check": "single_expected_dist_info_metadata",
+      "passed": true
+    },
+    {
+      "check": "wheel_project_name_and_version_match",
+      "passed": true
+    },
+    {
+      "check": "wheel_python_requirement_matches",
+      "passed": true
+    },
+    {
+      "check": "wheel_all_10_requirements_match_pyproject",
+      "passed": true
+    },
+    {
+      "check": "wheel_agents_requirement_0.24.0",
+      "passed": true
+    },
+    {
+      "check": "wheel_tag_pure_python",
+      "passed": true
+    },
+    {
+      "check": "all_entry_points_match_pyproject",
+      "passed": true
+    },
+    {
+      "check": "four_signed_source_hashes_unchanged",
+      "passed": true
+    },
+    {
+      "check": "wheel_recovery_audit_equals_signed_source",
+      "passed": true
+    },
+    {
+      "check": "wheel_record_covers_all_members_once",
+      "passed": true
+    },
+    {
+      "check": "record_self_entry_is_unhashed",
+      "passed": true
+    },
+    {
+      "check": "all_wheel_RECORD_hashes_and_sizes_valid",
+      "passed": true
+    },
+    {
+      "check": "core_final_review_unchanged",
+      "passed": true
+    },
+    {
+      "check": "inputs_stable_during_inspection",
+      "passed": true
+    }
+  ],
+  "new_defects": [],
+  "limitations": [
+    "Initial invalid wheel not inspected or executed; unpublished status is coordinator evidence.",
+    "No installation, import/execution of wheel code, tests, services, PG, browser, network, or old PG-evidence script.",
+    "Git commands only show and rev-parse with GIT_OPTIONAL_LOCKS=0; no Git mutation."
+  ]
+}

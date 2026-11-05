@@ -1,0 +1,57 @@
+{
+  "stage": "independently_accepted_pending_publication",
+  "source_sha256": {
+    "packages/core/vka_core/recovery_audit.py": "772fa454413c6983c9c60b8f11cdbcd2e04d5197b93d850bc370d16ff2d206ea",
+    "scripts/local_mvp.py": "be89bef925f53dd94ba13cca06486af6fb054837212db7d0748d52b929c4b5f1",
+    "tests/test_recovery_audit.py": "963626d2b3aa1288cb2aea1697fcbbd8a7702d605d58f4a2fbe380be33c362a7",
+    "tests/test_local_recovery_audit.py": "97753b959626702a432a07bdf03332c398db657495bc649fcc84ae2d1d016f4a"
+  },
+  "main_joint_tests": 129,
+  "reviewer_focused_tests": 37,
+  "author_cli_tests": 7,
+  "actors": {
+    "main": {
+      "id": "01a0c21b-9bf6-70d3-9896-385321ddb39e",
+      "model": "gpt-6-astra"
+    },
+    "Laplace": {
+      "id": "01a1ad30-0276-7980-884f-537e5d02aa16",
+      "model": "gpt-6.1-terra",
+      "effort": "high",
+      "status": "closed"
+    },
+    "Mill": {
+      "id": "01a1ad35-9941-7e22-83cc-6835a64d2570",
+      "model": "gpt-6-astra inherited",
+      "effort": "high",
+      "status": "closed"
+    }
+  },
+  "wheel": {
+    "file": "/private/tmp/vka-dev027-dist-fix2/voice_knowledge_assistant-0.25.0-py3-none-any.whl",
+    "sha256": "d5d3af39e1f02ea9a66b135ec1ac4fac2bd2bf82bdd7a98a8643c1980d6ee29f",
+    "core_and_api_bytes_equal": true,
+    "agents_requirement": "0.24.0",
+    "fresh_install_tested": false
+  },
+  "offline_lock": "passed 71 packages",
+  "external_calls": 0,
+  "forbidden_signal_probes_run": false,
+  "normal_pg": "before validator-only Fix1; final core independently recomputed unchanged exports exactly",
+  "source_runtime": "0.25.0",
+  "installed_editable_metadata": "0.22.0",
+  "portable_copy_sha256": {
+    "reference.json": "2db401d18680febe9501bfdbc7f0adbb7fbbe9f67d5b5b1ecf173271dc470891",
+    "restored-before.json": "1aab8aaf30950074d2ab0c841beea0ec5c81bf5bf0a3d87b319c2e862f5f5b14",
+    "restored-after.json": "eda3c86604cdd086debeb9ecec2499a0e644b74b4c519e117d03f5eb609ed34a",
+    "comparison-before.json": "257cdca21a6047f803327b5a85da0662ae2f7dbd6fa0d5df029654838f1bd140",
+    "comparison-after.json": "82ad62402f0265e223ea635869b7aaf1ad17600f2a7e5c741eb4973f979fa470"
+  },
+  "initial_wheel_superseded": {
+    "file": "voice_knowledge_assistant-0.25.0-py3-none-any.whl",
+    "sha256": "f8287b771da29edb2077f3a22b2d11586ac239fc3728823719b9abd23c6a5b9f",
+    "core_and_api_bytes_equal": true,
+    "fresh_install_tested": false
+  },
+  "package_independent_review": "reviewer-package-fix2.md: passed; reviewer closed again"
+}

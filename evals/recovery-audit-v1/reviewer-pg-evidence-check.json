@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "source": "read_only_main_artifacts_not_independent_pg_run",
+  "comparisons_recomputed_exactly": true,
+  "restore_unknown_reserved_total": 40,
+  "deletion_gap_removed_financial_gap_retained": true,
+  "hold_preserved": true,
+  "owned_pid_files_absent": true,
+  "artifact_modes": "0600",
+  "private_markers_absent": true,
+  "sha256": {
+    "/private/tmp/vka-dev027-ln9l7i4v/reference.json": "2db401d18680febe9501bfdbc7f0adbb7fbbe9f67d5b5b1ecf173271dc470891",
+    "/private/tmp/vka-dev027-ln9l7i4v/restored-before.json": "1aab8aaf30950074d2ab0c841beea0ec5c81bf5bf0a3d87b319c2e862f5f5b14",
+    "/private/tmp/vka-dev027-ln9l7i4v/restored-after.json": "eda3c86604cdd086debeb9ecec2499a0e644b74b4c519e117d03f5eb609ed34a",
+    "/private/tmp/vka-dev027-ln9l7i4v/comparison-before.json": "257cdca21a6047f803327b5a85da0662ae2f7dbd6fa0d5df029654838f1bd140",
+    "/private/tmp/vka-dev027-ln9l7i4v/comparison-after.json": "82ad62402f0265e223ea635869b7aaf1ad17600f2a7e5c741eb4973f979fa470",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/recovery-audit-v1/main-normal-pg.py": "911fabb5d062a6c9cea400ac41b6b37dcc276bc3e8f913787e67c07b4adbbfad",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/recovery-audit-v1/main-normal-pg.json": "6f59941da0945c13f134ba41ea48afae5ddc8e50396a3be85cb386d88a7aadef",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/recovery_audit.py": "6db47ab34a4c5e4d24ed5fab547d6cab28af51197d5d77f4ecb1e8ef8152e7a7"
+  }
+}
