@@ -1,0 +1,35 @@
+{
+  "scope": "DEV033 documentation, baseline test inventory and original bug reproduction; not a new full-suite run",
+  "files": [
+    {
+      "path": "evals/traceability-v1/main-chat-list-before-02.log",
+      "sha256": "945af636c2d08471d1fe955f531136da88a913cb67aaabfa136af969a48b3e06",
+      "bytes": 3237
+    },
+    {
+      "path": "evals/traceability-v1/main-chat-list-before.log",
+      "sha256": "b55a3423d11ab6a4900577b88e486fa18a234df5425435953f83eda01d89d804",
+      "bytes": 242
+    },
+    {
+      "path": "evals/traceability-v1/main-chat-list-probe.tsx.txt",
+      "sha256": "367858f790a1cf6aea29986b934c464dc7723addf24e02c77e9a373f2c149baf",
+      "bytes": 1476
+    },
+    {
+      "path": "evals/traceability-v1/main-check.json",
+      "sha256": "ec6d0eaea222a1c2d1c7cec92989bd90f2af3be84a4fe895ba8d5a817f07d3e8",
+      "bytes": 439
+    },
+    {
+      "path": "evals/traceability-v1/reviewer-docs.md",
+      "sha256": "f5f5735a45bbfc4412cf2ad06819b18a1511432de26814b740d7196dd44854a1",
+      "bytes": 2923
+    },
+    {
+      "path": "evals/traceability-v1/test-files.json",
+      "sha256": "a921f6a9c8adf891526d95539c04dcaa80d485f81ad9dbc7787a9761f9bec1f8",
+      "bytes": 14350
+    }
+  ]
+}
