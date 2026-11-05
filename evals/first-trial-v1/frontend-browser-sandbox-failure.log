@@ -1,0 +1,6 @@
+$ ego-browser nodejs (first sandboxed invocation)
+2026-11-06 02:23:30.031 ego-browser[56077:2736077] Failure on line 688 in function id scheduleApplicationNotification(LSNotificationCode, NSWorkspaceNotificationCenter *): noErr == _LSModifyNotification(notificationID, 1, &code, 0, NULL, NULL, NULL)
+2026-11-06 02:23:30.106 ego-browser[56077:2736077] Error received in message reply handler: Connection invalid
+2026-11-06 02:23:30.106 ego-browser[56077:2736083] Connection Invalid error for service com.apple.hiservices-xpcservice.
+Failed to start ego lite.
+Agent note: if ego-browser runs in the default agent sandbox, retry with Full Access. Otherwise launch ego lite manually.

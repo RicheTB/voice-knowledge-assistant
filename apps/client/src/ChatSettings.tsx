@@ -47,7 +47,7 @@ export function ChatSettings({ api, topicId, onChanged }: { api: Api; topicId: s
     finally { setBusy(false); }
   }
   return <section className="panel"><div className="section-heading"><div><p className="eyebrow">MODEL / CONSENT / USAGE</p><h2>模型、授权与费用</h2></div><button disabled={busy} onClick={() => void load()}>刷新配置与用量</button></div>
-    <p className="field-help">网页不接收或保存模型密钥。请在本机服务端 .env 配置已核验的 DeepSeek 模型与凭据，并显式启用聊天；未配置时仍可查看历史和记忆。</p>
+    <p className="field-help">网页不接收或保存模型密钥。使用本机 launcher 时，请在数据根目录的 <code>text-model.json</code> 配置已审核的模型与凭据，再重新启动服务；手工启动服务才使用服务端 <code>.env</code> 并显式启用聊天。没有模型 key 仍可使用本机资料检索；聊天服务已启用但模型未配置时，仍可查看历史和记忆。配置密钥后还需在下方逐项明确授权。</p>
     <p className="field-help">聊天路由默认不注册，配置接口 404 表示聊天未启用；启用后模型未配置仍可访问本地历史与记忆。授权自然到期也会使旧成功回答与事件失效，须重新核对。</p>
     {error && <Notice error>{error}</Notice>}{busy && <Notice>正在核对配置与授权…</Notice>}
     {config && <Notice>{!config.enabled ? '聊天服务尚未启用。' : !config.configured ? '模型尚未配置，暂不能调用供应商。' : `当前模型：${config.provider} / ${config.model_id}`}</Notice>}

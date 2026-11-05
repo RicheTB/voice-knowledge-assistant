@@ -1,0 +1,23 @@
+$ npm run build -- --outDir ../../evals/first-trial-v1/frontend-build
+
+> vka-local-workspace@0.0.0 build
+> npm run typecheck && vite build --outDir ../../evals/first-trial-v1/frontend-build
+
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+
+(!) outDir /Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/first-trial-v1/frontend-build is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../evals/first-trial-v1/frontend-build/index.html                   0.47 kB │ gzip:   0.33 kB
+../../evals/first-trial-v1/frontend-build/assets/index-Dl8qItXv.css   19.21 kB │ gzip:   5.06 kB
+../../evals/first-trial-v1/frontend-build/assets/index-DKxA49-3.js   366.92 kB │ gzip: 115.05 kB
+
+✓ built in 201ms

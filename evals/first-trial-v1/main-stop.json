@@ -1,0 +1,9 @@
+{
+  "normal_stop_exit_code": 0,
+  "stop_method": "stdin stop after completed trial",
+  "root_removed": true,
+  "initial_pre_fix_root_removed": true,
+  "ego_space": 18,
+  "ego_finished": true,
+  "abnormal_signals_exercised": false
+}

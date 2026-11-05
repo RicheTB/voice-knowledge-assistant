@@ -1,0 +1,22 @@
+{
+  "result": "PASS",
+  "data": "synthetic only",
+  "purged_topic": "topic-bae8fbcd-3465-4c1f-b6d9-dc895a0ddd03",
+  "purged": true,
+  "remaining_raw": 0,
+  "seed_messages": 4,
+  "original_hung_upload_runs": 0,
+  "queue_state_counts": [
+    [
+      "succeeded",
+      3
+    ]
+  ],
+  "mock_sdk_calls_observed_status": 2,
+  "worker_failed_observed_status": false,
+  "virtual_ledger_spent_microusd": 156,
+  "virtual_reserved_microusd": 0,
+  "external_source_calls": "not used; exact synthetic fetch override",
+  "real_provider_calls": "not used; injected MockTransport",
+  "scope": "No network-wide audit or real semantic model evaluation"
+}

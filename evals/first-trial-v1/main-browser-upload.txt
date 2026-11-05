@@ -1,0 +1,308 @@
+[p1 "知序 · 本机知识工作区" | space "DEV025 模拟首次试用"(18): 1 managed, 0 untracked — p1* "知序 · 本机知识工作区"]
+root
+  container
+    container "模拟试用提示"
+      text "模拟模式 · 临时数据"
+      text "　回答、向量和费用数字均为模拟；不调用真实模型或外站。退出演示后本次资料与会话会删除。请使用合成资料。"
+      container [ref=1]
+        text "试用步骤与可用示例网址"
+      container
+        paragraph
+          text "先选择“青岚资料室 · 模拟试用”，在“模型与授权”明确设置模拟额度与数据类别，再进入会话提问并查看引用。也可新建空主题，授权后试自动补�..."
+        paragraph
+          text "来源host仅填"
+          text "example.org"
+          text "；支持的指定网址："
+          text "https://example.org/hours"
+          text "、"
+          text "https://example.org/fees"
+          text "、"
+          text "https://example.org/rules"
+          text "。采集及索引会自动推进；其他网址会拒绝。模型名称仅为协议兼容字段，当前不会真实外发。"
+    container
+      anchor [ref=2, url=http://127.0.0.1:54517/app/#main]
+        text "跳至工作区"
+      container
+        anchor "知序工作区" [ref=3, loc=css:a[aria-label="知序工作区"], url=http://127.0.0.1:54517/app/#main]
+          text "知"
+          text "知序"
+          text "本机知识工作区"
+        text "本机 · 同源连接"
+        button [ref=6]
+          text "退出并清空"
+      container
+        container "主题目录"
+          paragraph
+            text "LIBRARY"
+          heading
+            text "主题目录"
+          button [ref=7]
+            text "刷新"
+          button [ref=8]
+            text "＋ 创建主题"
+          container "选择主题"
+            button [ref=132]
+              text "▤"
+              text "青岚资料室 · 模拟试用"
+              text "synthetic-chat"
+              text "1"
+              text "个来源 ·"
+              text "已有索引"
+            button [ref=133]
+              text "▤"
+              text "独立上传流程"
+              text "topic-7babc915-e78b-416e-94c8-fc1b9945f055"
+              text "1"
+              text "个来源 ·"
+              text "已有索引"
+          paragraph
+            text "主题与任务保存在本机。退出只清空页面，不会取消服务端任务。"
+        container "独立上传流程工作区"
+          paragraph
+            text "TOPIC WORKSPACE"
+          heading
+            text "独立上传流程"
+          paragraph
+            text "topic-7babc915-e78b-416e-94c8-fc1b9945f055"
+          text "采集资料 → 本机索引 → 原文证据"
+          container "主题工作视图"
+            button [ref=110]
+              text "资料与检索"
+            button [ref=111]
+              text "问题补采"
+            button [ref=112]
+              text "自动补采"
+            button [ref=113]
+              text "会话与聊天"
+            button [ref=114]
+              text "记忆管理"
+            button [ref=115]
+              text "模型与授权"
+            button [ref=116]
+              text "主题隐私清除"
+          text "先整理，再检索。"
+          text "采集指定资料，等待索引完成后检索候选；在使用证据前重新核验。"
+          container
+            container
+              container "采集资料"
+                paragraph
+                  text "COLLECT / SOURCES"
+                heading
+                  text "采集资料"
+                paragraph
+                  text "添加或更新指定来源。TXT / Markdown 须为 UTF-8；HTML 只提取静态内容，不执行脚本；PDF 仅提取文字，无 OCR（最多 200 页）。单文件最多 20 MiB。"
+                status
+                  text "整个主题索引仍限 64 KiB / 64 块，合并已有资料后可能被拒绝；不会截断后报成功。搜索服务未配置，不自动搜索、授权或切换供应商。"
+                container
+                  container [ref=117]
+                    text "网页采集授权（默认仅本地）"
+                  container
+                    button [ref=134]
+                      text "读取当前采集授权"
+                    paragraph
+                      text "当前仅本地或网页授权已到期"
+                      text "· 授权版本"
+                      text "1"
+                    paragraph
+                      text "精确主机："
+                      text "无"
+                    paragraph
+                      text "到期："
+                      text "无网页授权"
+                      text "；每次最多 5 个来源 / 20 次请求（含重定向）/ 10 分钟。"
+                    form
+                      group [ref=135]
+                        text "明确设置采集范围"
+                        text "采集模式"
+                        combobox [ref=136]
+                          text "仅本地文件"
+                      button [ref=137]
+                        text "保存仅本地（撤销网页授权）"
+                group "采集来源类型"
+                  button [ref=118]
+                    text "本地文件"
+                  button [ref=119]
+                    text "指定 HTTPS 网址"
+                  button [ref=120]
+                    text "围绕问题补采"
+                form
+                  group [ref=121]
+                    text "选择采集文件"
+                    textbox [ref=122]
+                      button [ref=123]
+                        text "选择文件"
+                      text "vka-dev025-upload.txt"
+                    text "文件来源 ID"
+                    textbox [ref=127, loc=css:input[placeholder="my-source-01"]]
+                      text "trial-seats-tmp"
+                    paragraph
+                      text "来源 ID 用于识别资料；替换同一来源请保留原 ID。允许字母、数字、点、下划线、短横线，须以字母或数字开头。"
+                  button [ref=128]
+                    text "提交采集资料"
+                status
+                  text "任务已受理。采集完成后仍须等待索引发布；排队不代表 Worker 健康。"
+                container
+                  heading
+                    text "索引已完成，可检索本次资料"
+                  paragraph
+                    text "任务"
+                    text "f64c17bf-2fa3-45ba-9e14-94a7d8d81e8a"
+                    text "· 已发出"
+                    text "0"
+                    text "/"
+                    text "20"
+                    text "次网页请求"
+                  paragraph
+                    text "来源："
+                    text "trial-seats-tmp"
+                  container
+                    heading
+                      text "索引输入与原始来源"
+                    paragraph
+                      text "仅查看原始来源信息，不下载原文；网址作为文本显示，不自动打开或执行。索引完成前可能暂无记录。"
+                    unordered_list
+                      list_item
+                        button [ref=138]
+                          text "查看原始来源 ·"
+                          text "trial-seats-tmp"
+                        text "9556d6e63d671f5f730b4a620929d8a6c834d9fe8b5815071d620d8638648b0a"
+                container [ref=129]
+                  text "按恢复 key 查询采集"
+                container
+                  paragraph
+                    text "只查询原任务，不会重复提交。刷新或重新登录后可粘贴此前记下的 key；404 不会解除未知提交锁。"
+                  form
+                    text "采集恢复 key"
+                    textbox [ref=139, loc=css:input[placeholder="source-…"]]
+                      text "source-…"
+                    button [ref=140]
+                      text "仅查询原采集任务"
+                  paragraph
+                    text "最近采集恢复 key："
+                    text "source-059aaffe-4763-40c1-b449-cdde0d20badd"
+              container "高级完整快照 · TXT"
+                paragraph
+                  text "01 / MATERIALS"
+                heading
+                  text "高级完整快照 · TXT"
+                button [ref=130]
+                  text "刷新来源"
+                text "完整批次，不是增量追加"
+                paragraph
+                  text "每批 1–16 个 UTF-8 TXT；原始/归一化总和各 ≤64 KiB，最多 64 块。必须包含当前全部来源，遗漏不会删除资料。"
+                container [ref=141]
+                  text "当前来源 ·"
+                  text "1"
+                  text "个"
+                unordered_list
+                  list_item
+                    text "trial-seats-tmp"
+                    text "32"
+                    text "字 ·"
+                    text "9556d6e63d67…"
+                form
+                  container
+                    text "↥"
+                    text "选择 TXT 完整批次"
+                    text "文件仅在提交时发送至本机 API"
+                  textbox [ref=142]
+                    button [ref=143]
+                      text "选择文件"
+                    text "未选择任何文件"
+                  paragraph
+                    text "来源 ID 根据文件名稳定生成，可编辑为已有 ID。替换同一来源请保留原 ID。"
+                  button [ref=144]
+                    text "提交完整批次"
+                container [ref=145]
+                  text "按 key 找回提交"
+                container
+                  paragraph
+                    text "回执丢失时无需重新选择文件。刷新后也可查看下面的最近任务。"
+                  form
+                    text "原提交 key"
+                    textbox [ref=146, loc=css:input[placeholder="import-…"]]
+                      text "import-…"
+                    button [ref=147]
+                      text "仅查询原任务"
+              container "移除当前来源"
+                paragraph
+                  text "MATERIALS / REMOVE"
+                heading
+                  text "移除当前来源"
+                paragraph
+                  text "普通逻辑移除：保留审计记录、原件历史、旧索引和备份，不是彻底隐私删除。"
+                unordered_list
+                  list_item
+                    text "trial-seats-tmp"
+                    text "版本"
+                    text "9556d6e63d671f5f730b4a620929d8a6c834d9fe8b5815071d620d8638648b0a"
+                    button [ref=148]
+                      text "移除来源"
+                      text "trial-seats-tmp"
+              container "最近任务"
+                paragraph
+                  text "02 / PROCESSING"
+                heading
+                  text "最近任务"
+                button [ref=149]
+                  text "刷新任务"
+                paragraph
+                  text "等待或运行时每 2 秒查询；切到后台暂停。排队不代表 Worker 健康。"
+                text "还没有导入任务。提交资料后，任务会出现在这里。"
+                unordered_list
+            container "从原文寻找证据"
+              paragraph
+                text "03 / EVIDENCE"
+              heading
+                text "从原文寻找证据"
+              text "候选检索"
+              paragraph
+                text "检索只返回资料片段。相关分数不是可回答概率，也不代表事实已经核验。"
+              form
+                text "检索内容"
+                textbox [ref=124, loc=css:textarea[placeholder="输入要查找的概念、问题或关键词…"]]
+                  text "输入要查找的概念、问题或关键词…"
+                container
+                  container
+                    text "候选数量"
+                    spinbutton [ref=125]
+                      text "5"
+                  button [ref=126]
+                    text "检索候选"
+                    text "↗"
+                paragraph
+                  text "归一化后 1–256 字；本机模型冷加载可能需要数十秒。修改查询即清空上一轮证据。"
+              container
+                text "⌕"
+                text "证据，从你的资料开始"
+                text "先导入 TXT 并等待任务成功，再输入检索内容。"
+      container [ref=17]
+        text "找回已清除主题的回执"
+      container "恢复隐私清除回执"
+        paragraph
+          text "PRIVACY / TOPIC"
+        heading
+          text "恢复隐私清除回执"
+        paragraph
+          text "普通资料移除会保留原件和历史；这里会不可逆地清除整个主题内容，永久封存原主题 ID。"
+        paragraph
+          text "这是应用数据库可查询内容清除。磁盘、WAL、操作系统快照不会安全覆写；外部备份仍须另行清理。缓存候选按配置 TTL 过期，原主题不能再解析旧候选..."
+        text "手动输入原主题和原恢复键"
+        container
+          paragraph
+            text "恢复身份只留在当前连接的页面内存。刷新或退出前请记下原主题 ID 和恢复键；重新连接后可在此手动输入，包括已从目录隐藏的主题。查询只读，不�..."
+          form
+            text "恢复的原主题 ID"
+            textbox [ref=18]
+            text "恢复的原恢复键"
+            textbox [ref=19]
+            button [ref=20]
+              text "按原身份只读恢复回执"
+      container
+        text "知序 / LOCAL WORKSPACE"
+        text "资料留在本机 · 引用回到原文"
+  svg_root
+  svg_root
+  svg_root
+  svg_root
+  svg_root

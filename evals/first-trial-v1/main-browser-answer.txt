@@ -1,0 +1,251 @@
+[p1 "知序 · 本机知识工作区" | space "DEV025 模拟首次试用"(18): 1 managed, 0 untracked — p1* "知序 · 本机知识工作区"]
+root
+  container
+    container "模拟试用提示"
+      text "模拟模式 · 临时数据"
+      text "　回答、向量和费用数字均为模拟；不调用真实模型或外站。退出演示后本次资料与会话会删除。请使用合成资料。"
+      container [ref=1]
+        text "试用步骤与可用示例网址"
+      container
+        paragraph
+          text "先选择“青岚资料室 · 模拟试用”，在“模型与授权”明确设置模拟额度与数据类别，再进入会话提问并查看引用。也可新建空主题，授权后试自动补�..."
+        paragraph
+          text "来源host仅填"
+          text "example.org"
+          text "；支持的指定网址："
+          text "https://example.org/hours"
+          text "、"
+          text "https://example.org/fees"
+          text "、"
+          text "https://example.org/rules"
+          text "。采集及索引会自动推进；其他网址会拒绝。模型名称仅为协议兼容字段，当前不会真实外发。"
+    container
+      anchor [ref=2, url=http://127.0.0.1:54517/app/#main]
+        text "跳至工作区"
+      container
+        anchor "知序工作区" [ref=3, loc=css:a[aria-label="知序工作区"], url=http://127.0.0.1:54517/app/#main]
+          text "知"
+          text "知序"
+          text "本机知识工作区"
+        text "本机 · 同源连接"
+        button [ref=6]
+          text "退出并清空"
+      container
+        container "主题目录"
+          paragraph
+            text "LIBRARY"
+          heading
+            text "主题目录"
+          button [ref=7]
+            text "刷新"
+          button [ref=8]
+            text "＋ 创建主题"
+          container "选择主题"
+            button [ref=49]
+              text "▤"
+              text "青岚资料室 · 模拟试用"
+              text "synthetic-chat"
+              text "1"
+              text "个来源 ·"
+              text "已有索引"
+          paragraph
+            text "主题与任务保存在本机。退出只清空页面，不会取消服务端任务。"
+        container "青岚资料室 · 模拟试用工作区"
+          paragraph
+            text "TOPIC WORKSPACE"
+          heading
+            text "青岚资料室 · 模拟试用"
+          paragraph
+            text "synthetic-chat"
+          text "采集资料 → 本机索引 → 原文证据"
+          container "主题工作视图"
+            button [ref=22]
+              text "资料与检索"
+            button [ref=23]
+              text "问题补采"
+            button [ref=24]
+              text "自动补采"
+            button [ref=25]
+              text "会话与聊天"
+            button [ref=26]
+              text "记忆管理"
+            button [ref=27]
+              text "模型与授权"
+            button [ref=28]
+              text "主题隐私清除"
+          container
+            paragraph
+              text "GROUNDED CONVERSATION"
+            heading
+              text "中文会话"
+            button [ref=50]
+              text "刷新会话"
+            form
+              text "新会话标题"
+              container
+                textbox [ref=51, loc=css:input[placeholder="例如：中文资料问答"]]
+                  text "例如：中文资料问答"
+                button [ref=52]
+                  text "创建会话"
+            container "会话列表"
+              button [ref=53]
+                text "首次模拟试用"
+            button [ref=54]
+              text "移除此会话"
+            container
+              container
+                heading
+                  text "首次模拟试用"
+                button [ref=55]
+                  text "刷新历史"
+              paragraph
+                text "会话"
+                text "5a4d5ba8-5d4d-4a9f-b3e5-ab43e20fbb1c"
+              container
+                container [ref=56]
+                  text "会话历史（审计记录，引用未作当前核验）"
+                ordered_list
+                  list_item
+                    text "你"
+                    text "· #"
+                    text "1"
+                    paragraph
+                      text "资料室在哪里？"
+                    button [ref=61]
+                      text "核验响应"
+                      text "92622dae-f400-4347-a643-f053742fd552"
+                  list_item
+                    text "助手"
+                    text "· #"
+                    text "2"
+                    paragraph
+                      text "【模拟摘录：仅验证流程，未作语义判断】 青岚资料室位于合成城市的书林路十八号。本资料仅用于模拟试用。"
+                    button [ref=62]
+                      text "核验响应"
+                      text "92622dae-f400-4347-a643-f053742fd552"
+              form
+                text "你的问题"
+                textbox [ref=57, loc=css:textarea[placeholder="基于当前主题资料提问…"]]
+                  text "资料室在哪里？"
+                paragraph
+                  text "问题最多 2000 字；可用中文、换行和制表，不接受隐形控制字符。"
+                button [ref=58]
+                  text "发送问题"
+              container
+                text "原响应恢复 key"
+                textbox [ref=59, loc=css:input[placeholder="刷新前请自行记下原 key"]]
+                  text "118f3616-9114-49a3-9842-65ef31bd16fd"
+                button [ref=60]
+                  text "按原 key 查询响应"
+                paragraph
+                  text "提交前生成 key，仅在内存保留。超时、404 或断开后继续查原 key；刷新后也可从历史找到响应。没有自动 POST 重试。"
+              status
+                text "响应已持久保存；引用仅在此次查询时点有效。"
+              container
+                paragraph
+                  text "响应"
+                  text "92622dae-f400-4347-a643-f053742fd552"
+                  text "· 状态"
+                  text "succeeded"
+                container
+                  button [ref=63]
+                    text "核验当前响应"
+                  button [ref=64]
+                    text "重连 / 重取快照"
+                container "此响应的自动补采"
+                  container
+                    heading
+                      text "此响应的自动补采"
+                    button [ref=65]
+                      text "刷新此响应补采"
+                  paragraph
+                    text "此响应暂无已绑定的补采决定。查询不会触发采集，也不会自动重新提问。"
+                  button [ref=66]
+                    text "查看自动补采授权"
+                container "回答与证据"
+                  heading
+                    text "已保存的回答"
+                  paragraph
+                    text "证据分类："
+                    text "引用位置已核验"
+                  paragraph
+                    text "本次提供给生成模型的资料片段数："
+                    text "1"
+                    text "。这是检索后实际提供的数量，不是置信度，也不是全库匹配数。"
+                  paragraph
+                    text "引用与原文一致，不代表答案已被证据充分支持；请对照原文核对。"
+                  paragraph
+                    text "【模拟摘录：仅验证流程，未作语义判断】 青岚资料室位于合成城市的书林路十八号。本资料仅用于模拟试用。"
+                  paragraph
+                    text "模型"
+                    text "deepseek-flash"
+                    text "· 上下文版本"
+                    text "1"
+                    text "。引用只在本次核验时点有效；资料或记忆变化后请重新核验。"
+                  paragraph
+                    text "真实 usage：输入"
+                    text "100"
+                    text "/ 输出"
+                    text "40"
+                    text "token。费用上界估算与占额见“模型与授权”，未知 usage 不作为零。"
+                  unordered_list
+                    list_item
+                      text "引用"
+                      text "1"
+                      text "·"
+                      text "synthetic-pg"
+                      text "青岚资料室位于合成城市的书林路十八号。本资料仅用于模拟试用。"
+                      unordered_list
+                        list_item
+                          text "块"
+                        list_item
+                          text "5e3a9b0329e9212a59752b64bc5542e94e9065a10ec2ea2cf99337f2f94ab346"
+                        list_item
+                          text "版本"
+                        list_item
+                          text "29ad9459ed8af40dea45a18485698306c2a0a8603d65e0634c4de8b8ab433d55"
+                        list_item
+                          text "原文位置"
+                        list_item
+                          text "0"
+                          text "–"
+                          text "30"
+                  container [ref=67]
+                    text "本次证据快照"
+                  paragraph
+                    text "代"
+                    text "6c396719-3295-48bf-9b89-162064c94dad"
+                    text "· 索引"
+                    text "1"
+                    text "· 资料"
+                    text "1"
+      container [ref=17]
+        text "找回已清除主题的回执"
+      container "恢复隐私清除回执"
+        paragraph
+          text "PRIVACY / TOPIC"
+        heading
+          text "恢复隐私清除回执"
+        paragraph
+          text "普通资料移除会保留原件和历史；这里会不可逆地清除整个主题内容，永久封存原主题 ID。"
+        paragraph
+          text "这是应用数据库可查询内容清除。磁盘、WAL、操作系统快照不会安全覆写；外部备份仍须另行清理。缓存候选按配置 TTL 过期，原主题不能再解析旧候选..."
+        text "手动输入原主题和原恢复键"
+        container
+          paragraph
+            text "恢复身份只留在当前连接的页面内存。刷新或退出前请记下原主题 ID 和恢复键；重新连接后可在此手动输入，包括已从目录隐藏的主题。查询只读，不�..."
+          form
+            text "恢复的原主题 ID"
+            textbox [ref=18]
+            text "恢复的原恢复键"
+            textbox [ref=19]
+            button [ref=20]
+              text "按原身份只读恢复回执"
+      container
+        text "知序 / LOCAL WORKSPACE"
+        text "资料留在本机 · 引用回到原文"
+  svg_root
+  svg_root
+  svg_root
+  svg_root
+  svg_root

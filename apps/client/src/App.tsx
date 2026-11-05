@@ -5,7 +5,8 @@ import { Topics } from './Topics';
 import { Workspace } from './Workspace';
 import { PrivacyRecovery } from './PrivacyPanel';
 import type { Topic } from './contracts';
-import { Empty, Notice } from './ui';
+import { Notice } from './ui';
+import { GettingStarted } from './GettingStarted';
 
 export function App() {
   const [api, setApi] = useState<Api | null>(null);
@@ -49,6 +50,6 @@ function Session({ api }: { api: Api }) {
   }
   return <><main id="main" className="workspace-layout">
     <Topics api={api} refreshVersion={directoryVersion} selected={topic?.topic_id} onSelect={setTopic} />
-    {topic ? <Workspace key={topic.topic_id} onFactsChanged={() => setDirectoryVersion(version => version + 1)} api={api} topic={topic} recoveryKey={recovery[topic.topic_id] ?? ''} rememberKey={key => remember(topic.topic_id, key)} /> : <section className="workspace-home"><p className="eyebrow">你的资料，一处工作</p><h1>从一个主题开始</h1><p className="muted">在左侧选择主题，或创建一个新主题。</p><Empty><span className="empty-symbol" aria-hidden="true">▤</span><strong>工作区已连接</strong><span>主题分开管理；导入任务和来源信息保存在本机。</span></Empty><div className="home-flow"><span>整理 TXT 完整批次</span><span aria-hidden="true">→</span><span>等待索引就绪</span><span aria-hidden="true">→</span><span>检索并核验证据</span></div></section>}
+    {topic ? <Workspace key={topic.topic_id} onFactsChanged={() => setDirectoryVersion(version => version + 1)} api={api} topic={topic} recoveryKey={recovery[topic.topic_id] ?? ''} rememberKey={key => remember(topic.topic_id, key)} /> : <GettingStarted />}
   </main><div className="privacy-recovery"><details><summary>找回已清除主题的回执</summary><PrivacyRecovery api={api} onStart={() => setTopic(null)} onPurged={() => setDirectoryVersion(version => version + 1)} /></details></div></>;
 }

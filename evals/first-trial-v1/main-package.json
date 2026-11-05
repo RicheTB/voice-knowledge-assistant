@@ -1,0 +1,7 @@
+{
+  "wheel": "voice_knowledge_assistant-0.23.0-py3-none-any.whl",
+  "sha256": "a46d1851c4d818c845a4b68fc287d255cd2c9e78207c2d916cd0ce2cde63ef60",
+  "api_main_byte_exact": true,
+  "operator_scripts_ship_in_repository": true,
+  "new_clean_install_test": false
+}
