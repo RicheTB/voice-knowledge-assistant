@@ -1,0 +1,56 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+stderr | src/chat-read-recovery.test.tsx > an invalid conversation list stays recoverable without crashing the workspace
+TypeError: Cannot read properties of null (reading 'map')
+    at ChatPanel (/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/src/ChatPanel.tsx:108:83)
+    at Object.react_stack_bottom_frame (/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/react-dom/cjs/react-dom-client.development.js:28571:20)
+    at renderWithHooks (/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/react-dom/cjs/react-dom-client.development.js:8030:22)
+    at updateFunctionComponent (/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/react-dom/cjs/react-dom-client.development.js:10569:19)
+    at beginWork (/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/react-dom/cjs/react-dom-client.development.js:12205:18)
+    at runWithFiberInDEV (/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13)
+    at performUnitOfWork (/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/react-dom/cjs/react-dom-client.development.js:19176:22)
+    at workLoopSync (/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/react-dom/cjs/react-dom-client.development.js:19004:41)
+    at renderRootSync (/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/react-dom/cjs/react-dom-client.development.js:18985:11)
+    at performWorkOnRoot (/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/react-dom/cjs/react-dom-client.development.js:18094:35) {
+  [stack]: [Getter/Setter],
+  [message]: "Cannot read properties of null (reading 'map')"
+}
+
+The above error occurred in the <ChatPanel> component.
+
+React will try to recreate this component tree from scratch using the error boundary you provided, Boundary.
+
+
+ ❯ src/chat-read-recovery.test.tsx (1 test | 1 failed) 110ms
+   × an invalid conversation list stays recoverable without crashing the workspace 109ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/chat-read-recovery.test.tsx > an invalid conversation list stays recoverable without crashing the workspace
+AssertionError: expected <p></p> to be null
+
+- Expected:
+null
+
++ Received:
+<p>
+  WORKSPACE_RENDER_FAILED
+</p>
+
+ ❯ src/chat-read-recovery.test.tsx:20:57
+     18|   render(<Boundary><App /></Boundary>); connect(); await chooseTopic();
+     19|   await act(async () => { fireEvent.click(screen.getByRole('button', {…
+     20|   expect(screen.queryByText('WORKSPACE_RENDER_FAILED')).toBeNull();
+       |                                                         ^
+     21|   expect((screen.getByRole('button', { name: '刷新会话' }) as HTMLButtonEl…
+     22|   invalid = false; fireEvent.click(screen.getByRole('button', { name: …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  07:22:32
+   Duration  724ms (environment 66%, tests 17%, setup 9%, transform 5%, import 2%)
+

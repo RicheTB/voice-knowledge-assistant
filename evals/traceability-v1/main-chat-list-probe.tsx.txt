@@ -1,0 +1,25 @@
+import { Component } from 'react';
+import type { ReactNode } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { expect, test } from 'vitest';
+import { App } from './App';
+import { chatFetch } from './chat-test-utils';
+import { chooseTopic, connect, response } from './test-utils';
+
+class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? <p>WORKSPACE_RENDER_FAILED</p> : this.props.children; }
+}
+
+test('an invalid conversation list stays recoverable without crashing the workspace', async () => {
+  let invalid = true;
+  const fetcher = chatFetch(path => path.endsWith('/conversations') && invalid ? response({ conversations: null, next_after: null }) : undefined);
+  render(<Boundary><App /></Boundary>); connect(); await chooseTopic();
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: '会话与聊天' })); });
+  expect(screen.queryByText('WORKSPACE_RENDER_FAILED')).toBeNull();
+  expect((screen.getByRole('button', { name: '刷新会话' }) as HTMLButtonElement).disabled).toBe(false);
+  invalid = false; fireEvent.click(screen.getByRole('button', { name: '刷新会话' }));
+  await screen.findByRole('button', { name: '中文测试会话' });
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});

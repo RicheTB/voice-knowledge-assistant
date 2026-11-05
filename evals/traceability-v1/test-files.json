@@ -1,0 +1,563 @@
+{
+  "baseline": "61686561cb96cf97044f2a8a14eb3810ad20b145",
+  "source": "git ls-files; product tests and scripts/test_ entrypoints; historical eval probes linked via tasks",
+  "groups": {
+    "前端交互/契约": [
+      {
+        "path": "apps/client/src/api.test.ts",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/chat-settings.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/chat-stream.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/chat.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/evidence-guidance.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/getting-started.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/import.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/jobs-robustness.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/jobs.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/memory-recovery.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/memory.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/polling.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/privacy.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/removal.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/research.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/search.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/session.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/source-visibility.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/source.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/supplement.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/upload-file.test.ts",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/upload-readiness.test.tsx",
+        "test_definitions": null
+      },
+      {
+        "path": "apps/client/src/workspace-experience.test.tsx",
+        "test_definitions": null
+      }
+    ],
+    "集成执行入口（不要盲跑）": [
+      {
+        "path": "scripts/test_pg_queue.py",
+        "test_definitions": 0
+      },
+      {
+        "path": "scripts/test_redis_cache.py",
+        "test_definitions": 0
+      }
+    ],
+    "后端集成（PG/Redis需专有环境）": [
+      {
+        "path": "tests/integration/test_automatic_research_extended_pg.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/integration/test_automatic_research_pg.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/integration/test_billing_pg.py",
+        "test_definitions": 29
+      },
+      {
+        "path": "tests/integration/test_cache_independent_redis.py",
+        "test_definitions": 3
+      },
+      {
+        "path": "tests/integration/test_chat_http_pg.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/integration/test_chat_independent_pg.py",
+        "test_definitions": 3
+      },
+      {
+        "path": "tests/integration/test_chat_store_pg.py",
+        "test_definitions": 26
+      },
+      {
+        "path": "tests/integration/test_chat_stream_pg.py",
+        "test_definitions": 5
+      },
+      {
+        "path": "tests/integration/test_conversation_digest_pg.py",
+        "test_definitions": 18
+      },
+      {
+        "path": "tests/integration/test_evidence_guidance_pg.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/integration/test_followup_context_pg.py",
+        "test_definitions": 4
+      },
+      {
+        "path": "tests/integration/test_grounded_chat_pg.py",
+        "test_definitions": 3
+      },
+      {
+        "path": "tests/integration/test_http_independent_pg.py",
+        "test_definitions": 2
+      },
+      {
+        "path": "tests/integration/test_hybrid_independent_pg.py",
+        "test_definitions": 2
+      },
+      {
+        "path": "tests/integration/test_hybrid_pg.py",
+        "test_definitions": 2
+      },
+      {
+        "path": "tests/integration/test_import_cli_pg.py",
+        "test_definitions": 2
+      },
+      {
+        "path": "tests/integration/test_import_http_pg.py",
+        "test_definitions": 5
+      },
+      {
+        "path": "tests/integration/test_import_independent_pg.py",
+        "test_definitions": 3
+      },
+      {
+        "path": "tests/integration/test_import_jobs_pg.py",
+        "test_definitions": 10
+      },
+      {
+        "path": "tests/integration/test_import_remaining_boundaries_pg.py",
+        "test_definitions": 3
+      },
+      {
+        "path": "tests/integration/test_index_cli_pg.py",
+        "test_definitions": 2
+      },
+      {
+        "path": "tests/integration/test_index_lifecycle_pg.py",
+        "test_definitions": 12
+      },
+      {
+        "path": "tests/integration/test_index_review_pg.py",
+        "test_definitions": 2
+      },
+      {
+        "path": "tests/integration/test_material_removal_pg.py",
+        "test_definitions": 7
+      },
+      {
+        "path": "tests/integration/test_queue.py",
+        "test_definitions": 17
+      },
+      {
+        "path": "tests/integration/test_queue_cli.py",
+        "test_definitions": 2
+      },
+      {
+        "path": "tests/integration/test_queue_review.py",
+        "test_definitions": 4
+      },
+      {
+        "path": "tests/integration/test_search_independent_pg.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/integration/test_search_snapshot_pg.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/integration/test_source_fix_regressions_pg.py",
+        "test_definitions": 2
+      },
+      {
+        "path": "tests/integration/test_source_jobs_pg.py",
+        "test_definitions": 9
+      },
+      {
+        "path": "tests/integration/test_source_pipeline_pg.py",
+        "test_definitions": 5
+      },
+      {
+        "path": "tests/integration/test_supplement_pg.py",
+        "test_definitions": 23
+      },
+      {
+        "path": "tests/integration/test_topic_privacy_extended_pg.py",
+        "test_definitions": 5
+      },
+      {
+        "path": "tests/integration/test_topic_privacy_pg.py",
+        "test_definitions": 4
+      },
+      {
+        "path": "tests/integration/test_vector_cli_pg.py",
+        "test_definitions": 1
+      },
+      {
+        "path": "tests/integration/test_vector_store_pg.py",
+        "test_definitions": 25
+      },
+      {
+        "path": "tests/integration/test_workspace_independent_pg.py",
+        "test_definitions": 3
+      },
+      {
+        "path": "tests/integration/test_workspace_pg.py",
+        "test_definitions": 3
+      }
+    ],
+    "后端/工具离线与组件": [
+      {
+        "path": "tests/test_agent_runtime.py",
+        "test_definitions": 41
+      },
+      {
+        "path": "tests/test_api.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/test_authorized_chat.py",
+        "test_definitions": 8
+      },
+      {
+        "path": "tests/test_bge_supervisor.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/test_billing.py",
+        "test_definitions": 18
+      },
+      {
+        "path": "tests/test_billing_cli.py",
+        "test_definitions": 5
+      },
+      {
+        "path": "tests/test_cache_independent.py",
+        "test_definitions": 10
+      },
+      {
+        "path": "tests/test_candidate_cache.py",
+        "test_definitions": 35
+      },
+      {
+        "path": "tests/test_chat_cancel_settle.py",
+        "test_definitions": 2
+      },
+      {
+        "path": "tests/test_chat_cli.py",
+        "test_definitions": 7
+      },
+      {
+        "path": "tests/test_chat_independent_core.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/test_chat_routes.py",
+        "test_definitions": 8
+      },
+      {
+        "path": "tests/test_chat_store.py",
+        "test_definitions": 19
+      },
+      {
+        "path": "tests/test_config.py",
+        "test_definitions": 10
+      },
+      {
+        "path": "tests/test_conversation_digest.py",
+        "test_definitions": 9
+      },
+      {
+        "path": "tests/test_embedding_eval.py",
+        "test_definitions": 10
+      },
+      {
+        "path": "tests/test_evidence_guidance.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/test_fetch_supervisor.py",
+        "test_definitions": 24
+      },
+      {
+        "path": "tests/test_followup_query.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/test_grounded_chat.py",
+        "test_definitions": 14
+      },
+      {
+        "path": "tests/test_http_harness_independent.py",
+        "test_definitions": 2
+      },
+      {
+        "path": "tests/test_http_independent.py",
+        "test_definitions": 5
+      },
+      {
+        "path": "tests/test_hybrid_runtime_independent.py",
+        "test_definitions": 5
+      },
+      {
+        "path": "tests/test_hybrid_service_independent.py",
+        "test_definitions": 16
+      },
+      {
+        "path": "tests/test_hybrid_worker_independent.py",
+        "test_definitions": 1
+      },
+      {
+        "path": "tests/test_import_jobs.py",
+        "test_definitions": 9
+      },
+      {
+        "path": "tests/test_import_routes.py",
+        "test_definitions": 29
+      },
+      {
+        "path": "tests/test_import_worker.py",
+        "test_definitions": 15
+      },
+      {
+        "path": "tests/test_index_cli.py",
+        "test_definitions": 23
+      },
+      {
+        "path": "tests/test_index_lifecycle.py",
+        "test_definitions": 2
+      },
+      {
+        "path": "tests/test_lexical_independent.py",
+        "test_definitions": 4
+      },
+      {
+        "path": "tests/test_local_delivery_integration.py",
+        "test_definitions": 22
+      },
+      {
+        "path": "tests/test_local_encoding.py",
+        "test_definitions": 19
+      },
+      {
+        "path": "tests/test_local_http.py",
+        "test_definitions": 14
+      },
+      {
+        "path": "tests/test_local_mvp.py",
+        "test_definitions": 21
+      },
+      {
+        "path": "tests/test_local_recovery_audit.py",
+        "test_definitions": 7
+      },
+      {
+        "path": "tests/test_local_search.py",
+        "test_definitions": 15
+      },
+      {
+        "path": "tests/test_material_removal.py",
+        "test_definitions": 7
+      },
+      {
+        "path": "tests/test_model_assets.py",
+        "test_definitions": 23
+      },
+      {
+        "path": "tests/test_model_download.py",
+        "test_definitions": 33
+      },
+      {
+        "path": "tests/test_persistent_trial_entry.py",
+        "test_definitions": 5
+      },
+      {
+        "path": "tests/test_privacy_cli.py",
+        "test_definitions": 10
+      },
+      {
+        "path": "tests/test_queue_cli.py",
+        "test_definitions": 4
+      },
+      {
+        "path": "tests/test_recovery_audit.py",
+        "test_definitions": 16
+      },
+      {
+        "path": "tests/test_research_routes.py",
+        "test_definitions": 9
+      },
+      {
+        "path": "tests/test_retrieval_eval.py",
+        "test_definitions": 11
+      },
+      {
+        "path": "tests/test_scenario_smoke.py",
+        "test_definitions": 10
+      },
+      {
+        "path": "tests/test_search_review_independent.py",
+        "test_definitions": 15
+      },
+      {
+        "path": "tests/test_search_routes.py",
+        "test_definitions": 40
+      },
+      {
+        "path": "tests/test_source_downloader.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/test_source_extract.py",
+        "test_definitions": 42
+      },
+      {
+        "path": "tests/test_source_fetch.py",
+        "test_definitions": 51
+      },
+      {
+        "path": "tests/test_source_http_limits.py",
+        "test_definitions": 5
+      },
+      {
+        "path": "tests/test_source_parser.py",
+        "test_definitions": 15
+      },
+      {
+        "path": "tests/test_source_routes.py",
+        "test_definitions": 38
+      },
+      {
+        "path": "tests/test_source_supervisor.py",
+        "test_definitions": 13
+      },
+      {
+        "path": "tests/test_supplement_routes.py",
+        "test_definitions": 8
+      },
+      {
+        "path": "tests/test_text_import.py",
+        "test_definitions": 20
+      },
+      {
+        "path": "tests/test_topic_privacy.py",
+        "test_definitions": 7
+      },
+      {
+        "path": "tests/test_trial_launcher.py",
+        "test_definitions": 7
+      },
+      {
+        "path": "tests/test_trial_preflight.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/test_trial_support.py",
+        "test_definitions": 10
+      },
+      {
+        "path": "tests/test_trial_workspace.py",
+        "test_definitions": 14
+      },
+      {
+        "path": "tests/test_upgrade_policy.py",
+        "test_definitions": 12
+      },
+      {
+        "path": "tests/test_vector_cli.py",
+        "test_definitions": 6
+      },
+      {
+        "path": "tests/test_vector_smoke.py",
+        "test_definitions": 4
+      },
+      {
+        "path": "tests/test_vector_store.py",
+        "test_definitions": 23
+      },
+      {
+        "path": "tests/test_versioned_restore.py",
+        "test_definitions": 7
+      },
+      {
+        "path": "tests/test_worker.py",
+        "test_definitions": 8
+      },
+      {
+        "path": "tests/test_workspace.py",
+        "test_definitions": 5
+      },
+      {
+        "path": "tests/test_workspace_fixture_independent.py",
+        "test_definitions": 3
+      },
+      {
+        "path": "tests/test_workspace_independent.py",
+        "test_definitions": 8
+      },
+      {
+        "path": "tests/test_workspace_paths_independent.py",
+        "test_definitions": 4
+      }
+    ]
+  },
+  "executed_by_inventory": false
+}
