@@ -1,0 +1,60 @@
+{
+  "commands": {
+    "offline-01": {
+      "argv": [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_followup_query.py",
+        "tests/test_grounded_chat.py",
+        "tests/test_scenario_smoke.py",
+        "tests/test_chat_independent_core.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "passed": 85
+    },
+    "pg-and-scenario-01": {
+      "argv": [
+        ".venv/bin/python",
+        "scripts/test_pg_queue.py",
+        "--scenario-report",
+        "evals/followup-context-v1/main/scenario-01.json",
+        "--model-root",
+        "models/bge-m3-5617a9f",
+        "--assets",
+        "evals/bge-m3-cpu-v1/assets.json"
+      ],
+      "PATH_prefix": "/opt/homebrew/opt/postgresql@17/bin",
+      "scope": "approved normal own scratch PG; no external provider/site",
+      "exit_code": 0,
+      "pg_passed": 313,
+      "redis_skipped": 4
+    },
+    "build-01": {
+      "argv": [
+        "/Users/zyb/.local/bin/uv",
+        "build",
+        "--offline",
+        "--wheel",
+        "--out-dir",
+        "/private/tmp/vka-dev017-dist"
+      ],
+      "UV_CACHE_DIR": "/private/tmp/vka-uv-cache",
+      "exit_code": 0
+    },
+    "sync-01": {
+      "argv": [
+        "/Users/zyb/.local/bin/uv",
+        "sync",
+        "--locked",
+        "--offline",
+        "--group",
+        "embedding"
+      ],
+      "UV_CACHE_DIR": "/private/tmp/vka-uv-cache",
+      "verification": "log records only local package rebuilt; importlib.metadata now reports 0.15.1"
+    }
+  },
+  "cwd": "repository root"
+}

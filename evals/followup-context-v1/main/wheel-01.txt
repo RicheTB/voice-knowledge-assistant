@@ -1,0 +1,3 @@
+PASS: isolated wheel rule import and scoped-input examples; stdlib only, not app-stack acceptance
+wheel sha256 6345b83cf7917b4d3962e32bb49f77bc01b7a962cb0dbdbc5cd8716ada5c2918
+PASS: wheel source identity and package Version 0.15.1; no new dependencies
