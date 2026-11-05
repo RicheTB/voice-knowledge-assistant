@@ -1,0 +1,10 @@
+{
+  "baseline": "61686561cb96cf97044f2a8a14eb3810ad20b145",
+  "requirement_ids": 92,
+  "test_ids": 92,
+  "one_to_one_mapping": true,
+  "task_and_report_paths_checked": 35,
+  "acceptance_links_checked": 8,
+  "product_tests_executed": "one new conversation-list recovery counterexample: 1 failed against 0.30; no full suite rerun",
+  "scope": "static requirement/test mapping plus new targeted bug reproduction; independent audit pending"
+}
