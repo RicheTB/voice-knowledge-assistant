@@ -1,0 +1,18 @@
+{
+  "at_utc": "2026-11-05T04:34:28.772605+00:00",
+  "only_changed": [
+    "apps/client/src/chat.test.tsx",
+    "apps/client/src/ChatPanel.tsx"
+  ],
+  "matches_author_manifest": true,
+  "changed_hashes": {
+    "apps/client/src/chat.test.tsx": {
+      "before": "5532757b3a1f30c275bcbcb720b8a1558d4eb1cb5ec7c8c5530401329f753d76",
+      "after": "3807fb0d3d042d941e7bca916869e488c8ff9f2a2dd19ea735f49e4d7b29cddf"
+    },
+    "apps/client/src/ChatPanel.tsx": {
+      "before": "22d3d1c737329d8c6bde921f26303b574b01f7e8379073467795dfb446060855",
+      "after": "bc1c1f34ca3192cb40a7f18698af8b0ea148651b0e3bbc685b3429946e20476a"
+    }
+  }
+}

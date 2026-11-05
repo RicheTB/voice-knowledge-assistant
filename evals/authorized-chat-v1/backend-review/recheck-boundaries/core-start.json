@@ -1,0 +1,23 @@
+{
+  "time": "2026-11-05T04:21:05.864640+00:00",
+  "sha256": {
+    "packages/core/vka_core/agent_runtime.py": "3ebb6927405ed59be1fc1e4585ec9ac8f61c53a4cbb1c669b2c3e96b8b91613d",
+    "packages/core/vka_core/authorized_chat.py": "3a45afdd5b675bbfe5bbcceac0652029fe1f255b17a1c27985f3df41a556d19c",
+    "packages/core/vka_core/grounded_chat.py": "9bce50e2969d0138032cbb38b1791dde9ff710998a2df17bf09590a02ce8b56f",
+    "packages/core/vka_core/chat_store.py": "c97474e314603048c02f60c05f927258d23076738e6938e725b2eec6fa0d8830",
+    "packages/core/vka_core/billing.py": "3049a7e63d71f0409ca6fc2c3d78b6ce279add021a15640f8041900aa27ae99e",
+    "packages/core/vka_core/billing_sql/001_billing.sql": "1777dc5916355643652cff31346ba3b875a3364c84c00568a2da1b339998535f",
+    "packages/core/vka_core/chat_stream.py": "762e6d45ee18a9b75f17f64143deef40f4f12d5270d2ddadecc721a4b0050b4e",
+    "packages/core/vka_core/provider_profiles.py": "223871ebff3d00da0f4b9c370017187de615573430c814f36e4730c9b9c88d42",
+    "tests/test_agent_runtime.py": "c5ec3deec9039e05a44063c57c0d0fc84a4fb24310aea4bad8e69fec2094f490",
+    "tests/integration/test_billing_pg.py": "10033b5e3892a454449c6db9cd206d2e9baa8a2d839a898c5815bfec089d0d8a",
+    "tests/test_chat_independent_core.py": "7c18025a61b0316bd05e18485ceb693e9af2073bac51639faa1a395817159140",
+    "packages/core/vka_core/chat_sql/002_chat_events.sql": "a5b5b7da2ad26ddb4d5f1f883a0af0be2bb47ec8b6a28ebf94b99c890ca69170"
+  },
+  "diff": {
+    "packages/core/vka_core/grounded_chat.py": [
+      "056dc7a8cbb2ff351197cbbbad38014de682b99152a0c76a8eb9bfebad64c3e2",
+      "9bce50e2969d0138032cbb38b1791dde9ff710998a2df17bf09590a02ce8b56f"
+    ]
+  }
+}

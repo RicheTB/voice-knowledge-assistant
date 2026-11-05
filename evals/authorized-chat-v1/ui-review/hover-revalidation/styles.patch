@@ -1,0 +1,12 @@
+--- before/styles.css
++++ after/styles.css
+@@ -176,7 +176,8 @@
+   border-color:var(--ink);
+ }
+ 
+-.button-primary:not(:disabled):hover {
++button.button-primary:not(:disabled):hover,
++.view-tabs button[aria-pressed="true"]:not(:disabled):hover {
+   background:#28514d;
+ }
+ 

@@ -1,0 +1,53 @@
+"""Actual finish writes remain owned through cancellation before acknowledgement."""
+import asyncio
+import threading
+import httpx
+import pytest
+from test_ledger_pg_review import pg_dsn as pg_dsn, state as state, no_external_transport as no_external_transport, totals
+from test_extended_pg import setup_answer, make_runtime
+from test_gateway_review import completion
+from vka_core.authorized_chat import AuthorizedChatRepository, AuthorizedChatService
+
+
+@pytest.mark.parametrize('stage',['before_write','after_commit'])
+def test_finish_thread_cancellation_keeps_slot_until_write_settles(state,stage):
+    async def scenario():
+        entered,release=threading.Event(),threading.Event()
+        class Repo(AuthorizedChatRepository):
+            def finish(self,*args):
+                if stage=='before_write':
+                    entered.set(); assert release.wait(5)
+                result=super().finish(*args)
+                if stage=='after_commit':
+                    entered.set(); assert release.wait(5)
+                return result
+        repo=Repo(state._dsn)
+        cid,search=setup_answer(repo)
+        calls=[]
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200,json=completion())
+        runtime=make_runtime(handler)
+        service=AuthorizedChatService(repo,search,runtime)
+        task=asyncio.create_task(service.answer('owner','topic',cid,'key','资料在哪？'))
+        try:
+            assert await asyncio.to_thread(entered.wait,3)
+            for _ in range(3):
+                task.cancel(); await asyncio.sleep(0)
+            assert not task.done()
+            assert not service._slot.acquire(blocking=False)
+            assert repo.get_by_key('owner','topic',cid,'key')['state']==('running' if stage=='before_write' else 'succeeded')
+            assert totals(repo)==(13,0,13,0)
+            release.set()
+            with pytest.raises(asyncio.CancelledError): await task
+            row=repo.get_by_key('owner','topic',cid,'key')
+            assert row['state']=='succeeded' and len(calls)==1
+            assert service._slot.acquire(blocking=False)
+            service._slot.release()
+            assert await service.answer('owner','topic',cid,'key','资料在哪？')==row
+            assert len(calls)==1 and totals(repo)==(13,0,13,0)
+        finally:
+            release.set()
+            await asyncio.gather(task,return_exceptions=True)
+            await runtime.close()
+    asyncio.run(scenario())

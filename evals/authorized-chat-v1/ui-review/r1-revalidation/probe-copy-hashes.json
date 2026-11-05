@@ -1,0 +1,22 @@
+{
+  "review-interactions.test.tsx": {
+    "original_sha256": "a32cbb7d67b4dc51fbe637f663265e11209dcf3ff7a66b2a678c71e7f8188ceb",
+    "replay_sha256": "a32cbb7d67b4dc51fbe637f663265e11209dcf3ff7a66b2a678c71e7f8188ceb"
+  },
+  "review-api-wire.test.tsx": {
+    "original_sha256": "8cf75fb87e30b3e48d9362a2f3ec402d0640e9ca40f6fc5d76b26394efd8f5bc",
+    "replay_sha256": "8cf75fb87e30b3e48d9362a2f3ec402d0640e9ca40f6fc5d76b26394efd8f5bc"
+  },
+  "api-wire-success.sse": {
+    "original_sha256": "c232e8cff824cf9137397a68f10272a6f79f1cd389da04a8dc2e8953b936a91a",
+    "replay_sha256": "c232e8cff824cf9137397a68f10272a6f79f1cd389da04a8dc2e8953b936a91a"
+  },
+  "api-wire-timeout.sse": {
+    "original_sha256": "02f4e24c1c290b359ca55a34f22fffb0a29d22734e45c31468e3c0e733d60720",
+    "replay_sha256": "02f4e24c1c290b359ca55a34f22fffb0a29d22734e45c31468e3c0e733d60720"
+  },
+  "api-wire-snapshot.json": {
+    "original_sha256": "5ddee3407d78e9718aebc5d737350540529b62602174f6cb15bc1101401ca268",
+    "replay_sha256": "5ddee3407d78e9718aebc5d737350540529b62602174f6cb15bc1101401ca268"
+  }
+}

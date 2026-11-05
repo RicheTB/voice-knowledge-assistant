@@ -1,0 +1,41 @@
+"""Owned PG17 Unix-only fixture for billing tests; no existing DB/network."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+REPO = Path('/Users/zyb/Desktop/mcp/voice-knowledge-assistant')
+BIN = Path('/opt/homebrew/opt/postgresql@17/bin')
+root = Path(tempfile.mkdtemp(prefix='vka-pg-', dir='/private/tmp'))
+root.chmod(0o700)
+data, sock, log = root/'data', root/'socket', root/'postgres.log'
+sock.mkdir(mode=0o700)
+(root/'DEV002_TEST_CLUSTER').touch(mode=0o600)
+env = {k:v for k,v in os.environ.items() if not k.upper().startswith(('PG','VKA_'))}
+env['PYTHONDONTWRITEBYTECODE'] = '1'
+
+def run(args):
+    p = subprocess.run([str(x) for x in args], env=env, capture_output=True, text=True, timeout=60)
+    if p.returncode:
+        print(p.stdout, p.stderr, flush=True)
+        if log.exists(): print(log.read_text(), flush=True)
+        raise RuntimeError('owned cluster command failed')
+
+try:
+    run([BIN/'initdb','-D', data, '-U', 'vka_test','-A','trust','--no-locale','-E','UTF8'])
+    with (data/'postgresql.conf').open('a') as f:
+        f.write(f"\nlisten_addresses = ''\nunix_socket_directories = '{sock}'\n")
+        f.write('unix_socket_permissions = 0700\nmax_connections = 30\n')
+    run([BIN/'pg_ctl','-D',data,'-l',log,'-w','start'])
+    env['PGTEST_DSN'] = f'host={sock} user=vka_test dbname=postgres connect_timeout=3'
+    env['PGTEST_CLUSTER_ROOT'] = str(root)
+    result = subprocess.run([sys.executable,'-m','pytest','-p','no:cacheprovider',
+        *sys.argv[1:]], cwd=REPO, env=env, timeout=180)
+    code = result.returncode
+finally:
+    if (data/'postmaster.pid').exists():
+        run([BIN/'pg_ctl','-D',data,'-m','fast','-w','stop'])
+    shutil.rmtree(root)
+sys.exit(code)

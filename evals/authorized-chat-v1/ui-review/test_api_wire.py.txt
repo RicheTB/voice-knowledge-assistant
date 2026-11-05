@@ -1,0 +1,103 @@
+"""Actual chat_routes serialization via in-process ASGI, synthetic repository only."""
+import asyncio
+import json
+import socket
+from pathlib import Path
+from types import SimpleNamespace
+
+import httpx
+import pytest
+from fastapi import FastAPI
+from vka_api import chat_routes
+from vka_core.chat_store import ChatError
+
+OUT = Path('/private/tmp/vka-dev013-ui-review')
+RID = '22345678-1234-4234-8234-123456789012'
+CID = '12345678-1234-4234-8234-123456789012'
+BASE = f'/v1/topics/topic-a/responses/{RID}'
+TEXT = '中文😀金额0.000001美元'
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError('review forbids socket/DNS/network')
+    monkeypatch.setattr(socket.socket, 'connect', forbidden)
+    monkeypatch.setattr(socket, 'getaddrinfo', forbidden)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, 'handle_async_request', forbidden)
+
+
+def event(n, kind, batch=None, text=None, state=None):
+    return dict(stream_id=RID, generation=1, stream_seq=n, kind=kind,
+                batch_seq=batch, text=text, state=state)
+
+
+def app(streams):
+    value = FastAPI()
+    value.include_router(chat_routes.router)
+    value.state.settings = SimpleNamespace(api_owner_id='synthetic-review-owner')
+    value.state.chat_streams = streams
+    return value
+
+
+def test_real_route_success_wire_and_snapshot():
+    snapshot = dict(response=dict(response_id=RID, conversation_id=CID, topic_id='topic-a',
+                                 state='succeeded', question='合成问题', result=dict(
+                                     status='insufficient_evidence', answer=TEXT, citations=[],
+                                     snapshot=None, context_revision=0, context_limited=False,
+                                     usage=dict(input_tokens=12, output_tokens=7), model_id='deepseek-flash'),
+                                 error_code=None, created_at='2026-11-05T00:00:00Z', updated_at='2026-11-05T00:00:00Z'),
+                    text=TEXT, batch_seq=1, cursor=f'{RID}:1:3')
+    class Streams:
+        def snapshot(self, *args):
+            return snapshot
+        def events(self, owner, topic, rid, after):
+            assert (owner, topic, rid, after) == ('synthetic-review-owner', 'topic-a', RID, f'{RID}:1:0')
+            return dict(events=[event(1, 'started', state='running'), event(2, 'text', 1, TEXT), event(3, 'terminal', state='succeeded')], cursor=f'{RID}:1:3', done=True)
+    async def scenario():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app(Streams())), base_url='http://synthetic.local') as client:
+            result = await client.get(BASE + f'/events?after={RID}:1:0')
+            assert result.status_code == 200 and result.headers['content-type'].startswith('text/event-stream')
+            assert result.text.endswith('\n\n') and TEXT in result.text
+            (OUT/'api-wire-success.sse').write_bytes(result.content)
+            snap = await client.get(BASE + '/snapshot')
+            assert snap.status_code == 200 and snap.json() == snapshot
+            (OUT/'api-wire-snapshot.json').write_text(json.dumps(snap.json(), ensure_ascii=False))
+    asyncio.run(scenario())
+
+
+def test_real_route_bounded_nonterminal_close(monkeypatch):
+    assert chat_routes.STREAM_SECONDS == 30
+    monkeypatch.setattr(chat_routes, 'STREAM_SECONDS', .025)
+    monkeypatch.setattr(chat_routes, 'POLL_SECONDS', .005)
+    calls = []
+    class Streams:
+        def events(self, *args):
+            calls.append(args)
+            return dict(events=[], cursor=f'{RID}:1:0', done=False)
+    async def scenario():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app(Streams())), base_url='http://synthetic.local') as client:
+            result = await client.get(BASE + f'/events?after={RID}:1:0')
+            assert result.status_code == 200 and len(calls) > 1
+            assert ': waiting for persisted output\n\n' in result.text
+            assert 'terminal' not in result.text and 'id:' not in result.text
+            (OUT/'api-wire-timeout.sse').write_bytes(result.content)
+    asyncio.run(scenario())
+
+
+def test_real_route_cursor_invalid_is_409_before_sse_headers():
+    class InvalidCursor(ChatError):
+        # Fake service emits the code advertised by the route's guarded mapping.
+        # ChatRepository's own base error constructor does not own stream codes.
+        def __init__(self):
+            self.code = 'invalid_cursor'
+    class Streams:
+        def events(self, *args):
+            raise InvalidCursor()
+    async def scenario():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app(Streams())), base_url='http://synthetic.local') as client:
+            result = await client.get(BASE + f'/events?after={RID}:1:999')
+            assert result.status_code == 409
+            assert result.json()['error']['code'] == 'invalid_cursor'
+            assert not result.headers['content-type'].startswith('text/event-stream')
+    asyncio.run(scenario())

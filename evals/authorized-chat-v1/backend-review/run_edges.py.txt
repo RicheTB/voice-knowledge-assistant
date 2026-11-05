@@ -1,0 +1,21 @@
+import datetime
+import hashlib
+import json
+from pathlib import Path
+import shlex
+import subprocess
+
+out = Path('/private/tmp/vka-dev013-review')
+root = Path('/Users/zyb/Desktop/mcp/voice-knowledge-assistant')
+first = json.loads((out/'execution-receipt.json').read_text())
+cmd = [str(root/'.venv/bin/python'), '-B', '-m', 'pytest', '-q', '-p', 'no:cacheprovider',
+       '--basetemp='+str(out/'edges-tmp'), str(out/'test_gateway_edges.py')]
+before = {f: hashlib.sha256((root/f).read_bytes()).hexdigest() for f in first['before']}
+start = datetime.datetime.now(datetime.timezone.utc).isoformat()
+r = subprocess.run(cmd, cwd=root, env=first['commands'][0]['env'], capture_output=True, text=True)
+(out/'edges.txt').write_text(r.stdout+r.stderr)
+after = {f: hashlib.sha256((root/f).read_bytes()).hexdigest() for f in before}
+(out/'edges-receipt.json').write_text(json.dumps(dict(command=shlex.join(cmd),env=first['commands'][0]['env'],
+    started=start,exit_code=r.returncode,before=before,after=after,changed_during_run=[f for f in before if before[f]!=after[f]]),indent=2))
+print(r.stdout+r.stderr)
+print('pytest exit:',r.returncode)

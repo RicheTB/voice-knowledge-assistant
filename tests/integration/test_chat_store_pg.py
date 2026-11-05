@@ -209,9 +209,9 @@ def test_migrations_are_independent_and_repeatable(state):
             conn.execute(f"SELECT * FROM {schema}.migrations ORDER BY version").fetchall()
             for schema in ("vka_vector", "vka_queue")
         ]
-        assert conn.execute("SELECT version FROM vka_chat.migrations").fetchall() == [
-            ("001_chat.sql",)
-        ]
+        assert conn.execute(
+            "SELECT version FROM vka_chat.migrations ORDER BY version"
+        ).fetchall() == [("001_chat.sql",), ("002_chat_events.sql",)]
     assert queue.enqueue("still-independent")
 
 

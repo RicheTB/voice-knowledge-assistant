@@ -1,0 +1,75 @@
+DEV-013 页面切片回执：后端路由落盘后的最终核对（待主集成及 Meitner 独立签收）
+
+范围与契约
+仅修改 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client 下源码、前端行为测试、README；另按授权写本临时回执目录。未执行 Git 操作，未改 BM、后端、共享任务票、依赖 package*.json；不新增依赖，不触碰 Peirce 账本写集。复用单工作区，没有创建 worktree/分支。
+已读根 AGENTS v0.3.0、CONTRIBUTING v0.4.0、README、ARCHITECTURE v0.13.0、DEV-013 v0.3.0 尤其 B/C HTTP/SSE 冻结契约及原 client App/Api/Requests/ui/工作区/检索风格。
+operation/summary 精确字段在用户本轮补充后已接入，不再存在字段未冻结阻塞。actual_microusd/spent 标签为“费用上界估算”，按冻结峰值/cache-miss 单价乘真实 usage，不称供应商实际账单；unknown 保留原 UTC 月份预留。
+
+精确改动（18 文件，路径均相对 apps/client，完整 SHA256 见 manifest.json）
+修改 src/App.tsx：登录页措辞匹配受授权问答能力。
+修改 src/Workspace.tsx：单主题四视图，资料/检索默认不变；同主题内存 key/待核对标记跨视图和会话恢复，跨 topic/logout 清空。
+修改 src/api.ts：复用会话凭据/401/AbortController/迟到响应隔离，同源 Bearer fetch SSE；普通45秒、响应POST明确130秒等待，无重试；静态友好错误。
+修改 src/api.test.ts：原3项保留，新增125秒等待/130秒单次超时不重POST探针。
+修改 src/styles.css：复用原色/组件样式补导航、会话、表单、账本布局，flex wrap/最小宽度支持窄屏。
+修改 README.md：新增DEV013操作、恢复、授权/计费语义、测试与真实验证边界。
+新增 src/ChatPanel.tsx：中文会话创建/分页/未知UUID、历史分页/审计标签、发送/原key查询/取消/重取快照/持久SSE；409清旧正文，后台取消读取；同key未确认阻止重POST；读取其他历史响应不解锁未知提交；响应白名单结构检查。
+新增 src/ChatResult.tsx：已核验全文/中文引用、原文位置/hash/块标识、上下文受限/快照/usage；React纯文本，不执行HTML/URL。
+新增 src/chat-stream.ts：UTF-8流解码，SSE注释/CR/LF/多行data、cursor/stream_seq/batch_seq校验、去重/缺口拒绝、reader取消与事件大小界。只处理持久事件，不假装逐token推理；终态另GET重验后显示正文。
+新增 src/chat-contracts.ts：冻结HTTP类型、operation精确公开类型；BigInt十进制USD→microUSD，最多6小数、>0且<=10^12、不舍入/不float相乘；中文规范化/控制字符限制、响应结构检查。
+新增 src/ChatSettings.tsx：只读服务端模型配置和.env说明；grant/三层预算/UTC用量/冻结；空默认预算、全外发类别默认未勾、明确同意和未来31天期限、CAS保存/撤权、未知回执刷新核对。
+新增 src/ModelOperations.tsx：公开账本分页，冻结价格/模型/真实usage/预留/原月份/费用上界估算/超额；不整块render JSON/spec/snapshot，不显示额外token或payload。unknown显式人工usage结算或有证据未收费释放（null usage），actor/reason/确认必填、唯一receipt_key，未知不自动重放。
+新增 src/MemoryPanel.tsx：个人/主题记忆查看、明确新增、CAS更正、确认忘记；个人GET省略topic_id、写null；冲突/未知结果锁住重写待刷新，跨范围/主题迟到正文隔离。
+新增 src/chat-test-utils.tsx：只在测试导入的合成HTTP/SSE/会话/账本fixtures；产品不导入、不设mock默认。
+新增 src/chat.test.tsx、src/chat-stream.test.tsx、src/chat-settings.test.tsx、src/memory.test.tsx：见下方实际行为验证。
+构建生成 client/dist/index.html 和 dist/assets/*（仅 client 内生成文件，未列为源码提交内容）。
+
+实际验证
+环境：已有 /private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin 下 Node 24.22.2，复用既有 node_modules；未 npm ci/安装依赖。
+工作目录：/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+1. 原24项在页面接入后实际 npm test 全通过。
+2. PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:$PATH npm run build
+   通过。脚本内 npm run typecheck 通过；Vite 8.3.5 transform 32 modules；dist/index.html 0.47kB、index-FStC1zw1.css 14.84kB、index-D1xobFYp.js 286.71kB。完整实际stdout见 build.log。
+3. PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:$PATH npm test -- --reporter=dot
+   最终10文件/69测试全通过，含原24+新增45；无跳过。完整实际stdout见 tests.log。
+4. 静态搜索生产src无 localStorage/sessionStorage/document.cookie/dangerouslySetInnerHTML/console 调用。package.json与package-lock.json只读，终态SHA在manifest中（不声称有自动对比基线）。
+新增行为覆盖：中文发送与引用/XSS纯文本；错误2xx结构未知锁定；网络未知/404/跨视图原key/一次POST；等待中并行key查询与取消，迟到完成忽略；跨topic/退出清理；模型未配置禁发/不产mock；会话创建未知、会话/历史分页与审计引用；历史不解锁其他未知提交；逐字节UTF8 SSE/重复/序列与批次缺口/错误cursor/409/显式快照恢复；未核验事件不显示；401退出；后台reader中止/前台不自动恢复；125秒等待/130秒超时单次POST；精确金额与非法精度/科学记数/范围拒绝；默认profile未授权/预算空/明确同意/CAS版本；撤权未知不重放；unknown预留/私密额外字段不显示/人工释放null usage/真实整数usage结算/未知核对不重发；记忆CAS更正/确认忘记/个人null范围/迟到范围隔离/冲突锁定。
+实现期间测试发现lookup 409提示被通用未知提示覆盖，已修正；TypeScript发现测试RequestInfo需要String后再includes/endsWith，已修正。最终上述检查均通过。
+
+验证边界与未决点
+所有新增前端行为测试均为明确合成fetch JSON/SSE，不是实际后端HTTP/PG/SDK/供应商E2E。本次未启动浏览器/服务器、未触发任何真实模型请求或费用，不声称CSP/真机窄屏/辅助技术已验收。已只读核对后端 chat_models.py/chat_routes.py/chat_stream.py，页面按落盘契约运行合成测试，未引入产品mock。
+没有剩余已知前端契约阻塞。主需集成后跑真实同源HTTP/SSE/PG联调（尤其事件批次/游标与125秒等待边界）和浏览器窄屏/CSP验证；Meitner进行独立只读审查，本回执不代替独立签收。共享任务票/CHANGELOG/BM只由主处理；本作者按写集未触碰。
+显式恢复设计：SSE连接结束/错误不自动重连，用户点击重取快照；SSE文本仅内存合并，终态再按当前版本GET核验后完整展示，等待期间不显示伪token。隐藏页面停止等待不声称服务端取消。刷新/跨topic清空chat内存key，请先记下或从PG历史定位。账本不因取消/撤权/跨月自动释放unknown占额。
+
+通知主
+已按用户授权尝试 send_message_to_thread 给主会话 01a0c21b-9bf6-70d3-9896-385321ddb39e；工具明确拒绝“cannot send to your native ancestor”，并提示使用native collaboration或最终回复。当前暴露工具未提供native send_message，因此通过本目录回执及本轮最终返回交付主。此为工具路由限制，不是自动审批拒绝；未再次反复尝试。
+
+
+本轮后端落盘对照与新增11项有界验证
+源码只读来源：apps/api/vka_api/chat_models.py、chat_routes.py、packages/core/vka_core/chat_stream.py，STREAM_SECONDS=30/POLL_SECONDS=0.25；未修改这些文件。
+本轮增量写集（均已计入上方18文件与manifest，不新增文件）：
+- src/ChatPanel.tsx：config404由“读取中”改为明确router未启用，禁创建/发送，显式刷新会话同时读config；连接EOF提示最长30秒及授权/资料需重验；成功旧响应去正文后标“待重新核验”，不假装仍是有效成功。
+- src/ChatSettings.tsx：并行allSettled核对config和policy，config404优先准确识别router禁用；区分撤销/期限不可用/已到期，未到期也注明以服务端当前核验为准。
+- src/api.ts：authorization_changed/invalid_cursor静态中文提示。
+- src/chat-stream.ts：与落盘0..512游标规范对齐，拒绝前导零、batch超前、事件sequence超界与大于1024 UTF-8字节的text批次。waiting/resnapshot comments不显示、不推进cursor。
+- src/chat.test.tsx / chat-stream.test.tsx / chat-settings.test.tsx：新增11测试，原58全部保留；README同步真实路由关闭/30秒/期限/unsafe金额语义。
+本轮11测试包括：
+1. 整个router未注册（config/conversations404）的明确状态、禁创建、服务端启用后显式刷新，不POST。
+2. comment-only waiting流模拟30秒EOF，之后推进120秒也不自动请求，只有显式快照恢复才显示成功结果（虚拟时钟，无实际长等待）。
+3. 无id的resnapshot comment直接EOF不显示comment正文、不假装完成；下一次snapshot409 authorization_changed清旧审计正文，不重POST。
+4. events预检invalid_cursor409停流，不自动重连；手动恢复可读取已完成旧迁移snapshot全文cursor0/batch0，不伪造事件。
+5. 收到text+terminal后最后一次GET遭授权自然到期，正文/引用从未显示。
+6-7. 已显示成功结果在普通GET和snapshot遇自然到期409时，旧答案/引用均清除。
+8. config与policy同时404仍准确提示chat未启用，不出现授权保存按钮。
+9. active=true但expires_at已过去的grant显示已到期，不自动授权。
+10. 金额formatter拒绝unsafe整数/非整数/负数/NaN/Infinity，safe边界保持六位精度。
+11. 实际JSON数值9007199254740993极端overrun及summary巨大金额，显示不可用，不渲染四舍五入USD；冻结/超界状态明确。
+既有序列测试同时扩展512上界、游标前导零/batch超前、1024字节限制，无新增测试计数虚增。
+实际最终命令仍为client目录下 npm run build 和 npm test -- --reporter=dot，二者通过；最终log已覆盖为69项这次实跑。package.json和package-lock.json SHA与上一回执精确比对相同。
+
+本轮限制澄清
+- 主报告65核心/网关与7真实PG事件通过属于主证据；本作者未复跑这些后端测试，不将其计入69前端测试。
+- 30秒服务端关闭通过合成fetch/虚拟时钟模拟，未在真实HTTP连接上计时；真实loopback/CSP/浏览器窄屏联调仍待主与Meitner执行。
+- 已成功显示的结果是上一次核验时点快照；不会在没有用户查询/重连或服务端消息的情况下宣称自动侦测所有外部变更。中途无正文comment不包含可靠具体原因，因此EOF只提示重取快照，409才确定清除相关旧正文。
+- settings已到期标签在读取/渲染时计算，不在客户端自行授予权限或轮询刷新授权；服务端实际每次GET/stream的期限校验为真源。
+- unsafe JSON金额无法在普通number中还原精确整数，只能显示不可用；未擅自增加依赖/猜测精确费用。费用标签始终是上界估算，不是账单。
+- 原key、响应和凭据仍仅内存；无自动POST/重启收费任务/自动SSE重连。产品无默认mock。

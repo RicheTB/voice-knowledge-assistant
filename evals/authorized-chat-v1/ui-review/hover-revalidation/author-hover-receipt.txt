@@ -1,0 +1,28 @@
+DEV013 CSS hover 增量回执（此后停止写入）
+
+范围
+本轮仅源码 apps/client/src/styles.css 一处选择器修改，未改ChatPanel.tsx/chat.test.tsx或其他任何源码/测试/README。与hover-before.json逐一比对：原18文件中仅styles.css变化，其他17文件和package.json/package-lock.json SHA保持不变；详见hover-after.json/hover-hash.json。Git/BM/后端/依赖均未修改。
+
+精确修复
+原 .button-primary:not(:disabled):hover 改为两个共享背景的选择器：
+button.button-primary:not(:disabled):hover,
+.view-tabs button[aria-pressed="true"]:not(:disabled):hover { background:#28514d; }
+使用已有深色hover背景，白色文字沿用原规则。选中会话/导航hover规则specificity高于全局button:not(:disabled):hover，避免落成浅绿底白字；primary按钮显式button前缀也固定该优先级。
+未选中按钮继续使用原全局hover；两个选择器都排除disabled；没有修改颜色、disabled opacity/cursor或focus-visible outline规则，没有!important。
+已读取主提供browser-overlay.png以对照问题；本作者未自行操作浏览器hover，主将对新构建做实际验证。
+
+单文件SHA256
+b8ecb67d7caa06095b34b0817ce2ad28b0841603f162480eb2489115a1e35f68  src/styles.css
+上一SHA256：1c18363e21f3ca534674329e3a39fd21f648fe981c6dc1cd3e93caa1d1dc5cb3
+本增量回执仅覆盖styles.css与构建产物；先前UI-R1回执/18文件manifest保持原样，其他17文件哈希继续有效。
+
+实际命令
+cwd=/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:$PATH npm run build
+结果：PASS；脚本内npm run typecheck PASS；Vite8.3.5、32 modules。
+产物：dist/index.html 0.47kB；dist/assets/index-DNUwFMRP.css 14.91kB；dist/assets/index-BbfNhs7D.js 286.93kB。完整实际stdout见hover-build.log。JS资源文件名会随引用的新CSS资源变化，不表示修改JS源码。
+按用户明确要求，未运行全套或定向行为测试，未新增模仿样式测试；本次纯CSS不冒用旧71项结果作为新的实跑。
+
+交接
+Hegel可核对上述单文件hash；主重新加载此次dist，对选中会话/primary hover进行实际浏览器对比度验证，并确认未选/disabled/focus样式。无需主重复修改client。
+本次build与增量回执完成后停止写入，不改其他源码，不继续主动测试/重建。

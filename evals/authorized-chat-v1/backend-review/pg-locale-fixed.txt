@@ -1,0 +1,152 @@
+$ /opt/homebrew/opt/postgresql@17/bin/initdb -D /private/tmp/vka-dev013-review/pg-zwpyjh6v/data -U vka_review -A trust --no-locale -E UTF8
+The files belonging to this database system will be owned by user "zyb".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+creating directory /private/tmp/vka-dev013-review/pg-zwpyjh6v/data ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... posix
+selecting default "max_connections" ... 100
+selecting default "shared_buffers" ... 128MB
+selecting default time zone ... Asia/Shanghai
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+Success. You can now start the database server using:
+
+    '/opt/homebrew/opt/postgresql@17/bin/pg_ctl' -D /private/tmp/vka-dev013-review/pg-zwpyjh6v/data -l logfile start
+
+
+$ /opt/homebrew/opt/postgresql@17/bin/pg_ctl -D /private/tmp/vka-dev013-review/pg-zwpyjh6v/data -l /private/tmp/vka-dev013-review/pg-zwpyjh6v/postgres.log -w start
+waiting for server to start.... done
+server started
+
+$ /Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python -B -m pytest -q -p no:cacheprovider --basetemp=/private/tmp/vka-dev013-review/pg-zwpyjh6v/pytest-tmp /private/tmp/vka-dev013-review/test_ledger_pg_review.py
+.FF.F.F.                                                                 [100%]
+=================================== FAILURES ===================================
+_________ test_gateway_known_usage_rejection_is_settled_real_pg[False] _________
+
+state = <vka_core.billing.BillingRepository object at 0x10fa0cb50>
+overrun = False
+
+    @pytest.mark.parametrize('overrun', [False, True])
+    def test_gateway_known_usage_rejection_is_settled_real_pg(state, overrun):
+        configure_gateway(state)
+        started = begin(state)
+        value = completion()
+        if overrun:
+            value['usage'].update(completion_tokens=1025, total_tokens=1037)
+        else:
+            value['choices'][0]['finish_reason'] = 'length'
+        async def scenario():
+            adapter = runtime(lambda request: httpx.Response(200, json=value))
+            try:
+                with pytest.raises(Exception):
+                    await dispatch(AuthorizedChatService(state, None, adapter), state, started)
+            finally:
+                await adapter.close()
+        asyncio.run(scenario())
+        operation = state.operation_for_response('owner', 'topic', started['response']['response_id'])
+>       assert operation['state'] == 'settled', f'operation={operation}; totals={totals(state)}'
+E       AssertionError: operation={'topic_id': 'topic', 'month': '2026-11', 'grant_version': 1, 'spec': {'endpoint': 'https://api.deepseek.com', 'model_id': 'deepseek-flash', 'provider': 'deepseek', 'expires_at': '2026-11-06T03:52:56.542737+00:00', 'allowed_data': ['evidence', 'history', 'profile_memory', 'question', 'topic_memory'], 'price_version': 'deepseek-usd-2026-11-05-peak', 'input_token_limit': 1048576, 'output_token_limit': 1024, 'call_limit_microusd': 1000000, 'topic_limit_microusd': 2000000, 'monthly_limit_microusd': 2000000, 'input_price_microusd_per_million': 300000, 'output_price_microusd_per_million': 1200000}, 'data_kinds': ['evidence', 'question'], 'snapshot': None, 'context_revision': 1, 'input_tokens_bound': 1048576, 'output_tokens_bound': 1024, 'state': 'unknown', 'input_tokens': None, 'output_tokens': None, 'overrun': False, 'operation_id': 'f42b49c3-d05b-40dc-ac33-a09d63ac93dd', 'response_id': '9e851c0f-dcc9-416e-aeaf-dfcc400dc42b', 'reserved_microusd': 315802, 'actual_microusd': None, 'created_at': '2026-11-05T11:52:56.565176+08:00', 'updated_at': '2026-11-05T11:52:56.572332+08:00', 'deadline_at': '2026-11-05T11:57:56.552278+08:00'}; totals=(0, 315802, 0, 315802)
+E       assert 'unknown' == 'settled'
+E         
+E         - settled
+E         + unknown
+
+/private/tmp/vka-dev013-review/test_ledger_pg_review.py:109: AssertionError
+_________ test_gateway_known_usage_rejection_is_settled_real_pg[True] __________
+
+state = <vka_core.billing.BillingRepository object at 0x10fa1fb50>
+overrun = True
+
+    @pytest.mark.parametrize('overrun', [False, True])
+    def test_gateway_known_usage_rejection_is_settled_real_pg(state, overrun):
+        configure_gateway(state)
+        started = begin(state)
+        value = completion()
+        if overrun:
+            value['usage'].update(completion_tokens=1025, total_tokens=1037)
+        else:
+            value['choices'][0]['finish_reason'] = 'length'
+        async def scenario():
+            adapter = runtime(lambda request: httpx.Response(200, json=value))
+            try:
+                with pytest.raises(Exception):
+                    await dispatch(AuthorizedChatService(state, None, adapter), state, started)
+            finally:
+                await adapter.close()
+        asyncio.run(scenario())
+        operation = state.operation_for_response('owner', 'topic', started['response']['response_id'])
+>       assert operation['state'] == 'settled', f'operation={operation}; totals={totals(state)}'
+E       AssertionError: operation={'topic_id': 'topic', 'month': '2026-11', 'grant_version': 1, 'spec': {'endpoint': 'https://api.deepseek.com', 'model_id': 'deepseek-flash', 'provider': 'deepseek', 'expires_at': '2026-11-06T03:52:56.802944+00:00', 'allowed_data': ['evidence', 'history', 'profile_memory', 'question', 'topic_memory'], 'price_version': 'deepseek-usd-2026-11-05-peak', 'input_token_limit': 1048576, 'output_token_limit': 1024, 'call_limit_microusd': 1000000, 'topic_limit_microusd': 2000000, 'monthly_limit_microusd': 2000000, 'input_price_microusd_per_million': 300000, 'output_price_microusd_per_million': 1200000}, 'data_kinds': ['evidence', 'question'], 'snapshot': None, 'context_revision': 1, 'input_tokens_bound': 1048576, 'output_tokens_bound': 1024, 'state': 'unknown', 'input_tokens': None, 'output_tokens': None, 'overrun': False, 'operation_id': 'eaacc8d9-e7e4-4ca4-a148-42bb6a88a59f', 'response_id': '8340208f-affa-4d41-bb12-12f1050c8e48', 'reserved_microusd': 315802, 'actual_microusd': None, 'created_at': '2026-11-05T11:52:56.827985+08:00', 'updated_at': '2026-11-05T11:52:56.834899+08:00', 'deadline_at': '2026-11-05T11:57:56.813697+08:00'}; totals=(0, 315802, 0, 315802)
+E       assert 'unknown' == 'settled'
+E         
+E         - settled
+E         + unknown
+
+/private/tmp/vka-dev013-review/test_ledger_pg_review.py:109: AssertionError
+_________ test_cross_month_revoked_unknown_reconcile_uses_frozen_price _________
+
+state = <vka_core.billing.BillingRepository object at 0x10f9b43d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f9b7e10>
+
+    def test_cross_month_revoked_unknown_reconcile_uses_frozen_price(state, monkeypatch):
+        configure(state)
+        current = datetime.now(timezone.utc)
+        prior = current.replace(day=1)-timedelta(seconds=1)
+        with monkeypatch.context() as patch:
+            patch.setattr(state, '_now', lambda conn: prior)
+            old = admit(state)
+        op = old['operation']
+        state.mark_unknown('owner', op['operation_id'], old['dispatch_token'])
+        state.revoke('owner', 'topic', 1)
+        configure(state, input_price_microusd_per_million=99_000_000,
+                  output_price_microusd_per_million=99_000_000)
+>       assert totals(state) == (0, 0, 0, 20)
+E       assert (0, 20, 0, 20) == (0, 0, 0, 20)
+E         
+E         At index 1 diff: 20 != 0
+E         Use -v to get more diff
+
+/private/tmp/vka-dev013-review/test_ledger_pg_review.py:154: AssertionError
+________ test_unknown_scope_and_recovery_does_not_refund_or_redispatch _________
+
+state = <vka_core.billing.BillingRepository object at 0x10fb51510>
+
+    def test_unknown_scope_and_recovery_does_not_refund_or_redispatch(state):
+        configure(state)
+        item = admit(state)
+        rid, op = item['operation']['response_id'], item['operation']['operation_id']
+        with psycopg.connect(state._dsn) as conn:
+            conn.execute("UPDATE vka_billing.operations SET deadline_at=clock_timestamp()-interval '1 second'")
+        assert state.recover('other') == 0
+        assert state.recover('owner') == 1 and state.recover('owner') == 0
+        assert totals(state) == (0, 20, 0, 20)
+        for owner in ('other',):
+            with pytest.raises(BillingError, match='not_found'):
+                state.reconcile(owner, op, 'x', 'release_proven_unbilled', None, None, 'proof', 'reviewer')
+        assert state.operation_for_response('owner', 'other', rid) is None
+        assert state.operations('other', 'topic')['operations'] == []
+>       with pytest.raises(BillingError, match='operation_conflict'):
+E       Failed: DID NOT RAISE BillingError
+
+/private/tmp/vka-dev013-review/test_ledger_pg_review.py:204: Failed
+=========================== short test summary info ============================
+FAILED ../../../../../private/tmp/vka-dev013-review/test_ledger_pg_review.py::test_gateway_known_usage_rejection_is_settled_real_pg[False]
+FAILED ../../../../../private/tmp/vka-dev013-review/test_ledger_pg_review.py::test_gateway_known_usage_rejection_is_settled_real_pg[True]
+FAILED ../../../../../private/tmp/vka-dev013-review/test_ledger_pg_review.py::test_cross_month_revoked_unknown_reconcile_uses_frozen_price
+FAILED ../../../../../private/tmp/vka-dev013-review/test_ledger_pg_review.py::test_unknown_scope_and_recovery_does_not_refund_or_redispatch
+4 failed, 4 passed in 2.63s
+
+$ /opt/homebrew/opt/postgresql@17/bin/pg_ctl -D /private/tmp/vka-dev013-review/pg-zwpyjh6v/data -m fast -w stop
+waiting for server to shut down.... done
+server stopped
+
+Receipt: /private/tmp/vka-dev013-review/pg-zwpyjh6v/receipt.json

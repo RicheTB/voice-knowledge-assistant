@@ -1,0 +1,56 @@
+"""Only creates/stops its own PG below the authorized review directory."""
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+import tempfile
+
+OUT = Path('/private/tmp/vka-dev013-review')
+REPO = Path('/Users/zyb/Desktop/mcp/voice-knowledge-assistant')
+BIN = Path('/opt/homebrew/opt/postgresql@17/bin')
+cluster = Path(tempfile.mkdtemp(prefix='pg-', dir=OUT))
+cluster.chmod(0o700)
+data, sock, log = cluster/'data', cluster/'socket', cluster/'postgres.log'
+sock.mkdir(mode=0o700)
+(cluster/'REVIEW_OWNED_CLUSTER').touch(mode=0o600)
+env = dict(PATH=str(BIN)+':/usr/bin:/bin', LC_ALL='C', PYTHONDONTWRITEBYTECODE='1',
+           PYTEST_DISABLE_PLUGIN_AUTOLOAD='1', TMPDIR=str(OUT),
+           PYTHONPATH=':'.join(str(REPO/p) for p in ['packages/core','tests','tests/integration']))
+files = ['packages/core/vka_core/'+p for p in ['billing.py','billing_sql/001_billing.sql',
+         'authorized_chat.py','agent_runtime.py','provider_profiles.py','grounded_chat.py','chat_store.py']]
+before = {p:hashlib.sha256((REPO/p).read_bytes()).hexdigest() for p in files}
+commands=[]
+code=2
+def run(args, timeout=60):
+    cmd=list(map(str,args))
+    start=datetime.datetime.now(datetime.timezone.utc).isoformat()
+    r=subprocess.run(cmd,cwd=REPO,env=env,capture_output=True,text=True,timeout=timeout)
+    commands.append(dict(command=shlex.join(cmd),started=start,exit_code=r.returncode))
+    print('$',shlex.join(cmd),flush=True)
+    print(r.stdout+r.stderr,flush=True)
+    return r
+try:
+    r=run([BIN/'initdb','-D',data,'-U','vka_review','-A','trust','--no-locale','-E','UTF8'])
+    if r.returncode: raise RuntimeError('isolated initdb failed')
+    with (data/'postgresql.conf').open('a') as f:
+        f.write(f"\nlisten_addresses=''\nunix_socket_directories='{sock}'\nunix_socket_permissions=0700\nmax_connections=30\n")
+    r=run([BIN/'pg_ctl','-D',data,'-l',log,'-w','start'])
+    if r.returncode: raise RuntimeError('isolated start failed')
+    env['REVIEW_PG_ROOT']=str(cluster)
+    env['REVIEW_PG_DSN']=f'host={sock} user=vka_review dbname=postgres connect_timeout=3'
+    r=run([sys.executable,'-B','-m','pytest','-q','-p','no:cacheprovider',
+           '--basetemp='+str(cluster/'pytest-tmp'),OUT/'test_ledger_pg_review.py'],timeout=60)
+    code=r.returncode
+finally:
+    if (data/'postmaster.pid').exists():
+        stopped=run([BIN/'pg_ctl','-D',data,'-m','fast','-w','stop'])
+        if stopped.returncode: code=2
+    after={p:hashlib.sha256((REPO/p).read_bytes()).hexdigest() for p in files}
+    (cluster/'receipt.json').write_text(json.dumps(dict(commands=commands,env=env,before=before,after=after,
+        changed_during_run=[p for p in files if before[p]!=after[p]],exit_code=code),indent=2))
+    print('Receipt:',cluster/'receipt.json',flush=True)
+sys.exit(code)

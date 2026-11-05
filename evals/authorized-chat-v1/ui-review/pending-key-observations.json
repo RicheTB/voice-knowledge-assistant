@@ -1,0 +1,23 @@
+[
+  {
+    "log": "independent-first.txt",
+    "pendingKey": "4476420d-f2c9-47d9-b78f-12e2cb84ecf9",
+    "wronglyUnlocked": true,
+    "responsePostCount": 3,
+    "uniquePostKeys": 3
+  },
+  {
+    "log": "independent-corrected.txt",
+    "pendingKey": "a889c785-1770-4bfc-bf9c-eb67d2e44a95",
+    "wronglyUnlocked": true,
+    "responsePostCount": 3,
+    "uniquePostKeys": 3
+  },
+  {
+    "log": "independent-final.txt",
+    "pendingKey": "adc8afb8-eaf7-4c6f-a155-f2f52e860e32",
+    "wronglyUnlocked": true,
+    "responsePostCount": 3,
+    "uniquePostKeys": 3
+  }
+]

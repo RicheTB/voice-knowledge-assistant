@@ -1,0 +1,248 @@
+"""Independent real SDK+gateway+PG fault/expiry probes; synthetic retrieval only."""
+import asyncio
+from datetime import datetime, timedelta, timezone
+from hashlib import sha256
+import json
+import threading
+from uuid import uuid4
+
+import httpx
+import psycopg
+import pytest
+from test_chat_independent_core import EV, ANSWER
+from test_gateway_review import completion, spec
+from test_ledger_pg_review import (
+    pg_dsn as pg_dsn, state as state, no_external_transport as no_external_transport,
+    configure_gateway, dispatch, begin, totals,
+)
+from vka_core.agent_runtime import AgentRuntime, AgentRuntimeError
+from vka_core.authorized_chat import AuthorizedChatRepository, AuthorizedChatService
+from vka_core.chat_stream import ChatStreamRepository, StreamError, cursor
+from vka_core.index_lifecycle import IndexRepository
+
+
+def make_runtime(handler, timeout=10):
+    return AgentRuntime(model_id='deepseek-flash', base_url='https://api.deepseek.com',
+        api_key='synthetic-review-no-real-key', transport=httpx.MockTransport(handler),
+        timeout_seconds=timeout)
+
+
+def setup_answer(repo, expires=None):
+    # A real active index permits the actual PG admission/context/finish fencing.
+    # Retrieval content/resolve are synthetic and deterministic; no encoder involved.
+    profile = dict(profile_id='review-synthetic', model_revision='synthetic',
+        assets_sha256='a'*64, dimension=1024, preprocessing='synthetic')
+    text = EV['text']
+    document = dict(source_id='synthetic', version_sha256=sha256(text.encode()).hexdigest(),
+        expected_current_sha256=None, normalized_text=text, chunker_id='span-v1', chunks=[
+        dict(key='synthetic', ordinal=0, start=0, end=len(text), text=text,
+            vector=[1.0]+[0.0]*1023)])
+    index = IndexRepository(repo._dsn)
+    created = index.ingest('owner','topic',profile,[document],'review-index')
+    active = index.activate('owner','topic',created['generation_id'],profile['profile_id'],
+        index.status('owner','topic')['index_revision'])
+    snapshot = {k:active[k] for k in ('generation_id','index_revision','data_revision')}
+    policy = spec() | dict(monthly_limit_microusd=2_000_000, topic_limit_microusd=2_000_000,
+        call_limit_microusd=1_000_000,
+        expires_at=expires or (datetime.now(timezone.utc)+timedelta(days=1)).isoformat())
+    repo.put_policy('owner','topic',policy,0,0)
+    repo.put_policy('owner','other',policy,1,0)
+    conversation = str(uuid4())
+    repo.create_conversation('owner','topic',conversation,'合成复核')
+    class Search:
+        def search(self,*args):
+            return dict(snapshot=snapshot,evidence=[dict(EV)])
+        def resolve(self,*args):
+            return dict(evidence=[dict(EV)],missing_chunk_ids=[])
+    return conversation, Search()
+
+
+@pytest.mark.parametrize('mode', ['close_error','close_cancel','caller_cancel','timeout'])
+@pytest.mark.parametrize('overrun', [False, True])
+def test_complete_wire_usage_close_failure_or_cancel_settles_before_release(state, mode, overrun):
+    async def scenario():
+        settle_entered, release_settle = threading.Event(), threading.Event()
+        close_entered = asyncio.Event()
+        class Repo(AuthorizedChatRepository):
+            def settle(self,*args):
+                if mode == 'caller_cancel':
+                    settle_entered.set()
+                    assert release_settle.wait(5)
+                return super().settle(*args)
+        repo = Repo(state._dsn)
+        conversation, search = setup_answer(repo)
+        body = completion()
+        if overrun:
+            body['usage'].update(completion_tokens=1025,total_tokens=1037)
+        class Body(httpx.AsyncByteStream):
+            async def __aiter__(self):
+                yield json.dumps(body).encode()
+            async def aclose(self):
+                close_entered.set()
+                if mode == 'close_error':
+                    raise RuntimeError('synthetic private close body')
+                if mode == 'close_cancel':
+                    raise asyncio.CancelledError()
+                await asyncio.Event().wait()
+        calls=[]
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200,headers={'content-type':'application/json'},stream=Body())
+        adapter=make_runtime(handler,timeout=0.25 if mode=='timeout' else 10)
+        service=AuthorizedChatService(repo,search,adapter)
+        task=asyncio.create_task(service.answer('owner','topic',conversation,'key','资料在哪？'))
+        try:
+            await asyncio.wait_for(close_entered.wait(),3)
+            if mode=='caller_cancel':
+                task.cancel()
+                assert await asyncio.to_thread(settle_entered.wait,3)
+                for _ in range(3):
+                    task.cancel()
+                    await asyncio.sleep(0)
+                assert not task.done()
+                assert not service._slot.acquire(blocking=False)
+                assert repo.summary('owner','topic')['reserved']==315802
+                release_settle.set()
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+            else:
+                result=await asyncio.wait_for(task,3)
+                assert result['state']=='failed' and result['result'] is None
+            row=repo.get_by_key('owner','topic',conversation,'key')
+            operation=repo.operation_for_response('owner','topic',row['response_id'])
+            expected=1234 if overrun else 13
+            assert operation['state']=='settled'
+            assert (operation['input_tokens'],operation['output_tokens'])==(12,1025 if overrun else 7)
+            assert operation['actual_microusd']==expected
+            assert operation['overrun'] is overrun
+            assert totals(repo)==(expected,0,expected,0)
+            assert row['state']=='failed' and row['result'] is None
+            assert len(calls)==1
+            # Error/settlement replay cannot issue another provider request.
+            assert (await service.answer('owner','topic',conversation,'key','资料在哪？'))==row
+            assert len(calls)==1
+            assert service._slot.acquire(blocking=False)
+            service._slot.release()
+            with psycopg.connect(repo._dsn) as conn:
+                assert conn.execute('SELECT count(*) FROM vka_billing.receipts').fetchone()[0]==1
+            if overrun:
+                assert repo.summary('owner','other')['frozen']
+                other=begin(repo,'other')
+                context=repo.context('owner','other',other['response']['conversation_id'])
+                from types import SimpleNamespace
+                bundle=SimpleNamespace(context_revision=context['revision'],payload=dict(
+                    question='synthetic',history=[],memories=[],evidence=[],context_limited=False))
+                with pytest.raises(Exception,match='account_frozen'):
+                    await service._generate('owner','other',other['response']['response_id'],
+                        other['token'],None,bundle)
+                assert repo.operation_for_response('owner','other',other['response']['response_id']) is None
+                assert len(calls)==1
+        finally:
+            release_settle.set()
+            if not task.done(): task.cancel()
+            await asyncio.gather(task,return_exceptions=True)
+            await adapter.close()
+    asyncio.run(scenario())
+
+
+def test_cancel_before_full_body_retains_unknown_not_prior_receipt(state):
+    async def scenario():
+        configure_gateway(state)
+        starts=[begin(state),begin(state)]
+        entered=asyncio.Event()
+        calls=[]
+        class Partial(httpx.AsyncByteStream):
+            async def __aiter__(self):
+                yield b'{"usage":{"prompt_tokens":12,"completion_tokens":7,"total_tokens":19},'
+                entered.set()
+                await asyncio.Event().wait()
+            async def aclose(self): pass
+        def handler(request):
+            calls.append(request)
+            if len(calls)==1: return httpx.Response(200,json=completion())
+            return httpx.Response(200,headers={'content-type':'application/json'},stream=Partial())
+        adapter=make_runtime(handler)
+        service=AuthorizedChatService(state,None,adapter)
+        try:
+            await dispatch(service,state,starts[0])
+            task=asyncio.create_task(dispatch(service,state,starts[1]))
+            await asyncio.wait_for(entered.wait(),3)
+            task.cancel()
+            with pytest.raises(AgentRuntimeError) as error: await task
+            assert error.value.usage is None
+            first=state.operation_for_response('owner','topic',starts[0]['response']['response_id'])
+            second=state.operation_for_response('owner','topic',starts[1]['response']['response_id'])
+            assert first['state']=='settled' and first['actual_microusd']==13
+            assert second['state']=='unknown' and second['actual_microusd'] is None
+            assert totals(state)==(13,315802,13,315802) and len(calls)==2
+        finally: await adapter.close()
+    asyncio.run(scenario())
+
+
+def test_same_usage_error_then_success_distinct_operations_same_runtime(state):
+    async def scenario():
+        configure_gateway(state)
+        starts=[begin(state),begin(state)]
+        calls=[]
+        class FailingClose(httpx.AsyncByteStream):
+            async def __aiter__(self): yield json.dumps(completion()).encode()
+            async def aclose(self): raise RuntimeError('synthetic-close')
+        def handler(request):
+            calls.append(request)
+            if len(calls)==1:
+                return httpx.Response(200,headers={'content-type':'application/json'},stream=FailingClose())
+            return httpx.Response(200,json=completion())
+        adapter=make_runtime(handler)
+        service=AuthorizedChatService(state,None,adapter)
+        try:
+            with pytest.raises(AgentRuntimeError): await dispatch(service,state,starts[0])
+            await dispatch(service,state,starts[1])
+            operations=state.operations('owner','topic')['operations']
+            assert len(operations)==2 and all(o['state']=='settled' for o in operations)
+            assert totals(state)==(26,0,26,0) and len(calls)==2
+            with psycopg.connect(state._dsn) as conn:
+                assert conn.execute('SELECT count(DISTINCT receipt_key) FROM vka_billing.receipts').fetchone()[0]==2
+        finally: await adapter.close()
+    asyncio.run(scenario())
+
+
+def test_natural_expiry_replay_snapshot_and_events_refuse_current_body(state):
+    async def scenario():
+        repo=AuthorizedChatRepository(state._dsn)
+        # Real wall clock expiry, no grant/revision mutation or fake DB clock.
+        expiry=datetime.now(timezone.utc)+timedelta(seconds=2)
+        conversation,search=setup_answer(repo,expiry.isoformat())
+        calls=[]
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200,json=completion())
+        adapter=make_runtime(handler)
+        service=AuthorizedChatService(repo,search,adapter)
+        stream=ChatStreamRepository(repo._dsn,result_guard=repo._finish_guard)
+        try:
+            response=await service.answer('owner','topic',conversation,'key','资料在哪？')
+            assert response['state']=='succeeded'
+            rid=response['response_id']
+            revision=repo.context('owner','topic',conversation)['revision']
+            assert stream.snapshot('owner','topic',rid)['text']==ANSWER['answer']
+            events=stream.events('owner','topic',rid,cursor(rid,0))
+            assert ''.join(e['text'] for e in events['events'] if e['kind']=='text')==ANSWER['answer']
+            # A reconnect cursor does not grant permission to retrieve the old text.
+            after=events['cursor']
+            await asyncio.sleep(max(0,(expiry-datetime.now(timezone.utc)).total_seconds())+0.05)
+            assert repo.context('owner','topic',conversation)['revision']==revision
+            with pytest.raises(StreamError,match='authorization_changed'):
+                await service._validated_response('owner','topic',response)
+            with pytest.raises(StreamError,match='authorization_changed'):
+                await service.answer('owner','topic',conversation,'key','资料在哪？')
+            with pytest.raises(StreamError,match='authorization_changed'):
+                stream.snapshot('owner','topic',rid)
+            for position in (cursor(rid,0),after):
+                with pytest.raises(StreamError,match='authorization_changed'):
+                    stream.events('owner','topic',rid,position)
+            assert len(calls)==1 and totals(repo)==(13,0,13,0)
+            # Historical audit data is preserved; no destructive hiding/refund.
+            history=repo.history('owner','topic',conversation)
+            assert any(m['role']=='assistant' and m['text']==ANSWER['answer'] for m in history['messages'])
+        finally: await adapter.close()
+    asyncio.run(scenario())

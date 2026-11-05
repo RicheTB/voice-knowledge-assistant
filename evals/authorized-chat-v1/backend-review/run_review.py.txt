@@ -1,0 +1,43 @@
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import shlex
+import shutil
+import subprocess
+
+root = Path('/Users/zyb/Desktop/mcp/voice-knowledge-assistant')
+out = Path('/private/tmp/vka-dev013-review')
+files = ['packages/core/vka_core/' + name for name in (
+    'authorized_chat.py', 'provider_profiles.py', 'agent_runtime.py', 'grounded_chat.py',
+    'chat_store.py', 'billing.py', 'billing_sql/001_billing.sql')]
+files += ['tests/test_chat_independent_core.py', 'tests/test_authorized_chat.py']
+before = {}
+for relative in files:
+    source = root / relative
+    data = source.read_bytes()
+    before[relative] = hashlib.sha256(data).hexdigest()
+    dest = out / 'source-initial' / relative
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(data)
+env = dict(PATH='/usr/bin:/bin', PYTHONDONTWRITEBYTECODE='1',
+           PYTHONPATH=str(root / 'packages/core') + ':' + str(root / 'tests'),
+           PYTEST_DISABLE_PLUGIN_AUTOLOAD='1', TMPDIR=str(out))
+jobs = [
+    ('independent-initial', [str(out / 'test_gateway_review.py')]),
+    ('repository-targeted', ['tests/test_authorized_chat.py', 'tests/test_agent_runtime.py',
+                            'tests/test_chat_cancel_settle.py', 'tests/test_chat_independent_core.py'])]
+receipts = []
+for label, tests in jobs:
+    cmd = [str(root / '.venv/bin/python'), '-B', '-m', 'pytest', '-q', '-p', 'no:cacheprovider',
+           '--basetemp=' + str(out / (label + '-tmp'))] + tests
+    start = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    result = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True)
+    (out / (label + '.txt')).write_text(result.stdout + result.stderr)
+    receipts.append(dict(label=label, command=shlex.join(cmd), cwd=str(root), env=env,
+                         started=start, exit_code=result.returncode))
+    print(label, result.returncode, (result.stdout + result.stderr)[-1800:])
+after = {f: hashlib.sha256((root/f).read_bytes()).hexdigest() for f in files}
+(out / 'execution-receipt.json').write_text(json.dumps(dict(commands=receipts, before=before,
+    after=after, changed_during_run=[f for f in files if before[f] != after[f]]), indent=2))

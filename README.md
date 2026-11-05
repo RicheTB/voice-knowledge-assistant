@@ -2,7 +2,7 @@
 
 个人本机优先的知识助手。首版完成有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：已实现本机TXT导入、PG持久队列、真实BGE-M3评测、pgvector及原子索引切换、HTTP上传/任务管理、候选检索/证据重验与可选混合检索/Redis；DEV011新增本机Web工作区，各票验收状态与证据见docs/tasks。** DEV012增加持久对话/显式记忆与Agents SDK问答核心，当前测试及签收状态见任务票；网页聊天、费用授权、网页/PDF采集继续按[连续交付计划](docs/OVERNIGHT-MVP.md)推进。
+**当前状态：已实现本机TXT导入、PG持久队列、真实BGE-M3评测、pgvector及原子索引切换、HTTP上传/任务管理、候选检索/证据重验与可选混合检索/Redis；DEV011新增本机Web工作区，各票验收状态与证据见docs/tasks。** DEV012工程签收已完成、GitHub发布待恢复；DEV013已实现网页聊天/显式记忆/授权费用/持久事件，正在独立与浏览器验收，见[授权对话说明](docs/authorized-chat.md)。网页/PDF采集继续按[连续交付计划](docs/OVERNIGHT-MVP.md)推进。
 
 ## 仓库划分
 
@@ -24,7 +24,7 @@ Python三个包以一个发行包安装：`vka_api`、`vka_worker`、`vka_core`�
 - 产品Agent使用Agents SDK：API中的Conversation；Worker中的Planner、Quality、Knowledge Organizer。
 - PostgreSQL保存事实、授权、任务和预算；pgvector + 中文词法检索；Redis只做缓存；S3兼容对象存储保存原始资料。
 - 任务队列采用PG持久化表 + Python Worker；首版不引入RabbitMQ、Celery、LangGraph、Neo4j或Milvus。
-- 文本供应商暂选DeepSeek，精确模型、端点及数值预算仍待确认。BGE-M3 FP32基线已完成合成题集实测，无答案门禁仍未通过；small/reranker/INT8候选及生产选型待验证，不自动切换供应商。
+- 文本供应商暂选DeepSeek，DEV013要求显式选择已审核模型profile、canonical端点与数值预算；默认不选择模型、不授予外发。BGE-M3 FP32基线已完成合成题集实测，无答案门禁仍未通过；small/reranker/INT8候选及生产选型待验证，不自动切换供应商。
 - HTTP/SSE用于文本与业务事件，不承担未来双向音频。文本保留完整记录；语音仅持久化总结，不存录音或逐字稿。
 
 ## 开始协作

@@ -1,4 +1,4 @@
-"""Verify the DEV012 wheel in an isolated environment; no provider calls."""
+"""Verify the DEV013 wheel in an isolated environment; no provider calls."""
 
 import argparse
 import hashlib
@@ -19,13 +19,13 @@ if (
     or not args.report.parent.is_dir()
 ):
     parser.error("report must be a new absolute path with an existing parent")
-wheel = repo / "dist/voice_knowledge_assistant-0.13.0-py3-none-any.whl"
+wheel = repo / "dist/voice_knowledge_assistant-0.14.0-py3-none-any.whl"
 env = {k: os.environ[k] for k in ("PATH", "SYSTEMROOT") if k in os.environ}
 env["PYTHONNOUSERSITE"] = "1"
 env["PYTHONDONTWRITEBYTECODE"] = "1"
 env["UV_OFFLINE"] = "1"
 env["UV_CACHE_DIR"] = str(Path.home() / ".cache/uv")
-with tempfile.TemporaryDirectory(prefix="vka-dev012-package-", dir="/private/tmp") as directory:
+with tempfile.TemporaryDirectory(prefix="vka-dev013-package-", dir="/private/tmp") as directory:
     root = Path(directory)
     py = root / "venv/bin/python"
     requirements = root / "requirements.txt"
@@ -93,7 +93,7 @@ app = create_app(
 assert len([p for p in app.openapi()["paths"] if p.startswith("/v1/")]) == 8
 roots = {m.__name__: Path(m.__file__).resolve().parent for m in (vka_core, vka_api, vka_worker)}
 assert all(path.is_relative_to(Path(sys.prefix).resolve()) for path in roots.values())
-assert metadata.version("voice-knowledge-assistant") == "0.13.0"
+assert metadata.version("voice-knowledge-assistant") == "0.14.0"
 assert all(
     importlib.util.find_spec(name) is None
     for name in ["pytest", "numpy", "onnxruntime", "tokenizers"]
@@ -134,6 +134,7 @@ print(
         "vka-index",
         "vka-import-jobs",
         "vka-chat",
+        "vka-billing",
     ]
     for name in entries:
         result = subprocess.run(
@@ -164,7 +165,7 @@ print(
     report = {
         "api_loopback_shutdown": True,
         "status": "passed",
-        "package": "0.13.0",
+        "package": "0.14.0",
         "wheel_sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),
         "installed_resource_hashes": hashes,
         "no_dev_or_embedding_dependencies": True,
@@ -176,6 +177,6 @@ print(
     with args.report.open("x") as output:
         output.write(json.dumps(report, indent=2) + "\n")
     print(
-        "PASS: isolated 0.13.0 wheel, all core resources and 9 CLI help entries "
+        "PASS: isolated 0.14.0 wheel, all core resources and 10 CLI help entries "
         "plus API loopback/shutdown; no dev/embedding dependencies"
     )

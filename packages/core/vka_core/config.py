@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     api_imports_enabled: bool = False
     api_search_enabled: bool = False
     api_workspace_enabled: bool = False
+    api_chat_enabled: bool = False
+    text_model_id: str | None = None
+    text_api_key: SecretStr | None = None
+    text_base_url: str = "https://api.deepseek.com"
+    text_timeout_seconds: float = Field(default=60, gt=0, le=120, allow_inf_nan=False)
+    text_max_output_tokens: int = Field(default=1024, ge=1, le=8192)
     web_dist: Path | None = None
     search_model_root: Path | None = None
     search_assets: Path | None = None
@@ -35,6 +41,23 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_import_api(self):
+        if self.api_chat_enabled:
+            if not self.api_search_enabled:
+                raise ValueError("chat requires search API")
+            if self.text_base_url != "https://api.deepseek.com":
+                raise ValueError("unverified text endpoint")
+            if self.text_model_id is not None:
+                from vka_core.provider_profiles import provider_profile
+
+                try:
+                    provider_profile(self.text_model_id)
+                except Exception:
+                    raise ValueError("unverified text model") from None
+            if self.text_api_key is not None:
+                if self.text_model_id is None or not re.fullmatch(
+                    r"[\x21-\x7e]{1,4096}", self.text_api_key.get_secret_value()
+                ):
+                    raise ValueError("explicit text model and valid key required")
         if self.api_workspace_enabled:
             if not (self.api_imports_enabled and self.api_search_enabled):
                 raise ValueError("workspace requires import and search APIs")

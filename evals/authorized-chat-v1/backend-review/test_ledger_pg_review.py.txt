@@ -1,0 +1,272 @@
+"""Independent mixed gateway/ledger sequences on our own private PG17 cluster only."""
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+import json
+import os
+from pathlib import Path
+import socket
+from threading import Barrier
+from types import SimpleNamespace
+from uuid import uuid4
+
+import httpx
+import psycopg
+from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
+import pytest
+from test_gateway_review import completion, runtime, spec as gateway_spec
+from test_billing_pg import admit, begin, configure, guard, state as state, totals
+from vka_core.authorized_chat import AuthorizedChatRepository, AuthorizedChatService
+from vka_core.billing import BillingError
+
+
+@pytest.fixture(autouse=True)
+def no_external_transport(monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError('external transport forbidden during PG review')
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, 'handle_async_request', forbidden)
+    monkeypatch.setattr(socket, 'getaddrinfo', forbidden)
+
+
+@pytest.fixture
+def pg_dsn():
+    cluster = Path(os.environ['REVIEW_PG_ROOT']).resolve()
+    assert cluster.parent == Path('/private/tmp/vka-dev013-review')
+    assert cluster.name.startswith('pg-') and (cluster/'REVIEW_OWNED_CLUSTER').is_file()
+    admin = os.environ['REVIEW_PG_DSN']
+    assert conninfo_to_dict(admin)['host'] == str(cluster/'socket')
+    name = 'review_' + uuid4().hex
+    with psycopg.connect(admin, autocommit=True) as conn:
+        assert conn.execute('SHOW listen_addresses').fetchone()[0] == ''
+        assert conn.execute('SHOW data_directory').fetchone()[0] == str(cluster/'data')
+        conn.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(name)))
+    try:
+        yield make_conninfo(admin, dbname=name)
+    finally:
+        with psycopg.connect(admin, autocommit=True) as conn:
+            conn.execute(sql.SQL('DROP DATABASE {} WITH (FORCE)').format(sql.Identifier(name)))
+
+
+def configure_gateway(repo):
+    repo.put_policy('owner', 'topic', gateway_spec() | dict(
+        monthly_limit_microusd=2_000_000, topic_limit_microusd=2_000_000,
+        call_limit_microusd=1_000_000,
+        expires_at=(datetime.now(timezone.utc)+timedelta(days=1)).isoformat()), 0, 0)
+
+
+async def dispatch(service, repo, started):
+    context = repo.context('owner', 'topic', started['response']['conversation_id'])
+    bundle = SimpleNamespace(context_revision=context['revision'], payload=dict(
+        question='synthetic', history=[], memories=[], evidence=[], context_limited=False))
+    return await service._generate('owner', 'topic', started['response']['response_id'],
+                                   started['token'], None, bundle)
+
+
+def test_gateway_two_equal_usages_are_two_settlements_real_pg(state):
+    configure_gateway(state)
+    starts = [begin(state), begin(state)]
+    calls, errors = [], []
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(200, json=completion())
+    async def scenario():
+        adapter = runtime(handler)
+        try:
+            service = AuthorizedChatService(state, None, adapter)
+            for started in starts:
+                try:
+                    await dispatch(service, state, started)
+                except Exception as exc:
+                    errors.append(getattr(exc, 'code', type(exc).__name__))
+        finally:
+            await adapter.close()
+    asyncio.run(scenario())
+    operations = state.operations('owner', 'topic')['operations']
+    assert len(calls) == 2 and len(operations) == 2
+    assert errors == [], f'errors={errors}; states={[o["state"] for o in operations]}; totals={totals(state)}'
+    assert totals(state) == (26, 0, 26, 0)
+
+
+@pytest.mark.parametrize('overrun', [False, True])
+def test_gateway_known_usage_rejection_is_settled_real_pg(state, overrun):
+    configure_gateway(state)
+    started = begin(state)
+    value = completion()
+    if overrun:
+        value['usage'].update(completion_tokens=1025, total_tokens=1037)
+    else:
+        value['choices'][0]['finish_reason'] = 'length'
+    async def scenario():
+        adapter = runtime(lambda request: httpx.Response(200, json=value))
+        try:
+            with pytest.raises(Exception):
+                await dispatch(AuthorizedChatService(state, None, adapter), state, started)
+        finally:
+            await adapter.close()
+    asyncio.run(scenario())
+    operation = state.operation_for_response('owner', 'topic', started['response']['response_id'])
+    assert operation['state'] == 'settled', f'operation={operation}; totals={totals(state)}'
+    assert operation['actual_microusd'] == (1234 if overrun else 13)
+    assert state.summary('owner', 'topic')['frozen'] is overrun
+
+
+def test_mixed_concurrent_admission_settlement_preserves_owner_total(state):
+    configure(state, monthly_limit_microusd=40)
+    configure(state, 'other', monthly_limit_microusd=40)
+    first = admit(state)
+    starts = [(topic, begin(state, topic)) for topic in ('topic', 'other')]
+    barrier = Barrier(3)
+    def settle_first():
+        barrier.wait(timeout=3)
+        return state.settle('owner', first['operation']['operation_id'], first['dispatch_token'], 4, 2, 'first')
+    def new_admission(item):
+        barrier.wait(timeout=3)
+        topic, started = item
+        try:
+            return admit(state, started, topic)
+        except BillingError as exc:
+            return exc.code
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        settled = pool.submit(settle_first)
+        futures = [pool.submit(new_admission, item) for item in starts]
+        results = [f.result(timeout=8) for f in futures]
+        assert settled.result(timeout=8)['actual_microusd'] == 8
+    assert sum(isinstance(x, dict) for x in results) == 1
+    assert results.count('budget_exceeded') == 1
+    assert state.summary('owner', 'topic')['spent'] == 8
+    assert state.summary('owner', 'topic')['reserved'] == 20
+    assert sum(state.summary('owner', t)['topic_reserved'] for t in ('topic', 'other')) == 20
+
+
+def test_cross_month_revoked_unknown_reconcile_uses_frozen_price(state, monkeypatch):
+    configure(state)
+    current = datetime.now(timezone.utc)
+    prior = current.replace(day=1, hour=0, minute=0, second=0, microsecond=0)-timedelta(seconds=1)
+    with monkeypatch.context() as patch:
+        patch.setattr(state, '_now', lambda conn: prior)
+        old = admit(state)
+    op = old['operation']
+    state.mark_unknown('owner', op['operation_id'], old['dispatch_token'])
+    state.revoke('owner', 'topic', 1)
+    configure(state, input_price_microusd_per_million=99_000_000,
+              output_price_microusd_per_million=99_000_000)
+    assert totals(state) == (0, 0, 0, 20)
+    completed = state.reconcile('owner', op['operation_id'], 'verified-old', 'settle_usage',
+                                4, 2, 'synthetic verified old receipt', 'reviewer')
+    assert completed['actual_microusd'] == 8 and completed['month'] == prior.strftime('%Y-%m')
+    assert totals(state) == (0, 0, 8, 0)
+    assert not guard(state, op['response_id'])
+    with psycopg.connect(state._dsn) as conn:
+        assert conn.execute('SELECT spent,reserved FROM vka_billing.months WHERE owner_id=%s AND month=%s',
+                            ('owner', op['month'])).fetchone() == (8, 0)
+    assert state.reconcile('owner', op['operation_id'], 'verified-old', 'settle_usage',
+                            4, 2, 'synthetic verified old receipt', 'reviewer') == completed
+
+
+def test_release_and_settle_reconcile_race_never_double_applies(state):
+    configure(state)
+    item = admit(state)
+    op = item['operation']['operation_id']
+    state.mark_unknown('owner', op, item['dispatch_token'])
+    barrier = Barrier(2)
+    def reconcile(action):
+        barrier.wait(timeout=3)
+        it, ot = (4, 2) if action == 'settle_usage' else (None, None)
+        try:
+            return state.reconcile('owner', op, action, action, it, ot, 'synthetic proof', 'reviewer')
+        except BillingError as exc:
+            return exc.code
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(reconcile, ['settle_usage', 'release_proven_unbilled']))
+    assert results.count('operation_conflict') == 1
+    winner = next(x for x in results if isinstance(x, dict))
+    expected = 8 if winner['state'] == 'settled' else 0
+    assert totals(state) == (expected, 0, expected, 0)
+    with psycopg.connect(state._dsn) as conn:
+        assert conn.execute('SELECT count(*) FROM vka_billing.receipts').fetchone()[0] == 1
+
+
+def test_unknown_scope_and_recovery_does_not_refund_or_redispatch(state):
+    configure(state)
+    item = admit(state)
+    rid, op = item['operation']['response_id'], item['operation']['operation_id']
+    with psycopg.connect(state._dsn) as conn:
+        conn.execute("UPDATE vka_billing.operations SET deadline_at=clock_timestamp()-interval '1 second'")
+    assert state.recover('other') == 0
+    assert state.recover('owner') == 1 and state.recover('owner') == 0
+    assert totals(state) == (0, 20, 0, 20)
+    for owner in ('other',):
+        with pytest.raises(BillingError, match='not_found'):
+            state.reconcile(owner, op, 'x', 'release_proven_unbilled', None, None, 'proof', 'reviewer')
+    assert state.operation_for_response('owner', 'other', rid) is None
+    assert state.operations('other', 'topic')['operations'] == []
+    # Current integration delta permits a valid late dispatch-token receipt from unknown.
+    with pytest.raises(BillingError, match='authorization_denied'):
+        state.settle('owner', op, str(uuid4()), 4, 2, 'late-known')
+    assert totals(state) == (0, 20, 0, 20)
+    settled = state.settle('owner', op, item['dispatch_token'], 4, 2, 'late-known')
+    assert settled['state'] == 'settled' and totals(state) == (8, 0, 8, 0)
+    assert state.settle('owner', op, item['dispatch_token'], 4, 2, 'late-known') == settled
+    old = state.get_response('owner', 'topic', rid)
+    repeated = admit(state, dict(response=old, token=str(uuid4())))
+    assert not repeated['created'] and 'dispatch_token' not in repeated
+
+
+def test_proven_unbilled_receipt_failure_rolls_back_release(state):
+    configure(state)
+    item = admit(state)
+    op = item['operation']['operation_id']
+    state.mark_unknown('owner', op, item['dispatch_token'])
+    with psycopg.connect(state._dsn) as conn:
+        conn.execute("CREATE FUNCTION vka_billing.review_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic'; END $$")
+        conn.execute('CREATE TRIGGER review_fail BEFORE INSERT ON vka_billing.receipts FOR EACH ROW EXECUTE FUNCTION vka_billing.review_fail()')
+    with pytest.raises(BillingError, match='operation_failed'):
+        state.reconcile('owner', op, 'release', 'release_proven_unbilled', None, None, 'synthetic proof', 'reviewer')
+    assert totals(state) == (0, 20, 0, 20)
+    assert state.operation_for_response('owner', 'topic', item['operation']['response_id'])['state'] == 'unknown'
+
+
+@pytest.mark.parametrize('model,usage,accepted', [
+    (None, {'input_tokens': 0, 'output_tokens': 0}, True),
+    ('deepseek-flash', {'input_tokens': 0, 'output_tokens': 0}, False),
+    (None, {'input_tokens': 12, 'output_tokens': 7}, False),
+])
+def test_actual_authorized_finish_without_operation(state, model, usage, accepted):
+    repo = AuthorizedChatRepository(state._dsn)
+    started = begin(repo)
+    rid = started['response']['response_id']
+    result = dict(status='insufficient_evidence', answer='合成无证据', citations=[], model_id=model,
+                  usage=usage, snapshot=None, context_revision=0, context_limited=False)
+    assert repo.finish('owner', 'topic', rid, started['token'], result, None, 0) is accepted
+    response = repo.get_response('owner', 'topic', rid)
+    assert response['state'] == ('succeeded' if accepted else 'failed')
+    if not accepted:
+        assert response['result'] is None and response['error_code'] == 'authorization_changed'
+
+
+@pytest.mark.parametrize('change', ['settled', 'unknown', 'expired', 'revoked'])
+def test_actual_authorized_finish_operation_guard(state, change):
+    configure(state)
+    repo = AuthorizedChatRepository(state._dsn)
+    started = begin(repo)
+    item = admit(repo, started)
+    rid, op = started['response']['response_id'], item['operation']['operation_id']
+    if change == 'unknown':
+        repo.mark_unknown('owner', op, item['dispatch_token'])
+    else:
+        repo.settle('owner', op, item['dispatch_token'], 4, 2, 'usage')
+    if change == 'expired':
+        with psycopg.connect(repo._dsn) as conn:
+            conn.execute("UPDATE vka_billing.grants SET expires_at=clock_timestamp()-interval '1 second'")
+    elif change == 'revoked':
+        repo.revoke('owner', 'topic', 1)
+    result = dict(status='insufficient_evidence', answer='合成拒答', citations=[], model_id='synthetic-model',
+                  usage={'input_tokens': 4, 'output_tokens': 2}, snapshot=None, context_revision=1,
+                  context_limited=False)
+    assert repo.finish('owner', 'topic', rid, started['token'], result, None, 1) is (change == 'settled')
+    response = repo.get_response('owner', 'topic', rid)
+    assert response['state'] == ('succeeded' if change == 'settled' else 'failed')
+    if change != 'settled':
+        assert response['result'] is None
+    assert totals(repo) == ((0, 20, 0, 20) if change == 'unknown' else (8, 0, 8, 0))

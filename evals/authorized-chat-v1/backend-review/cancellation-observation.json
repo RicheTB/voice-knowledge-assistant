@@ -1,0 +1,18 @@
+{
+  "outer_done_before_settle": true,
+  "slot_free_before_settle": true,
+  "ops_before_release": {
+    "rid": "dispatching"
+  },
+  "settlements_before_release": [],
+  "ops_after_release": {
+    "rid": "settled"
+  },
+  "settlements_after_release": [
+    [
+      "rid",
+      12,
+      7
+    ]
+  ]
+}

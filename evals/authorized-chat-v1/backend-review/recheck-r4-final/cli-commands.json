@@ -1,0 +1,102 @@
+[
+  {
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-B",
+      "-m",
+      "vka_core.billing_cli",
+      "policy-put",
+      "--owner-id",
+      "owner",
+      "--topic-id",
+      "topic",
+      "--input",
+      "/private/tmp/vka-dev013-review/pg-353gd8oz/pytest-tmp/test_cli_real_process_private_0/policy.json",
+      "--output",
+      "/private/tmp/vka-dev013-review/pg-353gd8oz/pytest-tmp/test_cli_real_process_private_0/put.json"
+    ],
+    "code": 2,
+    "stdout": "",
+    "stderr": "Billing operation failed; commit may be unknown. Read original operation/policy before retrying. No model was called.\n"
+  },
+  {
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-B",
+      "-m",
+      "vka_core.billing_cli",
+      "policy-put",
+      "--owner-id",
+      "owner",
+      "--topic-id",
+      "topic",
+      "--input",
+      "/private/tmp/vka-dev013-review/pg-353gd8oz/pytest-tmp/test_cli_real_process_private_0/policy.json",
+      "--output",
+      "/private/tmp/vka-dev013-review/pg-353gd8oz/pytest-tmp/test_cli_real_process_private_0/put.json"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-B",
+      "-m",
+      "vka_core.billing_cli",
+      "policy-put",
+      "--owner-id",
+      "owner",
+      "--topic-id",
+      "topic",
+      "--input",
+      "/private/tmp/vka-dev013-review/pg-353gd8oz/pytest-tmp/test_cli_real_process_private_0/policy.json",
+      "--output",
+      "/private/tmp/vka-dev013-review/pg-353gd8oz/pytest-tmp/test_cli_real_process_private_0/put.json"
+    ],
+    "code": 2,
+    "stdout": "",
+    "stderr": "Billing operation failed; commit may be unknown. Read original operation/policy before retrying. No model was called.\n"
+  },
+  {
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-B",
+      "-m",
+      "vka_core.billing_cli",
+      "reconcile",
+      "--owner-id",
+      "owner",
+      "--operation-id",
+      "31018928-4168-47c8-acf8-da1ab6bc7c74",
+      "--input",
+      "/private/tmp/vka-dev013-review/pg-353gd8oz/pytest-tmp/test_cli_real_process_private_0/audit.json",
+      "--output",
+      "/private/tmp/vka-dev013-review/pg-353gd8oz/pytest-tmp/test_cli_real_process_private_0/audit-receipt.json"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-B",
+      "-m",
+      "vka_core.chat_cli",
+      "history",
+      "--owner-id",
+      "owner",
+      "--topic-id",
+      "topic",
+      "--conversation-id",
+      "0064eea5-c9d3-40b2-a3cb-987511054056",
+      "--output",
+      "/private/tmp/vka-dev013-review/pg-353gd8oz/pytest-tmp/test_cli_real_process_private_0/history.json"
+    ],
+    "code": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

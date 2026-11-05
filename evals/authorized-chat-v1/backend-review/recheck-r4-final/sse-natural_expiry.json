@@ -1,0 +1,24 @@
+{
+  "mutation": "natural_expiry",
+  "before_revision": 1,
+  "after_revision": 1,
+  "snapshot_status": 409,
+  "snapshot_body": {
+    "error": {
+      "code": "authorization_changed"
+    }
+  },
+  "sse_status": 200,
+  "events": [
+    {
+      "stream_id": "c73c96ac-e6f0-4c1e-b562-f14a0559b60b",
+      "generation": 1,
+      "stream_seq": 1,
+      "kind": "started",
+      "batch_seq": null,
+      "text": null,
+      "state": "running"
+    }
+  ],
+  "calls": 1
+}

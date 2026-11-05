@@ -1,0 +1,7 @@
+{
+  "original_probe": "/private/tmp/vka-dev013-ui-review/client-latest/src/review-interactions.test.tsx",
+  "copied_probe": "/private/tmp/vka-dev013-ui/ui-r1-original-probe/src/review-interactions.test.tsx",
+  "sha256": "a32cbb7d67b4dc51fbe637f663265e11209dcf3ff7a66b2a678c71e7f8188ceb",
+  "copy_sha256": "a32cbb7d67b4dc51fbe637f663265e11209dcf3ff7a66b2a678c71e7f8188ceb",
+  "repository_mutation": "none; temporary snapshot only; no dependency install; existing package directories linked read-only in practice; cache is temporary-local"
+}

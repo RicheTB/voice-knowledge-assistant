@@ -92,7 +92,7 @@ def run_response(response, *, expected=None, **kwargs):
                 assert str(error.value) == expected
                 assert error.value.__cause__ is None
                 assert error.value.__context__ is None
-                return None
+                return error.value
             return await adapter.generate(payload())
         finally:
             await adapter.close()
@@ -319,13 +319,15 @@ def test_payload_utf8_boundary_and_no_silent_truncation():
 def test_usage_cannot_be_missing_coerced_negative_or_fabricated(usage):
     value = completion()
     value["usage"] = usage
-    run_response(httpx.Response(200, json=value), expected="invalid_provider_response")
+    error, _ = run_response(httpx.Response(200, json=value), expected="invalid_provider_response")
+    assert error.usage is None
 
 
 def test_missing_usage_is_not_zero():
     value = completion()
     del value["usage"]
-    run_response(httpx.Response(200, json=value), expected="invalid_provider_response")
+    error, _ = run_response(httpx.Response(200, json=value), expected="invalid_provider_response")
+    assert error.usage is None
 
 
 @pytest.mark.parametrize(
@@ -382,6 +384,7 @@ def test_transport_errors_are_unknown_and_never_retry(error):
         with pytest.raises(AgentRuntimeError) as caught:
             await adapter.generate(payload())
         assert caught.value.code == "provider_outcome_unknown"
+        assert caught.value.usage is None
         assert caught.value.__context__ is None
         assert caught.value.__cause__ is None
         await adapter.close()
@@ -508,8 +511,9 @@ def test_timeout_during_transport_and_explicit_cancellation():
         await started.wait()
         if cancel:
             task.cancel()
-        with pytest.raises(AgentRuntimeError, match="^provider_outcome_unknown$"):
+        with pytest.raises(AgentRuntimeError, match="^provider_outcome_unknown$") as caught:
             await task
+        assert caught.value.usage is None
         await adapter.close()
         assert len(calls) == 1
 
@@ -607,6 +611,7 @@ def test_close_failure_is_static(monkeypatch):
             await adapter.close()
         assert str(caught.value) == "runtime_close_failed"
         assert caught.value.__context__ is None
+        assert caught.value.usage is None
         await adapter.close()
 
     asyncio.run(scenario())
@@ -699,7 +704,8 @@ def test_overlapping_calls_preserve_unrelated_logging_and_remove_filters(caplog,
 def test_each_usage_count_is_an_exact_nonnegative_integer(usage_field, invalid):
     value = completion()
     value["usage"][usage_field] = invalid
-    run_response(httpx.Response(200, json=value), expected="invalid_provider_response")
+    error, _ = run_response(httpx.Response(200, json=value), expected="invalid_provider_response")
+    assert error.usage is None
 
 
 @pytest.mark.parametrize(
@@ -771,3 +777,281 @@ def test_client_construction_failure_closes_allocated_http_client(monkeypatch):
 
     asyncio.run(scenario())
     assert len(clients) == 1 and clients[0].is_closed
+
+
+def assert_receipt(error, usage):
+    assert error.usage == usage
+    assert str(error) == error.code
+    assert error.args == (error.code,)
+    assert error.__cause__ is None and error.__context__ is None
+    if usage is not None:
+        assert set(error.usage) == {"input_tokens", "output_tokens"}
+        with pytest.raises(TypeError):
+            error.usage["input_tokens"] = 0
+
+
+@pytest.mark.parametrize(
+    "rejection,code",
+    [
+        ("length", "output_limit_exceeded"),
+        ("overrun", "output_limit_exceeded"),
+        ("refusal", "invalid_provider_response"),
+        ("request_id", "invalid_provider_response"),
+        ("object", "invalid_provider_response"),
+        ("choices", "invalid_provider_response"),
+        ("text", "output_limit_exceeded"),
+    ],
+)
+def test_valid_receipt_survives_output_rejection_and_sdk_wrapping(rejection, code):
+    value, headers = completion(), {}
+    if rejection == "length":
+        value["choices"][0]["finish_reason"] = "length"
+    elif rejection == "overrun":
+        value["usage"].update(completion_tokens=1025, total_tokens=1037)
+    elif rejection == "refusal":
+        value["choices"][0]["message"]["refusal"] = KEY
+    elif rejection == "request_id":
+        headers["x-request-id"] = KEY + " private request id"
+    elif rejection == "object":
+        value["object"] = "chat.completion.chunk"
+    elif rejection == "choices":
+        value["choices"] = []
+    else:
+        value["choices"][0]["message"]["content"] = "x" * (runtime.MAX_TEXT_BYTES + 1)
+    error, _ = run_response(httpx.Response(200, json=value, headers=headers), expected=code)
+    assert_receipt(
+        error, {"input_tokens": 12, "output_tokens": value["usage"]["completion_tokens"]}
+    )
+    assert KEY not in repr(vars(error))
+
+
+def test_sdk_processing_failure_after_wire_validation_keeps_receipt():
+    value = completion()
+    # The wire boundary permits provider extension fields. The actual SDK rejects
+    # this malformed reasoning extension while converting it into response items.
+    value["choices"][0]["message"]["reasoning_content"] = {"private": KEY}
+    error, _ = run_response(httpx.Response(200, json=value), expected="provider_outcome_unknown")
+    assert_receipt(error, {"input_tokens": 12, "output_tokens": 7})
+    assert KEY not in repr(vars(error))
+
+
+@pytest.mark.parametrize(
+    "counts,expected",
+    [
+        ((0, 0, 0), {"input_tokens": 0, "output_tokens": 0}),
+        ((2**63 - 2, 0, 2**63 - 2), {"input_tokens": 2**63 - 2, "output_tokens": 0}),
+        ((2**63 - 9, 7, 2**63 - 2), {"input_tokens": 2**63 - 9, "output_tokens": 7}),
+        ((0, 2**63 - 2, 2**63 - 2), {"input_tokens": 0, "output_tokens": 2**63 - 2}),
+        ((2**63 - 1, 0, 2**63 - 1), None),
+        ((0, 2**63 - 1, 2**63 - 1), None),
+        ((2**63 - 2, 1, 2**63 - 1), None),
+        ((2**63 - 2, 1, 2**63 - 2), None),
+        ((2**63 - 2, 2**63 - 2, 2**64 - 4), None),
+    ],
+)
+def test_receipt_counts_and_sum_have_strict_signed_integer_bounds(counts, expected):
+    value = completion()
+    value["choices"][0]["finish_reason"] = "length"
+    value["usage"] = dict(zip(("prompt_tokens", "completion_tokens", "total_tokens"), counts))
+    code = "invalid_provider_response" if expected is None else "output_limit_exceeded"
+    error, _ = run_response(httpx.Response(200, json=value), expected=code)
+    assert_receipt(error, expected)
+
+
+def test_error_receipt_is_a_validated_immutable_copy_with_static_public_code():
+    original = {"input_tokens": 12, "output_tokens": 7}
+    error = AgentRuntimeError(KEY, usage=original)
+    original["input_tokens"] = 100
+    assert_receipt(error, {"input_tokens": 12, "output_tokens": 7})
+    assert error.code == "provider_outcome_unknown"
+    assert KEY not in repr(vars(error))
+    assert AgentRuntimeError(error.code, usage=error.usage).usage == error.usage
+
+
+@pytest.mark.parametrize(
+    "usage",
+    [
+        None,
+        {},
+        {"input_tokens": 12},
+        {"input_tokens": 12, "output_tokens": 7, "request_id": KEY},
+        {"input_tokens": True, "output_tokens": 7},
+        {"input_tokens": 12, "output_tokens": False},
+        {"input_tokens": "12", "output_tokens": 7},
+        {"input_tokens": 12, "output_tokens": 7.0},
+        {"input_tokens": -1, "output_tokens": 7},
+        {"input_tokens": 2**63 - 1, "output_tokens": 0},
+        {"input_tokens": 2**63 - 2, "output_tokens": 1},
+    ],
+)
+def test_error_constructor_never_exposes_malformed_usage(usage):
+    assert_receipt(AgentRuntimeError("provider_outcome_unknown", usage=usage), None)
+
+
+@pytest.mark.parametrize("action", ["failure", "cancel", "timeout", "caller_cancel"])
+@pytest.mark.parametrize("body_kind", ["valid", "rejected", "missing", "malformed", "partial"])
+def test_full_receipt_precedes_response_close_failure_or_cancellation(action, body_kind):
+    async def scenario():
+        closing = asyncio.Event()
+        value = completion()
+        if body_kind == "rejected":
+            value["choices"][0]["message"]["refusal"] = KEY
+        elif body_kind == "missing":
+            del value["usage"]
+        elif body_kind == "malformed":
+            value["usage"]["prompt_tokens"] = True
+        body = json.dumps(value).encode()
+        if body_kind == "partial":
+            body = body[:-1]
+
+        class ClosingStream(SyntheticStream):
+            closes = 0
+
+            async def aclose(self):
+                self.closes += 1
+                self.closed = True
+                closing.set()
+                if action == "failure":
+                    raise ValueError(KEY + " private close failure")
+                if action == "cancel":
+                    raise asyncio.CancelledError(KEY)
+                await asyncio.Event().wait()
+
+        stream = ClosingStream([body[:100], body[100:]])
+        calls = []
+
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200, stream=stream, headers={"content-type": "application/json"})
+
+        adapter = make_runtime(handler, timeout_seconds=0.2)
+        task = asyncio.create_task(adapter.generate(payload()))
+        try:
+            await asyncio.wait_for(closing.wait(), 2)
+            if action == "caller_cancel":
+                task.cancel(KEY)
+            with pytest.raises(AgentRuntimeError, match="^provider_outcome_unknown$") as caught:
+                await asyncio.wait_for(task, 2)
+            expected = {"input_tokens": 12, "output_tokens": 7}
+            assert_receipt(caught.value, expected if body_kind in ("valid", "rejected") else None)
+            assert len(calls) == 1 and stream.reads == 2
+            assert stream.closed and stream.closes == 1
+        finally:
+            await adapter.close()
+
+    asyncio.run(scenario())
+
+
+def test_cancellation_before_body_eof_has_no_usage_receipt():
+    async def scenario():
+        delivered = asyncio.Event()
+
+        class IncompleteStream(SyntheticStream):
+            async def __aiter__(self):
+                yield json.dumps(completion()).encode()
+                delivered.set()
+                await asyncio.Event().wait()
+
+        stream = IncompleteStream([])
+        adapter = make_runtime(
+            lambda r: httpx.Response(
+                200, stream=stream, headers={"content-type": "application/json"}
+            )
+        )
+        task = asyncio.create_task(adapter.generate(payload()))
+        try:
+            await asyncio.wait_for(delivered.wait(), 2)
+            task.cancel(KEY)
+            with pytest.raises(AgentRuntimeError) as caught:
+                await task
+            assert_receipt(caught.value, None)
+            assert caught.value.code == "provider_outcome_unknown" and stream.closed
+        finally:
+            await adapter.close()
+
+    asyncio.run(scenario())
+
+
+def test_receipts_never_carry_over_between_generate_calls():
+    async def scenario():
+        calls = 0
+
+        def handler(request):
+            nonlocal calls
+            calls += 1
+            value = completion()
+            if calls == 2:
+                value["choices"][0]["finish_reason"] = "length"
+            elif calls == 3:
+                del value["usage"]
+            elif calls == 4:
+                raise httpx.ReadError(KEY)
+            return httpx.Response(200, json=value)
+
+        adapter = make_runtime(handler)
+        try:
+            assert (await adapter.generate(payload()))["input_tokens"] == 12
+            for expected in ({"input_tokens": 12, "output_tokens": 7}, None, None):
+                with pytest.raises(AgentRuntimeError) as caught:
+                    await adapter.generate(payload())
+                assert_receipt(caught.value, expected)
+            with pytest.raises(AgentRuntimeError) as caught:
+                await adapter.generate({})
+            assert_receipt(caught.value, None)
+        finally:
+            await adapter.close()
+        with pytest.raises(AgentRuntimeError) as caught:
+            await adapter.generate(payload())
+        assert_receipt(caught.value, None)
+        assert calls == 4
+
+    asyncio.run(scenario())
+
+
+def test_receipts_are_isolated_across_overlapping_runtime_instances():
+    async def scenario():
+        closing, release = asyncio.Event(), asyncio.Event()
+
+        class ClosingStream(SyntheticStream):
+            async def aclose(self):
+                self.closed = True
+                closing.set()
+                await release.wait()
+                raise ValueError(KEY)
+
+        stream = ClosingStream([json.dumps(completion()).encode()])
+        first = make_runtime(
+            lambda r: httpx.Response(
+                200, stream=stream, headers={"content-type": "application/json"}
+            )
+        )
+        different = completion()
+        different["usage"] = {"prompt_tokens": 24, "completion_tokens": 2, "total_tokens": 26}
+        different["choices"][0]["finish_reason"] = "length"
+        second = make_runtime(lambda r: httpx.Response(200, json=different))
+        missing = completion()
+        del missing["usage"]
+        third = make_runtime(lambda r: httpx.Response(200, json=missing))
+        task = asyncio.create_task(first.generate(payload()))
+        try:
+            await asyncio.wait_for(closing.wait(), 2)
+            with pytest.raises(AgentRuntimeError) as busy:
+                await first.generate(payload())
+            assert_receipt(busy.value, None)
+            with pytest.raises(AgentRuntimeError) as other:
+                await second.generate(payload())
+            assert_receipt(other.value, {"input_tokens": 24, "output_tokens": 2})
+            with pytest.raises(AgentRuntimeError) as absent:
+                await third.generate(payload())
+            assert_receipt(absent.value, None)
+            release.set()
+            with pytest.raises(AgentRuntimeError) as original:
+                await task
+            assert_receipt(original.value, {"input_tokens": 12, "output_tokens": 7})
+        finally:
+            release.set()
+            await asyncio.gather(task, return_exceptions=True)
+            for adapter in (first, second, third):
+                await adapter.close()
+
+    asyncio.run(scenario())

@@ -1,0 +1,10 @@
+{
+  "changed_since_snapshot": [
+    "apps/client/README.md",
+    "apps/client/src/chat.test.tsx",
+    "apps/client/src/chat-stream.test.tsx",
+    "apps/client/src/chat-stream.ts",
+    "apps/client/src/chat-settings.test.tsx",
+    "apps/client/src/ChatSettings.tsx"
+  ]
+}

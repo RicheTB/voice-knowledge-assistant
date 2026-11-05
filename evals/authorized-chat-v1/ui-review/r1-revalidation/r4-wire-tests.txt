@@ -1,0 +1,9 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /private/tmp/vka-dev013-ui-review/r1-revalidation
+collected 3 items
+
+../../../../../private/tmp/vka-dev013-ui-review/r1-revalidation/test_api_wire_r4.py . [ 33%]
+..                                                                       [100%]
+
+============================== 3 passed in 0.45s ===============================

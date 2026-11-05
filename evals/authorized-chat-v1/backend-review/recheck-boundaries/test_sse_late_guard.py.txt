@@ -1,0 +1,45 @@
+"""Further deterministic real HTTP late-guard evidence, without changing prior probes."""
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import time
+
+import pytest
+from test_http_cli_pg import setup as setup, loopback_only as loopback_only, serve, create, grant, ask, events, BASE
+from test_ledger_pg_review import pg_dsn as pg_dsn
+
+
+@pytest.mark.parametrize('mutation',['natural_expiry','delete_profile_memory'])
+def test_no_new_text_is_emitted_after_expiry_or_explicit_forget(setup,mutation):
+    dsn,control=setup
+    with serve(dsn,control) as (app,client):
+        cid=create(client)
+        expiry=datetime.now(timezone.utc)+timedelta(seconds=2)
+        grant(client,expiry.isoformat() if mutation=='natural_expiry' else None)
+        if mutation=='delete_profile_memory':
+            added=client.post('/v1/memories',json=dict(topic_id=None,key='synthetic',value='独立合成偏好',expected_version=0))
+            assert added.status_code==200
+        response=ask(client,cid).json()['response']
+        assert response['state']=='succeeded'
+        rid=response['response_id'];control['gate']=True
+        before_revision=app.state.chat_repository.context('owner','topic',cid)['revision']
+        try:
+            with client.stream('GET',f'{BASE}/responses/{rid}/events',params={'after':rid+':1:0'}) as stream:
+                assert control['entered'].wait(3)
+                if mutation=='natural_expiry':
+                    time.sleep(max(0,(expiry-datetime.now(timezone.utc)).total_seconds())+.05)
+                else:
+                    deleted=client.post('/v1/memories/delete',json=dict(topic_id=None,key='synthetic',expected_version=1))
+                    assert deleted.status_code==200 and deleted.json()=={'deleted':True}
+                after_revision=app.state.chat_repository.context('owner','topic',cid)['revision']
+                fresh=client.get(f'{BASE}/responses/{rid}/snapshot')
+                assert fresh.status_code==409
+                control['release'].set()
+                text=stream.read().decode()
+                rows=events(text)
+                Path('/private/tmp/vka-dev013-review/recheck-boundaries/sse-'+mutation+'.json').write_text(json.dumps(dict(
+                    mutation=mutation,before_revision=before_revision,after_revision=after_revision,
+                    snapshot_status=fresh.status_code,snapshot_body=fresh.json(),sse_status=stream.status_code,
+                    events=rows,calls=control['calls']),ensure_ascii=False,indent=2))
+                assert not any(e['kind']=='text' for e in rows),rows
+        finally:control['release'].set()

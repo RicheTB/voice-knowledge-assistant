@@ -1,0 +1,200 @@
+........................................................................ [  3%]
+........................................................................ [  6%]
+........................................................................ [  9%]
+........................................................................ [ 12%]
+........................................................................ [ 15%]
+........................................................................ [ 19%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+.............................................................FF......... [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+...................FFFFFFFF....F.........FFFFFFFF....................... [ 60%]
+........................................................................ [ 63%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 99%]
+.....................                                                    [100%]
+=================================== FAILURES ===================================
+__ test_real_worker_signal_reaps_encoding_child_and_removes_private_files[2] ___
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_import_worker.py:361: in test_real_worker_signal_reaps_encoding_child_and_removes_private_files
+    assert "code=stopped" in stderr
+E   AssertionError: assert 'code=stopped' in 'INFO vka_worker started mode=imports\nERROR vka_worker Import encoding failed code=monitor_failed\n'
+__ test_real_worker_signal_reaps_encoding_child_and_removes_private_files[15] __
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_import_worker.py:361: in test_real_worker_signal_reaps_encoding_child_and_removes_private_files
+    assert "code=stopped" in stderr
+E   AssertionError: assert 'code=stopped' in 'INFO vka_worker started mode=imports\nERROR vka_worker Import encoding failed code=monitor_failed\n'
+____________ test_real_child_order_private_permissions_and_cleanup _____________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:359: in encode_vectors
+    guard()
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:308: in guard
+    watchdog.check()
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:217: in check
+    raise EncodingError(failure)
+E   vka_core.local_encoding.EncodingError: monitor_failed
+
+During handling of the above exception, another exception occurred:
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:98: in test_real_child_order_private_permissions_and_cleanup
+    vectors = encode(heartbeat=heartbeat)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:79: in encode
+    return local_encoding.encode_vectors(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:381: in encode_vectors
+    watchdog.close()
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:281: in close
+    self.check()
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:217: in check
+    raise EncodingError(failure)
+E   vka_core.local_encoding.EncodingError: monitor_failed
+______________ test_real_child_wall_timeout_terminates_and_cleans ______________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:109: in test_real_child_wall_timeout_terminates_and_cleans
+    with pytest.raises(local_encoding.EncodingError, match="^resource_limit$"):
+E   AssertionError: 
+E   - monitor_failed
+E   + resource_limit
+____________ test_busy_child_keeps_synchronous_periodic_heartbeats _____________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:359: in encode_vectors
+    guard()
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:308: in guard
+    watchdog.check()
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:217: in check
+    raise EncodingError(failure)
+E   vka_core.local_encoding.EncodingError: monitor_failed
+
+During handling of the above exception, another exception occurred:
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:133: in test_busy_child_keeps_synchronous_periodic_heartbeats
+    encode(heartbeat=heartbeat)
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:79: in encode
+    return local_encoding.encode_vectors(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:381: in encode_vectors
+    watchdog.close()
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:281: in close
+    self.check()
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:217: in check
+    raise EncodingError(failure)
+E   vka_core.local_encoding.EncodingError: monitor_failed
+__________ test_blocked_heartbeat_cannot_disable_child_watchdog[wall] __________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: in test_blocked_heartbeat_cannot_disable_child_watchdog
+    assert entered.wait(2), "the second synchronous DB callback must actually block"
+E   AssertionError: the second synchronous DB callback must actually block
+E   assert False
+E    +  where False = wait(2)
+E    +    where wait = <threading.Event at 0x114e0fd50: unset>.wait
+__________ test_blocked_heartbeat_cannot_disable_child_watchdog[stop] __________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: in test_blocked_heartbeat_cannot_disable_child_watchdog
+    assert entered.wait(2), "the second synchronous DB callback must actually block"
+E   AssertionError: the second synchronous DB callback must actually block
+E   assert False
+E    +  where False = wait(2)
+E    +    where wait = <threading.Event at 0x1143ba750: unset>.wait
+_________ test_blocked_heartbeat_cannot_disable_child_watchdog[lease] __________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: in test_blocked_heartbeat_cannot_disable_child_watchdog
+    assert entered.wait(2), "the second synchronous DB callback must actually block"
+E   AssertionError: the second synchronous DB callback must actually block
+E   assert False
+E    +  where False = wait(2)
+E    +    where wait = <threading.Event at 0x114e6a5d0: unset>.wait
+__________ test_blocked_heartbeat_cannot_disable_child_watchdog[rss] ___________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: in test_blocked_heartbeat_cannot_disable_child_watchdog
+    assert entered.wait(2), "the second synchronous DB callback must actually block"
+E   AssertionError: the second synchronous DB callback must actually block
+E   assert False
+E    +  where False = wait(2)
+E    +    where wait = <threading.Event at 0x114e6aed0: unset>.wait
+________ test_blocked_heartbeat_cannot_disable_child_watchdog[monitor] _________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: in test_blocked_heartbeat_cannot_disable_child_watchdog
+    assert entered.wait(2), "the second synchronous DB callback must actually block"
+E   AssertionError: the second synchronous DB callback must actually block
+E   assert False
+E    +  where False = wait(2)
+E    +    where wait = <threading.Event at 0x114e354d0: unset>.wait
+________ test_real_child_resource_observation_and_lease_failures[lease] ________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:249: in test_real_child_resource_observation_and_lease_failures
+    with pytest.raises(local_encoding.EncodingError, match=f"^{code}$"):
+E   AssertionError: 
+E   - monitor_failed
+E   + lease_lost
+_______________________ test_deadline_covers_result_read _______________________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:340: in test_deadline_covers_result_read
+    with pytest.raises(local_encoding.EncodingError, match="^resource_limit$"):
+E   AssertionError: 
+E   - monitor_failed
+E   + resource_limit
+______________ test_parent_rejects_untrusted_child_results[count] ______________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: in test_parent_rejects_untrusted_child_results
+    with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E   AssertionError: 
+E   - monitor_failed
+E   + encoding_failed
+____________ test_parent_rejects_untrusted_child_results[dimension] ____________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: in test_parent_rejects_untrusted_child_results
+    with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E   AssertionError: 
+E   - monitor_failed
+E   + encoding_failed
+____________ test_parent_rejects_untrusted_child_results[nonfinite] ____________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: in test_parent_rejects_untrusted_child_results
+    with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E   AssertionError: 
+E   - monitor_failed
+E   + encoding_failed
+______________ test_parent_rejects_untrusted_child_results[norm] _______________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: in test_parent_rejects_untrusted_child_results
+    with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E   AssertionError: 
+E   - monitor_failed
+E   + encoding_failed
+______________ test_parent_rejects_untrusted_child_results[bool] _______________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: in test_parent_rejects_untrusted_child_results
+    with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E   AssertionError: 
+E   - monitor_failed
+E   + encoding_failed
+______________ test_parent_rejects_untrusted_child_results[size] _______________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: in test_parent_rejects_untrusted_child_results
+    with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E   AssertionError: 
+E   - monitor_failed
+E   + encoding_failed
+______________ test_child_failure_and_launch_failure_do_not_leak _______________
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:363: in test_child_failure_and_launch_failure_do_not_leak
+    with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E   AssertionError: 
+E   - monitor_failed
+E   + encoding_failed
+=========================== short test summary info ============================
+FAILED tests/test_import_worker.py::test_real_worker_signal_reaps_encoding_child_and_removes_private_files[2]
+FAILED tests/test_import_worker.py::test_real_worker_signal_reaps_encoding_child_and_removes_private_files[15]
+FAILED tests/test_local_encoding.py::test_real_child_order_private_permissions_and_cleanup
+FAILED tests/test_local_encoding.py::test_real_child_wall_timeout_terminates_and_cleans
+FAILED tests/test_local_encoding.py::test_busy_child_keeps_synchronous_periodic_heartbeats
+FAILED tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[wall]
+FAILED tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[stop]
+FAILED tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[lease]
+FAILED tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[rss]
+FAILED tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[monitor]
+FAILED tests/test_local_encoding.py::test_real_child_resource_observation_and_lease_failures[lease]
+FAILED tests/test_local_encoding.py::test_deadline_covers_result_read - Asser...
+FAILED tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[count]
+FAILED tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[dimension]
+FAILED tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[nonfinite]
+FAILED tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[norm]
+FAILED tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[bool]
+FAILED tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[size]
+FAILED tests/test_local_encoding.py::test_child_failure_and_launch_failure_do_not_leak
+19 failed, 2234 passed in 37.07s

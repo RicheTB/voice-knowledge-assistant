@@ -1,0 +1,70 @@
+DEV-013-C / UI-R1-P1 返工回执（Tesla，待主重新加载构建、Hegel独立复核）
+
+当前结果与写集
+本轮源码仅修改 apps/client/src/ChatPanel.tsx 和 src/chat.test.tsx。其余已交付16文件（含README）与修复前SHA逐一相同；package.json/package-lock.json也逐一相同，详见ui-r1-before.json/ui-r1-after.json/manifest.json。未写Git/BM/后端/任务票，不新增依赖。dist是按授权npm run build重新生成的产物。独立审查目录保持只读，未更改任何Hegel原始探针、报告或快照。
+当前作者测试71项全通过=此前69+本轮2；10文件，0失败，0跳过。build内含TypeScript检查并通过。
+
+根因与修复
+Hegel UI-R1/P1属实：A成功后留下单独response_id关联；B建立新key但仍保留A关联，核验历史A时用B的originalKey错误remember(false)，解锁B未知提交并允许C。原作者历史测试没有“先A成功”的连续前置条件，因而漏检。
+ChatPanel.tsx将关联改为{key,responseId}：
+- beginPendingKey在建立新POST key、或开始按key恢复时清除旧关联，设置当前key/只读锁/共享待核对标记。
+- 编辑恢复key也立即清除旧关联。按keyGET捕获当前目标key，POST使用自身捕获的原key；只有对应请求才能创建新关联。
+- receive先核对捕获的responseKey与当前originalKey，已换key的迟到结果按AbortError丢弃；只有关联key与当前key、关联responseId与返回响应同时匹配，才更新locked和remember，写回的是关联自身的key。
+- 普通历史/响应id/快照/取消读取不新建key关联；核验旧A不能解除B pending。跨视图重建时B pending仍在，须按原B key明确查询才可解锁。保留服务端响应的纯文本展示和已核验语义，没有通过禁止所有恢复来绕过问题。
+chat.test.tsx新增两个回归：
+1. 移植Hegel原独立连续A成功→B新keyPOST未知→核验A场景，保留原严格wronglyUnlocked=false与POST=2断言，再断言两次key不同、B key未变且只读、问题框锁住、第三次按钮点击和直接form submit都零新POST；切到模型授权再回会话并再核验A，B仍锁住。最后显式原B key查询成功才解锁，且仍总计两个POST。
+2. A成功→手动换恢复key B→GET404→核验历史A：B不变/只读、发送保持锁定、点击/直接form submit都不新增POST，并核对GET精确使用B key。
+原来69项测试保留，不删断言、不换成宽松结果。Hegel的原独立探针本体也保持不动（下方另做原样重放）。
+
+实际验证命令与结果
+运行目录 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client；PATH前置已有Node24.22.2临时bin，复用现有依赖，没有安装。
+1. 修复前先只加回归：npm test -- src/chat.test.tsx -t 'R1: previously linked|switching recovery key' --reporter=verbose
+   实际2失败、10按筛选跳过；精确失败于wronglyUnlocked=true、B恢复key只读=false，见ui-r1-before-tests.log。
+2. 修复后同命令：实际2通过、10按筛选跳过，见ui-r1-after-tests.log。按筛选跳过不代表产品测试跳过；最终全套如下。
+3. npm run build
+   PASS，内含npm run typecheck PASS；Vite8.3.5 transform32模块，dist/index.html0.47kB、index-FStC1zw1.css14.84kB、index-Yqg7DzO9.js286.93kB（gzip89.67kB）。实际stdout见build.log。
+4. npm test -- --reporter=dot
+   PASS，10文件/71测试/0失败/0跳过。实际stdout见tests.log。没有将不同时点的重复运行累加。
+5. Hegel原R1探针原样重放：将当前src复制到本回执目录ui-r1-original-probe/src，再原样复制Hegel client-latest/src/review-interactions.test.tsx；仅临时vite.config.mts配置独立cache，临时node_modules逐项链接已有包，不修改包/锁文件、不运行npm install。原件/副本哈希相同，见ui-r1-original-probe.json。
+   在该隔离临时目录执行node node_modules/vitest/vitest.mjs run src/review-interactions.test.tsx -t 'R1: previously linked success must not unlock a newer unknown operation via old history' --reporter=verbose。
+   实际1通过、20按名称筛选未执行；原console观测wronglyUnlocked=false、responsePostCount=2、uniquePostKeys=2，见ui-r1-original-probe.log。此为作者重放原独立探针，不冒充Hegel新签收，不把它加到作者71项中。没有声称其余20探针本轮重跑。
+
+首58之后的实际改动归属（回应独立审查快照漂移）
+A. 已有原24项TXT/检索/会话边界测试在开发前即存在；Tesla在限定18文件内实现页面、响应恢复、授权费用和显式记忆，新增34测试后首批58项实际全通过。原样构建/测试的独立复制证据由Hegel保存在其author-tests.txt。58并非真实后端E2E。
+B. 用户后续明确后端chat_models/routes落盘和30秒/SSE comment/自然到期/unsafe金额后，仍是Tesla在同一作者会话执行增量，不是主或Hegel代写。实际8文件：src/ChatPanel.tsx、src/ChatSettings.tsx、src/api.ts、src/chat-stream.ts、src/chat.test.tsx、src/chat-stream.test.tsx、src/chat-settings.test.tsx、README.md。
+   改动包括：config404明确router禁用且显式刷新配置；config/policy并行allSettled准确识别404；自然到期/invalid_cursor友好错误；30秒EOF/无idcomment不当完成且仅显式恢复；0..512规范游标/batch与1024字节text边界；已到期grant状态；README明确限制与证据。
+   实际新增11项（作者58→69）：router config/conversations404与显式启用刷新1；30秒comment-only EOF/不自动重连1；resnapshot comment后snapshot409清审计1；events预检invalid_cursor与旧cursor0快照1；terminalGET自然到期不暴露事件正文1；已显示成功GET/snapshot到期清正文2；config+policy同时4041；active但过期grant1；金额unsafe/异常数格式化1；极端真实JSON overrun金额不可用1。既有序列单测扩展边界不虚增计数。
+   Hegel首次取快照时观察的api.ts/ChatPanel.tsx/ChatSettings.tsx差异和其后6文件增量，均来自这段Tesla尚在执行的用户授权跟进，不归于Hegel修改。其最终独立client-latest已冻结重取，69作者测试在其快照中69/69；该结果不代替R1修复。
+C. 本轮依据用户限定，仅Tesla改上述2文件修复R1，新增2项，作者69→71。主不需要重复修改client；Hegel继续独立复验。所有这些测试均为合成fetch/JSON/SSE，未计入主后端核心/网关/PG或真实浏览器结果。
+
+18文件当前SHA256（路径相对apps/client）
+4715d8ed9132b828786a86f25e65fafb9f2a60e281b705df34ca7c3f4fb6c0d1  src/App.tsx
+ed1e410e8582e5c62eda1d3f9ce8e66fee83e36a506b6314212f7c3c34bf4718  src/Workspace.tsx
+6c18edbbaaa15ad1eaca2b63db8bc018fe9d3bcf9151e71f335a1a2f95546375  src/api.ts
+6734b89a8209073616662c9fb5b7a8c0875267eb464b72f4ff2b207bc402428a  src/api.test.ts
+1c18363e21f3ca534674329e3a39fd21f648fe981c6dc1cd3e93caa1d1dc5cb3  src/styles.css
+fcd65dc690acabeef2be89838a6db1f8f860a324d8d58375c8e49e336e70856a  README.md
+bc1c1f34ca3192cb40a7f18698af8b0ea148651b0e3bbc685b3429946e20476a  src/ChatPanel.tsx
+59ed1e9ae9bea7bdcaa59792d86efcfd5d8d9f56e5dce31041c2981b8dc3eae5  src/ChatResult.tsx
+b8a85c398da7485e5d0d31784de303554ce028d0853ece0d31d2396b2ba2129f  src/ChatSettings.tsx
+2295a595c47a21368013fa8e935f733b14aa46cfd4c8bdd5901558d74e716483  src/ModelOperations.tsx
+6db3b2317292b13c30c80b23c1ef6c1490511dd96ba0d9f548f1753db0bc2126  src/MemoryPanel.tsx
+58f5a5d0b2bec4eae1a90d19e53aa7a55dc2a47ea96a5f019b6e475f8e40056c  src/chat-contracts.ts
+c2bcc659963e4aa5cfb8a5cc79271add217f6ad7b98d8624768db8080399310d  src/chat-stream.ts
+338eac5800887dc9f7343a638d7d6533c694cd2dff1bc8a883f0b1e2ee29158b  src/chat-test-utils.tsx
+3807fb0d3d042d941e7bca916869e488c8ff9f2a2dd19ea735f49e4d7b29cddf  src/chat.test.tsx
+969b8c6d54206ae6ca7405f13917b864f0da7a3dd75b982290cc69a6d2c8492e  src/chat-stream.test.tsx
+0d6b5c8ebef51be555cac467eedb5b3b514087355780ac954665ee1ba46848b1  src/chat-settings.test.tsx
+d76b58a4a467434f88db031567ee75b546b70decd71e18c2a5108e0ce60d3b63  src/memory.test.tsx
+
+依赖冻结SHA256
+1ed1dc37b3653f56e58af52384f28b3353816bb40ff3d83d59ec45e3be4cc49d  package.json
+4ad5def52caa4bcd9f82374c187b8f4a7bab1ad8c2bee5b415198fea2bb14ff5  package-lock.json
+
+实际限制与主的下一步
+- R1回归和原独立探针作者重放已通过；仍待Hegel用此新源码hash进行独立签收，作者不自行宣布整个DEV013完成。
+- 主此前浏览器使用的是旧dist；本次新dist JS为index-Yqg7DzO9.js。请重新加载本次构建并复验连续A→B未知→旧A场景，不能把旧dist浏览器通过套用新源码。无需主再写client。
+- 本作者未做真实同源HTTP/PG/SDK端到端、浏览器/CSP/窄屏/辅助技术、真实DeepSeek或账单调用；不能据合成测试声称这些已验收。主/独立审查其他证据各自署名记录，不加到本作者测试数。
+- 其他client源码/README本轮保持冻结；不修改Git/BM/deps。原key/凭据/响应仍仅内存，不自动重POST/重启收费操作。跨topic/logout清理异步任务与旧正文；同主题视图保留pending key。
+- 当前普通JSON number仍无法恢复unsafe费用精确值，只显示不可用；费用仍称上界估算。SSE最长30秒关闭要求用户显式快照/重连，comment不被当成进度或模型token。
+- 原生祖先会话消息路由不可用，按工具既定指引通过本轮最终返回将本回执交付主；未改独立审查目录或重复请求无效路由。

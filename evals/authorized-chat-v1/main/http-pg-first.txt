@@ -1,0 +1,9 @@
+......F...                                                               [100%]
+=================================== FAILURES ===================================
+______ test_inflight_mutation_blocks_text_but_settles_known_usage[source] ______
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_chat_http_pg.py:219: in test_inflight_mutation_blocks_text_but_settles_known_usage
+    assert ledger["spent"] == 78 and ledger["reserved"] == 0
+E   assert (0 == 78)
+=========================== short test summary info ============================
+FAILED tests/integration/test_chat_http_pg.py::test_inflight_mutation_blocks_text_but_settles_known_usage[source]
+1 failed, 9 passed in 5.52s

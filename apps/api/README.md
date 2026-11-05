@@ -187,3 +187,12 @@ TXT导入仍须一次携带主题全部当前未删来源，最多16文件/64KiB
 搜索只展示候选证据，不生成答案或宣称可回答。选用证据时再次resolve当前快照；409或missing清除过期内容并要求重新搜索。切主题/退出丢弃迟到响应；客户端Abort不等于停止服务端编码。模型无答案与hybrid质量限制沿用DEV010。
 
 回滚关闭workspace并移除新配置，保留004表与既有事实；原API/CLI仍可使用，不DROP或自动清库。若卸载新包，应同步清除旧包不认识的环境键。
+
+
+## 授权文本对话（DEV013 / v0.14.0）
+
+新增路由、严格请求/公开响应在chat_routes.py与chat_models.py；仍沿用所有/v1的loopback/Host/Origin/Bearer、128KiB/5秒请求边界与8请求容量。默认关闭、配置与显式迁移见[授权对话说明](../../docs/authorized-chat.md)，完整路径表见[DEV013任务](../../docs/tasks/DEV-013.md)。Key不下发、不做供应商健康探测；缺模型仅限制生成，历史/显式记忆可用。SSE最长30秒、仅已持久文本，不承担音频或模型逐token推理。运行中页面隐藏/退出不等于服务端取消。所有模型调用必须经AuthorizedChatService及AuthorizedChatRepository，禁止公开直接使用未接账本的GroundedChatService。
+
+|版本|日期|作者|内容|
+|---|---|---|---|
+|v0.14.0|2026-11-05|Codex|增加授权聊天/会话/记忆/费用核账与持久SSE；精确验收见DEV013任务票|

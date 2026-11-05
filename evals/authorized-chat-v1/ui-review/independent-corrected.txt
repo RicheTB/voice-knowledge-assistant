@@ -1,0 +1,49 @@
+
+ RUN  v5.1.0 /private/tmp/vka-dev013-ui-review/client-snapshot
+
+stdout | src/review-interactions.test.tsx > R1: previously linked success must not unlock a newer unknown operation via old history
+R1_OBSERVATION {"pendingKey":"a889c785-1770-4bfc-bf9c-eb67d2e44a95","wronglyUnlocked":true,"responsePostCount":3,"uniquePostKeys":3}
+
+ × src/review-interactions.test.tsx > R1: previously linked success must not unlock a newer unknown operation via old history 210ms
+   → reading the old success must preserve the newer pending-operation lock: expected true to be false // Object.is equality
+ ✓ src/review-interactions.test.tsx > terminal revalidation pending then topic ignores late old body 104ms
+ ✓ src/review-interactions.test.tsx > terminal revalidation pending then logout ignores late old body 67ms
+ ✓ src/review-interactions.test.tsx > terminal revalidation pending then cancel ignores late old body 70ms
+ ✓ src/review-interactions.test.tsx > terminal revalidation pending then recover ignores late old body 65ms
+ ✓ src/review-interactions.test.tsx > snapshot expiry 409 removes previously verified answer and audit text, preserving key and no repost 57ms
+ ✓ src/review-interactions.test.tsx > actual server-style 30s comment-only close requires explicit resnapshot and never retries POST 108ms
+ ✓ src/review-interactions.test.tsx > SSE missing-tail cannot expose unverified Chinese output 56ms
+ ✓ src/review-interactions.test.tsx > SSE stream-gap cannot expose unverified Chinese output 57ms
+ ✓ src/review-interactions.test.tsx > SSE batch-gap cannot expose unverified Chinese output 59ms
+ ✓ src/review-interactions.test.tsx > SSE duplicate cannot expose unverified Chinese output 56ms
+ ✓ src/review-interactions.test.tsx > UTF8 split through every byte plus duplicate events preserves exact Chinese and terminal state 1ms
+ ✓ src/review-interactions.test.tsx > editing an existing profile-memory grant still defaults all consent and all budgets empty 37ms
+ ✓ src/review-interactions.test.tsx > private credential, question, answer and memory never touch browser storage during actual interactions 64ms
+ ✓ src/review-interactions.test.tsx > unknown previous-month reservation never presents implicit refund or triggers reconciliation on read 47ms
+ ✓ src/review-interactions.test.tsx > exact decimal amount 0.000001 round-trips to integer microUSD 0ms
+ ✓ src/review-interactions.test.tsx > exact decimal amount 0.999999 round-trips to integer microUSD 0ms
+ ✓ src/review-interactions.test.tsx > exact decimal amount 999999.999999 round-trips to integer microUSD 0ms
+ ✓ src/review-interactions.test.tsx > exact decimal amount 1000000.000000 round-trips to integer microUSD 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/review-interactions.test.tsx > R1: previously linked success must not unlock a newer unknown operation via old history
+AssertionError: reading the old success must preserve the newer pending-operation lock: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/review-interactions.test.tsx:42:101
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 18 passed (19)
+   Start at  12:14:05
+   Duration  1.87s (tests 59%, environment 32%, setup 5%, transform 3%, import 1%)
+

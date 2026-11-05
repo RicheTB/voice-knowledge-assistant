@@ -1,0 +1,218 @@
+"""Exact public chat shapes. Internal tokens/owner/payloads are never serialized."""
+
+from typing import Literal
+
+from pydantic import Field, field_validator
+from vka_core.chat_store import _key, _text, _uuid
+
+from vka_api.import_routes import Identifier, _StrictModel
+from vka_api.search_routes import ResolveSnapshot
+
+
+class Empty(_StrictModel):
+    pass
+
+
+class CreateConversation(_StrictModel):
+    conversation_id: str
+    title: str
+
+    @field_validator("conversation_id")
+    @classmethod
+    def identifier(cls, value):
+        return str(_uuid(value))
+
+    @field_validator("title")
+    @classmethod
+    def title_text(cls, value):
+        return _text(value, 128, 512)
+
+
+class Conversation(CreateConversation):
+    topic_id: Identifier
+    created_at: str
+    updated_at: str
+
+
+class Conversations(_StrictModel):
+    conversations: list[Conversation] = Field(max_length=50)
+    next_after: str | None
+
+
+class Message(_StrictModel):
+    seq: int = Field(ge=1)
+    role: Literal["user", "assistant"]
+    text: str
+    response_id: str
+
+
+class History(_StrictModel):
+    conversation: Conversation
+    messages: list[Message] = Field(max_length=100)
+    next_after: int | None
+
+
+class Ask(_StrictModel):
+    key: str
+    question: str
+
+    _key = field_validator("key")(_key)
+    _question = field_validator("question")(_text)
+
+
+class Citation(_StrictModel):
+    chunk_id: str
+    quote: str
+    source_id: str
+    version_sha256: str
+    start: int
+    end: int
+
+
+class Usage(_StrictModel):
+    input_tokens: int = Field(ge=0)
+    output_tokens: int = Field(ge=0)
+
+
+class Answer(_StrictModel):
+    status: Literal["answered", "insufficient_evidence"]
+    answer: str
+    citations: list[Citation] = Field(max_length=10)
+    snapshot: ResolveSnapshot | None
+    context_revision: int = Field(ge=0)
+    context_limited: bool
+    usage: Usage
+    model_id: str | None
+
+
+class Response(_StrictModel):
+    response_id: str
+    conversation_id: str
+    topic_id: Identifier
+    state: Literal["running", "succeeded", "failed", "cancelled"]
+    question: str
+    result: Answer | None
+    error_code: str | None
+    created_at: str
+    updated_at: str
+
+
+class Snapshot(_StrictModel):
+    response: Response
+    text: str
+    batch_seq: int = Field(ge=0, le=512)
+    cursor: str
+
+
+class Event(_StrictModel):
+    stream_id: str
+    generation: Literal[1]
+    stream_seq: int = Field(ge=1, le=512)
+    kind: Literal["started", "text", "terminal"]
+    batch_seq: int | None
+    text: str | None
+    state: Literal["running", "succeeded", "failed", "cancelled"] | None
+
+
+class MemoryWrite(_StrictModel):
+    topic_id: Identifier | None
+    key: str
+    value: str
+    expected_version: int = Field(ge=0, le=2**53 - 1)
+
+
+class MemoryDelete(_StrictModel):
+    topic_id: Identifier | None
+    key: str
+    expected_version: int = Field(ge=0, le=2**53 - 1)
+
+
+class Memory(_StrictModel):
+    scope: Literal["profile", "topic"]
+    topic_id: Identifier | None
+    key: str
+    value: str
+    version: int = Field(ge=1)
+
+
+class Spec(_StrictModel):
+    provider: Literal["deepseek"]
+    model_id: str
+    endpoint: Literal["https://api.deepseek.com"]
+    price_version: str
+    input_price_microusd_per_million: int = Field(gt=0, le=10**12)
+    output_price_microusd_per_million: int = Field(gt=0, le=10**12)
+    monthly_limit_microusd: int = Field(gt=0, le=10**12)
+    topic_limit_microusd: int = Field(gt=0, le=10**12)
+    call_limit_microusd: int = Field(gt=0, le=10**12)
+    input_token_limit: int = Field(ge=1, le=1048576)
+    output_token_limit: int = Field(ge=1, le=8192)
+    allowed_data: list[
+        Literal["question", "evidence", "history", "topic_memory", "profile_memory"]
+    ] = Field(min_length=1, max_length=5)
+    expires_at: str
+
+
+class PolicyWrite(_StrictModel):
+    spec: Spec
+    expected_owner_version: int = Field(ge=0, le=2**53 - 1)
+    expected_grant_version: int = Field(ge=0, le=2**53 - 1)
+
+
+class Revoke(_StrictModel):
+    expected_grant_version: int = Field(ge=0, le=2**53 - 1)
+
+
+class Grant(_StrictModel):
+    version: int
+    active: bool
+    spec: Spec
+
+
+class Summary(_StrictModel):
+    month: str
+    owner_version: int
+    monthly_limit_microusd: int | None
+    spent: int
+    reserved: int
+    frozen: bool
+    grant: Grant | None
+    topic_spent: int
+    topic_reserved: int
+
+
+class Operation(_StrictModel):
+    operation_id: str
+    response_id: str
+    topic_id: Identifier
+    month: str
+    grant_version: int
+    spec: Spec
+    data_kinds: list[str]
+    snapshot: ResolveSnapshot | None
+    context_revision: int
+    input_tokens_bound: int
+    output_tokens_bound: int
+    state: Literal["dispatching", "unknown", "settled", "released"]
+    input_tokens: int | None
+    output_tokens: int | None
+    overrun: bool
+    reserved_microusd: int
+    actual_microusd: int | None
+    created_at: str
+    updated_at: str
+    deadline_at: str
+
+
+class Operations(_StrictModel):
+    operations: list[Operation] = Field(max_length=100)
+    next_after: str | None
+
+
+class Reconcile(_StrictModel):
+    receipt_key: str
+    action: Literal["settle_usage", "release_proven_unbilled"]
+    input_tokens: int | None = Field(ge=0, le=2**53 - 1)
+    output_tokens: int | None = Field(ge=0, le=2**53 - 1)
+    reason: str
+    actor: str

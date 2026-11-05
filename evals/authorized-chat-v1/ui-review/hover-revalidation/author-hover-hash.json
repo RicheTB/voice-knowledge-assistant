@@ -1,0 +1,12 @@
+{
+  "file": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/src/styles.css",
+  "sha256": "b8ecb67d7caa06095b34b0817ce2ad28b0841603f162480eb2489115a1e35f68",
+  "previous_sha256": "1c18363e21f3ca534674329e3a39fd21f648fe981c6dc1cd3e93caa1d1dc5cb3",
+  "only_changed_source": "src/styles.css",
+  "other_17_source_test_README_files_unchanged": true,
+  "dependency_hashes_unchanged": true,
+  "build": "PASS (includes typecheck)",
+  "behavior_tests": "not run, explicitly requested for CSS-only change",
+  "new_css_asset": "dist/assets/index-DNUwFMRP.css",
+  "new_js_asset": "dist/assets/index-BbfNhs7D.js"
+}

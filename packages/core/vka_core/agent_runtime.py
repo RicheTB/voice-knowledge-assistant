@@ -5,8 +5,10 @@ import json
 import logging
 import math
 import re
+from collections.abc import Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
+from types import MappingProxyType
 
 import httpx
 from agents import Agent, ModelSettings, OpenAIChatCompletionsModel, RunConfig, Runner
@@ -18,6 +20,8 @@ MAX_TEXT_BYTES = 32768
 MAX_RESPONSE_BYTES = 65536
 _ENDPOINT = "https://api.deepseek.com"
 _QUIET = ContextVar("vka_agent_runtime_quiet", default=False)
+_RECEIPT = ContextVar("vka_agent_runtime_receipt", default=None)
+_MAX_USAGE_TOKENS = 2**63 - 2
 _CODES = frozenset(
     {
         "invalid_runtime_config",
@@ -45,11 +49,24 @@ answer 为“现有资料不足以回答该问题。”，citations 为 []。con
 """
 
 
-class AgentRuntimeError(RuntimeError):
-    """Static public error: never retain a provider message, response or exception."""
+def _validated_usage(usage):
+    """Copy only exact, bounded nonsecret counts into an immutable receipt."""
+    if (
+        not isinstance(usage, Mapping)
+        or set(usage) != {"input_tokens", "output_tokens"}
+        or any(type(n) is not int or not 0 <= n <= _MAX_USAGE_TOKENS for n in usage.values())
+        or usage["input_tokens"] + usage["output_tokens"] > _MAX_USAGE_TOKENS
+    ):
+        return None
+    return MappingProxyType(dict(usage))
 
-    def __init__(self, code: str):
+
+class AgentRuntimeError(RuntimeError):
+    """Static public error with optional validated counts, never provider metadata."""
+
+    def __init__(self, code: str, *, usage=None):
         self.code = code if code in _CODES else "provider_outcome_unknown"
+        self.usage = _validated_usage(usage)
         super().__init__(self.code)
 
 
@@ -171,15 +188,24 @@ def _validate_completion(body, max_tokens):
     value = json.loads(
         body.decode("utf-8"), object_pairs_hook=_unique_object, parse_constant=_reject_constant
     )
-    if type(value) is not dict or value.get("object") != "chat.completion":
+    if type(value) is not dict:
         raise ValueError
     usage = value.get("usage")
     if type(usage) is not dict or any(
-        type(usage.get(k)) is not int or usage[k] < 0
+        type(usage.get(k)) is not int or not 0 <= usage[k] <= _MAX_USAGE_TOKENS
         for k in ("prompt_tokens", "completion_tokens", "total_tokens")
     ):
         raise ValueError
     if usage["total_tokens"] != usage["prompt_tokens"] + usage["completion_tokens"]:
+        raise ValueError
+    # Save the wire receipt before output validation, SDK parsing or response close.
+    # The per-invocation mutable holder also survives any SDK child-task boundary.
+    receipt = _RECEIPT.get()
+    if receipt is not None:
+        receipt["usage"] = _validated_usage(
+            {"input_tokens": usage["prompt_tokens"], "output_tokens": usage["completion_tokens"]}
+        )
+    if value.get("object") != "chat.completion":
         raise ValueError
     if usage["completion_tokens"] > max_tokens:
         raise AgentRuntimeError("output_limit_exceeded")
@@ -234,7 +260,12 @@ class _BoundedTransport(httpx.AsyncBaseTransport):
                     raise AgentRuntimeError("output_limit_exceeded")
                 body.extend(response.content)
             else:
-                async for chunk in response.aiter_raw():
+                # aiter_raw() closes at EOF, before we can validate usage. Own the
+                # raw stream here so the finally below is the sole close boundary.
+                if response.is_closed or not isinstance(response.stream, httpx.AsyncByteStream):
+                    raise AgentRuntimeError("invalid_provider_response")
+                response.is_stream_consumed = True
+                async for chunk in response.stream:
                     if len(body) + len(chunk) > MAX_RESPONSE_BYTES:
                         raise AgentRuntimeError("output_limit_exceeded")
                     body.extend(chunk)
@@ -322,6 +353,10 @@ class AgentRuntime:
     def model_id(self) -> str:
         return self._model_id
 
+    @property
+    def max_output_tokens(self) -> int:
+        return self._max_tokens
+
     async def generate(self, payload: dict) -> dict:
         if self._closed:
             raise AgentRuntimeError("runtime_closed")
@@ -330,6 +365,8 @@ class AgentRuntime:
         text = _payload_text(payload)
         self._running = True
         code = None
+        receipt = {"usage": None}
+        receipt_token = _RECEIPT.set(receipt)
         with _quiet_sdk_logs():
             try:
                 async with asyncio.timeout(self._timeout):
@@ -391,10 +428,10 @@ class AgentRuntime:
                         raise AgentRuntimeError("invalid_provider_response")
                     response = result.raw_responses[0]
                     usage = response.usage
-                    if any(
-                        type(n) is not int or n < 0
-                        for n in (usage.input_tokens, usage.output_tokens)
-                    ):
+                    validated = _validated_usage(
+                        {"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens}
+                    )
+                    if validated is None or validated != receipt["usage"]:
                         raise AgentRuntimeError("invalid_provider_response")
                     output = {
                         "text": result.final_output,
@@ -403,15 +440,16 @@ class AgentRuntime:
                         "request_id": response.request_id,
                     }
             except asyncio.CancelledError:
-                # Cancellation cannot establish whether the provider has spent tokens.
+                # Keep DEV012's static cancellation error, retaining any known usage.
                 code = "provider_outcome_unknown"
             except Exception as exc:
                 code = _error_code(exc)
             finally:
                 self._running = False
+                _RECEIPT.reset(receipt_token)
         # Raise outside the handler so even __context__ contains no provider exception.
         if code:
-            raise AgentRuntimeError(code)
+            raise AgentRuntimeError(code, usage=receipt["usage"])
         return output
 
     async def close(self):

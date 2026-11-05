@@ -1,6 +1,6 @@
-# 知序 · 本机知识工作区（DEV-011）
+# 知序 · 本机知识工作区（DEV-011 / DEV-013）
 
-React + TypeScript + Vite 的中文优先页面，完成主题目录、TXT 完整批次导入、任务状态/取消/原 key 恢复、候选检索和证据重验。没有答案生成、语音、网页或 PDF 采集。
+React + TypeScript + Vite 的中文优先页面，完成主题目录、TXT 完整批次导入、任务状态/取消/原 key 恢复、候选检索和证据重验。DEV013 增加明确授权后的中文会话、持久响应恢复、模型与费用配置、显式记忆管理。语音、网页或 PDF 采集尚未实现。产品页面没有默认 mock 或演示答案。
 
 ## 安装与构建
 
@@ -40,7 +40,7 @@ VKA_API_IMPORTS_ENABLED=true VKA_API_SEARCH_ENABLED=true \
 - 最近 20 条任务来自服务端。queued/running 每次请求完成后等 2 秒再查询，单一在途；隐藏页面暂停，重新显示恢复。发生错误后即使切回前台也不自动重试，须显式刷新。任务成功会刷新来源与主题目录。排队不代表 Worker 健康，无虚构百分比。
 - 取消沿用 `POST /v1/topics/{topic}/imports/{UUID}/cancel`，无请求正文。取消回执未知时不自动重发，显式刷新任务确认状态。中止 fetch、退出或刷新都不等于服务端取消。
 - query 归一化后 1–256 字，k 为 1–10。分数只是相关性。每次“核验并选用”都会 POST resolve，只发送 generation/index/data 三个快照字段与 chunk ID，剔除 profile_id；409 或 missing 清空旧候选和选用正文，提示重搜。成功核验只描述本次时点。
-- token、待提交内容、查询与证据只保存在页面内存；没有 localStorage/sessionStorage/cookie、持久客户端历史或日志。退出会中止所有 fetch、清空 token 和页面状态；401 也会退出。主题/查询变更与退出均忽略迟到的请求/文件读取结果。HTTP 超时为 45 秒，无自动 POST 重试。
+- token、待提交内容、查询与证据只保存在页面内存；没有 localStorage/sessionStorage/cookie、持久客户端历史或日志。退出会中止所有 fetch、清空 token 和页面状态；401 也会退出。主题/查询变更与退出均忽略迟到的请求/文件读取结果。普通 HTTP 超时为 45 秒；响应 POST 单独等待 130 秒，覆盖服务端最多 125 秒等待。无自动 POST 重试。
 
 ## 行为测试与验证范围
 
@@ -53,3 +53,35 @@ npm run build --cache /private/tmp/vka-npm-cache
 Vitest + Testing Library + jsdom 使用合成响应/文件，验证凭据仅内存与退出、401、旧主题/查询/resolve/文件读取隔离、中文默认主题 ID 与未知创建、分页、完整批次限制、未知提交按原 key 恢复且不重复 POST、恢复 404、取消未知、轮询单在途/后台暂停/错误不自动恢复、目录同步、409/missing 清正文与 XSS 纯文本。
 
 `api.test.ts` 与 `polling.test.tsx` 纳入独立复核者 Noether 的异步/轮询探针，并扩充显式刷新断言。上述测试均为 mock 行为证据；不代表真实 PG、模型质量、CSP 浏览器执行、移动设备/辅助技术已验收。真实 PG/固定 BGE-M3/同源 API/ego-browser 联调及独立签收由协调者完成。关闭 workspace 开关即可回退到既有 API/CLI，保留服务端资料与任务。
+
+
+## DEV-013 会话、记忆、授权与费用
+
+同一主题工作区可切换“资料与检索 / 会话与聊天 / 记忆管理 / 模型与授权”，沿用原有中文、窄屏与键盘交互样式。无需新增 npm 依赖。所有业务仍是同源 Bearer fetch，没有客户端持久化、跨域代理或外部脚本。
+
+- 会话由 PG 保存，支持中文标题创建、目录分页、历史序号分页与按历史 response_id 核验。创建结果未知会保留原 UUID，只刷新目录核对，不自动再次创建。历史明确标注为审计记录，不把历史引用当作当前有效证据。
+- 发问前生成原 key，只 POST `{key, question}` 一次。问题规范化后 1–2000 字。可在响应 POST 等待期间点击“按原 key 查询响应”定位运行中的 response；该查询会停止本页原 POST 等待，不取消服务端运行。网络断开、超时、404 或损坏回执不自动重发。未知 key 阻止新提交，查询终态后才解锁；查看另一条历史答案不会解锁未知提交。同主题切换视图/会话仅保留 key 与待核对标记，不保留旧响应正文；切换主题/退出清空并中止异步任务。
+- 刷新会丢失内存 key，刷新前请记下；重新连接后从 PG 会话历史找到 response_id，或手动录入原 key 查询。取消使用空 JSON `{}`，收到取消不等于免收费；取消回执未知时只建议查询状态。退出、隐藏页面、关闭或中止 fetch 均不声称服务端已取消。
+- 本阶段推理不是 token 流。等待明确显示“尚无已保存输出”，不画百分比、不伪造 token 进度。显式“重连 / 重取快照”先 GET 持久一致点 snapshot，再携带其 cursor 读取 SSE；UTF-8 分片、注释、CR/LF、多行 data 均由解码器处理。stream_seq 覆盖所有事件、batch_seq 只计 text，重复事件去重，缺口/错误 ID/409 停止并要求显式重取快照；断线不自动重连，更不会 POST 问题。SSE 文本先合并在内存，终态再 GET response 重新核验当前资料/授权后才展示全文与引用。完成快照可直接交付已核验结果，不模拟逐字动画。后台暂停会取消事件 reader 并清除当前答案，回前台须显式恢复。
+- 成功回答展示全文、引用原文/来源/块 ID/版本/span、证据快照、上下文受限说明、模型与真实 usage（未知不是零）。全部为 React 文本节点，不执行 HTML 或资料 URL。409 会清掉旧答案/引用与当前审计正文，明确提示资料/记忆/授权已失效；再次使用应重新核验。
+- 记忆可在个人/主题两个范围查看、明确新增、更正和确认忘记。写入携带当前 `expected_version`，新增为 0；ASCII 记忆键 1–128 位，中文内容最多 2000 字。冲突/未知回执后锁定写入，显式刷新核对。个人范围 GET 不带 topic_id，写入 topic_id=null；忘记不宣称物理清除历史审计。
+- 模型配置只读 `/v1/chat/config`，明确展示未启用/未配置和服务端 `.env` 指引，网页不收模型 API key。未配置仍可查看历史/记忆；无替代供应商、默认 mock 或模拟产品回答。授权表单绑定服务端 provider/model/endpoint/价版本/token 边界，预算、期限与外发类别全部由用户明确填写/勾选，默认无正预算/个人记忆授权。金额输入严格十进制、最多六位小数，使用 BigInt 精确转整数 microUSD（不通过浮点相乘、不四舍五入；范围 >0 且 <=10^12 microUSD），到期时间转换为带时区 ISO，未来不超过 31 天。CAS 保存与撤权回执未知时要求刷新。
+- 费用列表读取已冻结 operation 公开字段，只渲染明确白名单，不整块展开 JSON/spec/snapshot，永不渲染意外私密字段。月度账户跨主题共享；显示三层授权预算、UTC 月份、spent/reserved/冻结、真实 usage 与预留边界。`actual_microusd`/spent 统一称“费用上界估算”：按冻结峰值/cache-miss 价格乘真实 usage，**不是供应商实际账单**。unknown 保留原月预留，不因跨月/取消/撤权而释放。
+- unknown 仅提供明确的本机人工核对表单：真实整数 usage 结算，或有明确未收费证据才释放；核对人、依据、确认勾选均必填。释放发送 usage=null；没有缺 usage 自动填 0。提交生成唯一 receipt_key，不触发模型，不自动重复核对。结果未知须刷新操作列表核对。
+
+`ChatPanel/ChatResult` 管理会话与已核验输出，`chat-stream` 管理持久 SSE 协议，`ChatSettings/ModelOperations` 管理授权/账本，`MemoryPanel` 管理显式记忆；`api.ts` 复用会话凭据/AbortController/超时/401/迟到响应隔离。
+
+新增 `chat.test.tsx`、`chat-stream.test.tsx`、`chat-settings.test.tsx`、`memory.test.tsx` 和 API 长等待探针。它们通过明确的合成 fetch JSON/SSE 验证原 key/404/取消/迟到响应、未配置门禁、分页、引用文本 XSS、409 清正文、UTF-8 逐字节拆包/重复/缺口/显式恢复/401/后台暂停、精确金额与空默认、CAS/撤权、unknown 保留预留/人工结算与释放、记忆两范围隔离及确认忘记。原有 24 项 TXT/检索/会话边界测试保留。所有这些都是前端行为证据，**不是接通真实后端、PG、供应商或浏览器的 E2E**；最终同源联调、CSP、真实 PG 和独立签收由主协调者及 Meitner 执行。
+
+
+## 后端路由落盘后的契约核对（DEV013）
+
+已只读核对 `chat_models.py` / `chat_routes.py` 和 `chat_stream.py`：聊天开关关闭时整个 router 不注册，`GET /v1/chat/config` 返回 404，页面明确显示“聊天接口尚未启用”，不再一直显示配置读取中；禁用创建/发送。显式刷新会话同时重读配置。聊天已启用但仅模型未配置时，仍可访问本地会话历史和显式记忆。
+
+SSE 使用 `id:` / `data:`；无 ID 的 `: waiting for persisted output` / `: resnapshot required` 只是 comment，均不当作文本或事件、也不推进 cursor。服务端最长 30 秒关闭，终态也会关闭；没有 terminal 的 EOF 不代表回答完成，页面提示显式重取快照/重连，不自动 GET 重连或 POST 发问。客户端仍有 45 秒运输超时作为服务端未按时关闭时的界限。等待时间不对应 token 数或生成进度。持久 cursor 接受 `r:1:0..512` 的规范十进制，不接受前导零、超界或批次超前；text 单批 <=1024 UTF-8 字节。
+
+连接中途资料/授权变化时，服务端只能 comment 后关闭；页面不会从 comment 推断具体原因。下一次显式 snapshot 如返回 409，就清掉旧答案、引用和本页审计正文。`authorization_changed` 明确提示“授权已变更或自然到期”；已显示成功结果的普通 GET/snapshot，以及收齐 text/terminal 后最后一次 GET，均以该错误阻止旧正文继续使用。授权设置在读取/渲染时区分已撤销与已到期；未来期限的有效性始终由服务端当前核验，页面不自行授予权限。旧迁移已完成回答若 snapshot 为全文且 cursor=0/batch_seq=0，可直接显示该核验快照，不伪造补写事件。
+
+金额仍按普通 JSON number 接收；`microToUsd` 对非整数、负数、NaN/Infinity 和超过 `Number.MAX_SAFE_INTEGER` 的金额显示“不可用”，绝不把极端真实 overrun 舍入为看似精确的 USD。没有引入大整数 JSON 解析器，unsafe 金额无法在本页面恢复精确值，须核对服务端/供应商记录。所有费用标签仍是上界估算，不声称供应商账单。
+
+新增有界合成测试覆盖：模拟 30 秒 comment-only EOF（虚拟时钟，无真实等待）、EOF 后不自动重连/重发、comment 失效关闭后 snapshot 409 清旧审计正文、events 预检 invalid_cursor 409 与旧 cursor0 快照恢复、终态 GET 碰到自然到期不显示事件正文、已显示成功回答在 GET/snapshot 自然到期后清除、router/config/policy 同时404、已到期 active grant、极端 unsafe 金额不可用。此次仅做源码契约对照与前端合成 fetch 行为验证；主报告的后端核心/PG测试不计入前端实跑证据，仍未执行真实后端 E2E 或浏览器/CSP验收。

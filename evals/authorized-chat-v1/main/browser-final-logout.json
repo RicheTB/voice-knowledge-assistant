@@ -1,0 +1,10 @@
+{
+  "login": true,
+  "tokenEmpty": true,
+  "oldAnswerAbsent": true,
+  "oldQuestionAbsent": true,
+  "localStorageKeys": [],
+  "sessionStorageKeys": [
+    "__imt_handshake_page_id"
+  ]
+}

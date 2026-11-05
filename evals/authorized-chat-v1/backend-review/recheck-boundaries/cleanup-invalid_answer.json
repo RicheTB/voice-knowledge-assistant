@@ -1,0 +1,18 @@
+{
+  "outer_done": false,
+  "slot_free": false,
+  "response_state": "running",
+  "totals": [
+    13,
+    0,
+    13,
+    0
+  ],
+  "final_state": "failed",
+  "final_totals": [
+    13,
+    0,
+    13,
+    0
+  ]
+}
