@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "evidence": [
+    {
+      "path": "evals/chat-read-recovery-v1/REPORT.md",
+      "bytes": 2566,
+      "sha256": "79cfb0487a30c998dcab5af241339dffc743e612977e4310d4ede62fdda441d3"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-build-01.log",
+      "bytes": 476,
+      "sha256": "b699eeb3d3f2587669644690d72e5af1bab459a7be1e7591f44be18c09941cd9"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-build-final-02.log",
+      "bytes": 476,
+      "sha256": "806b2061b285498291e328bc4a50f7d50e342937b79cdab441de488beda809a4"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-build-final.log",
+      "bytes": 300,
+      "sha256": "4d5d487296fd62a3eddc634d55e5295632f57684803c2c456b87bfb4b0b7677d"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-client-final.log",
+      "bytes": 102475,
+      "sha256": "e6bfb79f255d57cffbcb6b228cdc776d3aad9a37a3a3b06a375cdffd328fe955"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-client-fix2.log",
+      "bytes": 540,
+      "sha256": "139466aa18be16f9bab84f863b3ffd66eaf2cd9a53bbc06bd0d4b167bcdbc94d"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-client-fixed.log",
+      "bytes": 541,
+      "sha256": "57caaf858cc3c30ddc3195936190cfe88d37ed81451beb495801907e34c6f6c3"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-editable-final.log",
+      "bytes": 505,
+      "sha256": "76235517a342a5e8329d1c2b9782dbe0753218d62511a67ddca5b2cb2edfb83a"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-editable.log",
+      "bytes": 165,
+      "sha256": "bab2dbd807a7b8706b5aa7a4dff80d0c217ad52371aa172ba61bd18083906074"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-fix1.log",
+      "bytes": 235,
+      "sha256": "ccb488ee0478adfc46b11dd60de0f359ea6338aa69b33eaac6a92c92f4aaa1e7"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-package-check.json",
+      "bytes": 294,
+      "sha256": "b9890314df8ef91de90df4e39ec4189d45f3d6b976054e936eee0b4005eca919"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-related-01.log",
+      "bytes": 27358,
+      "sha256": "41e6a26ef5b34ff6d606feaf59b883848095dac9471aa62f517127cdd98db0c0"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-targeted-final.log",
+      "bytes": 237,
+      "sha256": "f833e1f7b579435ee8b1cff83e8d8484fe73796ebca2db97eb5fd10642e4b732"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-wheel.log",
+      "bytes": 117,
+      "sha256": "abf008d22c69811d31dc529bd6ecd1bba77c3f17b1c494f698d89c88dbf2b86b"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/reviewer-fix2-report.md",
+      "bytes": 1998,
+      "sha256": "e671d8a304701ffd87515b84c0755231b2a3671888d645febb82a75f6c76d4c3"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/reviewer-fix2-run.log",
+      "bytes": 223,
+      "sha256": "e4f962aafccdb76ed2c1b496b7f0abcd720d68eb63495a70b7033f527fd3c13d"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/reviewer-independent.test.tsx",
+      "bytes": 7512,
+      "sha256": "53f537313a0a9c34a6892644a634e83ac825220f287755ab1b57729d542b83f1"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/reviewer-original.test.tsx",
+      "bytes": 6953,
+      "sha256": "e2f7f67650320caeb00e4932285e2744f516d4e0884b7f32e28918b12ab061eb"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/reviewer-report.md",
+      "bytes": 3165,
+      "sha256": "72934952ac37450c007cc2a69fe566c04df5b87960e1a90786711d61ad0cf7a5"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/reviewer-run-01.log",
+      "bytes": 1242,
+      "sha256": "53b9df4fced8b16d1b9b077f6a71147d64d476d38288d800519651d6bbaf2b43"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/reviewer-run-02.log",
+      "bytes": 1241,
+      "sha256": "315f89ded488be2ad6fc57a82d7da628012c853d28e39e9c510d03cfc707d3d6"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/reviewer-run-03.log",
+      "bytes": 1241,
+      "sha256": "93a018b01be0639272465448dbb0912536268c401e91720a27d124b9575bb4fe"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/reviewer-vitest.config.mjs",
+      "bytes": 548,
+      "sha256": "dc44b4f008d7b916678f99f2cdbdb1d2eddfca687e97f2dafaca959d3d6ffa5b"
+    }
+  ],
+  "source": [
+    {
+      "path": "apps/client/src/ChatPanel.tsx",
+      "sha256": "1e382175e579712626205480165cc8170b435296d3bf562f92a6b9bad6b6480e"
+    },
+    {
+      "path": "apps/client/src/conversation-contracts.ts",
+      "sha256": "6d67399701759b02a24e5fa3945dea6c7f307497beaeb35c5bddd97fba0368e9"
+    },
+    {
+      "path": "apps/client/src/chat-read-recovery.test.tsx",
+      "sha256": "a7738ab15d2dff8d19e20ade47fd6183efb72030ce5cd0a78ddeb64ebd303b37"
+    },
+    {
+      "path": "apps/client/src/chat.test.tsx",
+      "sha256": "aa58ccdfac221d2b0460d9a517b37ca0522d7311bc5ec3ec622d26d62f44d581"
+    },
+    {
+      "path": "apps/client/src/privacy.test.tsx",
+      "sha256": "63647e3a878785bd393c17d1c8c8dda1ab2e63740cade5e1ed03e5d4e8a00537"
+    },
+    {
+      "path": "apps/client/src/evidence-guidance.test.tsx",
+      "sha256": "a3344dc4235392653de3553b18c84b0c0877a3d68581825be59e9fd7f89313ea"
+    },
+    {
+      "path": "apps/client/src/supplement.test.tsx",
+      "sha256": "961d85874b7d7d4228aabd28f0cd84987e2360351d2e3c8bfd887a6bbda3574d"
+    },
+    {
+      "path": "apps/api/vka_api/main.py",
+      "sha256": "1b4de0ee763c8dae48edc1fd55cb0d406882cba14a7764595db190d89f7704ac"
+    },
+    {
+      "path": "pyproject.toml",
+      "sha256": "419e874f9821cffc44027d9487ad628887bd793c962010addca03a5f4ac70268"
+    },
+    {
+      "path": "uv.lock",
+      "sha256": "60c2ef742c344f58e203e2173dafd16800e55f45be8f91c2b7c6d5a018316a88"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "external_lock_records_unchanged": 70,
+  "installed_project": "0.31.0",
+  "wheel": "voice_knowledge_assistant-0.31.0-py3-none-any.whl",
+  "wheel_sha256": "77a3bbea017c1328c73cd7057294fc61ed5c57c67aedba0402d77c0684e44a51",
+  "wheel_api_matches_source": true,
+  "no_new_dependencies": true
+}

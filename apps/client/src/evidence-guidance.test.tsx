@@ -141,6 +141,7 @@ test.each([topicA, topicB])('guidance opens CURRENT topic $topic_id materials wi
   const fetcher = chatFetch((url, init) => {
     if (url.endsWith('/collection-policy')) return response({ error: { code: 'not_found' } }, 404);
     if (url === `/v1/topics/${topic.topic_id}/conversations`) return response({ conversations: [currentConversation], next_after: null });
+    if (url === `${path}/history`) return response({ conversation: currentConversation, messages: [], next_after: null });
     if (url === `${path}/responses` && init.method === 'POST') return response({ response: currentRefusal });
     if (url.includes('/responses/by-key')) return response({ response: currentRefusal });
   });

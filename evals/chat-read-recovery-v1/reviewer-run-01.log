@@ -1,0 +1,35 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+
+ ❯ evals/chat-read-recovery-v1/reviewer-independent.test.tsx (4 tests | 1 failed) 179ms
+   × failed first-page history refresh must not enable pagination past missing first page 30ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  evals/chat-read-recovery-v1/reviewer-independent.test.tsx > failed first-page history refresh must not enable pagination past missing first page
+AssertionError: expected <button></button> to be null
+
+- Expected:
+null
+
++ Received:
+<button>
+  加载更多历史
+</button>
+
+ ❯ evals/chat-read-recovery-v1/reviewer-independent.test.tsx:75:58
+     73|   fireEvent.click(screen.getByRole('button', {name: '刷新历史'}));
+     74|   await screen.findByText(/服务端响应格式不可用/);
+     75|   expect(screen.queryByRole('button', {name: '加载更多历史'})).toBeNull();
+       |                                                          ^
+     76| });
+     77|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  07:34:13
+   Duration  526ms (environment 42%, tests 38%, transform 11%, setup 7%, import 2%)
+

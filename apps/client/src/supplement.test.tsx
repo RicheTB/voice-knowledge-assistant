@@ -243,6 +243,7 @@ test.each([topicA, topicB])('refusal explicitly prefills saved question in CURRE
   const fetcher = chatFetch((url, init) => {
     if (url.endsWith('/collection-policy')) return response({ policy: policy() });
     if (url.endsWith('/conversations')) return response({ conversations: [{ ...conversation, topic_id: topic.topic_id }], next_after: null });
+    if (url === `${path}/history`) return response({ conversation: { ...conversation, topic_id: topic.topic_id }, messages: [], next_after: null });
     if (url === `${path}/responses` && init.method === 'POST' || url.includes('/responses/by-key')) return response({ response: refusal });
   });
   render(<App />); connect(); await chooseTopic(topic.name);
