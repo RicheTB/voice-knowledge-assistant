@@ -93,6 +93,7 @@ def _manifest(path):
 
 def main(argv=None):
     parser = _Parser(prog="vka-privacy", description=__doc__, allow_abbrev=False)
+    parser.add_argument("--no-env-file", action="store_true")
     sub = parser.add_subparsers(dest="command", required=True)
     migrate = sub.add_parser("migrate", allow_abbrev=False)
     commands = {
@@ -122,7 +123,7 @@ def main(argv=None):
         output = _absolute(args.output)
         with _parent(output) as (parent, name):
             _new_output(parent, name)
-            settings = load_settings()
+            settings = load_settings(env_file=None) if args.no_env_file else load_settings()
             if settings.database_url is None:
                 raise ValueError("explicit database required")
             repo = PrivacyRepository(settings.database_url.get_secret_value())

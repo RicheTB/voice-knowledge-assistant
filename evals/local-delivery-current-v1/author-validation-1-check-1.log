@@ -1,0 +1,17 @@
+............................F........................................... [ 67%]
+...................................                                      [100%]
+=================================== FAILURES ===================================
+_ test_migration_verification_binds_current_research_privacy_and_chat_resources _
+
+    def test_migration_verification_binds_current_research_privacy_and_chat_resources():
+        conn = MigrationConnection()
+        assert "006_automatic_research.sql" in conn.applied["vka_queue"]
+        assert "005_topic_privacy.sql" in conn.applied["vka_vector"]
+>       assert any(name.startswith("003_") for name in conn.applied["vka_chat"])
+E       assert False
+E        +  where False = any(<generator object test_migration_verification_binds_current_research_privacy_and_chat_resources.<locals>.<genexpr> at 0x10b403e60>)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_delivery_integration.py:259: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_local_delivery_integration.py::test_migration_verification_binds_current_research_privacy_and_chat_resources
+1 failed, 106 passed in 0.45s

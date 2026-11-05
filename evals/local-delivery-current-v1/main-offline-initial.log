@@ -1,0 +1,44 @@
+...........F.....................................                        [100%]
+=================================== FAILURES ===================================
+_____________ test_config_cannot_point_to_other_root_or_change_uid _____________
+
+root = PosixPath('/private/var/folders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-310/test_config_cannot_point_to_ot0/owned')
+
+    def test_config_cannot_point_to_other_root_or_change_uid(root):
+        value = {
+            "format": 2,
+            "uid": os.getuid(),
+            "root": str(root),
+            "pg_bin": "/pg",
+            "redis_bin": "/redis",
+            "web_dist": "/dist",
+            "model_root": "/model",
+            "assets": "/assets",
+            "api_port": 8000,
+            "system_id": "123",
+            "ready": True,
+            "restore_hold": True,
+            "pg_config": {},
+            "prerequisites": {},
+        }
+        path = root / "local.json"
+        local.write_new(path, value)
+>       assert local.config(root)["restore_hold"] is True
+               ^^^^^^^^^^^^^^^^^^
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_mvp.py:248: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/local_mvp.py:295: in config
+    fail("invalid_stack_config")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+code = 'invalid_stack_config'
+
+    def fail(code):
+>       raise LocalError(code)
+E       local_mvp.LocalError: invalid_stack_config
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/local_mvp.py:74: LocalError
+=========================== short test summary info ============================
+FAILED tests/test_local_mvp.py::test_config_cannot_point_to_other_root_or_change_uid
+1 failed, 48 passed, 7 deselected in 0.39s

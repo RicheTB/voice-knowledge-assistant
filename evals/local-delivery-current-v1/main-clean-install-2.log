@@ -1,0 +1,5 @@
+Using Python 3.11.16 environment at: /private/tmp/vka-dev024-clean-install/venv
+error: No solution found when resolving dependencies
+  cause: Because attrs was not found in the cache and you require attrs==26.1.0, we can conclude that your requirements are unsatisfiable.
+
+hint: Packages were unavailable because the network was disabled. When the network is disabled, registry packages may only be read from the cache.

@@ -1,0 +1,45 @@
+{
+  "owned_root": "/private/tmp/vka-dev024-c1l33_e8",
+  "provider_calls": 0,
+  "external_fetches": 0,
+  "stages": [
+    "initialize",
+    "seed",
+    "backup",
+    "purge_after_snapshot",
+    "restore_new_held_root",
+    "replay_later_deletion"
+  ],
+  "backup": {
+    "status": "backed_up_stopped",
+    "backup": "/private/tmp/vka-dev024-c1l33_e8/backup",
+    "dump": {
+      "sha256": "279227b7a23e6c2a1bcdf02f63067e48d52001ca3d043fae14b7acd257d7d5a1",
+      "bytes": 103416
+    },
+    "snapshot_at": "2026-11-05 17:56:12.472505+00",
+    "elapsed_seconds": 0.4784716249851044
+  },
+  "tables": 39,
+  "package_version": "0.22.0",
+  "format": 3,
+  "restore": {
+    "status": "restored_stopped_hold",
+    "root": "/private/tmp/vka-dev024-c1l33_e8/restored",
+    "snapshot_at": "2026-11-05 17:56:12.472505+00",
+    "elapsed_seconds": 0.8637750830093864,
+    "external_reconciliation_required": true
+  },
+  "unknown_preserved": [
+    [
+      "unknown",
+      20
+    ]
+  ],
+  "original_receipt_recovered": true,
+  "hold_preserved": true,
+  "unrelated_source_preserved": true,
+  "deletion_replayed": true,
+  "status": "passed",
+  "all_owned_pg_stopped": true
+}

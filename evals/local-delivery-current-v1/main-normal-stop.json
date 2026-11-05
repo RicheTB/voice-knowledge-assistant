@@ -1,0 +1,14 @@
+{
+  "source": "main PTY execution and observed normal Ctrl-C after HTTP success",
+  "original_session": 84700,
+  "restored_session": 43516,
+  "both_exit_code": 0,
+  "both_final_status": {
+    "status": "stopped",
+    "data_retained": true
+  },
+  "postmaster_pidfiles_absent": true,
+  "redis_sockets_absent": true,
+  "no_abnormal_signal_probe": true,
+  "root": "/private/tmp/vka-dev024-c1l33_e8"
+}

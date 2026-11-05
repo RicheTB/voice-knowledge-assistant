@@ -1,0 +1,141 @@
+{
+  "task": "DEV-024",
+  "role": "限定离线测试作者；不是独立复核或签收",
+  "written_at": "2026-11-05T17:59:35.808841+00:00",
+  "result": {
+    "new_offline_cases": 92,
+    "existing_privacy_cli_cases": 16,
+    "passed": 108,
+    "failed": 0,
+    "skipped": 0,
+    "ruff_check": "passed",
+    "ruff_format_check": "passed"
+  },
+  "identity": {
+    "user_reported_dispatch_model": "gpt-6.1-sol",
+    "user_reported_dispatch_effort": "high",
+    "verified_exact_runtime_model": null,
+    "verified_runtime_invocation_id": null,
+    "explanation": "本上下文未暴露可核验的精确运行模型/调用ID；不把调度配置、主Agent ID或工具chunk ID冒充实际模型/调用ID。"
+  },
+  "coverage": [
+    "冻结七schema集合；逐一缺失、额外schema、数量相同但替换schema均拒绝；空表集合拒绝。",
+    "privacy.instance/topic_purges和research.policies/runs逐表行数及内容hash；新增同schema表、空表、序列、UTF-8字节长度与行边界。",
+    "真实verify_restored在稳定快照检查inventory；四张新表各自的同数量改值、少行、多行在catalog不变时拒绝。",
+    "真实verify_migrations检查当前包SQL的checksum；各迁移族缺失最新、checksum错误、未知版本和vector扩展缺失/不符均拒绝。",
+    "initialize调用真实PrivacyRepository.migrate及继承的ImportRepository组合，到vector/queue/chat/billing四存储迁移边界；逐分支失败不标ready，成功后核迁移再标ready。",
+    "三privacy操作从读配置、核资产、进入数据库、核迁移、CLI调用直至退出数据库全程持有真实排他文件锁；忙锁禁止下探；replay只允许hold且必须确认；export/get允许停止的普通根。",
+    "真实local_mvp和privacy_cli参数解析；四个replay确认参数缺失拒绝，固定owner不可由CLI覆盖；错误实例/主题确认走真实PrivacyRepository.replay输入校验，仍禁止DB访问。",
+    "精确进程替身把提供的argv/env送入真实privacy_cli.main；-I、--no-env-file、固定owner=local、私有新输出、独立DSN及固定基础环境断言；根内模型密钥/token读取被守卫拒绝。",
+    "三命令的传输失败、DB调用失败、提交后输出失败均只尝试一次并返回静态unknown码；无秘密泄漏、无自动replay或查询、hold配置字节不变，数据库替身退出且锁释放。",
+    "未知replay后，显式deletion-receipt按原topic/key写到新输出；不重新replay、不换key、不解hold；已有输出不覆盖且不调用repository。",
+    "privacy_cli --no-env-file确实调用load_settings(env_file=None)，默认调用保持load_settings()；真实配置加载证明默认仍读合成.env，禁用后不回退且可绕过合成畸形.env。"
+  ],
+  "boundaries": {
+    "real_sql_migration_or_pg_dump_restore": "未执行；存储迁移和当前PG连接使用纯替身。",
+    "privacy_mutation": "正常/未知结果使用脚本化repository替身；错误确认使用真实replay输入校验，但不进入数据库。",
+    "real_process_or_signal_lifecycle": "未执行；没有真实PG创建、服务启动、信号发送或kill探针；旧test_local_mvp及DEV015历史脚本均未运行。",
+    "outside_services": "未访问外站/供应商、未下载、未读取其他app凭据。仅用自建合成秘密陷阱。",
+    "shared_tree": "未改实现、旧测试、票、版本或BM；未执行Git命令、未创建PR。共享树可能有主Agent写入，本文只列作者交付文件。",
+    "acceptance": "离线回归作者回执；真实PG正常闭环归主Agent；独立复核/最终签收另行负责。"
+  },
+  "attempts": [
+    {
+      "receipt": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-first-run.json",
+      "result": "87 passed；首轮测试没有失败，保留原始输出与hash。"
+    },
+    {
+      "receipt": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-first-style.json",
+      "result": "首轮Ruff检查有5个长行和格式问题；两份原始失败输出保留，已只格式化新测试文件。"
+    },
+    {
+      "receipt": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-1.json",
+      "result": "1 failed, 106 passed；作者依据票面误断言chat003存在，实际资源只有chat001/002；保留完整失败原文/JUnit/hash。"
+    },
+    {
+      "receipt": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-2.json",
+      "result": "108 passed；改为核验实际chat002与完整当前包checksum，并扩展真实迁移组合到四个存储边界；Ruff两项通过。"
+    }
+  ],
+  "observed_ticket_difference": "票面写chat003，运行时资源目录仅001_chat.sql、002_chat_events.sql；queue006、vector005存在。此差异来自只读文件核验，未补写不存在的迁移，也未据此宣称票面已全部签收。",
+  "actual_validation_commands": [
+    [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-p",
+      "no:cacheprovider",
+      "-q",
+      "tests/test_local_delivery_integration.py",
+      "tests/test_privacy_cli.py",
+      "--junitxml=/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-2-pytest.xml"
+    ],
+    [
+      ".venv/bin/ruff",
+      "check",
+      "--no-cache",
+      "tests/test_local_delivery_integration.py"
+    ],
+    [
+      ".venv/bin/ruff",
+      "format",
+      "--check",
+      "--no-cache",
+      "tests/test_local_delivery_integration.py"
+    ]
+  ],
+  "actual_author_runner_commands": [
+    ".venv/bin/python -B evals/local-delivery-current-v1/author-run-offline.py 1",
+    ".venv/bin/ruff format --no-cache tests/test_local_delivery_integration.py",
+    ".venv/bin/python -B evals/local-delivery-current-v1/author-run-offline.py 2"
+  ],
+  "environment_and_source_hash_receipt": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-2.json",
+  "sources_stable_during_final_checks": true,
+  "final_test_sha256": "ac9c366621d898e88b8ab46343b42e7b190d4890a4a3bf612fc5b72a5f5cb8cb",
+  "actual_files": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_delivery_integration.py",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-first-run.json",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-first-run.log",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-first-style-1.log",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-first-style-2.log",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-first-style.json",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-run-offline.py",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-1-check-1.log",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-1-check-2.log",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-1-check-3.log",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-1-pytest.xml",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-1.json",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-2-check-1.log",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-2-check-2.log",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-2-check-3.log",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-2-pytest.xml",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-2.json",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-handoff.json",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-files.sha256"
+  ],
+  "file_hash_manifest": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-files.sha256",
+  "hash_manifest_note": "author-files.sha256覆盖测试、全部先前证据和本交接回执；不自引用hash。",
+  "finalization": {
+    "status": "final_author_receipt_writes_closed",
+    "finalized_at": "2026-11-05T18:01:06.005937+00:00",
+    "author_result_basis": "保留author-validation-2的实际执行结果：108 passed（新增92、既有privacy CLI 16），0 failed、0 skipped；Ruff check/format均通过。本轮未重跑测试，不代表主后续改动已由作者复测。",
+    "failure_history": "首轮87 passed；首轮Ruff有5个长行及格式失败；扩展后的author-validation-1为1 failed、106 passed，失败是作者误断言chat003存在；修正后author-validation-2为108 passed。所有原始输出、命令、执行时源码hash保留不改。",
+    "primary_confirmation_reported_by_user": "主已确认author-validation-1文件；此确认不改变原失败结果，也不等于作者独立签收。",
+    "primary_results_reported_by_user_not_reexecuted_by_author": {
+      "existing_offline_cases": "主49项既有离线已过。",
+      "normal_restore_and_deletion_replay": "主报告实际正常恢复/删除重放通过。",
+      "local_http_real_bge_index_and_retrieval": "主报告HTTP本机真实BGE索引检索通过。",
+      "old_format_fixture": "主已将旧format2 fixture改为3；作者未触碰。",
+      "evidence_limit": "仅转述本轮用户提供的主执行结果，不并入作者108项、不重复运行、不声称作者亲测。"
+    },
+    "scope": "限定离线测试作者；存储与进程边界替身，真实CLI/文件/锁代码；未运行PG、动态信号/kill探针或DEV015旧脚本，未进行独立验收。",
+    "this_turn_files_updated": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-handoff.json",
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-files.sha256"
+    ],
+    "this_turn_tests_or_implementation_edits": false,
+    "this_turn_test_or_pg_execution": false,
+    "write_handoff": "本回执与对应hash写完后停止写入；后续实现集成、真实验证与签收由主负责。"
+  }
+}

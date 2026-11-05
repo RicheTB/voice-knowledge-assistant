@@ -1,0 +1,126 @@
+{
+  "role": "DEV024 limited offline test author; not independent acceptance",
+  "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+  "started_at": "2026-11-05T17:57:59.113850+00:00",
+  "python": "3.11.16",
+  "platform": "macOS-26.1-arm64-arm-64bit",
+  "dependencies": {
+    "pytest": "9.2.0",
+    "psycopg": "3.3.7",
+    "pydantic-settings": "2.16.2",
+    "ruff": "0.17.3"
+  },
+  "dispatch_reported_by_user": {
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "high"
+  },
+  "actual_runtime_model_id": null,
+  "actual_runtime_invocation_id": null,
+  "identity_limit": "No exact runtime model or invocation ID exposed; dispatch is not attestation.",
+  "hashes_before": {
+    "AGENTS.md": "566c10526c3e8d26d15f8f361548d59ab60cba5f217b5c496a6c72a9bd9928c1",
+    "CONTRIBUTING.md": "dbed0958cdeb0e9902f4252f6a4d61956c2cf3a669747d9ed5f87d86c784913b",
+    "docs/tasks/DEV-024.md": "60789944d668351c18c06c1fe159b7fd01df628872b9e8c65f9ae3d0f81cca07",
+    "scripts/local_mvp.py": "67973fa500c38b550c5686842ec338750fa063fbc2dc1e329dd5bb506c0813d9",
+    "scripts/pg_snapshot.py": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5",
+    "packages/core/vka_core/privacy_cli.py": "5b89c981e24a5b01563ec46491f6d15a8d9623c69aa32c152769da5968c94554",
+    "packages/core/vka_core/privacy.py": "68362f0f575479da22c4b9d1f4a4241d5224377edeb02c8d767f9abeb08c0fcb",
+    "tests/conftest.py": "9c00f516f6a59a87f89a2432f1c6d3f5fe1254b0e851ae345a4c01042396a561",
+    "tests/test_privacy_cli.py": "56e14a9bf51ec5fcf8eeff61976acc49ba012383c878dd17ccaa661a1aecca4e",
+    "tests/test_local_delivery_integration.py": "ac9c366621d898e88b8ab46343b42e7b190d4890a4a3bf612fc5b72a5f5cb8cb",
+    "evals/local-delivery-current-v1/author-run-offline.py": "61b868207dd2dde4bf0d688e0cce06053cc879878bcdc7759b40f037a9cb09a0",
+    "packages/core/vka_core/sql/001_queue.sql": "ece605a2f6aa67fc3bc3f3024485a1d57374bd78847b61cbe820f0208db6a3ff",
+    "packages/core/vka_core/sql/002_import_jobs.sql": "c8596e395bb79c198d4ac41a465f37863ed46030afb40407bb65f7d4fc52a1ed",
+    "packages/core/vka_core/sql/003_source_collection.sql": "16c5a255fe88ec95d36e07ca2d0bc0247cff21cef55a59505388db3558dc6ed2",
+    "packages/core/vka_core/sql/004_bounded_supplement.sql": "228e6e31faae7461c39aac4a79edadc0d86eb95aa79fd337c4b3b573f1bcad4e",
+    "packages/core/vka_core/sql/005_source_removals.sql": "7aa3c97bf9a36ef095cb11d13fec240354ba54ce43bc2aa40f396c442816e061",
+    "packages/core/vka_core/sql/006_automatic_research.sql": "7e3e20235b1ffcbefa96e9a5294f1f1d88057320313b5ee80ecf13f2b68200e7",
+    "packages/core/vka_core/vector_sql/001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+    "packages/core/vka_core/vector_sql/002_index_lifecycle.sql": "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495",
+    "packages/core/vka_core/vector_sql/003_lexical_profile.sql": "a685de41d7005d7a636fbb71da99d755d020975006b760b67b368dd5fd93c483",
+    "packages/core/vka_core/vector_sql/004_topic_labels.sql": "4e0b25838d45744e7efb2e36edd0f91b2c5076072697b2d10db8038171be9912",
+    "packages/core/vka_core/vector_sql/005_topic_privacy.sql": "79bb4c0679800e35964b1b594c90744f2a45cb862a620ec87916c040bb10fa86",
+    "packages/core/vka_core/chat_sql/001_chat.sql": "14b6b109ee3d402d9943ea045b9fc7ca4bd3e1c4b171598b457078ff6624175a",
+    "packages/core/vka_core/chat_sql/002_chat_events.sql": "a5b5b7da2ad26ddb4d5f1f883a0af0be2bb47ec8b6a28ebf94b99c890ca69170",
+    "packages/core/vka_core/billing_sql/001_billing.sql": "1777dc5916355643652cff31346ba3b875a3364c84c00568a2da1b339998535f"
+  },
+  "checks": [
+    {
+      "command": [
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "-p",
+        "no:cacheprovider",
+        "-q",
+        "tests/test_local_delivery_integration.py",
+        "tests/test_privacy_cli.py",
+        "--junitxml=/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/author-validation-2-pytest.xml"
+      ],
+      "exit_code": 0,
+      "log": "evals/local-delivery-current-v1/author-validation-2-check-1.log",
+      "log_sha256": "0f2303a1afa260f769ff56a736e99a757cd149653d82530102636e26a4ed8393"
+    },
+    {
+      "command": [
+        ".venv/bin/ruff",
+        "check",
+        "--no-cache",
+        "tests/test_local_delivery_integration.py"
+      ],
+      "exit_code": 0,
+      "log": "evals/local-delivery-current-v1/author-validation-2-check-2.log",
+      "log_sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "command": [
+        ".venv/bin/ruff",
+        "format",
+        "--check",
+        "--no-cache",
+        "tests/test_local_delivery_integration.py"
+      ],
+      "exit_code": 0,
+      "log": "evals/local-delivery-current-v1/author-validation-2-check-3.log",
+      "log_sha256": "fd2299c9f1c6dc869070883e281051bfe93aacf66c1a3b0069f45b4aa410ca50"
+    }
+  ],
+  "scope": {
+    "real_postgresql": false,
+    "real_process_or_signal_lifecycle": false,
+    "legacy_local_mvp_tests_executed": false,
+    "external_network_or_download": false,
+    "repository_implementation_or_old_test_edits": false,
+    "git_or_basic_memory_operations": false
+  },
+  "hashes_after": {
+    "AGENTS.md": "566c10526c3e8d26d15f8f361548d59ab60cba5f217b5c496a6c72a9bd9928c1",
+    "CONTRIBUTING.md": "dbed0958cdeb0e9902f4252f6a4d61956c2cf3a669747d9ed5f87d86c784913b",
+    "docs/tasks/DEV-024.md": "60789944d668351c18c06c1fe159b7fd01df628872b9e8c65f9ae3d0f81cca07",
+    "scripts/local_mvp.py": "67973fa500c38b550c5686842ec338750fa063fbc2dc1e329dd5bb506c0813d9",
+    "scripts/pg_snapshot.py": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5",
+    "packages/core/vka_core/privacy_cli.py": "5b89c981e24a5b01563ec46491f6d15a8d9623c69aa32c152769da5968c94554",
+    "packages/core/vka_core/privacy.py": "68362f0f575479da22c4b9d1f4a4241d5224377edeb02c8d767f9abeb08c0fcb",
+    "tests/conftest.py": "9c00f516f6a59a87f89a2432f1c6d3f5fe1254b0e851ae345a4c01042396a561",
+    "tests/test_privacy_cli.py": "56e14a9bf51ec5fcf8eeff61976acc49ba012383c878dd17ccaa661a1aecca4e",
+    "tests/test_local_delivery_integration.py": "ac9c366621d898e88b8ab46343b42e7b190d4890a4a3bf612fc5b72a5f5cb8cb",
+    "evals/local-delivery-current-v1/author-run-offline.py": "61b868207dd2dde4bf0d688e0cce06053cc879878bcdc7759b40f037a9cb09a0",
+    "packages/core/vka_core/sql/001_queue.sql": "ece605a2f6aa67fc3bc3f3024485a1d57374bd78847b61cbe820f0208db6a3ff",
+    "packages/core/vka_core/sql/002_import_jobs.sql": "c8596e395bb79c198d4ac41a465f37863ed46030afb40407bb65f7d4fc52a1ed",
+    "packages/core/vka_core/sql/003_source_collection.sql": "16c5a255fe88ec95d36e07ca2d0bc0247cff21cef55a59505388db3558dc6ed2",
+    "packages/core/vka_core/sql/004_bounded_supplement.sql": "228e6e31faae7461c39aac4a79edadc0d86eb95aa79fd337c4b3b573f1bcad4e",
+    "packages/core/vka_core/sql/005_source_removals.sql": "7aa3c97bf9a36ef095cb11d13fec240354ba54ce43bc2aa40f396c442816e061",
+    "packages/core/vka_core/sql/006_automatic_research.sql": "7e3e20235b1ffcbefa96e9a5294f1f1d88057320313b5ee80ecf13f2b68200e7",
+    "packages/core/vka_core/vector_sql/001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+    "packages/core/vka_core/vector_sql/002_index_lifecycle.sql": "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495",
+    "packages/core/vka_core/vector_sql/003_lexical_profile.sql": "a685de41d7005d7a636fbb71da99d755d020975006b760b67b368dd5fd93c483",
+    "packages/core/vka_core/vector_sql/004_topic_labels.sql": "4e0b25838d45744e7efb2e36edd0f91b2c5076072697b2d10db8038171be9912",
+    "packages/core/vka_core/vector_sql/005_topic_privacy.sql": "79bb4c0679800e35964b1b594c90744f2a45cb862a620ec87916c040bb10fa86",
+    "packages/core/vka_core/chat_sql/001_chat.sql": "14b6b109ee3d402d9943ea045b9fc7ca4bd3e1c4b171598b457078ff6624175a",
+    "packages/core/vka_core/chat_sql/002_chat_events.sql": "a5b5b7da2ad26ddb4d5f1f883a0af0be2bb47ec8b6a28ebf94b99c890ca69170",
+    "packages/core/vka_core/billing_sql/001_billing.sql": "1777dc5916355643652cff31346ba3b875a3364c84c00568a2da1b339998535f"
+  },
+  "sources_stable_during_checks": true,
+  "finished_at": "2026-11-05T17:57:59.688006+00:00"
+}

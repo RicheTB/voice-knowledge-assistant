@@ -1,0 +1,7 @@
+{
+  "pyproject.toml": true,
+  "uv.lock": true,
+  "scripts/local_mvp.py": true,
+  "scripts/pg_snapshot.py": true,
+  "packages/core/vka_core/privacy_cli.py": true
+}

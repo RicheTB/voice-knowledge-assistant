@@ -1,0 +1,4 @@
+Using Python 3.11.16 environment at: /private/tmp/vka-dev024-clean-install/venv
+Resolved 66 packages in 11ms
+error: Failed to download `onnxruntime==1.31.1`
+  cause: Network connectivity is disabled, but the requested data wasn't found in the cache for: `https://files.pythonhosted.org/packages/fa/44/e9e04a60f726d16ba3abe30ab267e1569e061f7f6f0e175ee103661e1780/onnxruntime-1.31.1-cp311-cp311-macosx_14_0_arm64.whl`

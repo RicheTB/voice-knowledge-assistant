@@ -1,0 +1,83 @@
+{
+  "review_only": false,
+  "external_requests": 0,
+  "provider_calls": 0,
+  "topics": {
+    "topics": [
+      {
+        "topic_id": "kept",
+        "name": "合成恢复主题 kept",
+        "source_count": 1,
+        "indexed": true
+      },
+      {
+        "topic_id": "normal-trial",
+        "name": "本机试用合成资料",
+        "source_count": 0,
+        "indexed": false
+      }
+    ],
+    "next_after": null
+  },
+  "resumed_existing_topic_read_only": true,
+  "collection": {
+    "task_id": "76daaf34-7884-444a-ad2f-392f254e9a07",
+    "state": "succeeded",
+    "phase": "complete",
+    "request_count": 0,
+    "error_code": null,
+    "source_ids": [
+      "hours"
+    ],
+    "index": {
+      "task_id": "2ad86781-3ff3-4b2c-9076-e506c1b2436b",
+      "state": "succeeded",
+      "attempts": 1,
+      "owner_id": "local",
+      "scope_id": "normal-trial",
+      "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+      "base_data_revision": 0,
+      "base_index_revision": 0,
+      "result_generation_id": "8e4cacb8-9b6f-4ccd-94f6-a4fc3f574085",
+      "result_index_revision": 1,
+      "result_current": true,
+      "error_code": null,
+      "inputs": [
+        {
+          "source_id": "hours",
+          "raw_sha256": "e432bd0bae45de64646bebe2b4e65186dad5baae18a90b9d757a25a66c6a73b8",
+          "raw_size": 66,
+          "version_sha256": "e432bd0bae45de64646bebe2b4e65186dad5baae18a90b9d757a25a66c6a73b8"
+        }
+      ]
+    }
+  },
+  "import_seconds": 4.635247124999296,
+  "search": {
+    "schema_version": 1,
+    "snapshot": {
+      "generation_id": "8e4cacb8-9b6f-4ccd-94f6-a4fc3f574085",
+      "index_revision": 1,
+      "data_revision": 1,
+      "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1"
+    },
+    "result_kind": "evidence_candidates",
+    "retrieval_mode": "dense",
+    "evidence": [
+      {
+        "chunk_id": "bc4f4f4df774d33522ee460f291adac5da7eb25cb868fa2c71256616ce0e877d",
+        "source_id": "hours",
+        "version_sha256": "e432bd0bae45de64646bebe2b4e65186dad5baae18a90b9d757a25a66c6a73b8",
+        "chunker": "unicode-window-v1-256-32",
+        "ordinal": 0,
+        "start": 0,
+        "end": 22,
+        "text": "松鹤资料室每周三上午十点开放，下午五点关闭。",
+        "score": 0.7853796269810881
+      }
+    ]
+  },
+  "repeated_search_same_result": true,
+  "purged_topic_stays_closed": true,
+  "status": "passed"
+}

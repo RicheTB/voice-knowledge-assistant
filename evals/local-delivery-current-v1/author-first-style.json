@@ -1,0 +1,21 @@
+[
+  {
+    "command": [
+      ".venv/bin/ruff",
+      "check",
+      "tests/test_local_delivery_integration.py"
+    ],
+    "exit_code": 1,
+    "log": "evals/local-delivery-current-v1/author-first-style-1.log"
+  },
+  {
+    "command": [
+      ".venv/bin/ruff",
+      "format",
+      "--check",
+      "tests/test_local_delivery_integration.py"
+    ],
+    "exit_code": 1,
+    "log": "evals/local-delivery-current-v1/author-first-style-2.log"
+  }
+]

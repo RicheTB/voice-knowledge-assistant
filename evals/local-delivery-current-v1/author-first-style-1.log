@@ -1,0 +1,56 @@
+E501 Line too long (102 > 100)
+   --> tests/test_local_delivery_integration.py:453:101
+    |
+451 |         ]
+452 |         argv, env, timeout = h.calls[0]
+453 |         assert argv[:5] == [local.sys.executable, "-I", "-m", "vka_core.privacy_cli", "--no-env-file"]
+    |                                                                                                     ^^
+454 |         assert timeout == 300
+455 |         assert env == {
+    |
+
+E501 Line too long (104 > 100)
+   --> tests/test_local_delivery_integration.py:462:101
+    |
+460 |         h.factory.assert_called_once_with(local.dsn(h.root))
+461 |         if command == "replay-deletion":
+462 |             h.repo.replay.assert_called_once_with("local", h.manifest, INSTANCE, "topic-original", True)
+    |                                                                                                     ^^^^
+463 |         elif command == "export-deletion":
+464 |             h.repo.manifest.assert_called_once_with("local", "topic-original")
+    |
+
+E501 Line too long (104 > 100)
+   --> tests/test_local_delivery_integration.py:477:101
+    |
+475 | def test_busy_root_refuses_before_config_assets_or_database(harness, command, monkeypatch):
+476 |     h = harness
+477 |     monkeypatch.setattr(local, "config", lambda root: pytest.fail("read config without exclusive lock"))
+    |                                                                                                     ^^^^
+478 |     with local.locked(h.root), pytest.raises(local.LocalError, match="^stack_is_busy$"):
+479 |         local.privacy_operation(arguments(h, command))
+    |
+
+E501 Line too long (102 > 100)
+   --> tests/test_local_delivery_integration.py:567:101
+    |
+565 |             getattr(h.repo, name).side_effect = RuntimeError("synthetic-provider-secret")
+566 |     else:
+567 |         monkeypatch.setattr(privacy_cli, "_write", Mock(side_effect=OSError("synthetic-file-secret")))
+    |                                                                                                     ^^
+568 |     args = arguments(h, command)
+569 |     argv = [command, "--root", str(h.root), "--output", str(args.output)]
+    |
+
+E501 Line too long (101 > 100)
+   --> tests/test_local_delivery_integration.py:594:101
+    |
+592 |     h = harness
+593 |     real_write = privacy_cli._write
+594 |     monkeypatch.setattr(privacy_cli, "_write", Mock(side_effect=OSError("synthetic-output-failure")))
+    |                                                                                                     ^
+595 |     with pytest.raises(local.LocalError, match="^privacy_outcome_unknown_check_original_receipt$"):
+596 |         local.privacy_operation(arguments(h, "replay-deletion", "lost.json"))
+    |
+
+Found 5 errors.
