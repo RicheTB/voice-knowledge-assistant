@@ -1,0 +1,35 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-p",
+    "no:cacheprovider",
+    "-q",
+    "tests/test_local_delivery_integration.py",
+    "tests/test_privacy_cli.py"
+  ],
+  "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+  "started_at": "2026-11-05T17:55:25.587276+00:00",
+  "hashes_before": {
+    "tests/test_local_delivery_integration.py": "9a2b57e876a86f0b2c9cdc2ab6685d82a4b698b170f739c921da8d1ba03c1f0d",
+    "tests/test_privacy_cli.py": "56e14a9bf51ec5fcf8eeff61976acc49ba012383c878dd17ccaa661a1aecca4e",
+    "tests/conftest.py": "9c00f516f6a59a87f89a2432f1c6d3f5fe1254b0e851ae345a4c01042396a561",
+    "scripts/local_mvp.py": "67973fa500c38b550c5686842ec338750fa063fbc2dc1e329dd5bb506c0813d9",
+    "scripts/pg_snapshot.py": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5",
+    "packages/core/vka_core/privacy_cli.py": "5b89c981e24a5b01563ec46491f6d15a8d9623c69aa32c152769da5968c94554",
+    "packages/core/vka_core/privacy.py": "68362f0f575479da22c4b9d1f4a4241d5224377edeb02c8d767f9abeb08c0fcb"
+  },
+  "exit_code": 0,
+  "finished_at": "2026-11-05T17:55:26.182488+00:00",
+  "hashes_after": {
+    "tests/test_local_delivery_integration.py": "9a2b57e876a86f0b2c9cdc2ab6685d82a4b698b170f739c921da8d1ba03c1f0d",
+    "tests/test_privacy_cli.py": "56e14a9bf51ec5fcf8eeff61976acc49ba012383c878dd17ccaa661a1aecca4e",
+    "tests/conftest.py": "9c00f516f6a59a87f89a2432f1c6d3f5fe1254b0e851ae345a4c01042396a561",
+    "scripts/local_mvp.py": "67973fa500c38b550c5686842ec338750fa063fbc2dc1e329dd5bb506c0813d9",
+    "scripts/pg_snapshot.py": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5",
+    "packages/core/vka_core/privacy_cli.py": "5b89c981e24a5b01563ec46491f6d15a8d9623c69aa32c152769da5968c94554",
+    "packages/core/vka_core/privacy.py": "68362f0f575479da22c4b9d1f4a4241d5224377edeb02c8d767f9abeb08c0fcb"
+  }
+}

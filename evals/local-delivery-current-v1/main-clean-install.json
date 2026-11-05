@@ -1,0 +1,54 @@
+{
+  "new_environment": "/private/tmp/vka-dev024-clean-install",
+  "network": false,
+  "steps": [
+    {
+      "command": [
+        "/Users/zyb/.local/bin/uv",
+        "export",
+        "--frozen",
+        "--offline",
+        "--format",
+        "requirements-txt",
+        "--group",
+        "embedding",
+        "--no-emit-project",
+        "--output-file",
+        "/private/tmp/vka-dev024-clean-install/requirements.txt",
+        "--cache-dir",
+        "/private/tmp/vka-uv-cache"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/Users/zyb/.local/bin/uv",
+        "venv",
+        "--python",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "/private/tmp/vka-dev024-clean-install/venv",
+        "--offline",
+        "--cache-dir",
+        "/private/tmp/vka-uv-cache"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/Users/zyb/.local/bin/uv",
+        "pip",
+        "sync",
+        "--python",
+        "/private/tmp/vka-dev024-clean-install/venv/bin/python",
+        "--offline",
+        "--require-hashes",
+        "/private/tmp/vka-dev024-clean-install/requirements.txt",
+        "--cache-dir",
+        "/private/tmp/vka-uv-cache"
+      ],
+      "returncode": 1
+    }
+  ],
+  "passed": false,
+  "scope": "fresh Python environment from cached locked dependencies and wheel; not fresh OS prerequisites or real provider quality"
+}

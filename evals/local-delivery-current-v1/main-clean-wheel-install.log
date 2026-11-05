@@ -1,0 +1,5 @@
+Using Python 3.11.16 environment at: /private/tmp/vka-dev024-clean-install/venv
+Resolved 1 package in 1ms
+Prepared 1 package in 11ms
+Installed 1 package in 3ms
+ + voice-knowledge-assistant==0.22.0 (from file:///private/tmp/vka-dev024-dist/voice_knowledge_assistant-0.22.0-py3-none-any.whl)

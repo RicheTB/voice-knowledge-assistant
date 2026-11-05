@@ -2,9 +2,9 @@
 
 个人本机优先的知识助手。首版目标是有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：DEV001～014、DEV016～023工程验收通过，最新发布回执见任务与PR；完整MVP仍未验收。** 已有本机Web、PG持久导入/pgvector、混合检索/Redis，以及[授权文本对话、历史和显式记忆](docs/authorized-chat.md)。DEV014已通过有界网页/PDF/上传、原文溯源与持久采集工程验收；准确测试与未完成项读[任务票](docs/tasks/DEV-014.md)。本地工程通过不代表真实供应商、完整质量或MVP最终验收通过。
+**当前状态：DEV001～014、DEV016～024工程验收通过，最新发布回执见任务与PR；完整MVP仍未验收。** 已有本机Web、PG持久导入/pgvector、混合检索/Redis，以及[授权文本对话、历史和显式记忆](docs/authorized-chat.md)。DEV014已通过有界网页/PDF/上传、原文溯源与持久采集工程验收；准确测试与未完成项读[任务票](docs/tasks/DEV-014.md)。本地工程通过不代表真实供应商、完整质量或MVP最终验收通过。
 
-本机运行/备份恢复工具在[DEV015草稿PR13](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，尚未合入main；异常信号动态签收仍有缺口。用户选择先使用模拟数据，[DEV016中文合成场景评测](docs/tasks/DEV-016.md)已交付：固定8份资料/16题、真实本地BGE和PG、模拟SDK响应。重跑方式和检索/生成质量边界见[评测说明](evals/synthetic-scenarios-v1/README.md)。真实主题/文本模型质量、问题驱动搜索补采、用户保留/RPO及最终验收仍待完成。
+0.22.0提供[本机启动与停写备份恢复手册](docs/LOCAL-RUNBOOK.md)：固定专用PG/Redis/API/Worker，FORMAT3完整核对隐私及研究表，恢复保持hold并可显式重放后续删除。开发整合状态见[DEV024](docs/tasks/DEV-024.md)；[DEV015草稿历史](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)的异常信号动态签收缺口仍保留。用户选择先使用模拟数据，[DEV016中文合成场景评测](docs/tasks/DEV-016.md)已交付：固定8份资料/16题、真实本地BGE和PG、模拟SDK响应。重跑方式和检索/生成质量边界见[评测说明](evals/synthetic-scenarios-v1/README.md)。真实主题/文本模型质量、开放网络搜索/语义研究、用户保留/RPO及最终验收仍待完成。
 
 0.15.1在[DEV017](docs/tasks/DEV-017.md)修复中文短追问：“这份/这些/这段/这条/这项”等及对应“那”字指代会使用当前有效会话上一条用户问题；忘记、资料失效或没有当前会话前文时不从其他记录借用。保留本机查询长度限制，详情及语义局限见[对话契约](docs/chat-core.md)。原DEV016报告不改写，新验证位于[DEV017证据](evals/followup-context-v1/README.md)。
 
@@ -56,7 +56,9 @@ DEV010增加[jieba/FTS混合检索与Redis配置](apps/api/README.md#混合检�
 
 仓库默认私有；未选择开源许可证。不上传密钥、用户资料、记忆库全量、模型权重、数据库或真实会话日志。不因仓库私有而降低数据保护要求。
 
-## 本地运行（DEV-001）
+## 开发骨架运行（DEV-001）
+
+实际试用请先按[本机手册](docs/LOCAL-RUNBOOK.md)启动完整服务；下面仅为开发骨架的单服务入口。
 
 基线：Python 3.11.16、uv 0.12.16、macOS arm64。精确应用依赖见uv.lock；不修改系统Python。首次联网安装仅下载开源包。没有对应Python时，uv可能下载该固定版本。
 
@@ -224,3 +226,4 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 |v0.17.0-doc|2026-11-05|Codex|新增DEV019指定来源问题补采入口与范围，修正当前任务说明|
 |v0.18.0-doc|2026-11-05|Codex|增加DEV020本地有界摘录、失效与授权入口，保留语义总结/质量门禁|
 |v0.21.0-doc|2026-11-06|Codex|补预授权自动补采与空主题入口、限额/不自动收费边界及操作契约|
+|v0.22.0-doc|2026-11-06|Codex|增加完整本机启动/停写备份与恢复删除重放入口，保留旧异常签收/跨版本升级和真实质量限制|

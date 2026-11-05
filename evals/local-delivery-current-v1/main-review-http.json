@@ -1,0 +1,20 @@
+{
+  "review_only": true,
+  "external_requests": 0,
+  "provider_calls": 0,
+  "topics": {
+    "topics": [
+      {
+        "topic_id": "kept",
+        "name": "合成恢复主题 kept",
+        "source_count": 1,
+        "indexed": true
+      }
+    ],
+    "next_after": null
+  },
+  "business_write_blocked": true,
+  "research_write_blocked": true,
+  "purged_topic_stays_closed": true,
+  "status": "passed"
+}

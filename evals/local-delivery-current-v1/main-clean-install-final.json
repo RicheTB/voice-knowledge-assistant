@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "environment": "/private/tmp/vka-dev024-clean-install/venv",
+  "python": "3.11.16",
+  "application_version": "0.22.0",
+  "locked_requirements_sha_checked": true,
+  "public_package_download_used": true,
+  "model_weights_downloaded": false,
+  "existing_os_pg_redis_model_prerequisites": true,
+  "clean_imports_passed": true,
+  "new_database_initialized_and_stopped": true,
+  "format": 3,
+  "initial_cache_attempts": "main-clean-install.json and main-clean-default-cache.log; neither succeeded",
+  "source_logs": [
+    "main-clean-locked-install.log",
+    "main-clean-wheel-install.log",
+    "main-clean-import.log",
+    "main-clean-init.log"
+  ],
+  "scope": "fresh Python venv and wheel installation plus initialization; not new OS provisioning"
+}

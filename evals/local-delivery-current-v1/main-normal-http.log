@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/local-delivery-current-v1/main-normal-http.py", line 26, in <module>
+    assert created.status_code == 201, created.text
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {"topic":{"topic_id":"normal-trial","name":"本机试用合成资料","source_count":0,"indexed":false}}

@@ -1,0 +1,191 @@
+unformatted: File would be reformatted
+   --> tests/test_local_delivery_integration.py:174:20
+    |
+173 |     # A future table within a known schema must be scanned without a code allowlist.
+    -     catalog.tables['vka_research.future_table'] = ['{"中文": "值"}']
+174 +     catalog.tables["vka_research.future_table"] = ['{"中文": "值"}']
+175 |     result = local.inventory(catalog, lock=lock)
+--------------------------------------------------------------------------------
+180 |         raw = catalog.tables[table][0].encode("utf-8")
+    -         assert result[table]["sha256"] == hashlib.sha256(
+    -             len(raw).to_bytes(8, "big") + raw
+    -         ).hexdigest()
+181 +         assert (
+182 +             result[table]["sha256"] == hashlib.sha256(len(raw).to_bytes(8, "big") + raw).hexdigest()
+183 +         )
+184 |     assert result["vka_chat.messages"] == {"rows": 0, "sha256": hashlib.sha256(b"").hexdigest()}
+--------------------------------------------------------------------------------
+236 |             for schema, folder in {
+    -                 "vka_queue": "sql", "vka_vector": "vector_sql",
+    -                 "vka_chat": "chat_sql", "vka_billing": "billing_sql",
+237 +                 "vka_queue": "sql",
+238 +                 "vka_vector": "vector_sql",
+239 +                 "vka_chat": "chat_sql",
+240 +                 "vka_billing": "billing_sql",
+241 |             }.items()
+--------------------------------------------------------------------------------
+450 |         assert h.events == [
+    -             "artifacts", "database-enter", "connect", "migrations", "disconnect",
+    -             "privacy-cli", "database-exit",
+451 +             "artifacts",
+452 +             "database-enter",
+453 +             "connect",
+454 +             "migrations",
+455 +             "disconnect",
+456 +             "privacy-cli",
+457 +             "database-exit",
+458 |         ]
+459 |         argv, env, timeout = h.calls[0]
+    -         assert argv[:5] == [local.sys.executable, "-I", "-m", "vka_core.privacy_cli", "--no-env-file"]
+460 +         assert argv[:5] == [
+461 +             local.sys.executable,
+462 +             "-I",
+463 +             "-m",
+464 +             "vka_core.privacy_cli",
+465 +             "--no-env-file",
+466 +         ]
+467 |         assert timeout == 300
+468 |         assert env == {
+    -             "PATH": "/usr/bin:/bin", "LC_ALL": "C", "LANG": "C", "TZ": "UTC",
+469 +             "PATH": "/usr/bin:/bin",
+470 +             "LC_ALL": "C",
+471 +             "LANG": "C",
+472 +             "TZ": "UTC",
+473 |             "VKA_DATABASE_URL": local.dsn(h.root),
+--------------------------------------------------------------------------------
+477 |         if command == "replay-deletion":
+    -             h.repo.replay.assert_called_once_with("local", h.manifest, INSTANCE, "topic-original", True)
+478 +             h.repo.replay.assert_called_once_with(
+479 +                 "local", h.manifest, INSTANCE, "topic-original", True
+480 +             )
+481 |         elif command == "export-deletion":
+--------------------------------------------------------------------------------
+494 |     h = harness
+    -     monkeypatch.setattr(local, "config", lambda root: pytest.fail("read config without exclusive lock"))
+495 +     monkeypatch.setattr(
+496 +         local, "config", lambda root: pytest.fail("read config without exclusive lock")
+497 +     )
+498 |     with local.locked(h.root), pytest.raises(local.LocalError, match="^stack_is_busy$"):
+--------------------------------------------------------------------------------
+510 |
+    - @pytest.mark.parametrize("missing", [
+    -     "--manifest", "--confirm-instance-id", "--confirm-topic-id", "--acknowledge-stopped-restore",
+    - ])
+511 + @pytest.mark.parametrize(
+512 +     "missing",
+513 +     [
+514 +         "--manifest",
+515 +         "--confirm-instance-id",
+516 +         "--confirm-topic-id",
+517 +         "--acknowledge-stopped-restore",
+518 +     ],
+519 + )
+520 | def test_local_parser_requires_all_replay_confirmations(harness, missing):
+--------------------------------------------------------------------------------
+524 |         ("--manifest", str(h.root / "manifest.json")),
+    -         ("--confirm-instance-id", INSTANCE), ("--confirm-topic-id", "topic-original"),
+525 +         ("--confirm-instance-id", INSTANCE),
+526 +         ("--confirm-topic-id", "topic-original"),
+527 |         ("--acknowledge-stopped-restore", None),
+--------------------------------------------------------------------------------
+541 |     if command == "replay-deletion":
+    -         argv += ["--manifest", str(h.root / "manifest.json"), "--confirm-instance-id", INSTANCE,
+    -                  "--confirm-topic-id", "topic-original", "--acknowledge-stopped-restore"]
+542 +         argv += [
+543 +             "--manifest",
+544 +             str(h.root / "manifest.json"),
+545 +             "--confirm-instance-id",
+546 +             INSTANCE,
+547 +             "--confirm-topic-id",
+548 +             "topic-original",
+549 +             "--acknowledge-stopped-restore",
+550 +         ]
+551 |     else:
+--------------------------------------------------------------------------------
+600 |     else:
+    -         monkeypatch.setattr(privacy_cli, "_write", Mock(side_effect=OSError("synthetic-file-secret")))
+601 +         monkeypatch.setattr(
+602 +             privacy_cli, "_write", Mock(side_effect=OSError("synthetic-file-secret"))
+603 +         )
+604 |     args = arguments(h, command)
+605 |     argv = [command, "--root", str(h.root), "--output", str(args.output)]
+606 |     if command == "replay-deletion":
+    -         argv += ["--manifest", str(args.manifest), "--confirm-instance-id", INSTANCE,
+    -                  "--confirm-topic-id", args.topic_id, "--acknowledge-stopped-restore"]
+607 +         argv += [
+608 +             "--manifest",
+609 +             str(args.manifest),
+610 +             "--confirm-instance-id",
+611 +             INSTANCE,
+612 +             "--confirm-topic-id",
+613 +             args.topic_id,
+614 +             "--acknowledge-stopped-restore",
+615 +         ]
+616 |     else:
+--------------------------------------------------------------------------------
+636 |     real_write = privacy_cli._write
+    -     monkeypatch.setattr(privacy_cli, "_write", Mock(side_effect=OSError("synthetic-output-failure")))
+637 +     monkeypatch.setattr(
+638 +         privacy_cli, "_write", Mock(side_effect=OSError("synthetic-output-failure"))
+639 +     )
+640 |     with pytest.raises(local.LocalError, match="^privacy_outcome_unknown_check_original_receipt$"):
+--------------------------------------------------------------------------------
+677 |     output = tmp_path / "migrated.json"
+    -     assert privacy_cli.main((["--no-env-file"] if no_env else []) + [
+    -         "migrate", "--output", str(output),
+    -     ]) == 0
+678 +     assert (
+679 +         privacy_cli.main(
+680 +             (["--no-env-file"] if no_env else [])
+681 +             + [
+682 +                 "migrate",
+683 +                 "--output",
+684 +                 str(output),
+685 +             ]
+686 +         )
+687 +         == 0
+688 +     )
+689 |     if no_env:
+--------------------------------------------------------------------------------
+705 |     monkeypatch.setattr(privacy_cli, "PrivacyRepository", factory)
+    -     assert privacy_cli.main((["--no-env-file"] if no_env else []) + [
+    -         "migrate", "--output", str(tmp_path / "out.json"),
+    -     ]) == code
+706 +     assert (
+707 +         privacy_cli.main(
+708 +             (["--no-env-file"] if no_env else [])
+709 +             + [
+710 +                 "migrate",
+711 +                 "--output",
+712 +                 str(tmp_path / "out.json"),
+713 +             ]
+714 +         )
+715 +         == code
+716 +     )
+717 |     assert factory.call_count == int(no_env)
+--------------------------------------------------------------------------------
+738 |     # branches are replaced; a queue-only or partial initializer cannot pass.
+    -     for cls, name in [(WorkspaceRepository, "workspace"), (ChatRepository, "chat"),
+    -                       (BillingRepository, "billing")]:
+739 +     for cls, name in [
+740 +         (WorkspaceRepository, "workspace"),
+741 +         (ChatRepository, "chat"),
+742 +         (BillingRepository, "billing"),
+743 +     ]:
+744 +
+745 |         def branch(self, name=name):
+--------------------------------------------------------------------------------
+762 |         assert "migrations" not in h.events
+    -         assert events == ["inputs", "workspace", "chat", "billing"][:
+    -             ["workspace", "chat", "billing"].index(fail_branch) + 2
+    -         ]
+763 +         assert (
+764 +             events
+765 +             == ["inputs", "workspace", "chat", "billing"][
+766 +                 : ["workspace", "chat", "billing"].index(fail_branch) + 2
+767 +             ]
+768 +         )
+769 |     else:
+    |
+
+1 file would be reformatted

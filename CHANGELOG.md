@@ -1,5 +1,11 @@
 # 版本记录
 
+## 0.22.0 — 2026-11-06
+
+- DEV024：从DEV015草稿整合正常本机前台启动、停写备份和新根恢复；完整PrivacyRepository迁移，FORMAT3逐表核对privacy/research等七schema，缺失/未知项目schema拒绝。
+- 停机锁保护的删除清单导出、恢复hold重放及原key回执恢复；复用privacy CLI并显式禁dotenv，不自动解锁hold、退款unknown或调用模型。
+- 无新依赖，原catalog helper不变；FORMAT2旧草稿不兼容、跨版本自动升级未提供；原异常信号动态验证限制保持，操作见docs/LOCAL-RUNBOOK.md。
+
 ## 0.21.0 — 2026-11-06
 
 - DEV023：预授权精确网址的零候选自动补采；同响应一次决定、同问题同授权版本去重、次数和请求额度PG预占，固定一轮且不自动再回答。

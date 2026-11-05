@@ -1,0 +1,10 @@
+{
+  "wheel": "voice_knowledge_assistant-0.22.0-py3-none-any.whl",
+  "sha256": "48f04c99a7d09b242bb3bf818e3424fee05ce338b626bce1e63e141692412828",
+  "changed_package_files_match": {
+    "vka_api/main.py": true,
+    "vka_core/privacy_cli.py": true
+  },
+  "operator_scripts": "scripts/local_mvp.py and pg_snapshot.py distributed via repository checkout, not wheel",
+  "full_clean_dependency_install": "passed after fixed hash-checked public dependency installation; see main-clean-install-final.json"
+}
