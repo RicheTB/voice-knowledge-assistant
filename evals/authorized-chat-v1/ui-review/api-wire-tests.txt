@@ -1,0 +1,46 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /private/tmp/vka-dev013-ui-review
+collected 3 items
+
+../../../../../private/tmp/vka-dev013-ui-review/test_api_wire.py ..F     [100%]
+
+=================================== FAILURES ===================================
+___________ test_real_route_cursor_invalid_is_409_before_sse_headers ___________
+
+    def test_real_route_cursor_invalid_is_409_before_sse_headers():
+        class Streams:
+            def events(self, *args):
+                raise ChatError('invalid_cursor')
+        async def scenario():
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app(Streams())), base_url='http://synthetic.local') as client:
+                result = await client.get(BASE + f'/events?after={RID}:1:999')
+                assert result.status_code == 409
+                assert result.json()['error']['code'] == 'invalid_cursor'
+                assert not result.headers['content-type'].startswith('text/event-stream')
+>       asyncio.run(scenario())
+
+/private/tmp/vka-dev013-ui-review/test_api_wire.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app(Streams())), base_url='http://synthetic.local') as client:
+            result = await client.get(BASE + f'/events?after={RID}:1:999')
+>           assert result.status_code == 409
+E           assert 503 == 409
+E            +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+/private/tmp/vka-dev013-ui-review/test_api_wire.py:95: AssertionError
+=========================== short test summary info ============================
+FAILED ../../../../../private/tmp/vka-dev013-ui-review/test_api_wire.py::test_real_route_cursor_invalid_is_409_before_sse_headers
+========================= 1 failed, 2 passed in 1.33s ==========================

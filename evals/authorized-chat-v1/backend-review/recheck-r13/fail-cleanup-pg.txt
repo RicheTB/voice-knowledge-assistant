@@ -1,0 +1,154 @@
+$ /opt/homebrew/opt/postgresql@17/bin/initdb -D /private/tmp/vka-dev013-review/pg-2lg082q8/data -U vka_review -A trust --no-locale -E UTF8
+The files belonging to this database system will be owned by user "zyb".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+creating directory /private/tmp/vka-dev013-review/pg-2lg082q8/data ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... posix
+selecting default "max_connections" ... 100
+selecting default "shared_buffers" ... 128MB
+selecting default time zone ... Asia/Shanghai
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+Success. You can now start the database server using:
+
+    '/opt/homebrew/opt/postgresql@17/bin/pg_ctl' -D /private/tmp/vka-dev013-review/pg-2lg082q8/data -l logfile start
+
+
+$ /opt/homebrew/opt/postgresql@17/bin/pg_ctl -D /private/tmp/vka-dev013-review/pg-2lg082q8/data -l /private/tmp/vka-dev013-review/pg-2lg082q8/postgres.log -w start
+waiting for server to start.... done
+server started
+
+$ /Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python -B -m pytest -q -p no:cacheprovider --basetemp=/private/tmp/vka-dev013-review/pg-2lg082q8/pytest-tmp /private/tmp/vka-dev013-review/recheck-r13/test_fail_cleanup_pg.py
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_fail_persistence_retains_owner_until_repeated_cancellation_settles[invalid_answer] _
+
+state = <vka_core.billing.BillingRepository object at 0x10ffcb1d0>
+initial = 'invalid_answer'
+
+    @pytest.mark.parametrize('initial',['cancel','invalid_answer'])
+    def test_fail_persistence_retains_owner_until_repeated_cancellation_settles(state,initial):
+        async def scenario():
+            entered,release,finished=threading.Event(),threading.Event(),threading.Event()
+            wire_entered=asyncio.Event()
+            class Repo(AuthorizedChatRepository):
+                def fail(self,*args):
+                    entered.set()
+                    assert release.wait(5)
+                    try: return super().fail(*args)
+                    finally: finished.set()
+            repo=Repo(state._dsn)
+            conversation,search=setup_answer(repo)
+            calls=[]
+            async def handler(request):
+                calls.append(request)
+                wire_entered.set()
+                if initial=='cancel': await asyncio.Event().wait()
+                value=completion()
+                value['choices'][0]['message']['content']='not JSON'
+                return httpx.Response(200,json=value)
+            adapter=make_runtime(handler)
+            service=AuthorizedChatService(repo,search,adapter)
+            task=asyncio.create_task(service.answer('owner','topic',conversation,'key','资料在哪？'))
+            observation={}
+            try:
+                await asyncio.wait_for(wire_entered.wait(),3)
+                if initial=='cancel': task.cancel()
+                assert await asyncio.to_thread(entered.wait,3)
+                for _ in range(3):
+                    task.cancel()
+                    await asyncio.sleep(0)
+                acquired=service._slot.acquire(blocking=False)
+                if acquired: service._slot.release()
+                row=repo.get_by_key('owner','topic',conversation,'key')
+                observation.update(outer_done=task.done(),slot_free=acquired,response_state=row['state'],totals=totals(repo))
+                assert not task.done(),observation
+                assert not acquired,observation
+                release.set()
+                with pytest.raises(asyncio.CancelledError): await task
+                assert await asyncio.to_thread(finished.wait,3)
+                assert repo.get_by_key('owner','topic',conversation,'key')['state']=='failed'
+                assert totals(repo)==((0,315802,0,315802) if initial=='cancel' else (13,0,13,0))
+                assert len(calls)==1
+            finally:
+                release.set()
+                if not task.done(): task.cancel()
+                await asyncio.gather(task,return_exceptions=True)
+                await asyncio.to_thread(finished.wait,3)
+                observation.update(final_state=repo.get_by_key('owner','topic',conversation,'key')['state'],final_totals=totals(repo))
+                Path('/private/tmp/vka-dev013-review/recheck-r13/cleanup-'+initial+'.json').write_text(json.dumps(observation,indent=2))
+                await adapter.close()
+>       asyncio.run(scenario())
+
+/private/tmp/vka-dev013-review/recheck-r13/test_fail_cleanup_pg.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario():
+        entered,release,finished=threading.Event(),threading.Event(),threading.Event()
+        wire_entered=asyncio.Event()
+        class Repo(AuthorizedChatRepository):
+            def fail(self,*args):
+                entered.set()
+                assert release.wait(5)
+                try: return super().fail(*args)
+                finally: finished.set()
+        repo=Repo(state._dsn)
+        conversation,search=setup_answer(repo)
+        calls=[]
+        async def handler(request):
+            calls.append(request)
+            wire_entered.set()
+            if initial=='cancel': await asyncio.Event().wait()
+            value=completion()
+            value['choices'][0]['message']['content']='not JSON'
+            return httpx.Response(200,json=value)
+        adapter=make_runtime(handler)
+        service=AuthorizedChatService(repo,search,adapter)
+        task=asyncio.create_task(service.answer('owner','topic',conversation,'key','资料在哪？'))
+        observation={}
+        try:
+            await asyncio.wait_for(wire_entered.wait(),3)
+            if initial=='cancel': task.cancel()
+            assert await asyncio.to_thread(entered.wait,3)
+            for _ in range(3):
+                task.cancel()
+                await asyncio.sleep(0)
+            acquired=service._slot.acquire(blocking=False)
+            if acquired: service._slot.release()
+            row=repo.get_by_key('owner','topic',conversation,'key')
+            observation.update(outer_done=task.done(),slot_free=acquired,response_state=row['state'],totals=totals(repo))
+>           assert not task.done(),observation
+E           AssertionError: {'outer_done': True, 'slot_free': True, 'response_state': 'running', 'totals': (13, 0, 13, 0)}
+E           assert not True
+E            +  where True = <built-in method done of _asyncio.Task object at 0x11276b580>()
+E            +    where <built-in method done of _asyncio.Task object at 0x11276b580> = <Task cancelled name='Task-20' coro=<GroundedChatService.answer() done, defined at /Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/grounded_chat.py:73>>.done
+
+/private/tmp/vka-dev013-review/recheck-r13/test_fail_cleanup_pg.py:51: AssertionError
+=========================== short test summary info ============================
+FAILED ../../../../../private/tmp/vka-dev013-review/recheck-r13/test_fail_cleanup_pg.py::test_fail_persistence_retains_owner_until_repeated_cancellation_settles[invalid_answer]
+1 failed, 1 passed in 2.30s
+
+$ /opt/homebrew/opt/postgresql@17/bin/pg_ctl -D /private/tmp/vka-dev013-review/pg-2lg082q8/data -m fast -w stop
+waiting for server to shut down.... done
+server stopped
+
+Receipt: /private/tmp/vka-dev013-review/pg-2lg082q8/receipt.json

@@ -1,0 +1,42 @@
+{
+  "mutation": "delete_profile_memory",
+  "before_revision": 2,
+  "after_revision": 3,
+  "snapshot_status": 409,
+  "snapshot_body": {
+    "error": {
+      "code": "context_changed"
+    }
+  },
+  "sse_status": 200,
+  "events": [
+    {
+      "stream_id": "a3367b5b-1b28-47e6-9054-4fd54779dfc6",
+      "generation": 1,
+      "stream_seq": 1,
+      "kind": "started",
+      "batch_seq": null,
+      "text": null,
+      "state": "running"
+    },
+    {
+      "stream_id": "a3367b5b-1b28-47e6-9054-4fd54779dfc6",
+      "generation": 1,
+      "stream_seq": 2,
+      "kind": "text",
+      "batch_seq": 1,
+      "text": "项目资料由PostgreSQL保存。",
+      "state": null
+    },
+    {
+      "stream_id": "a3367b5b-1b28-47e6-9054-4fd54779dfc6",
+      "generation": 1,
+      "stream_seq": 3,
+      "kind": "terminal",
+      "batch_seq": null,
+      "text": null,
+      "state": "succeeded"
+    }
+  ],
+  "calls": 1
+}

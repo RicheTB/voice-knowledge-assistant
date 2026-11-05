@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+collected 132 items
+
+tests/test_agent_runtime.py ............................................ [ 33%]
+........................................................................ [ 87%]
+................                                                         [100%]
+
+============================= 132 passed in 2.73s ==============================

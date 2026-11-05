@@ -1,0 +1,152 @@
+{
+  "at_utc": "2026-11-05T04:37:48.910858+00:00",
+  "reviewer": "Hegel",
+  "scope": "DEV013-C UI-R1 incremental independent acceptance",
+  "decision": "UI-R1 closed at frozen hashes; frontend review completed within synthetic/jsdom scope",
+  "changed_source_hashes": {
+    "apps/client/src/chat.test.tsx": {
+      "before": "5532757b3a1f30c275bcbcb720b8a1558d4eb1cb5ec7c8c5530401329f753d76",
+      "after": "3807fb0d3d042d941e7bca916869e488c8ff9f2a2dd19ea735f49e4d7b29cddf"
+    },
+    "apps/client/src/ChatPanel.tsx": {
+      "before": "22d3d1c737329d8c6bde921f26303b574b01f7e8379073467795dfb446060855",
+      "after": "bc1c1f34ca3192cb40a7f18698af8b0ea148651b0e3bbc685b3429946e20476a"
+    }
+  },
+  "all_other_client_sources_unchanged": true,
+  "matches_user_hashes_and_author_manifest": true,
+  "client_source_drift": [],
+  "old_evidence_unchanged_count": 34,
+  "original_probe_copies": {
+    "review-interactions.test.tsx": {
+      "original_sha256": "a32cbb7d67b4dc51fbe637f663265e11209dcf3ff7a66b2a678c71e7f8188ceb",
+      "replay_sha256": "a32cbb7d67b4dc51fbe637f663265e11209dcf3ff7a66b2a678c71e7f8188ceb"
+    },
+    "review-api-wire.test.tsx": {
+      "original_sha256": "8cf75fb87e30b3e48d9362a2f3ec402d0640e9ca40f6fc5d76b26394efd8f5bc",
+      "replay_sha256": "8cf75fb87e30b3e48d9362a2f3ec402d0640e9ca40f6fc5d76b26394efd8f5bc"
+    },
+    "api-wire-success.sse": {
+      "original_sha256": "c232e8cff824cf9137397a68f10272a6f79f1cd389da04a8dc2e8953b936a91a",
+      "replay_sha256": "c232e8cff824cf9137397a68f10272a6f79f1cd389da04a8dc2e8953b936a91a"
+    },
+    "api-wire-timeout.sse": {
+      "original_sha256": "02f4e24c1c290b359ca55a34f22fffb0a29d22734e45c31468e3c0e733d60720",
+      "replay_sha256": "02f4e24c1c290b359ca55a34f22fffb0a29d22734e45c31468e3c0e733d60720"
+    },
+    "api-wire-snapshot.json": {
+      "original_sha256": "5ddee3407d78e9718aebc5d737350540529b62602174f6cb15bc1101401ca268",
+      "replay_sha256": "5ddee3407d78e9718aebc5d737350540529b62602174f6cb15bc1101401ca268"
+    }
+  },
+  "r1_observation": {
+    "pendingKey": "fa15ef4d-4edf-41e2-b99c-68bb1e27429a",
+    "wronglyUnlocked": false,
+    "responsePostCount": 2,
+    "uniquePostKeys": 2
+  },
+  "commands": [
+    {
+      "cwd": "/private/tmp/vka-dev013-ui-review/r1-revalidation/client",
+      "command": "env -i PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:/usr/bin:/bin DEBUG_PRINT_LIMIT=800 NO_COLOR=1 node node_modules/vitest/vitest.mjs run src/review-interactions.test.tsx -t 'R1: previously linked success must not unlock a newer unknown operation via old history' --reporter=verbose",
+      "log": "original-r1.txt",
+      "exit_code": 0,
+      "passed": 1,
+      "failed": 0,
+      "skipped_by_name_filter": 20
+    },
+    {
+      "cwd": "/private/tmp/vka-dev013-ui-review/r1-revalidation/client",
+      "command": "env -i PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:/usr/bin:/bin DEBUG_PRINT_LIMIT=800 NO_COLOR=1 node node_modules/vitest/vitest.mjs run --reporter=json --outputFile=/private/tmp/vka-dev013-ui-review/r1-revalidation/all-tests.json",
+      "log": "all-tests.txt",
+      "structured_results": "all-tests.json",
+      "exit_code": 0,
+      "passed": 94,
+      "failed": 0,
+      "skipped": 0,
+      "author_cases": 71,
+      "independent_cases": 23
+    },
+    {
+      "cwd": "/private/tmp/vka-dev013-ui-review/r1-revalidation/client",
+      "command": "env -i PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:/usr/bin:/bin NO_COLOR=1 npm run build",
+      "log": "build.txt",
+      "exit_code": 0,
+      "typecheck": "passed",
+      "build": "passed"
+    },
+    {
+      "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+      "command": "env -i PATH=/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -B -m pytest -p no:cacheprovider /private/tmp/vka-dev013-ui-review/r1-revalidation/test_api_wire_r4.py --basetemp=/private/tmp/vka-dev013-ui-review/r1-revalidation/pytest-r4-wire",
+      "log": "r4-wire-tests.txt",
+      "exit_code": 0,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "results": {
+    "frontend_author": {
+      "pass": 71,
+      "fail": 0,
+      "skip": 0
+    },
+    "frontend_independent": {
+      "pass": 23,
+      "fail": 0,
+      "skip": 0
+    },
+    "r4_route_serialization": {
+      "pass": 3,
+      "fail": 0,
+      "skip": 0
+    },
+    "build": "passed"
+  },
+  "r4_wire_comparison": {
+    "previous_route_sha256": "b60f822c8c75c741627d23abc50d44a83bec748a4cc45eb6dbc3072f3bcb69eb",
+    "current_route_sha256": "48b19d16ccf2196e3a37ade3fd18edd9d48bae88add87e135cbc787aef1c489b",
+    "old_success_wire_sha256": "c232e8cff824cf9137397a68f10272a6f79f1cd389da04a8dc2e8953b936a91a",
+    "new_success_wire_sha256": "c232e8cff824cf9137397a68f10272a6f79f1cd389da04a8dc2e8953b936a91a",
+    "success_wire_byte_identical": true,
+    "snapshot_json_equal": true,
+    "expected_event_sequence": [
+      1,
+      2,
+      3
+    ],
+    "observed_store_read_sequence_asserted": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "semantics": "Preflight returns one event but is discarded; fresh single-row reads return started/text/terminal exactly once, gapless. Comment-only EOF and pre-header cursor409 verified; no real backpressure/PG/security acceptance claimed."
+  },
+  "sdk_tests_rerun": false,
+  "sdk_hashes_unchanged": {
+    "packages/core/vka_core/agent_runtime.py": "3ebb6927405ed59be1fc1e4585ec9ac8f61c53a4cbb1c669b2c3e96b8b91613d",
+    "tests/test_agent_runtime.py": "c5ec3deec9039e05a44063c57c0d0fc84a4fb24310aea4bad8e69fec2094f490"
+  },
+  "no_repository_source_edits": true,
+  "no_installs_network_real_provider_git_or_bm": true,
+  "not_run": [
+    "real browser/CSP/layout/accessibility",
+    "PG/e2e",
+    "SDK",
+    "Meitner R4 backpressure/revocation audit",
+    "real provider/billing"
+  ]
+}

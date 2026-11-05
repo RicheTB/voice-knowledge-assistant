@@ -1,0 +1,471 @@
+FFFFF..F.......                                                          [100%]
+=================================== FAILURES ===================================
+___________ test_known_wire_usage_survives_output_rejection[length] ____________
+
+bad = 'length'
+
+    @pytest.mark.parametrize("bad", ["length", "overrun", "refusal", "bad_request_id"])
+    def test_known_wire_usage_survives_output_rejection(bad):
+        async def scenario():
+            repo, calls, value = Ledger(), [], completion()
+            headers = {}
+            if bad == "length":
+                value["choices"][0]["finish_reason"] = "length"
+            elif bad == "overrun":
+                value["usage"].update(completion_tokens=1025, total_tokens=1037)
+            elif bad == "refusal":
+                value["choices"][0]["message"]["refusal"] = "synthetic refusal"
+            else:
+                headers["x-request-id"] = "synthetic invalid request id"
+            def handler(request):
+                calls.append(request)
+                return httpx.Response(200, json=value, headers=headers)
+            adapter = runtime(handler)
+            try:
+                result = await ask(AuthorizedChatService(repo, Search(), adapter))
+                assert len(calls) == 1
+                assert result["state"] == "failed" and result["result"] is None
+                assert repo.settlements == [("rid", 12, value["usage"]["completion_tokens"])], (
+                    f"Known wire usage lost: settlements={repo.settlements}, operations={repo.ops}, response={result}")
+            finally:
+                await adapter.close()
+>       asyncio.run(scenario())
+
+/private/tmp/vka-dev013-review/test_gateway_review.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario():
+        repo, calls, value = Ledger(), [], completion()
+        headers = {}
+        if bad == "length":
+            value["choices"][0]["finish_reason"] = "length"
+        elif bad == "overrun":
+            value["usage"].update(completion_tokens=1025, total_tokens=1037)
+        elif bad == "refusal":
+            value["choices"][0]["message"]["refusal"] = "synthetic refusal"
+        else:
+            headers["x-request-id"] = "synthetic invalid request id"
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200, json=value, headers=headers)
+        adapter = runtime(handler)
+        try:
+            result = await ask(AuthorizedChatService(repo, Search(), adapter))
+            assert len(calls) == 1
+            assert result["state"] == "failed" and result["result"] is None
+>           assert repo.settlements == [("rid", 12, value["usage"]["completion_tokens"])], (
+                f"Known wire usage lost: settlements={repo.settlements}, operations={repo.ops}, response={result}")
+E               AssertionError: Known wire usage lost: settlements=[], operations={'rid': 'unknown'}, response={'response_id': 'rid', 'conversation_id': 'conversation', 'state': 'failed', 'result': None, 'error_code': 'provider_outcome_unknown'}
+E               assert [] == [('rid', 12, 7)]
+E                 
+E                 Right contains one more item: ('rid', 12, 7)
+E                 Use -v to get more diff
+
+/private/tmp/vka-dev013-review/test_gateway_review.py:106: AssertionError
+___________ test_known_wire_usage_survives_output_rejection[overrun] ___________
+
+bad = 'overrun'
+
+    @pytest.mark.parametrize("bad", ["length", "overrun", "refusal", "bad_request_id"])
+    def test_known_wire_usage_survives_output_rejection(bad):
+        async def scenario():
+            repo, calls, value = Ledger(), [], completion()
+            headers = {}
+            if bad == "length":
+                value["choices"][0]["finish_reason"] = "length"
+            elif bad == "overrun":
+                value["usage"].update(completion_tokens=1025, total_tokens=1037)
+            elif bad == "refusal":
+                value["choices"][0]["message"]["refusal"] = "synthetic refusal"
+            else:
+                headers["x-request-id"] = "synthetic invalid request id"
+            def handler(request):
+                calls.append(request)
+                return httpx.Response(200, json=value, headers=headers)
+            adapter = runtime(handler)
+            try:
+                result = await ask(AuthorizedChatService(repo, Search(), adapter))
+                assert len(calls) == 1
+                assert result["state"] == "failed" and result["result"] is None
+                assert repo.settlements == [("rid", 12, value["usage"]["completion_tokens"])], (
+                    f"Known wire usage lost: settlements={repo.settlements}, operations={repo.ops}, response={result}")
+            finally:
+                await adapter.close()
+>       asyncio.run(scenario())
+
+/private/tmp/vka-dev013-review/test_gateway_review.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario():
+        repo, calls, value = Ledger(), [], completion()
+        headers = {}
+        if bad == "length":
+            value["choices"][0]["finish_reason"] = "length"
+        elif bad == "overrun":
+            value["usage"].update(completion_tokens=1025, total_tokens=1037)
+        elif bad == "refusal":
+            value["choices"][0]["message"]["refusal"] = "synthetic refusal"
+        else:
+            headers["x-request-id"] = "synthetic invalid request id"
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200, json=value, headers=headers)
+        adapter = runtime(handler)
+        try:
+            result = await ask(AuthorizedChatService(repo, Search(), adapter))
+            assert len(calls) == 1
+            assert result["state"] == "failed" and result["result"] is None
+>           assert repo.settlements == [("rid", 12, value["usage"]["completion_tokens"])], (
+                f"Known wire usage lost: settlements={repo.settlements}, operations={repo.ops}, response={result}")
+E               AssertionError: Known wire usage lost: settlements=[], operations={'rid': 'unknown'}, response={'response_id': 'rid', 'conversation_id': 'conversation', 'state': 'failed', 'result': None, 'error_code': 'provider_outcome_unknown'}
+E               assert [] == [('rid', 12, 1025)]
+E                 
+E                 Right contains one more item: ('rid', 12, 1025)
+E                 Use -v to get more diff
+
+/private/tmp/vka-dev013-review/test_gateway_review.py:106: AssertionError
+___________ test_known_wire_usage_survives_output_rejection[refusal] ___________
+
+bad = 'refusal'
+
+    @pytest.mark.parametrize("bad", ["length", "overrun", "refusal", "bad_request_id"])
+    def test_known_wire_usage_survives_output_rejection(bad):
+        async def scenario():
+            repo, calls, value = Ledger(), [], completion()
+            headers = {}
+            if bad == "length":
+                value["choices"][0]["finish_reason"] = "length"
+            elif bad == "overrun":
+                value["usage"].update(completion_tokens=1025, total_tokens=1037)
+            elif bad == "refusal":
+                value["choices"][0]["message"]["refusal"] = "synthetic refusal"
+            else:
+                headers["x-request-id"] = "synthetic invalid request id"
+            def handler(request):
+                calls.append(request)
+                return httpx.Response(200, json=value, headers=headers)
+            adapter = runtime(handler)
+            try:
+                result = await ask(AuthorizedChatService(repo, Search(), adapter))
+                assert len(calls) == 1
+                assert result["state"] == "failed" and result["result"] is None
+                assert repo.settlements == [("rid", 12, value["usage"]["completion_tokens"])], (
+                    f"Known wire usage lost: settlements={repo.settlements}, operations={repo.ops}, response={result}")
+            finally:
+                await adapter.close()
+>       asyncio.run(scenario())
+
+/private/tmp/vka-dev013-review/test_gateway_review.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario():
+        repo, calls, value = Ledger(), [], completion()
+        headers = {}
+        if bad == "length":
+            value["choices"][0]["finish_reason"] = "length"
+        elif bad == "overrun":
+            value["usage"].update(completion_tokens=1025, total_tokens=1037)
+        elif bad == "refusal":
+            value["choices"][0]["message"]["refusal"] = "synthetic refusal"
+        else:
+            headers["x-request-id"] = "synthetic invalid request id"
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200, json=value, headers=headers)
+        adapter = runtime(handler)
+        try:
+            result = await ask(AuthorizedChatService(repo, Search(), adapter))
+            assert len(calls) == 1
+            assert result["state"] == "failed" and result["result"] is None
+>           assert repo.settlements == [("rid", 12, value["usage"]["completion_tokens"])], (
+                f"Known wire usage lost: settlements={repo.settlements}, operations={repo.ops}, response={result}")
+E               AssertionError: Known wire usage lost: settlements=[], operations={'rid': 'unknown'}, response={'response_id': 'rid', 'conversation_id': 'conversation', 'state': 'failed', 'result': None, 'error_code': 'invalid_provider_response'}
+E               assert [] == [('rid', 12, 7)]
+E                 
+E                 Right contains one more item: ('rid', 12, 7)
+E                 Use -v to get more diff
+
+/private/tmp/vka-dev013-review/test_gateway_review.py:106: AssertionError
+_______ test_known_wire_usage_survives_output_rejection[bad_request_id] ________
+
+bad = 'bad_request_id'
+
+    @pytest.mark.parametrize("bad", ["length", "overrun", "refusal", "bad_request_id"])
+    def test_known_wire_usage_survives_output_rejection(bad):
+        async def scenario():
+            repo, calls, value = Ledger(), [], completion()
+            headers = {}
+            if bad == "length":
+                value["choices"][0]["finish_reason"] = "length"
+            elif bad == "overrun":
+                value["usage"].update(completion_tokens=1025, total_tokens=1037)
+            elif bad == "refusal":
+                value["choices"][0]["message"]["refusal"] = "synthetic refusal"
+            else:
+                headers["x-request-id"] = "synthetic invalid request id"
+            def handler(request):
+                calls.append(request)
+                return httpx.Response(200, json=value, headers=headers)
+            adapter = runtime(handler)
+            try:
+                result = await ask(AuthorizedChatService(repo, Search(), adapter))
+                assert len(calls) == 1
+                assert result["state"] == "failed" and result["result"] is None
+                assert repo.settlements == [("rid", 12, value["usage"]["completion_tokens"])], (
+                    f"Known wire usage lost: settlements={repo.settlements}, operations={repo.ops}, response={result}")
+            finally:
+                await adapter.close()
+>       asyncio.run(scenario())
+
+/private/tmp/vka-dev013-review/test_gateway_review.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario():
+        repo, calls, value = Ledger(), [], completion()
+        headers = {}
+        if bad == "length":
+            value["choices"][0]["finish_reason"] = "length"
+        elif bad == "overrun":
+            value["usage"].update(completion_tokens=1025, total_tokens=1037)
+        elif bad == "refusal":
+            value["choices"][0]["message"]["refusal"] = "synthetic refusal"
+        else:
+            headers["x-request-id"] = "synthetic invalid request id"
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200, json=value, headers=headers)
+        adapter = runtime(handler)
+        try:
+            result = await ask(AuthorizedChatService(repo, Search(), adapter))
+            assert len(calls) == 1
+            assert result["state"] == "failed" and result["result"] is None
+>           assert repo.settlements == [("rid", 12, value["usage"]["completion_tokens"])], (
+                f"Known wire usage lost: settlements={repo.settlements}, operations={repo.ops}, response={result}")
+E               AssertionError: Known wire usage lost: settlements=[], operations={'rid': 'unknown'}, response={'response_id': 'rid', 'conversation_id': 'conversation', 'state': 'failed', 'result': None, 'error_code': 'invalid_provider_response'}
+E               assert [] == [('rid', 12, 7)]
+E                 
+E                 Right contains one more item: ('rid', 12, 7)
+E                 Use -v to get more diff
+
+/private/tmp/vka-dev013-review/test_gateway_review.py:106: AssertionError
+______ test_receipt_keys_are_unique_across_operations_without_request_id _______
+
+    async def scenario():
+        repo, calls = Ledger(), []
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200, json=completion())
+        adapter = runtime(handler)
+        service = AuthorizedChatService(repo, Search(), adapter)
+        bundle = SimpleNamespace(context_revision=0, payload=dict(question="synthetic", history=[], memories=[], evidence=[], context_limited=False))
+        try:
+            await service._generate("owner", "topic", "response-one", "token-one", None, bundle)
+            try:
+>               await service._generate("owner", "topic", "response-two", "token-two", None, bundle)
+
+/private/tmp/vka-dev013-review/test_gateway_review.py:125: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+packages/core/vka_core/authorized_chat.py:116: in _generate
+    await asyncio.shield(settlement)
+packages/core/vka_core/grounded_chat.py:30: in _db
+    return await asyncio.to_thread(getattr(self.repository, method), *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/threads.py:25: in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/concurrent/futures/thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/private/tmp/vka-dev013-review/test_gateway_review.py:62: in settle
+    if not BillingRepository._receipt(Conn(), owner, op, key, event):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <test_gateway_review.Ledger.settle.<locals>.Conn object at 0x10de2cbd0>
+owner = 'owner', operation_id = 'response-two'
+receipt_key = 'usage-72845e4ea8806f48772e89ffab46d58a27d2c50acf8d8b29a0e2d848f5c7ae73'
+event = {'action': 'settle_usage', 'input_tokens': 12, 'output_tokens': 7}
+
+    @staticmethod
+    def _receipt(conn, owner, operation_id, receipt_key, event):
+        previous = conn.execute(
+            "SELECT * FROM vka_billing.receipts WHERE owner_id=%s AND receipt_key=%s",
+            (owner, receipt_key),
+        ).fetchone()
+        if previous:
+            if previous["operation_id"] != operation_id or previous["event"] != event:
+>               raise BillingError("idempotency_conflict")
+E               vka_core.billing.BillingError: idempotency_conflict
+
+packages/core/vka_core/billing.py:506: BillingError
+
+During handling of the above exception, another exception occurred:
+
+    def test_receipt_keys_are_unique_across_operations_without_request_id():
+        async def scenario():
+            repo, calls = Ledger(), []
+            def handler(request):
+                calls.append(request)
+                return httpx.Response(200, json=completion())
+            adapter = runtime(handler)
+            service = AuthorizedChatService(repo, Search(), adapter)
+            bundle = SimpleNamespace(context_revision=0, payload=dict(question="synthetic", history=[], memories=[], evidence=[], context_limited=False))
+            try:
+                await service._generate("owner", "topic", "response-one", "token-one", None, bundle)
+                try:
+                    await service._generate("owner", "topic", "response-two", "token-two", None, bundle)
+                except Exception as exc:
+                    pytest.fail(f"Second genuine call cannot settle: {type(exc).__name__}:{exc}; keys={repo.keys}; ops={repo.ops}; wire_calls={len(calls)}")
+                assert len(calls) == 2 and len(repo.settlements) == 2
+                assert len(set(repo.keys)) == 2
+            finally:
+                await adapter.close()
+>       asyncio.run(scenario())
+
+/private/tmp/vka-dev013-review/test_gateway_review.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario():
+        repo, calls = Ledger(), []
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200, json=completion())
+        adapter = runtime(handler)
+        service = AuthorizedChatService(repo, Search(), adapter)
+        bundle = SimpleNamespace(context_revision=0, payload=dict(question="synthetic", history=[], memories=[], evidence=[], context_limited=False))
+        try:
+            await service._generate("owner", "topic", "response-one", "token-one", None, bundle)
+            try:
+                await service._generate("owner", "topic", "response-two", "token-two", None, bundle)
+            except Exception as exc:
+>               pytest.fail(f"Second genuine call cannot settle: {type(exc).__name__}:{exc}; keys={repo.keys}; ops={repo.ops}; wire_calls={len(calls)}")
+E               Failed: Second genuine call cannot settle: BillingError:idempotency_conflict; keys=['usage-72845e4ea8806f48772e89ffab46d58a27d2c50acf8d8b29a0e2d848f5c7ae73', 'usage-72845e4ea8806f48772e89ffab46d58a27d2c50acf8d8b29a0e2d848f5c7ae73']; ops={'response-one': 'settled', 'response-two': 'unknown'}; wire_calls=2
+
+/private/tmp/vka-dev013-review/test_gateway_review.py:127: Failed
+____________ test_repeated_cancel_waits_for_known_usage_settlement _____________
+
+    def test_repeated_cancel_waits_for_known_usage_settlement():
+        async def scenario():
+            entered, release = threading.Event(), threading.Event()
+            class SlowLedger(Ledger):
+                def settle(self, *args):
+                    entered.set()
+                    assert release.wait(4)
+                    return super().settle(*args)
+            repo = SlowLedger()
+            adapter = runtime(lambda request: httpx.Response(200, json=completion()))
+            service = AuthorizedChatService(repo, Search(), adapter)
+            task = asyncio.create_task(ask(service))
+            try:
+                assert await asyncio.to_thread(entered.wait, 3)
+                for _ in range(3):
+                    task.cancel()
+                    await asyncio.sleep(0)
+                assert not task.done()
+                assert not service._slot.acquire(blocking=False)
+                release.set()
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+                assert repo.settlements == [("rid", 12, 7)]
+                assert repo.ops == {"rid": "settled"}
+                assert repo.row["result"] is None
+            finally:
+                release.set()
+                if not task.done():
+                    await asyncio.gather(task, return_exceptions=True)
+                await adapter.close()
+>       asyncio.run(scenario())
+
+/private/tmp/vka-dev013-review/test_gateway_review.py:198: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario():
+        entered, release = threading.Event(), threading.Event()
+        class SlowLedger(Ledger):
+            def settle(self, *args):
+                entered.set()
+                assert release.wait(4)
+                return super().settle(*args)
+        repo = SlowLedger()
+        adapter = runtime(lambda request: httpx.Response(200, json=completion()))
+        service = AuthorizedChatService(repo, Search(), adapter)
+        task = asyncio.create_task(ask(service))
+        try:
+            assert await asyncio.to_thread(entered.wait, 3)
+            for _ in range(3):
+                task.cancel()
+                await asyncio.sleep(0)
+>           assert not task.done()
+E           AssertionError: assert not True
+E            +  where True = <built-in method done of _asyncio.Task object at 0x10df1a680>()
+E            +    where <built-in method done of _asyncio.Task object at 0x10df1a680> = <Task cancelled name='Task-144' coro=<ask() done, defined at /Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_chat_independent_core.py:115>>.done
+
+/private/tmp/vka-dev013-review/test_gateway_review.py:185: AssertionError
+=========================== short test summary info ============================
+FAILED ../../../../../private/tmp/vka-dev013-review/test_gateway_review.py::test_known_wire_usage_survives_output_rejection[length]
+FAILED ../../../../../private/tmp/vka-dev013-review/test_gateway_review.py::test_known_wire_usage_survives_output_rejection[overrun]
+FAILED ../../../../../private/tmp/vka-dev013-review/test_gateway_review.py::test_known_wire_usage_survives_output_rejection[refusal]
+FAILED ../../../../../private/tmp/vka-dev013-review/test_gateway_review.py::test_known_wire_usage_survives_output_rejection[bad_request_id]
+FAILED ../../../../../private/tmp/vka-dev013-review/test_gateway_review.py::test_receipt_keys_are_unique_across_operations_without_request_id
+FAILED ../../../../../private/tmp/vka-dev013-review/test_gateway_review.py::test_repeated_cancel_waits_for_known_usage_settlement
+6 failed, 9 passed in 1.18s

@@ -21,11 +21,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
+            if config.api_chat_enabled and app.state.chat_service.runtime is not None:
+                await app.state.chat_service.runtime.close()
             if config.api_search_enabled:
                 app.state.search_service.close()
             app.state.started = False
 
-    app = FastAPI(title="Voice Knowledge Assistant", version="0.13.0", lifespan=lifespan)
+    app = FastAPI(title="Voice Knowledge Assistant", version="0.14.0", lifespan=lifespan)
     app.state.settings = config
     app.state.started = False
 
@@ -72,6 +74,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.workspace_repository = WorkspaceRepository(config.database_url.get_secret_value())
         app.include_router(workspace_router)
         app.include_router(web_router)
+
+    if config.api_chat_enabled:
+        from vka_core.agent_runtime import AgentRuntime
+        from vka_core.authorized_chat import AuthorizedChatRepository, AuthorizedChatService
+        from vka_core.chat_stream import ChatStreamRepository
+
+        from vka_api.chat_routes import router as chat_router
+
+        dsn = config.database_url.get_secret_value()
+        runtime = None
+        if config.text_api_key is not None:
+            runtime = AgentRuntime(
+                model_id=config.text_model_id,
+                base_url=config.text_base_url,
+                api_key=config.text_api_key.get_secret_value(),
+                timeout_seconds=config.text_timeout_seconds,
+                max_output_tokens=config.text_max_output_tokens,
+            )
+        app.state.chat_repository = AuthorizedChatRepository(dsn)
+        app.state.chat_streams = ChatStreamRepository(
+            dsn, result_guard=app.state.chat_repository._finish_guard
+        )
+        app.state.chat_service = AuthorizedChatService(
+            app.state.chat_repository, app.state.search_service, runtime
+        )
+        app.include_router(chat_router)
 
     if config.api_imports_enabled or config.api_search_enabled:
         from vka_api.local_http import LocalHTTP, problem

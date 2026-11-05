@@ -1,0 +1,7 @@
+{
+  "drift": [
+    "src/api.ts",
+    "src/ChatPanel.tsx",
+    "src/ChatSettings.tsx"
+  ]
+}

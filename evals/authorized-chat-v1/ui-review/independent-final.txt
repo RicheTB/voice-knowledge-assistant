@@ -1,0 +1,51 @@
+
+ RUN  v5.1.0 /private/tmp/vka-dev013-ui-review/client-snapshot
+
+ ✓ src/review-api-wire.test.tsx > frontend parser consumes bytes serialized by actual FastAPI chat_routes, split bytewise 11ms
+ ✓ src/review-api-wire.test.tsx > actual bounded-close route bytes leave UI explicit recovery, without GET or POST retry 328ms
+stdout | src/review-interactions.test.tsx > R1: previously linked success must not unlock a newer unknown operation via old history
+R1_OBSERVATION {"pendingKey":"adc8afb8-eaf7-4c6f-a155-f2f52e860e32","wronglyUnlocked":true,"responsePostCount":3,"uniquePostKeys":3}
+
+ × src/review-interactions.test.tsx > R1: previously linked success must not unlock a newer unknown operation via old history 416ms
+   → reading the old success must preserve the newer pending-operation lock: expected true to be false // Object.is equality
+ ✓ src/review-interactions.test.tsx > terminal revalidation pending then topic ignores late old body 134ms
+ ✓ src/review-interactions.test.tsx > terminal revalidation pending then logout ignores late old body 109ms
+ ✓ src/review-interactions.test.tsx > terminal revalidation pending then cancel ignores late old body 107ms
+ ✓ src/review-interactions.test.tsx > terminal revalidation pending then recover ignores late old body 123ms
+ ✓ src/review-interactions.test.tsx > snapshot expiry 409 removes previously verified answer and audit text, preserving key and no repost 110ms
+ ✓ src/review-interactions.test.tsx > actual server-style 30s comment-only close requires explicit resnapshot and never retries POST 143ms
+ ✓ src/review-interactions.test.tsx > SSE missing-tail cannot expose unverified Chinese output 84ms
+ ✓ src/review-interactions.test.tsx > SSE stream-gap cannot expose unverified Chinese output 85ms
+ ✓ src/review-interactions.test.tsx > SSE batch-gap cannot expose unverified Chinese output 78ms
+ ✓ src/review-interactions.test.tsx > SSE duplicate cannot expose unverified Chinese output 79ms
+ ✓ src/review-interactions.test.tsx > UTF8 split through every byte plus duplicate events preserves exact Chinese and terminal state 1ms
+ ✓ src/review-interactions.test.tsx > editing an existing profile-memory grant still defaults all consent and all budgets empty 44ms
+ ✓ src/review-interactions.test.tsx > private credential, question, answer and memory never touch browser storage during actual interactions 80ms
+ ✓ src/review-interactions.test.tsx > unknown previous-month reservation never presents implicit refund or triggers reconciliation on read 50ms
+ ✓ src/review-interactions.test.tsx > exact decimal amount 0.000001 round-trips to integer microUSD 0ms
+ ✓ src/review-interactions.test.tsx > exact decimal amount 0.999999 round-trips to integer microUSD 0ms
+ ✓ src/review-interactions.test.tsx > exact decimal amount 999999.999999 round-trips to integer microUSD 0ms
+ ✓ src/review-interactions.test.tsx > exact decimal amount 1000000.000000 round-trips to integer microUSD 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/review-interactions.test.tsx > R1: previously linked success must not unlock a newer unknown operation via old history
+AssertionError: reading the old success must preserve the newer pending-operation lock: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/review-interactions.test.tsx:42:101
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 20 passed (21)
+   Start at  12:15:08
+   Duration  3.07s (tests 45%, environment 43%, setup 6%, transform 4%, import 1%)
+

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "voice-knowledge-assistant"
-version = "0.13.0"
+version = "0.14.0"
 description = "Local-first knowledge assistant: API and worker foundation"
 requires-python = ">=3.11,<3.12"
 dependencies = [
@@ -37,6 +37,7 @@ vka-vectors = "vka_core.vector_cli:main"
 vka-index = "vka_core.index_cli:main"
 vka-import-jobs = "vka_core.import_cli:main"
 vka-chat = "vka_core.chat_cli:main"
+vka-billing = "vka_core.billing_cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["apps/api/vka_api", "apps/worker/vka_worker", "packages/core/vka_core"]

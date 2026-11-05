@@ -1,0 +1,1 @@
+Original fail probe writes fixed recheck-r13/cleanup-*.json paths. New observations copied here; previous invalid_answer values restored from the preserved prior failure log and recorded observation. Probe code/assertions and old fail-cleanup-pg.txt were not changed.

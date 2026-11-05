@@ -1,0 +1,55 @@
+{
+  "at_utc": "2026-11-05T04:41:02.316960+00:00",
+  "decision": "CSS-only scope/hash/style cascade accepted; browser hover/narrow viewport pending main",
+  "reviewer": "Hegel",
+  "source_changes": [
+    "apps/client/src/styles.css"
+  ],
+  "styles_before_sha256": "1c18363e21f3ca534674329e3a39fd21f648fe981c6dc1cd3e93caa1d1dc5cb3",
+  "styles_after_sha256": "b8ecb67d7caa06095b34b0817ce2ad28b0841603f162480eb2489115a1e35f68",
+  "exact_selector_only_delta": true,
+  "all_other_client_files_unchanged": true,
+  "frozen_behavior_and_dependencies": {
+    "apps/client/src/ChatPanel.tsx": "bc1c1f34ca3192cb40a7f18698af8b0ea148651b0e3bbc685b3429946e20476a",
+    "apps/client/src/chat.test.tsx": "3807fb0d3d042d941e7bca916869e488c8ff9f2a2dd19ea735f49e4d7b29cddf",
+    "apps/client/package.json": "1ed1dc37b3653f56e58af52384f28b3353816bb40ff3d83d59ec45e3be4cc49d",
+    "apps/client/package-lock.json": "4ad5def52caa4bcd9f82374c187b8f4a7bab1ad8c2bee5b415198fea2bb14ff5"
+  },
+  "source_drift_during_review": [],
+  "built_assets_sha256": {
+    "apps/client/dist/assets/index-DNUwFMRP.css": "c3cbd5fd38555b85987ade882e92e9d4f294d1d95b764e0295a461cded091b76",
+    "apps/client/dist/assets/index-BbfNhs7D.js": "087d3cfd258442e8181973be0b8406a886f0c19baead4ebe4e4a7587c5a8bc22",
+    "apps/client/dist/index.html": "0c848e42e1183c932e1722514e38166df1bc28959451d2555366ac189a0f621c"
+  },
+  "built_css_rule": "button.button-primary:not(:disabled):hover,.view-tabs button[aria-pressed=true]:not(:disabled):hover{background:#28514d}",
+  "specificity": {
+    "global button:not(:disabled):hover": [
+      0,
+      2,
+      1
+    ],
+    "selected .view-tabs button[aria-pressed=true]": [
+      0,
+      2,
+      1
+    ],
+    "new primary hover": [
+      0,
+      3,
+      1
+    ],
+    "new selected hover": [
+      0,
+      4,
+      1
+    ]
+  },
+  "static_white_on_28514d_contrast_ratio": 8.844490603115183,
+  "author_build_typecheck_log": "author-hover-build.log: PASS; not rerun by reviewer",
+  "reviewer_tests_run": 0,
+  "reviewer_builds_run": 0,
+  "previous_behavior_evidence": "r1-revalidation/RECEIPT.md:94 passed; retained, not rerun or added to CSS evidence",
+  "browser_checks": "not run; main owns hover/narrow/disabled/focus verification",
+  "repository_writes": 0,
+  "git_bm_network_provider_installs": 0
+}

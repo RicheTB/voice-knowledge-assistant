@@ -54,3 +54,19 @@ test('timed-out mutation remains unknown and is sent exactly once',async()=>{
   expect(fetcher).toHaveBeenCalledTimes(1);
   api.dispose();
 });
+
+test('chat explicitly permits the 125-second backend wait, then times out once without reposting',async()=>{
+  vi.useFakeTimers();
+  const fetcher=vi.fn().mockImplementation((_path,options)=>new Promise((_resolve,reject)=>{
+    options.signal.addEventListener('abort',()=>reject(new DOMException('aborted','AbortError')),{once:true});
+  }));
+  vi.stubGlobal('fetch',fetcher);
+  const api=new Api('synthetic',()=>{});
+  const pending=new Requests(api).get('/v1/topics/t/conversations/c/responses',{key:'original',question:'中文'},'POST',130000).catch(e=>e);
+  await vi.advanceTimersByTimeAsync(125000);
+  expect(fetcher.mock.calls[0][1].signal.aborted).toBe(false);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(outcomeUnknown(await pending)).toBe(true);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  api.dispose();
+});

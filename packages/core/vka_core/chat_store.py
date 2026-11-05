@@ -473,6 +473,9 @@ class ChatRepository(QueueRepository):
             if not self._matches(scope, snapshot):
                 self._terminal(conn, response_id, "failed", "snapshot_changed")
                 return False
+            if not self._finish_guard(conn, owner, topic, response_id, result):
+                self._terminal(conn, response_id, "failed", "authorization_changed")
+                return False
             conn.execute(
                 "UPDATE vka_chat.responses SET state='succeeded',token=NULL,result=%s,"
                 "snapshot=%s,updated_at=clock_timestamp() WHERE response_id=%s",
@@ -488,6 +491,10 @@ class ChatRepository(QueueRepository):
                 result["answer"],
             )
             return True
+
+    def _finish_guard(self, conn, owner, topic, response_id, result):
+        """Called under the owner/scope locks; public chat adds its billing/grant check."""
+        return True
 
     def fail(self, owner, topic, response_id, token, code):
         owner, topic = map(_identifier, (owner, topic))

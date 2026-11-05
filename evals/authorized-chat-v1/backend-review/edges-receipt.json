@@ -1,0 +1,35 @@
+{
+  "command": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python -B -m pytest -q -p no:cacheprovider --basetemp=/private/tmp/vka-dev013-review/edges-tmp /private/tmp/vka-dev013-review/test_gateway_edges.py",
+  "env": {
+    "PATH": "/usr/bin:/bin",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core:/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+    "TMPDIR": "/private/tmp/vka-dev013-review"
+  },
+  "started": "2026-11-05T03:48:49.495324+00:00",
+  "exit_code": 0,
+  "before": {
+    "packages/core/vka_core/authorized_chat.py": "22775b2de70bdef2d24b741f3f591f237d80e68d3ba0d4bcac840203d1343444",
+    "packages/core/vka_core/provider_profiles.py": "223871ebff3d00da0f4b9c370017187de615573430c814f36e4730c9b9c88d42",
+    "packages/core/vka_core/agent_runtime.py": "ae315e32a464c076b0d355842e07591bab1fc091238cc5c5ad061ef5b28eafdb",
+    "packages/core/vka_core/grounded_chat.py": "37ac7d06473ec587036d40edbf8947c268e0264582c849ca86c4ac71e2ff6c8f",
+    "packages/core/vka_core/chat_store.py": "7a1dfad822212f384f76a08f397123a4b9881a63f8d3a86aa276f3c580100ded",
+    "packages/core/vka_core/billing.py": "c67d0b994acf035edc0c3261c59e37d3540aec201945a99d22e2b279f9ccd5b6",
+    "packages/core/vka_core/billing_sql/001_billing.sql": "1777dc5916355643652cff31346ba3b875a3364c84c00568a2da1b339998535f",
+    "tests/test_chat_independent_core.py": "7c18025a61b0316bd05e18485ceb693e9af2073bac51639faa1a395817159140",
+    "tests/test_authorized_chat.py": "56aaedfa13a2bf4fe0754517e584addb72aeae88b4a0f05a6900a0c12330c425"
+  },
+  "after": {
+    "packages/core/vka_core/authorized_chat.py": "22775b2de70bdef2d24b741f3f591f237d80e68d3ba0d4bcac840203d1343444",
+    "packages/core/vka_core/provider_profiles.py": "223871ebff3d00da0f4b9c370017187de615573430c814f36e4730c9b9c88d42",
+    "packages/core/vka_core/agent_runtime.py": "ae315e32a464c076b0d355842e07591bab1fc091238cc5c5ad061ef5b28eafdb",
+    "packages/core/vka_core/grounded_chat.py": "37ac7d06473ec587036d40edbf8947c268e0264582c849ca86c4ac71e2ff6c8f",
+    "packages/core/vka_core/chat_store.py": "7a1dfad822212f384f76a08f397123a4b9881a63f8d3a86aa276f3c580100ded",
+    "packages/core/vka_core/billing.py": "c67d0b994acf035edc0c3261c59e37d3540aec201945a99d22e2b279f9ccd5b6",
+    "packages/core/vka_core/billing_sql/001_billing.sql": "1777dc5916355643652cff31346ba3b875a3364c84c00568a2da1b339998535f",
+    "tests/test_chat_independent_core.py": "7c18025a61b0316bd05e18485ceb693e9af2073bac51639faa1a395817159140",
+    "tests/test_authorized_chat.py": "56aaedfa13a2bf4fe0754517e584addb72aeae88b4a0f05a6900a0c12330c425"
+  },
+  "changed_during_run": []
+}

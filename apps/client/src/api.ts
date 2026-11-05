@@ -15,18 +15,27 @@ export class Api {
     for (const controller of this.controllers) controller.abort();
     this.controllers.clear();
   }
-  async request<T>(path: string, signal: AbortSignal, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
+  async request<T>(path: string, signal: AbortSignal, body?: unknown, method = body === undefined ? 'GET' : 'POST', timeoutMs = 45_000): Promise<T> {
+    return this.transport(path, signal, body, method, response => response.json() as Promise<T>, timeoutMs);
+  }
+  async stream(path: string, signal: AbortSignal, consume: (body: ReadableStream<Uint8Array>, signal: AbortSignal) => Promise<void>) {
+    return this.transport(path, signal, undefined, 'GET', async (response, live) => {
+      if (!response.body || !response.headers.get('content-type')?.startsWith('text/event-stream')) throw new ApiError(502, 'invalid_response');
+      await consume(response.body, live);
+    }, 45_000, 'text/event-stream');
+  }
+  private async transport<T>(path: string, signal: AbortSignal, body: unknown, method: string, decode: (response: Response, live: AbortSignal) => Promise<T>, timeoutMs: number, accept = 'application/json'): Promise<T> {
     if (this.closed || signal.aborted) throw abortError();
     const controller = new AbortController();
     const cancel = () => controller.abort();
     signal.addEventListener('abort', cancel, { once: true });
     this.controllers.add(controller);
     // Search's supervised local model has a 30 second wall-clock limit.
-    const timeout = setTimeout(cancel, 45_000);
+    const timeout = setTimeout(cancel, timeoutMs);
     try {
       const response = await fetch(path, {
         method,
-        headers: { Authorization: `Bearer ${this.token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        headers: { Authorization: `Bearer ${this.token}`, ...(accept === 'text/event-stream' ? { Accept: accept } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error',
       });
@@ -37,16 +46,20 @@ export class Api {
         this.unauthorized();
         throw abortError();
       }
-      let value: unknown;
-      try { value = await response.json(); }
-      catch { throw new ApiError(response.status >= 400 ? response.status : 502, 'invalid_response'); }
+      let value: T;
+      try {
+        if (!response.ok) {
+          const error = await response.json() as { error?: { code?: unknown } };
+          throw new ApiError(response.status, typeof error?.error?.code === 'string' ? error.error.code : 'operation_failed');
+        }
+        value = await decode(response, controller.signal);
+      } catch (cause) {
+        if (cause instanceof ApiError) throw cause;
+        throw new ApiError(response.status >= 400 ? response.status : 502, 'invalid_response');
+      }
       if (this.closed || signal.aborted) throw abortError();
       if (controller.signal.aborted) throw new ApiError(0, 'request_timeout');
-      if (!response.ok) {
-        const code = (value as { error?: { code?: unknown } })?.error?.code;
-        throw new ApiError(response.status, typeof code === 'string' ? code : 'operation_failed');
-      }
-      return value as T;
+      return value;
     } catch (error) {
       if (this.closed || signal.aborted) throw abortError();
       if (controller.signal.aborted) throw new ApiError(0, 'request_timeout');
@@ -71,19 +84,31 @@ export class Requests {
     for (const controller of this.controllers) controller.abort();
     this.controllers.clear();
   }
-  async get<T>(path: string, body?: unknown, method?: 'POST'): Promise<T> {
+  async get<T>(path: string, body?: unknown, method?: 'POST', timeoutMs?: number): Promise<T> {
     const controller = new AbortController();
     const version = this.version;
     this.controllers.add(controller);
     try {
-      const value = await this.api.request<T>(path, controller.signal, body, method);
+      const value = await this.api.request<T>(path, controller.signal, body, method, timeoutMs);
       if (version !== this.version) throw abortError();
       return value;
     } finally { this.controllers.delete(controller); }
   }
+  async stream(path: string, consume: (body: ReadableStream<Uint8Array>, signal: AbortSignal) => Promise<void>) {
+    const controller = new AbortController();
+    this.controllers.add(controller);
+    try { await this.api.stream(path, controller.signal, consume); }
+    finally { this.controllers.delete(controller); }
+  }
 }
 
 const messages: Record<string, string> = {
+  chat_disabled: '聊天尚未启用，请在本机服务端配置后重新连接。',
+  authorization_changed: '授权已变更或自然到期，旧回答与引用已清除；请核对当前授权后重新核验。',
+  invalid_cursor: '持久事件游标无效或超前，请显式重取快照恢复。',
+  version_conflict: '版本已变化，请刷新并核对当前内容，再明确提交。',
+  conversation_busy: '此会话已有响应在运行，请恢复该响应后再发送。',
+  response_stale: '当前资料或授权已失效，旧回答和引用已清除。',
   topic_conflict: '该主题 ID 已使用其他名称，请更换 ID 或选择现有主题。',
   not_found: '暂未找到记录；未知提交请保留原恢复键，稍后显式查询。',
   snapshot_stale: '资料已变化，请重新选择当前主题的完整批次。',

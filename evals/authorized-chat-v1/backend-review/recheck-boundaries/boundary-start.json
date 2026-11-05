@@ -1,0 +1,11 @@
+{
+  "apps/api/vka_api/chat_routes.py": "b60f822c8c75c741627d23abc50d44a83bec748a4cc45eb6dbc3072f3bcb69eb",
+  "apps/api/vka_api/chat_models.py": "4de7cd8339d8cfd6a1693dfa1a9917068af2c29e66d554e4cd48cf2fa75b4dd9",
+  "apps/api/vka_api/main.py": "767a288655abacfa167a52e5ca75201a0549dedce4d6b099d01620e230ff3b1e",
+  "apps/api/vka_api/local_http.py": "01f0fb00336747c22505e0e794a0604c5ce49ca0cd165fe7c216ebdea774723d",
+  "apps/api/vka_api/import_routes.py": "d24b9df8a38fb57237a95fbefad73665a60cae3a93ed753f8765d717057e398d",
+  "apps/api/vka_api/search_routes.py": "cf03b28d25976f32ca763c80ee3eff2189c1a0c16357a906c0cdcf2647ffe5f5",
+  "packages/core/vka_core/config.py": "c6e4edf2132e482e45423ba9658d1cfdd63e44d0d49b9f32a16ccf1a8f48a6ac",
+  "packages/core/vka_core/chat_cli.py": "c0064bb3ae632cf2b3c99cb4cac30146383627020d575f249767df8f442876a5",
+  "scripts/chat_fixture.py": "db3ffe2b0582b71f81bec330b1cde1ae565fb3323c16cf10a179f7ccb7f369f7"
+}

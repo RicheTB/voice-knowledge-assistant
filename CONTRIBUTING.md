@@ -1,6 +1,6 @@
 # 开发流程
 
-版本v0.4.0（2026-11-04）；统一Codex子Agent，当前任务见docs/tasks/。
+版本v0.5.0（2026-11-05）；统一Codex子Agent，当前任务见docs/tasks/。
 
 ## 小任务与Git流程
 
@@ -14,7 +14,7 @@
 
 本次初始化提交使用自动化身份`Codex <codex@localhost>`，不冒充用户或其他成员。当前本机checkout采用单仓库读写SSH部署密钥，私钥在仓库外；它不授予Issues/PR API权限。其他机器/成员应独立配置授权，不复制私钥；撤销入口为该仓库Settings → Deploy keys。仓库局部SSH配置不会随clone传播。
 
-DEV001～004曾通过SSH443传输；DEV005时现有key返回publickey失败，当前不能假定SSH已恢复。已授权GitHub连接器可分批提交blob/tree/commit，核对完整tree与本地一致后创建PR并按期望head合并；API产生的提交元数据可能不同，须分别记录本地与远端SHA。不新增凭据、不关闭host key检查、不强推；其他机器独立核验认证。
+DEV001～004曾通过SSH443传输；DEV005时现有key返回publickey失败。DEV012期间同一SSH配置只读认证恢复，但实际push仍被远端fatal error in commit_refs拒绝，连接器create_branch同样422 Reference update failed；不能把只读认证成功当写入恢复。已授权GitHub连接器可分批提交blob/tree/commit，核对完整tree与本地一致后创建PR并按期望head合并；API产生的提交元数据可能不同，须分别记录本地与远端SHA。不新增凭据、不关闭host key检查、不强推；其他机器独立核验认证。
 
 ## 事实源与文档
 
@@ -45,3 +45,4 @@ Embedding的题集/阈值/授权准备与骨架并行；没有授权只能做离
 | v0.2.0 | 2026-11-04 | Codex | 同步新协作方式与已建立的测试入口；保留分支和独立复核门禁 |
 | v0.3.0 | 2026-11-04 | Codex | 记录仓库局部SSH443已验证路径，修正PG验收过时说明，模型仍待实测 |
 | v0.4.0 | 2026-11-04 | Codex | 更正SSH当前认证状态，补连接器等内容tree交付方式和真实模型/索引进展 |
+| v0.5.0 | 2026-11-05 | Codex | 核对SSH读取恢复及远端引用写入双通道失败；保留已审本地分支，发布待办不阻塞独立开发 |

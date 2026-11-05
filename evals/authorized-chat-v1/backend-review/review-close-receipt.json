@@ -1,0 +1,15 @@
+{
+  "files": {
+    "packages/core/vka_core/billing.py": "3049a7e63d71f0409ca6fc2c3d78b6ce279add021a15640f8041900aa27ae99e",
+    "packages/core/vka_core/billing_sql/001_billing.sql": "1777dc5916355643652cff31346ba3b875a3364c84c00568a2da1b339998535f",
+    "packages/core/vka_core/authorized_chat.py": "71e4a67f8d92526f82a16df1308f4b3f222700e03c946e8d8d020ad7fa5d0a8a",
+    "packages/core/vka_core/agent_runtime.py": "ae315e32a464c076b0d355842e07591bab1fc091238cc5c5ad061ef5b28eafdb",
+    "packages/core/vka_core/provider_profiles.py": "223871ebff3d00da0f4b9c370017187de615573430c814f36e4730c9b9c88d42",
+    "packages/core/vka_core/grounded_chat.py": "37ac7d06473ec587036d40edbf8947c268e0264582c849ca86c4ac71e2ff6c8f",
+    "packages/core/vka_core/chat_store.py": "c97474e314603048c02f60c05f927258d23076738e6938e725b2eec6fa0d8830",
+    "tests/test_billing.py": "d9b5077d32b509d31a0cc8429640145008a7be5f9c4045341c49e0856dc7a4da",
+    "tests/integration/test_billing_pg.py": "10033b5e3892a454449c6db9cd206d2e9baa8a2d839a898c5815bfec089d0d8a"
+  },
+  "changed_since_last_pg": [],
+  "postmaster_pid_files": []
+}

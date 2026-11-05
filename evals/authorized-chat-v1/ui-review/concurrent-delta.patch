@@ -1,0 +1,281 @@
+--- snapshot/apps/client/README.md
++++ current/apps/client/README.md
+@@ -72,3 +72,16 @@
+ `ChatPanel/ChatResult` 管理会话与已核验输出，`chat-stream` 管理持久 SSE 协议，`ChatSettings/ModelOperations` 管理授权/账本，`MemoryPanel` 管理显式记忆；`api.ts` 复用会话凭据/AbortController/超时/401/迟到响应隔离。
+ 
+ 新增 `chat.test.tsx`、`chat-stream.test.tsx`、`chat-settings.test.tsx`、`memory.test.tsx` 和 API 长等待探针。它们通过明确的合成 fetch JSON/SSE 验证原 key/404/取消/迟到响应、未配置门禁、分页、引用文本 XSS、409 清正文、UTF-8 逐字节拆包/重复/缺口/显式恢复/401/后台暂停、精确金额与空默认、CAS/撤权、unknown 保留预留/人工结算与释放、记忆两范围隔离及确认忘记。原有 24 项 TXT/检索/会话边界测试保留。所有这些都是前端行为证据，**不是接通真实后端、PG、供应商或浏览器的 E2E**；最终同源联调、CSP、真实 PG 和独立签收由主协调者及 Meitner 执行。
++
++
++## 后端路由落盘后的契约核对（DEV013）
++
++已只读核对 `chat_models.py` / `chat_routes.py` 和 `chat_stream.py`：聊天开关关闭时整个 router 不注册，`GET /v1/chat/config` 返回 404，页面明确显示“聊天接口尚未启用”，不再一直显示配置读取中；禁用创建/发送。显式刷新会话同时重读配置。聊天已启用但仅模型未配置时，仍可访问本地会话历史和显式记忆。
++
++SSE 使用 `id:` / `data:`；无 ID 的 `: waiting for persisted output` / `: resnapshot required` 只是 comment，均不当作文本或事件、也不推进 cursor。服务端最长 30 秒关闭，终态也会关闭；没有 terminal 的 EOF 不代表回答完成，页面提示显式重取快照/重连，不自动 GET 重连或 POST 发问。客户端仍有 45 秒运输超时作为服务端未按时关闭时的界限。等待时间不对应 token 数或生成进度。持久 cursor 接受 `r:1:0..512` 的规范十进制，不接受前导零、超界或批次超前；text 单批 <=1024 UTF-8 字节。
++
++连接中途资料/授权变化时，服务端只能 comment 后关闭；页面不会从 comment 推断具体原因。下一次显式 snapshot 如返回 409，就清掉旧答案、引用和本页审计正文。`authorization_changed` 明确提示“授权已变更或自然到期”；已显示成功结果的普通 GET/snapshot，以及收齐 text/terminal 后最后一次 GET，均以该错误阻止旧正文继续使用。授权设置在读取/渲染时区分已撤销与已到期；未来期限的有效性始终由服务端当前核验，页面不自行授予权限。旧迁移已完成回答若 snapshot 为全文且 cursor=0/batch_seq=0，可直接显示该核验快照，不伪造补写事件。
++
++金额仍按普通 JSON number 接收；`microToUsd` 对非整数、负数、NaN/Infinity 和超过 `Number.MAX_SAFE_INTEGER` 的金额显示“不可用”，绝不把极端真实 overrun 舍入为看似精确的 USD。没有引入大整数 JSON 解析器，unsafe 金额无法在本页面恢复精确值，须核对服务端/供应商记录。所有费用标签仍是上界估算，不声称供应商账单。
++
++新增有界合成测试覆盖：模拟 30 秒 comment-only EOF（虚拟时钟，无真实等待）、EOF 后不自动重连/重发、comment 失效关闭后 snapshot 409 清旧审计正文、events 预检 invalid_cursor 409 与旧 cursor0 快照恢复、终态 GET 碰到自然到期不显示事件正文、已显示成功回答在 GET/snapshot 自然到期后清除、router/config/policy 同时404、已到期 active grant、极端 unsafe 金额不可用。此次仅做源码契约对照与前端合成 fetch 行为验证；主报告的后端核心/PG测试不计入前端实跑证据，仍未执行真实后端 E2E 或浏览器/CSP验收。
+--- snapshot/apps/client/src/chat.test.tsx
++++ current/apps/client/src/chat.test.tsx
+@@ -84,6 +84,20 @@
+   expect(screen.queryByText(answer.result!.answer)).toBe(null);
+ });
+ 
++test('unregistered chat router 404 has a final disabled notice and can be refreshed after enablement', async () => {
++  let disabled = true;
++  const fetcher = chatFetch(path => disabled && (path === '/v1/chat/config' || path.endsWith('/conversations')) ? response({ detail: 'Not Found' }, 404) : undefined);
++  await workspace(); fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
++  await screen.findByText(/聊天接口尚未启用（404）/);
++  expect(screen.queryByText('正在核对模型配置，尚不能发送。')).toBe(null);
++  fireEvent.change(screen.getByLabelText('新会话标题'), { target: { value: '未启用时不能创建' } });
++  expect((screen.getByRole('button', { name: '创建会话' }) as HTMLButtonElement).disabled).toBe(true);
++  disabled = false; fireEvent.click(screen.getByRole('button', { name: '刷新会话' }));
++  await screen.findByRole('button', { name: conversation.title });
++  expect(screen.queryByText(/聊天接口尚未启用（404）/)).toBe(null);
++  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
++});
++
+ test('malformed successful receipt remains unknown instead of crashing or exposing object fields', async () => {
+   const fetcher = chatFetch((path, init) => path === `${conversationPath}/responses` && init.method === 'POST' ? response({ response: { ...answer, result: { ...answer.result, citations: [{ quote: { private_payload: 'SECRET_RECEIPT_SENTINEL' } }] } } }) : undefined);
+   await openChat(); ask(); await screen.findByText(/提交结果待核对/);
+--- snapshot/apps/client/src/chat-stream.test.tsx
++++ current/apps/client/src/chat-stream.test.tsx
+@@ -2,7 +2,7 @@
+ import { expect, test, vi } from 'vitest';
+ import { appendEvent, position } from './chat-stream';
+ import type { PersistedEvent } from './chat-contracts';
+-import { answer, ask, chatFetch, conversationPath, eventResponse, inProgress, openChat, responsePath } from './chat-test-utils';
++import { answer, ask, chatFetch, conversation, conversationPath, eventResponse, inProgress, openChat, responsePath } from './chat-test-utils';
+ import { deferred, response } from './test-utils';
+ 
+ const event = (stream_seq: number, kind: PersistedEvent['kind'], text: string | null = null, batch_seq: number | null = null): PersistedEvent => ({ stream_id: answer.response_id, generation: 1, stream_seq, kind, text, batch_seq, state: kind === 'terminal' ? 'succeeded' : null });
+@@ -72,6 +72,10 @@
+   expect(() => appendEvent(two, id(3), event(3, 'text', '缺口', 3))).toThrow();
+   expect(() => appendEvent(two, 'wrong', event(3, 'terminal'))).toThrow();
+   expect(() => position(answer.response_id, 'wrong:1:0', 0, '')).toThrow();
++  expect(() => position(answer.response_id, id(513), 0, '')).toThrow();
++  expect(() => position(answer.response_id, `${answer.response_id}:1:00`, 0, '')).toThrow();
++  expect(() => position(answer.response_id, id(1), 2, '')).toThrow();
++  expect(() => appendEvent(one, id(2), event(2, 'text', '中'.repeat(342), 1))).toThrow();
+ });
+ 
+ test('401 from persistent snapshot exits and clears authenticated chat', async () => {
+@@ -101,3 +105,105 @@
+   expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/events?'))).toHaveLength(1);
+   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+ });
++
++test('comment-only waiting stream closes after simulated 30 seconds and needs explicit fresh snapshot', async () => {
++  let snapshots = 0;
++  const fetcher = chatFetch((path, init) => {
++    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: inProgress });
++    if (path.endsWith('/snapshot')) {
++      snapshots++;
++      return response(snapshots === 1 ? { response: inProgress, text: '', batch_seq: 0, cursor: id(1) } : { response: answer, text: answer.result!.answer, batch_seq: 1, cursor: id(3) });
++    }
++    if (path.includes('/events?')) return new Response(new ReadableStream({ start(controller) {
++      controller.enqueue(new TextEncoder().encode(': waiting for persisted output\n\n'));
++      setTimeout(() => controller.close(), 30_000);
++    } }), { headers: { 'Content-Type': 'text/event-stream' } });
++  });
++  await openChat(); ask(); await screen.findByRole('button', { name: '取消响应' });
++  vi.useFakeTimers();
++  await act(async () => { fireEvent.click(screen.getByRole('button', { name: '重连 / 重取快照' })); await vi.advanceTimersByTimeAsync(0); });
++  expect(screen.getByText(/已连接持久事件/)).toBeTruthy();
++  await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
++  expect(screen.getByText(/事件连接已结束（最长 30 秒/)).toBeTruthy();
++  await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
++  expect(snapshots).toBe(1);
++  expect(screen.queryByText(answer.result!.answer)).toBe(null);
++  expect(document.body.textContent).not.toContain('waiting for persisted output');
++  expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/events?'))).toHaveLength(1);
++  await act(async () => { fireEvent.click(screen.getByRole('button', { name: '重连 / 重取快照' })); await vi.advanceTimersByTimeAsync(0); });
++  expect(screen.getByText(answer.result!.answer)).toBeTruthy();
++  expect(snapshots).toBe(2);
++  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
++});
++
++test('no-id resnapshot comment closes without content; next snapshot authorization_changed clears audit text', async () => {
++  let snapshots = 0, submitted = false;
++  const fetcher = chatFetch((path, init) => {
++    if (path === `${conversationPath}/responses` && init.method === 'POST') { submitted = true; return response({ response: inProgress }); }
++    if (path.endsWith('/history') && submitted) return response({ conversation, messages: [{ seq: 1, role: 'assistant', text: 'OLD_AUDIT_PRIVATE_TEXT', response_id: answer.response_id }], next_after: null });
++    if (path.endsWith('/snapshot')) {
++      snapshots++;
++      return snapshots === 1 ? response({ response: inProgress, text: '', batch_seq: 0, cursor: id(1) }) : response({ error: { code: 'authorization_changed' } }, 409);
++    }
++    if (path.includes('/events?')) return new Response(': waiting for persisted output\n\n: resnapshot required\n\n', { headers: { 'Content-Type': 'text/event-stream' } });
++  });
++  await openChat(); ask(); await screen.findByRole('button', { name: '取消响应' });
++  await screen.findByText('OLD_AUDIT_PRIVATE_TEXT');
++  fireEvent.click(screen.getByRole('button', { name: '重连 / 重取快照' }));
++  await screen.findByText(/事件连接已结束（最长 30 秒/);
++  expect(snapshots).toBe(1);
++  expect(document.body.textContent).not.toContain('resnapshot required');
++  fireEvent.click(screen.getByRole('button', { name: '重连 / 重取快照' }));
++  await screen.findByText(/授权已变更或自然到期/);
++  expect(screen.queryByText('OLD_AUDIT_PRIVATE_TEXT')).toBe(null);
++  expect(screen.queryByText(answer.result!.answer)).toBe(null);
++  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
++});
++
++test('preflight invalid cursor 409 does not reconnect automatically; completed legacy snapshot cursor0 works', async () => {
++  let snapshots = 0;
++  const fetcher = chatFetch((path, init) => {
++    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: inProgress });
++    if (path.endsWith('/snapshot')) {
++      snapshots++;
++      return snapshots === 1 ? response({ response: inProgress, text: '', batch_seq: 0, cursor: id(1) }) : response({ response: answer, text: answer.result!.answer, batch_seq: 0, cursor: id(0) });
++    }
++    if (path.includes('/events?')) return response({ error: { code: 'invalid_cursor' } }, 409);
++  });
++  await openChat(); ask(); await screen.findByRole('button', { name: '取消响应' });
++  fireEvent.click(screen.getByRole('button', { name: '重连 / 重取快照' }));
++  await screen.findByText('持久事件游标无效或超前，请显式重取快照恢复。');
++  expect(snapshots).toBe(1);
++  fireEvent.click(screen.getByRole('button', { name: '重连 / 重取快照' }));
++  await screen.findByText(answer.result!.answer);
++  expect(snapshots).toBe(2);
++  expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/events?'))).toHaveLength(1);
++});
++
++test('grant expiry between text persistence and terminal GET never exposes the event body', async () => {
++  const fetcher = chatFetch((path, init) => {
++    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: inProgress });
++    if (path.endsWith('/snapshot')) return response({ response: inProgress, text: '', batch_seq: 0, cursor: id(1) });
++    if (path.includes('/events?')) return eventResponse([{ id: id(2), data: event(2, 'text', 'EXPIRED_EVENT_PRIVATE_BODY', 1) }, { id: id(3), data: event(3, 'terminal') }]);
++    if (path === responsePath) return response({ error: { code: 'authorization_changed' } }, 409);
++  });
++  await openChat(); ask(); await screen.findByRole('button', { name: '取消响应' });
++  fireEvent.click(screen.getByRole('button', { name: '重连 / 重取快照' }));
++  await screen.findByText(/授权已变更或自然到期/);
++  expect(document.body.textContent).not.toContain('EXPIRED_EVENT_PRIVATE_BODY');
++  expect(screen.queryByText('引用 1 · 合成资料')).toBe(null);
++  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
++});
++
++test.each(['query', 'snapshot'])('naturally expired grant invalidates visible success on %s with 409', async method => {
++  const fetcher = chatFetch((path, init) => {
++    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: answer });
++    if (path === responsePath || path.endsWith('/snapshot')) return response({ error: { code: 'authorization_changed' } }, 409);
++  });
++  await openChat(); ask(); await screen.findByText(answer.result!.answer);
++  fireEvent.click(screen.getByRole('button', { name: method === 'query' ? '核验当前响应' : '重连 / 重取快照' }));
++  await screen.findByText(/授权已变更或自然到期/);
++  expect(screen.queryByText(answer.result!.answer)).toBe(null);
++  expect(screen.queryByText('引用 1 · 合成资料')).toBe(null);
++  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
++});
+--- snapshot/apps/client/src/chat-stream.ts
++++ current/apps/client/src/chat-stream.ts
+@@ -5,15 +5,15 @@
+ export function position(responseId: string, cursor: string, batchSeq: number, text: string): StreamPosition {
+   const prefix = `${responseId}:1:`;
+   const sequence = cursor.slice(prefix.length);
+-  if (!cursor.startsWith(prefix) || !/^\d+$/.test(sequence) || !Number.isSafeInteger(Number(sequence)) || !Number.isSafeInteger(batchSeq) || batchSeq < 0) throw invalid();
++  if (!cursor.startsWith(prefix) || !/^(0|[1-9]\d{0,2})$/.test(sequence) || Number(sequence) > 512 || !Number.isSafeInteger(batchSeq) || batchSeq < 0 || batchSeq > Number(sequence) || typeof text !== 'string') throw invalid();
+   return { responseId, streamSeq: Number(sequence), batchSeq, text, terminal: false };
+ }
+ export function appendEvent(previous: StreamPosition, id: string, event: PersistedEvent): StreamPosition {
+-  if (event.stream_id !== previous.responseId || event.generation !== 1 || !Number.isSafeInteger(event.stream_seq) || id !== `${previous.responseId}:1:${event.stream_seq}`) throw invalid();
++  if (!event || event.stream_id !== previous.responseId || event.generation !== 1 || !Number.isSafeInteger(event.stream_seq) || event.stream_seq < 1 || event.stream_seq > 512 || id !== `${previous.responseId}:1:${event.stream_seq}`) throw invalid();
+   if (event.stream_seq <= previous.streamSeq) return previous;
+   if (previous.terminal || event.stream_seq !== previous.streamSeq + 1) throw invalid();
+   if (event.kind === 'text') {
+-    if (event.batch_seq !== previous.batchSeq + 1 || typeof event.text !== 'string') throw invalid();
++    if (event.batch_seq !== previous.batchSeq + 1 || typeof event.text !== 'string' || new TextEncoder().encode(event.text).length > 1024) throw invalid();
+     return { ...previous, streamSeq: event.stream_seq, batchSeq: event.batch_seq, text: previous.text + event.text };
+   }
+   if (!['started', 'terminal'].includes(event.kind) || event.batch_seq !== null || event.text !== null) throw invalid();
+--- snapshot/apps/client/src/chat-settings.test.tsx
++++ current/apps/client/src/chat-settings.test.tsx
+@@ -30,6 +30,42 @@
+ test('decimal conversion retains exact smallest unit and maximum supported budget', () => {
+   expect(usdToMicro('0.000001')).toBe(1); expect(usdToMicro('1000000')).toBe(1000000000000);
+   expect(microToUsd(1000001)).toBe('1.000001 USD'); expect(microToUsd(null)).toBe('未配置');
++});
++
++test('unsafe integer monetary values are unavailable rather than rounded USD', () => {
++  for (const amount of [9007199254740992, Infinity, NaN, 1.1, -1]) expect(microToUsd(amount)).toBe('不可用');
++  expect(microToUsd(Number.MAX_SAFE_INTEGER)).toBe('9007199254.740991 USD');
++});
++
++test('unregistered router config404 is explicit even when policy request also returns404', async () => {
++  const fetcher = chatFetch(path => path === '/v1/chat/config' || path.endsWith('/model-policy') || path.endsWith('/model-operations') ? response({ detail: 'Not Found' }, 404) : undefined);
++  await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
++  await screen.findByText('聊天尚未启用，请在本机服务端配置后重新连接。');
++  expect(screen.queryByRole('button', { name: '保存明确授权' })).toBe(null);
++  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
++});
++
++test('a grant with active marker but past deadline is labelled expired on settings read', async () => {
++  const fetcher = chatFetch(path => path.endsWith('/model-policy') ? response({ ...summary, grant: { version: 1, active: true, spec: { ...spec, expires_at: new Date(Date.now() - 60_000).toISOString() } } }) : undefined);
++  await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
++  await screen.findByText(/当前授权版本 1 · 已到期/);
++  expect((screen.getByRole('button', { name: '保存明确授权' }) as HTMLButtonElement).disabled).toBe(true);
++  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
++});
++
++test('extreme overrun unsafe JSON numbers render unavailable in summary and operation costs', async () => {
++  chatFetch(path => {
++    if (path.endsWith('/model-policy')) return response({ ...summary, spent: Number.MAX_SAFE_INTEGER + 1, topic_spent: Number.MAX_SAFE_INTEGER + 1, frozen: true });
++    if (path.endsWith('/model-operations')) {
++      const raw = JSON.stringify({ operations: [{ ...operation, state: 'settled', overrun: true, actual_microusd: 'UNSAFE_LITERAL' }], next_after: null }).replace('"UNSAFE_LITERAL"', '9007199254740993');
++      return new Response(raw, { headers: { 'Content-Type': 'application/json' } });
++    }
++  });
++  await settings();
++  await screen.findByText(/预留 .*费用上界估算 不可用/);
++  expect(screen.getAllByText('不可用').length).toBeGreaterThan(0);
++  expect(document.body.textContent).not.toContain('9007199254.740992');
++  expect(screen.getByText(/实际 usage 超过预留边界，账户已冻结/)).toBeTruthy();
+ });
+ 
+ test('policy revoke sends exact grant version, uncertain receipt requires refresh', async () => {
+--- snapshot/apps/client/src/ChatSettings.tsx
++++ current/apps/client/src/ChatSettings.tsx
+@@ -6,6 +6,13 @@
+ import type { DataKind, ModelConfig, PolicySummary } from './chat-contracts';
+ import { Notice, useRequests } from './ui';
+ import { ModelOperations } from './ModelOperations';
++
++function grantState(grant: NonNullable<PolicySummary['grant']>) {
++  if (!grant.active) return '已撤销';
++  const expires = Date.parse(grant.spec.expires_at);
++  if (!Number.isFinite(expires)) return '期限不可用，须刷新核对';
++  return expires <= Date.now() ? '已到期' : '未撤销（有效性以服务端当前核验为准）';
++}
+ 
+ export function ChatSettings({ api, topicId, onChanged }: { api: Api; topicId: string; onChanged: () => void }) {
+   const requests = useRequests(api);
+@@ -19,12 +26,13 @@
+   async function load() {
+     requests.cancel(); setError(''); setConfig(null); setSummary(null); setBusy(true);
+     try {
+-      const modelRequest = requests.get<ModelConfig>('/v1/chat/config').catch(cause => {
+-        if (cause instanceof ApiError && cause.status === 404) throw new ApiError(404, 'chat_disabled');
+-        throw cause;
+-      });
+-      const [model, policy] = await Promise.all([modelRequest, requests.get<PolicySummary>(path)]);
+-      setConfig(model); setSummary(policy); setLocked(false); setRevision(value => value + 1);
++      const [model, policy] = await Promise.allSettled([requests.get<ModelConfig>('/v1/chat/config'), requests.get<PolicySummary>(path)]);
++      if (model.status === 'rejected') {
++        if (model.reason instanceof ApiError && model.reason.status === 404) throw new ApiError(404, 'chat_disabled');
++        throw model.reason;
++      }
++      if (policy.status === 'rejected') throw policy.reason;
++      setConfig(model.value); setSummary(policy.value); setLocked(false); setRevision(value => value + 1);
+     } catch (cause) { if (!aborted(cause)) setError(errorMessage(cause)); }
+     finally { setBusy(false); }
+   }
+@@ -46,7 +54,7 @@
+     {summary && <>
+       <dl className="settings-summary"><dt>UTC 月份</dt><dd>{summary.month}</dd><dt>月度上限（跨主题共享）</dt><dd>{microToUsd(summary.monthly_limit_microusd)}</dd><dt>月度费用上界估算</dt><dd>{microToUsd(summary.spent)}</dd><dt>月度预留（含 unknown）</dt><dd>{microToUsd(summary.reserved)}</dd><dt>本主题费用上界估算 / 预留</dt><dd>{microToUsd(summary.topic_spent)} / {microToUsd(summary.topic_reserved)}</dd><dt>账户</dt><dd>{summary.frozen ? '已冻结：先核对超额或未知费用' : '未冻结'}</dd></dl>
+       <p className="field-help">金额按冻结峰值 / cache-miss 单价和真实 usage 计算费用上界估算，不是供应商实际账单；unknown 不释放预留，跨月仍保留原月占额。取消、撤权都不保证免收费。</p>
+-      {summary.grant ? <div className="notice"><p>当前授权版本 {summary.grant.version} · {summary.grant.active ? '有效标记' : '已撤销'} · 到期 {summary.grant.spec.expires_at}</p><p>授权模型 {summary.grant.spec.model_id} · {summary.grant.spec.endpoint}</p><p>外发：{summary.grant.spec.allowed_data.map(kind => dataLabels[kind]).join('、')}</p><p>主题上限 {microToUsd(summary.grant.spec.topic_limit_microusd)} · 单次上限 {microToUsd(summary.grant.spec.call_limit_microusd)}</p><button className="button-danger" disabled={busy || locked || !summary.grant.active} onClick={() => void revoke()}>撤销当前授权</button></div> : <Notice>尚未授权。默认没有正预算，也不会自动发送资料或个人记忆。</Notice>}
++      {summary.grant ? <div className="notice"><p>当前授权版本 {summary.grant.version} · {grantState(summary.grant)} · 到期 {summary.grant.spec.expires_at}</p><p>授权模型 {summary.grant.spec.model_id} · {summary.grant.spec.endpoint}</p><p>外发：{summary.grant.spec.allowed_data.map(kind => dataLabels[kind]).join('、')}</p><p>主题上限 {microToUsd(summary.grant.spec.topic_limit_microusd)} · 单次上限 {microToUsd(summary.grant.spec.call_limit_microusd)}</p><button className="button-danger" disabled={busy || locked || !summary.grant.active} onClick={() => void revoke()}>撤销当前授权</button></div> : <Notice>尚未授权。默认没有正预算，也不会自动发送资料或个人记忆。</Notice>}
+       {config && <PolicyForm key={revision} config={config} summary={summary} disabled={busy || locked} save={async spec => {
+         setBusy(true); setError(''); onChanged();
+         try {

@@ -1,0 +1,32 @@
+{
+  "previous_route_sha256": "b60f822c8c75c741627d23abc50d44a83bec748a4cc45eb6dbc3072f3bcb69eb",
+  "current_route_sha256": "48b19d16ccf2196e3a37ade3fd18edd9d48bae88add87e135cbc787aef1c489b",
+  "old_success_wire_sha256": "c232e8cff824cf9137397a68f10272a6f79f1cd389da04a8dc2e8953b936a91a",
+  "new_success_wire_sha256": "c232e8cff824cf9137397a68f10272a6f79f1cd389da04a8dc2e8953b936a91a",
+  "success_wire_byte_identical": true,
+  "snapshot_json_equal": true,
+  "expected_event_sequence": [
+    1,
+    2,
+    3
+  ],
+  "observed_store_read_sequence_asserted": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      2,
+      1
+    ]
+  ],
+  "semantics": "Preflight returns one event but is discarded; fresh single-row reads return started/text/terminal exactly once, gapless. Comment-only EOF and pre-header cursor409 verified; no real backpressure/PG/security acceptance claimed."
+}

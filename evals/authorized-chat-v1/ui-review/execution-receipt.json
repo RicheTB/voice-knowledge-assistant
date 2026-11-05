@@ -1,0 +1,173 @@
+{
+  "at_utc": "2026-11-05T04:19:46.320491+00:00",
+  "reviewer": "Hegel / independent DEV013-C UI review; SDK self-review excluded",
+  "commands": [
+    {
+      "cwd": "/private/tmp/vka-dev013-ui-review/client-snapshot",
+      "command": "env -i PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:/usr/bin:/bin npm test -- --reporter=dot",
+      "log": "author-tests.txt",
+      "exit_code": 0,
+      "passed": 58,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "cwd": "/private/tmp/vka-dev013-ui-review/client-snapshot",
+      "command": "env -i PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:/usr/bin:/bin node node_modules/vitest/vitest.mjs run src/review-interactions.test.tsx --reporter=verbose",
+      "log": "independent-first.txt",
+      "exit_code": 1,
+      "passed": 15,
+      "failed": 4,
+      "skipped": 0,
+      "notes": "1 real UI finding; 3 assertions matched old status wording too narrowly; original probe saved in review-interactions-first.tsx"
+    },
+    {
+      "cwd": "/private/tmp/vka-dev013-ui-review/client-snapshot",
+      "command": "env -i PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:/usr/bin:/bin DEBUG_PRINT_LIMIT=800 NO_COLOR=1 node node_modules/vitest/vitest.mjs run src/review-interactions.test.tsx --reporter=verbose",
+      "log": "independent-corrected.txt",
+      "exit_code": 1,
+      "passed": 18,
+      "failed": 1,
+      "skipped": 0,
+      "notes": "Only diagnostic text regex widened; failure assertion unchanged"
+    },
+    {
+      "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+      "command": "env -i PATH=/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -B -m pytest -p no:cacheprovider /private/tmp/vka-dev013-ui-review/test_api_wire.py --basetemp=/private/tmp/vka-dev013-ui-review/pytest-wire",
+      "log": "api-wire-tests.txt",
+      "exit_code": 1,
+      "passed": 2,
+      "failed": 1,
+      "skipped": 0,
+      "notes": "Probe used ChatError base constructor for stream-only invalid_cursor and got normalized operation_failed; corrected synthetic service error subtype; not a product finding"
+    },
+    {
+      "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+      "command": "env -i PATH=/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -B -m pytest -p no:cacheprovider /private/tmp/vka-dev013-ui-review/test_api_wire.py --basetemp=/private/tmp/vka-dev013-ui-review/pytest-wire-final",
+      "log": "api-wire-tests-final.txt",
+      "exit_code": 0,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "cwd": "/private/tmp/vka-dev013-ui-review/client-snapshot",
+      "command": "env -i PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:/usr/bin:/bin DEBUG_PRINT_LIMIT=800 NO_COLOR=1 node node_modules/vitest/vitest.mjs run src/review-interactions.test.tsx src/review-api-wire.test.tsx --reporter=verbose",
+      "log": "independent-final.txt",
+      "exit_code": 1,
+      "passed": 20,
+      "failed": 1,
+      "skipped": 0
+    },
+    {
+      "cwd": "/private/tmp/vka-dev013-ui-review/client-snapshot",
+      "command": "env -i PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:/usr/bin:/bin NO_COLOR=1 npm run build",
+      "log": "build-review.txt",
+      "exit_code": 1,
+      "notes": "5 TypeScript errors in reviewer-owned probes only; String(p) fixes preserved DOM/runtime assertions"
+    },
+    {
+      "cwd": "/private/tmp/vka-dev013-ui-review/client-snapshot",
+      "command": "env -i PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:/usr/bin:/bin NO_COLOR=1 npm run build",
+      "log": "build-final.txt",
+      "exit_code": 0
+    },
+    {
+      "cwd": "/private/tmp/vka-dev013-ui-review/client-snapshot",
+      "command": "env -i PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:/usr/bin:/bin DEBUG_PRINT_LIMIT=800 NO_COLOR=1 node node_modules/vitest/vitest.mjs run --reporter=json --outputFile=/private/tmp/vka-dev013-ui-review/all-tests.json",
+      "log": "all-tests.txt",
+      "exit_code": 1,
+      "passed": 78,
+      "failed": 1,
+      "skipped": 0
+    },
+    {
+      "cwd": "/private/tmp/vka-dev013-ui-review/client-latest",
+      "command": "env -i PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:/usr/bin:/bin DEBUG_PRINT_LIMIT=800 NO_COLOR=1 node node_modules/vitest/vitest.mjs run --reporter=json --outputFile=/private/tmp/vka-dev013-ui-review/latest-all-tests.json",
+      "log": "latest-all-tests.txt",
+      "exit_code": 1,
+      "passed": 91,
+      "failed": 1,
+      "skipped": 0,
+      "notes": "69 current author tests all pass; 23 reviewer probes:22 pass/1 fail"
+    },
+    {
+      "cwd": "/private/tmp/vka-dev013-ui-review/client-latest",
+      "command": "env -i PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:/usr/bin:/bin NO_COLOR=1 npm run build",
+      "log": "latest-build.txt",
+      "exit_code": 0
+    }
+  ],
+  "latest_source_hashes": {
+    "apps/client/index.html": "bdfa269267f11cb22aeb704cfdebee0665c0bec67b9118b8a29c37d5cd5db66a",
+    "apps/client/README.md": "fcd65dc690acabeef2be89838a6db1f8f860a324d8d58375c8e49e336e70856a",
+    "apps/client/.node-version": "9185b9f67843cabfa8054f65ce47ce0b52036b0bfe07ae5a6b834d97cc127140",
+    "apps/client/.gitignore": "61022f949eb49fe0ee5b774835be844845b3d71d9001f676d9ac82bd433e49a7",
+    "apps/client/package-lock.json": "4ad5def52caa4bcd9f82374c187b8f4a7bab1ad8c2bee5b415198fea2bb14ff5",
+    "apps/client/package.json": "1ed1dc37b3653f56e58af52384f28b3353816bb40ff3d83d59ec45e3be4cc49d",
+    "apps/client/tsconfig.json": "77bcde0fab065aa696389f3a582c9f746ae1bdd951101d35f604db4aacf72296",
+    "apps/client/vite.config.ts": "c75e09b0b1cd1a75d085a3e3cc6c82cc5ac5e9a3201d59d4b89bf3391d3a2e0b",
+    "apps/client/src/memory.test.tsx": "d76b58a4a467434f88db031567ee75b546b70decd71e18c2a5108e0ce60d3b63",
+    "apps/client/src/App.tsx": "4715d8ed9132b828786a86f25e65fafb9f2a60e281b705df34ca7c3f4fb6c0d1",
+    "apps/client/src/search.test.tsx": "783c7a0bf340c76bac1089d15009f0cdc81c7cd0481e5bbba12e1658174abbd0",
+    "apps/client/src/main.tsx": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5",
+    "apps/client/src/import.test.tsx": "94081f24d91a5be59147ffcb4ee8c46bd6b6ca0706d267184a70e5b59caa09cc",
+    "apps/client/src/styles.css": "1c18363e21f3ca534674329e3a39fd21f648fe981c6dc1cd3e93caa1d1dc5cb3",
+    "apps/client/src/chat.test.tsx": "5532757b3a1f30c275bcbcb720b8a1558d4eb1cb5ec7c8c5530401329f753d76",
+    "apps/client/src/contracts.ts": "e7fce292b02b31c12dc032c2f12c83c0f26d45470bec0c3c381060e4263bd391",
+    "apps/client/src/test-setup.ts": "4bf03847ac7b4cf77de21feab353b2386fada1e476bd79e695a90ee5c45b9c64",
+    "apps/client/src/api.ts": "6c18edbbaaa15ad1eaca2b63db8bc018fe9d3bcf9151e71f335a1a2f95546375",
+    "apps/client/src/polling.test.tsx": "3deccf906ee137f0bc344326e4f63db723bb18de752c118df3355850e653719a",
+    "apps/client/src/chat-stream.test.tsx": "969b8c6d54206ae6ca7405f13917b864f0da7a3dd75b982290cc69a6d2c8492e",
+    "apps/client/src/test-utils.ts": "e17c4ad3587cf9e5d39c89c6c49df0d16b5a2eac0b2d2ab7c88904a1a8c38ded",
+    "apps/client/src/Topics.tsx": "7c303c769a9857eede0967fc62634a3c6ad753df337365fbc7ef946557e3b57e",
+    "apps/client/src/Workspace.tsx": "ed1e410e8582e5c62eda1d3f9ce8e66fee83e36a506b6314212f7c3c34bf4718",
+    "apps/client/src/chat-stream.ts": "c2bcc659963e4aa5cfb8a5cc79271add217f6ad7b98d8624768db8080399310d",
+    "apps/client/src/MemoryPanel.tsx": "6db3b2317292b13c30c80b23c1ef6c1490511dd96ba0d9f548f1753db0bc2126",
+    "apps/client/src/SearchPanel.tsx": "c129715522caa7358582a644ecec4f8303e40177afac64cf63c4d3d2cd813fae",
+    "apps/client/src/Jobs.tsx": "93c4424ac5737ed90c99e197a1bc3e5f96eeaf5e3a2bf3d45021d3a7cfe2fa1a",
+    "apps/client/src/ChatResult.tsx": "59ed1e9ae9bea7bdcaa59792d86efcfd5d8d9f56e5dce31041c2981b8dc3eae5",
+    "apps/client/src/ImportPanel.tsx": "c7438517a255d6b0b07f33c8cc5f44905cd1ff553acd277d9716f3b8c99a8ddf",
+    "apps/client/src/ModelOperations.tsx": "2295a595c47a21368013fa8e935f733b14aa46cfd4c8bdd5901558d74e716483",
+    "apps/client/src/chat-contracts.ts": "58f5a5d0b2bec4eae1a90d19e53aa7a55dc2a47ea96a5f019b6e475f8e40056c",
+    "apps/client/src/ChatPanel.tsx": "22d3d1c737329d8c6bde921f26303b574b01f7e8379073467795dfb446060855",
+    "apps/client/src/session.test.tsx": "56be5bc7731483a5452a12251dc21d2dd2e57de2b533c42c0f74d6eb67d7a208",
+    "apps/client/src/chat-settings.test.tsx": "0d6b5c8ebef51be555cac467eedb5b3b514087355780ac954665ee1ba46848b1",
+    "apps/client/src/ChatSettings.tsx": "b8a85c398da7485e5d0d31784de303554ce028d0853ece0d31d2396b2ba2129f",
+    "apps/client/src/files.ts": "acaa8fca866d39b9e3959fdee91bf3b72a16faac67e231f1ef29653a3969e3ec",
+    "apps/client/src/chat-test-utils.tsx": "338eac5800887dc9f7343a638d7d6533c694cd2dff1bc8a883f0b1e2ee29158b",
+    "apps/client/src/api.test.ts": "6734b89a8209073616662c9fb5b7a8c0875267eb464b72f4ff2b207bc402428a",
+    "apps/client/src/jobs.test.tsx": "31cdbc7efd12e82c6a5a75fc96df53df26f97b072e4fe76f5f86243e3ac7a882",
+    "apps/client/src/ui.tsx": "b12d605f26f1ca9abe382910d5969eec7e056b0a3ee8de8e8b23adb85233cbbd",
+    "apps/api/vka_api/chat_models.py": "4de7cd8339d8cfd6a1693dfa1a9917068af2c29e66d554e4cd48cf2fa75b4dd9",
+    "apps/api/vka_api/chat_routes.py": "b60f822c8c75c741627d23abc50d44a83bec748a4cc45eb6dbc3072f3bcb69eb",
+    "docs/tasks/DEV-013.md": "82aa27890975fc3fb8758194dd69a91231b8699ac2e3655e031ee328ac2e6f58",
+    "packages/core/vka_core/agent_runtime.py": "3ebb6927405ed59be1fc1e4585ec9ac8f61c53a4cbb1c669b2c3e96b8b91613d",
+    "tests/test_agent_runtime.py": "c5ec3deec9039e05a44063c57c0d0fc84a4fb24310aea4bad8e69fec2094f490"
+  },
+  "probe_hashes": {
+    "client-latest/src/review-interactions.test.tsx": "a32cbb7d67b4dc51fbe637f663265e11209dcf3ff7a66b2a678c71e7f8188ceb",
+    "client-latest/src/review-api-wire.test.tsx": "8cf75fb87e30b3e48d9362a2f3ec402d0640e9ca40f6fc5d76b26394efd8f5bc",
+    "test_api_wire.py": "d986ee338e1246dbb11021e6ccd3a4b177f78137f908e78743a5c89d1a0b86ab"
+  },
+  "latest_source_drift": {
+    "changed_since_latest_snapshot": []
+  },
+  "sdk_owned_files_remain_frozen": true,
+  "network_or_real_provider_calls": 0,
+  "repository_source_edits": 0,
+  "dependency_installs": 0,
+  "git_or_bm_operations": 0,
+  "latest_ui_tests": {
+    "numTotalTests": 92,
+    "numPassedTests": 91,
+    "numFailedTests": 1,
+    "numPendingTests": 0
+  },
+  "limitations": [
+    "jsdom + synthetic fetch; no real browser/CSP/layout/accessibility QA",
+    "ASGI route serialization with synthetic streams, no PostgreSQL/service E2E",
+    "server STREAM_SECONDS assertion is 30; bounded-close Python test uses .025s wall time and UI uses fake 30s clock",
+    "snapshot source frozen in temp; future code changes need revalidation"
+  ]
+}

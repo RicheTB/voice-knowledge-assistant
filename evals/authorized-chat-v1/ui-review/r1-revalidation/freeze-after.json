@@ -1,0 +1,9 @@
+{
+  "client_source_drift": [],
+  "original_evidence_drift": [],
+  "chat_routes_r4_sha256": "48b19d16ccf2196e3a37ade3fd18edd9d48bae88add87e135cbc787aef1c489b",
+  "sdk_hashes_unchanged": {
+    "packages/core/vka_core/agent_runtime.py": "3ebb6927405ed59be1fc1e4585ec9ac8f61c53a4cbb1c669b2c3e96b8b91613d",
+    "tests/test_agent_runtime.py": "c5ec3deec9039e05a44063c57c0d0fc84a4fb24310aea4bad8e69fec2094f490"
+  }
+}

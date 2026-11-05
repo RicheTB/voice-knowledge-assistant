@@ -1,0 +1,121 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { expect, test } from 'vitest';
+import { chatFetch, config, operation, spec, summary, workspace } from './chat-test-utils';
+import { microToUsd, usdToMicro } from './chat-contracts';
+import { response } from './test-utils';
+
+async function settings() { await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' })); await screen.findByText(/尚未授权/); }
+function change(label: string, value: string) { fireEvent.change(screen.getByLabelText(label), { target: { value } }); }
+
+test('explicit authorization defaults empty and converts six decimal USD exactly to microUSD', async () => {
+  const fetcher = chatFetch(); await settings();
+  expect((screen.getByLabelText('个人记忆') as HTMLInputElement).checked).toBe(false);
+  expect((screen.getByLabelText('跨主题月度预算 USD') as HTMLInputElement).value).toBe('');
+  expect((screen.getByRole('button', { name: '保存明确授权' }) as HTMLButtonElement).disabled).toBe(true);
+  change('跨主题月度预算 USD', '1.000001'); change('本主题预算 USD', '0.500001'); change('单次预算 USD', '0.400001');
+  const future = new Date(Date.now() + 86400000);
+  const local = new Date(future.getTime() - future.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  change('授权到期时间（本地时间，31 天内）', local);
+  fireEvent.click(screen.getByLabelText('当前问题')); fireEvent.click(screen.getByLabelText('资料证据'));
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+  fireEvent.click(screen.getByLabelText(/我同意向上述端点/));
+  fireEvent.click(screen.getByRole('button', { name: '保存明确授权' }));
+  await waitFor(() => expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1));
+  const body = JSON.parse(String(fetcher.mock.calls.find(([, init]) => init.method === 'POST')![1].body));
+  expect(body).toEqual({ expected_owner_version: 0, expected_grant_version: 0, spec: { ...config.profile, provider: 'deepseek', model_id: config.model_id, output_token_limit: 1024, monthly_limit_microusd: 1000001, topic_limit_microusd: 500001, call_limit_microusd: 400001, allowed_data: ['question', 'evidence'], expires_at: new Date(local).toISOString() } });
+  expect(body.spec.allowed_data).not.toContain('profile_memory');
+});
+
+test.each(['', '0', '0.0000001', '1e-6', '-1', '1.0000001', '1000000.000001', 'NaN', ' 1', '.1'])('USD input %j cannot authorize or silently round', value => { expect(usdToMicro(value)).toBe(null); });
+test('decimal conversion retains exact smallest unit and maximum supported budget', () => {
+  expect(usdToMicro('0.000001')).toBe(1); expect(usdToMicro('1000000')).toBe(1000000000000);
+  expect(microToUsd(1000001)).toBe('1.000001 USD'); expect(microToUsd(null)).toBe('未配置');
+});
+
+test('unsafe integer monetary values are unavailable rather than rounded USD', () => {
+  for (const amount of [9007199254740992, Infinity, NaN, 1.1, -1]) expect(microToUsd(amount)).toBe('不可用');
+  expect(microToUsd(Number.MAX_SAFE_INTEGER)).toBe('9007199254.740991 USD');
+});
+
+test('unregistered router config404 is explicit even when policy request also returns404', async () => {
+  const fetcher = chatFetch(path => path === '/v1/chat/config' || path.endsWith('/model-policy') || path.endsWith('/model-operations') ? response({ detail: 'Not Found' }, 404) : undefined);
+  await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  await screen.findByText('聊天尚未启用，请在本机服务端配置后重新连接。');
+  expect(screen.queryByRole('button', { name: '保存明确授权' })).toBe(null);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
+test('a grant with active marker but past deadline is labelled expired on settings read', async () => {
+  const fetcher = chatFetch(path => path.endsWith('/model-policy') ? response({ ...summary, grant: { version: 1, active: true, spec: { ...spec, expires_at: new Date(Date.now() - 60_000).toISOString() } } }) : undefined);
+  await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  await screen.findByText(/当前授权版本 1 · 已到期/);
+  expect((screen.getByRole('button', { name: '保存明确授权' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
+test('extreme overrun unsafe JSON numbers render unavailable in summary and operation costs', async () => {
+  chatFetch(path => {
+    if (path.endsWith('/model-policy')) return response({ ...summary, spent: Number.MAX_SAFE_INTEGER + 1, topic_spent: Number.MAX_SAFE_INTEGER + 1, frozen: true });
+    if (path.endsWith('/model-operations')) {
+      const raw = JSON.stringify({ operations: [{ ...operation, state: 'settled', overrun: true, actual_microusd: 'UNSAFE_LITERAL' }], next_after: null }).replace('"UNSAFE_LITERAL"', '9007199254740993');
+      return new Response(raw, { headers: { 'Content-Type': 'application/json' } });
+    }
+  });
+  await settings();
+  await screen.findByText(/预留 .*费用上界估算 不可用/);
+  expect(screen.getAllByText('不可用').length).toBeGreaterThan(0);
+  expect(document.body.textContent).not.toContain('9007199254.740992');
+  expect(screen.getByText(/实际 usage 超过预留边界，账户已冻结/)).toBeTruthy();
+});
+
+test('policy revoke sends exact grant version, uncertain receipt requires refresh', async () => {
+  const fetcher = chatFetch((path, init) => {
+    if (String(path).endsWith('/model-policy')) return response({ ...summary, owner_version: 3, grant: { version: 4, active: true, spec } });
+    if (String(path).endsWith('/revoke') && init.method === 'POST') return Promise.reject(new TypeError('synthetic loss'));
+  });
+  await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  fireEvent.click(await screen.findByRole('button', { name: '撤销当前授权' }));
+  await screen.findByText(/请刷新授权核对，勿重复撤权/);
+  expect((screen.getByRole('button', { name: '撤销当前授权' }) as HTMLButtonElement).disabled).toBe(true);
+  const posts = fetcher.mock.calls.filter(([, init]) => init.method === 'POST');
+  expect(posts).toHaveLength(1); expect(JSON.parse(String(posts[0][1].body))).toEqual({ expected_grant_version: 4 });
+});
+
+test('unknown operation shows reserved estimate labels, excludes private extras and reconciles only explicitly', async () => {
+  const fetcher = chatFetch((path, init) => {
+    if (String(path).endsWith('/model-operations')) return response({ operations: [{ ...operation, dispatch_token: 'DO_NOT_RENDER_TOKEN', payload: 'DO_NOT_RENDER_PAYLOAD' }], next_after: null });
+    if (String(path).endsWith('/reconcile') && init.method === 'POST') return response({ operation: { ...operation, state: 'released' } });
+  });
+  await settings();
+  await screen.findByText(/派发结果未知，仍保留原月预留/);
+  expect(document.body.textContent).not.toContain('DO_NOT_RENDER');
+  expect(screen.getByText(/费用上界估算 待核对/)).toBeTruthy();
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: `人工核对 ${operation.operation_id}` }));
+  change('核对动作', 'release_proven_unbilled'); change('核对人', '本机测试核对人'); change('依据与原因（释放须明确未收费证据）', '合成供应商记录明确未收费');
+  expect((screen.getByRole('button', { name: '提交人工核对' }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByLabelText(/我已人工核实上述记录/)); fireEvent.click(screen.getByRole('button', { name: '提交人工核对' }));
+  await waitFor(() => expect(fetcher.mock.calls.some(([path]) => String(path).endsWith('/reconcile'))).toBe(true));
+  const body = JSON.parse(String(fetcher.mock.calls.find(([path]) => String(path).endsWith('/reconcile'))![1].body));
+  expect(body).toMatchObject({ action: 'release_proven_unbilled', input_tokens: null, output_tokens: null, actor: '本机测试核对人', reason: '合成供应商记录明确未收费' });
+  expect(body.receipt_key).toMatch(/^[a-f\d-]{36}$/);
+});
+
+test('settle usage requires real integer counts and uncertain reconcile never repeats', async () => {
+  const fetcher = chatFetch((path, init) => {
+    if (path.endsWith('/model-operations')) return response({ operations: [operation], next_after: null });
+    if (path.endsWith('/reconcile') && init.method === 'POST') return Promise.reject(new TypeError('lost reconciliation receipt'));
+  });
+  await settings(); fireEvent.click(await screen.findByRole('button', { name: `人工核对 ${operation.operation_id}` }));
+  change('核对人', '测试核对人'); change('依据与原因（释放须明确未收费证据）', '真实 usage 的合成核验回执');
+  fireEvent.click(screen.getByLabelText(/我已人工核实上述记录/));
+  change('已核实输入 token 数', '1.5'); change('已核实输出 token 数', '0');
+  expect((screen.getByRole('button', { name: '提交人工核对' }) as HTMLButtonElement).disabled).toBe(true);
+  change('已核实输入 token 数', '12'); change('已核实输出 token 数', '5');
+  fireEvent.click(screen.getByRole('button', { name: '提交人工核对' }));
+  await screen.findByText(/请刷新操作列表核对本次回执/);
+  expect((screen.getByRole('button', { name: '提交人工核对' }) as HTMLButtonElement).disabled).toBe(true);
+  const posts = fetcher.mock.calls.filter(([, init]) => init.method === 'POST');
+  expect(posts).toHaveLength(1);
+  expect(JSON.parse(String(posts[0][1].body))).toMatchObject({ action: 'settle_usage', input_tokens: 12, output_tokens: 5 });
+});

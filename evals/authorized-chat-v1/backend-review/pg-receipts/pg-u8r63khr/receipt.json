@@ -1,0 +1,58 @@
+{
+  "commands": [
+    {
+      "command": "/opt/homebrew/opt/postgresql@17/bin/initdb -D /private/tmp/vka-dev013-review/pg-u8r63khr/data -U vka_review -A trust --no-locale -E UTF8",
+      "started": "2026-11-05T04:11:35.981785+00:00",
+      "exit_code": 0
+    },
+    {
+      "command": "/opt/homebrew/opt/postgresql@17/bin/pg_ctl -D /private/tmp/vka-dev013-review/pg-u8r63khr/data -l /private/tmp/vka-dev013-review/pg-u8r63khr/postgres.log -w start",
+      "started": "2026-11-05T04:11:36.552338+00:00",
+      "exit_code": 0
+    },
+    {
+      "command": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python -B -m pytest -q -p no:cacheprovider --basetemp=/private/tmp/vka-dev013-review/pg-u8r63khr/pytest-tmp /private/tmp/vka-dev013-review/recheck-r13/test_extended_pg.py",
+      "started": "2026-11-05T04:11:36.683744+00:00",
+      "exit_code": 0
+    },
+    {
+      "command": "/opt/homebrew/opt/postgresql@17/bin/pg_ctl -D /private/tmp/vka-dev013-review/pg-u8r63khr/data -m fast -w stop",
+      "started": "2026-11-05T04:11:44.574281+00:00",
+      "exit_code": 0
+    }
+  ],
+  "env": {
+    "PATH": "/opt/homebrew/opt/postgresql@17/bin:/usr/bin:/bin",
+    "LC_ALL": "C",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+    "TMPDIR": "/private/tmp/vka-dev013-review",
+    "PYTHONPATH": "/private/tmp/vka-dev013-review:/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core:/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests:/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration",
+    "REVIEW_PG_ROOT": "/private/tmp/vka-dev013-review/pg-u8r63khr",
+    "REVIEW_PG_DSN": "host=/private/tmp/vka-dev013-review/pg-u8r63khr/socket user=vka_review dbname=postgres connect_timeout=3"
+  },
+  "before": {
+    "packages/core/vka_core/billing.py": "3049a7e63d71f0409ca6fc2c3d78b6ce279add021a15640f8041900aa27ae99e",
+    "packages/core/vka_core/billing_sql/001_billing.sql": "1777dc5916355643652cff31346ba3b875a3364c84c00568a2da1b339998535f",
+    "packages/core/vka_core/authorized_chat.py": "3a45afdd5b675bbfe5bbcceac0652029fe1f255b17a1c27985f3df41a556d19c",
+    "packages/core/vka_core/agent_runtime.py": "3ebb6927405ed59be1fc1e4585ec9ac8f61c53a4cbb1c669b2c3e96b8b91613d",
+    "packages/core/vka_core/provider_profiles.py": "223871ebff3d00da0f4b9c370017187de615573430c814f36e4730c9b9c88d42",
+    "packages/core/vka_core/grounded_chat.py": "056dc7a8cbb2ff351197cbbbad38014de682b99152a0c76a8eb9bfebad64c3e2",
+    "packages/core/vka_core/chat_store.py": "c97474e314603048c02f60c05f927258d23076738e6938e725b2eec6fa0d8830",
+    "packages/core/vka_core/chat_stream.py": "762e6d45ee18a9b75f17f64143deef40f4f12d5270d2ddadecc721a4b0050b4e",
+    "packages/core/vka_core/chat_sql/002_chat_events.sql": "a5b5b7da2ad26ddb4d5f1f883a0af0be2bb47ec8b6a28ebf94b99c890ca69170"
+  },
+  "after": {
+    "packages/core/vka_core/billing.py": "3049a7e63d71f0409ca6fc2c3d78b6ce279add021a15640f8041900aa27ae99e",
+    "packages/core/vka_core/billing_sql/001_billing.sql": "1777dc5916355643652cff31346ba3b875a3364c84c00568a2da1b339998535f",
+    "packages/core/vka_core/authorized_chat.py": "3a45afdd5b675bbfe5bbcceac0652029fe1f255b17a1c27985f3df41a556d19c",
+    "packages/core/vka_core/agent_runtime.py": "3ebb6927405ed59be1fc1e4585ec9ac8f61c53a4cbb1c669b2c3e96b8b91613d",
+    "packages/core/vka_core/provider_profiles.py": "223871ebff3d00da0f4b9c370017187de615573430c814f36e4730c9b9c88d42",
+    "packages/core/vka_core/grounded_chat.py": "056dc7a8cbb2ff351197cbbbad38014de682b99152a0c76a8eb9bfebad64c3e2",
+    "packages/core/vka_core/chat_store.py": "c97474e314603048c02f60c05f927258d23076738e6938e725b2eec6fa0d8830",
+    "packages/core/vka_core/chat_stream.py": "762e6d45ee18a9b75f17f64143deef40f4f12d5270d2ddadecc721a4b0050b4e",
+    "packages/core/vka_core/chat_sql/002_chat_events.sql": "a5b5b7da2ad26ddb4d5f1f883a0af0be2bb47ec8b6a28ebf94b99c890ca69170"
+  },
+  "changed_during_run": [],
+  "exit_code": 0
+}

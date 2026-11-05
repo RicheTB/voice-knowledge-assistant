@@ -1,0 +1,42 @@
+{
+  "mutation": "natural_expiry",
+  "before_revision": 1,
+  "after_revision": 1,
+  "snapshot_status": 409,
+  "snapshot_body": {
+    "error": {
+      "code": "authorization_changed"
+    }
+  },
+  "sse_status": 200,
+  "events": [
+    {
+      "stream_id": "7097b2fa-3ad7-4226-9bbe-368ef8ef02a4",
+      "generation": 1,
+      "stream_seq": 1,
+      "kind": "started",
+      "batch_seq": null,
+      "text": null,
+      "state": "running"
+    },
+    {
+      "stream_id": "7097b2fa-3ad7-4226-9bbe-368ef8ef02a4",
+      "generation": 1,
+      "stream_seq": 2,
+      "kind": "text",
+      "batch_seq": 1,
+      "text": "项目资料由PostgreSQL保存。",
+      "state": null
+    },
+    {
+      "stream_id": "7097b2fa-3ad7-4226-9bbe-368ef8ef02a4",
+      "generation": 1,
+      "stream_seq": 3,
+      "kind": "terminal",
+      "batch_seq": null,
+      "text": null,
+      "state": "succeeded"
+    }
+  ],
+  "calls": 1
+}

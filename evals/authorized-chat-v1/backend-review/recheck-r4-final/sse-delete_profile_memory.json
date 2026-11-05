@@ -1,0 +1,24 @@
+{
+  "mutation": "delete_profile_memory",
+  "before_revision": 2,
+  "after_revision": 3,
+  "snapshot_status": 409,
+  "snapshot_body": {
+    "error": {
+      "code": "context_changed"
+    }
+  },
+  "sse_status": 200,
+  "events": [
+    {
+      "stream_id": "d767febf-7e7e-4f81-9101-8a693c12a79a",
+      "generation": 1,
+      "stream_seq": 1,
+      "kind": "started",
+      "batch_seq": null,
+      "text": null,
+      "state": "running"
+    }
+  ],
+  "calls": 1
+}

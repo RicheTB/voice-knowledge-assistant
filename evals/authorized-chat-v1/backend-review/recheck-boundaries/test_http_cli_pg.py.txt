@@ -1,0 +1,295 @@
+"""Real loopback Uvicorn/HTTP/PG/SDK mock boundaries; no existing DB or provider."""
+import asyncio
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+import json
+import os
+from pathlib import Path
+import socket
+import stat
+import subprocess
+import sys
+import threading
+import time
+from uuid import uuid4
+
+import httpx
+import psycopg
+import pytest
+import uvicorn
+from test_ledger_pg_review import pg_dsn as pg_dsn
+from vka_api.main import create_app
+from vka_core.agent_runtime import AgentRuntime
+from vka_core.billing import BillingRepository
+from vka_core.chat_store import ChatRepository
+from vka_core.config import Settings
+from vka_core.import_jobs import documents_from_bytes
+from vka_core.workspace import WorkspaceRepository
+
+TOKEN='independent-loopback-token_'*2
+BASE='/v1/topics/topic'
+REPO=Path('/Users/zyb/Desktop/mcp/voice-knowledge-assistant')
+
+
+@pytest.fixture(autouse=True)
+def loopback_only(monkeypatch):
+    connect=socket.socket.connect
+    dns=socket.getaddrinfo
+    def checked_connect(sock,address):
+        if sock.family!=socket.AF_UNIX:
+            assert address[0] in ('127.0.0.1','::1'), 'non-loopback connection forbidden'
+        return connect(sock,address)
+    def checked_dns(host,*args,**kwargs):
+        assert host in ('127.0.0.1','::1',b'127.0.0.1',b'::1'), 'external DNS forbidden'
+        return dns(host,*args,**kwargs)
+    def no_async_http(*args,**kwargs):
+        raise AssertionError('provider default HTTP transport forbidden')
+    monkeypatch.setattr(socket.socket,'connect',checked_connect)
+    monkeypatch.setattr(socket,'getaddrinfo',checked_dns)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport,'handle_async_request',no_async_http)
+
+
+@pytest.fixture
+def setup(pg_dsn):
+    workspace=WorkspaceRepository(pg_dsn)
+    workspace.migrate()
+    for owner,topic in [('owner','topic'),('other','topic'),('owner','other')]:
+        workspace.create_topic(owner,topic,'独立合成主题')
+    workspace.submit('owner','topic',documents_from_bytes([
+        dict(source_id='source',raw='PostgreSQL用于保存项目资料。'.encode())]),'source-key')
+    task=workspace.claim_import('review-worker')
+    workspace.publish(task['id'],task['lease_token'],[[1.0]+[0.0]*1023])
+    ChatRepository(pg_dsn).migrate()
+    BillingRepository(pg_dsn).migrate()
+    control=dict(calls=0,mode='normal',answer='项目资料由PostgreSQL保存。',gate=False,
+        entered=threading.Event(),release=threading.Event(),wire=threading.Event(),wire_release=threading.Event())
+    return pg_dsn,control
+
+
+@contextmanager
+def serve(dsn,control):
+    listener=socket.socket()
+    listener.bind(('127.0.0.1',0));listener.listen(128)
+    port=listener.getsockname()[1]
+    settings=Settings(_env_file=None,api_imports_enabled=True,api_search_enabled=True,
+        api_chat_enabled=True,database_url=dsn,api_token=TOKEN,api_owner_id='owner',api_port=port,
+        search_model_root=Path('/synthetic-unused'),search_assets=Path('/synthetic-unused'),
+        text_model_id='deepseek-flash')
+    app=create_app(settings)
+    app.state.search_service.encoder=lambda *a,**kw:[[1.0]+[0.0]*1023]
+    async def handler(request):
+        control['calls']+=1;control['wire'].set()
+        if control['mode']=='hold':
+            assert await asyncio.to_thread(control['wire_release'].wait,5)
+        if control['mode']=='unknown': raise httpx.ReadTimeout('synthetic private provider detail')
+        payload=json.loads(json.loads(request.content)['messages'][-1]['content'])
+        ev=payload['evidence'][0]
+        answer=dict(status='answered',answer=control['answer'],citations=[
+            dict(chunk_id=ev['chunk_id'],quote='用于保存项目资料')])
+        return httpx.Response(200,json=dict(id='synthetic',object='chat.completion',created=1,
+            model='deepseek-flash',choices=[dict(index=0,finish_reason='stop',message=dict(
+                role='assistant',content=json.dumps(answer,ensure_ascii=False)))],
+            usage=dict(prompt_tokens=100,completion_tokens=40,total_tokens=140)))
+    app.state.chat_service.runtime=AgentRuntime(model_id='deepseek-flash',base_url='https://api.deepseek.com',
+        api_key='synthetic-not-a-real-key',transport=httpx.MockTransport(handler))
+    async def wrapped(scope,receive,send):
+        async def gated_send(message):
+            await send(message)
+            if (control['gate'] and scope['type']=='http' and scope['path'].endswith('/events')
+                and message['type']=='http.response.body' and b'"kind":"started"' in message.get('body',b'')):
+                # Deterministic backpressure AFTER started has been delivered,
+                # BEFORE the generator resumes to yield any text batch.
+                control['entered'].set()
+                assert await asyncio.to_thread(control['release'].wait,5)
+        await app(scope,receive,gated_send)
+    server=uvicorn.Server(uvicorn.Config(wrapped,log_level='critical',access_log=False,
+        proxy_headers=False,timeout_graceful_shutdown=5))
+    thread=threading.Thread(target=server.run,kwargs={'sockets':[listener]},daemon=True)
+    thread.start()
+    try:
+        end=time.monotonic()+5
+        while not server.started:
+            assert thread.is_alive() and time.monotonic()<end
+            time.sleep(.01)
+        with httpx.Client(base_url=f'http://127.0.0.1:{port}',trust_env=False,
+            headers={'Authorization':'Bearer '+TOKEN},timeout=5) as client:
+            yield app,client
+    finally:
+        control['release'].set();control['wire_release'].set()
+        server.should_exit=True;thread.join(8);listener.close()
+        assert not thread.is_alive(), 'owned HTTP server must stop'
+
+
+def create(client):
+    cid=str(uuid4())
+    r=client.post(BASE+'/conversations',json=dict(conversation_id=cid,title='独立复核'))
+    assert r.status_code==200,r.text
+    return cid
+
+
+def grant(client,expires=None):
+    spec=client.get('/v1/chat/config').json()['profile']|dict(provider='deepseek',model_id='deepseek-flash',
+        monthly_limit_microusd=2_000_000,topic_limit_microusd=2_000_000,call_limit_microusd=400000,
+        output_token_limit=1024,allowed_data=['question','evidence','history','profile_memory','topic_memory'],
+        expires_at=expires or (datetime.now(timezone.utc)+timedelta(days=1)).isoformat())
+    r=client.post(BASE+'/model-policy',json=dict(spec=spec,expected_owner_version=0,expected_grant_version=0))
+    assert r.status_code==200,r.text
+    return spec
+
+
+def ask(client,cid,key='key',**kwargs):
+    return client.post(f'{BASE}/conversations/{cid}/responses',json=dict(key=key,question='项目资料存在哪里？'),**kwargs)
+
+
+def events(text):
+    return [json.loads(line[6:]) for line in text.splitlines() if line.startswith('data: ')]
+
+
+def test_actual_http_strict_inputs_auth_and_scope_have_no_side_effects(setup):
+    dsn,c=setup
+    with serve(dsn,c) as (app,client):
+        cid=create(client)
+        checks=[
+            client.get('/v1/chat/config',headers={'Authorization':'Bearer wrong'}),
+            client.get('/v1/chat/config',headers={'Origin':'https://untrusted.invalid'}),
+            client.get('/v1/chat/config',headers={'Host':'untrusted.invalid'}),
+            client.post(f'{BASE}/conversations/{cid}/responses',content='{"key":"a","key":"b","question":"q"}',headers={'Content-Type':'application/json'}),
+            client.post(f'{BASE}/conversations/{cid}/responses',json=dict(key='a',question='q',owner_id='other')),
+            client.get(BASE+'/conversations?after=x&after=y'),
+            client.post(BASE+'/conversations?owner_id=other',json=dict(conversation_id=str(uuid4()),title='x')),
+            client.get('/v1/memories?owner_id=other'),
+        ]
+        assert [r.status_code for r in checks]==[401,403,403,400,422,400,400,400]
+        assert all(r.headers['cache-control']=='no-store' for r in checks)
+        assert c['calls']==0 and app.state.chat_repository.operations('owner','topic')['operations']==[]
+        assert client.get('/v1/topics/other/conversations/'+cid+'/history').status_code==404
+        assert TOKEN not in json.dumps(client.get('/v1/chat/config').json())
+        schema=client.get('/openapi.json').json()
+        for path,methods in schema['paths'].items():
+            if path.startswith('/v1/'):
+                assert all(operation['security']==[{'LocalBearer':[]}] for operation in methods.values())
+
+
+def test_actual_http_sse_reconnect_after_app_restart_has_gapless_utf8(setup):
+    dsn,c=setup;c['answer']='合成中文🧪资料。'*500
+    with serve(dsn,c) as (_,client):
+        cid=create(client);grant(client)
+        result=ask(client,cid).json()['response'];assert result['state']=='succeeded'
+        rid=result['response_id'];prefix=[]
+        with client.stream('GET',f'{BASE}/responses/{rid}/events',params={'after':rid+':1:0'}) as response:
+            assert response.status_code==200
+            assert response.headers['content-type'].startswith('text/event-stream')
+            assert response.headers['cache-control']=='no-store'
+            for line in response.iter_lines():
+                if line.startswith('data: '):prefix.append(json.loads(line[6:]))
+                if len(prefix)==2:break
+        resume=f"{rid}:1:{prefix[-1]['stream_seq']}"
+    with serve(dsn,c) as (_,client):
+        response=client.get(f'{BASE}/responses/{rid}/events',params={'after':resume})
+        assert response.status_code==200
+        all_events=prefix+events(response.text)
+        assert [e['stream_seq'] for e in all_events]==list(range(1,len(all_events)+1))
+        chunks=[e for e in all_events if e['kind']=='text']
+        assert ''.join(e['text'] for e in chunks)==c['answer']
+        assert all(len(e['text'].encode())<=1024 for e in chunks)
+        assert [e['batch_seq'] for e in chunks]==list(range(1,len(chunks)+1))
+        assert all_events[-1]['kind']=='terminal'
+        snapshot=client.get(f'{BASE}/responses/{rid}/snapshot').json()
+        assert snapshot['text']==c['answer'] and snapshot['cursor']==f"{rid}:1:{all_events[-1]['stream_seq']}"
+        assert events(client.get(f'{BASE}/responses/{rid}/events',params={'after':snapshot['cursor']}).text)==[]
+        assert ask(client,cid).json()['response']==result and c['calls']==1
+        for invalid in [str(uuid4())+':1:0',rid+':2:0',rid+':1:999',rid+':1:01']:
+            assert client.get(f'{BASE}/responses/{rid}/events',params={'after':invalid}).status_code==409
+
+
+@pytest.mark.parametrize('mutation',['revoke','forget'])
+def test_open_sse_revalidates_before_text_after_authority_changes(setup,mutation):
+    dsn,c=setup
+    with serve(dsn,c) as (app,client):
+        cid=create(client);grant(client)
+        result=ask(client,cid).json()['response'];assert result['state']=='succeeded'
+        rid=result['response_id'];c['gate']=True
+        try:
+            with client.stream('GET',f'{BASE}/responses/{rid}/events',params={'after':rid+':1:0'}) as response:
+                assert c['entered'].wait(3)
+                if mutation=='revoke':
+                    changed=client.post(BASE+'/model-policy/revoke',json={'expected_grant_version':1})
+                else:
+                    changed=client.post('/v1/memories',json=dict(topic_id=None,key='preference',value='新记忆',expected_version=0))
+                assert changed.status_code==200,changed.text
+                assert client.get(f'{BASE}/responses/{rid}/snapshot').status_code==409
+                c['release'].set()
+                delivered=events(response.read().decode())
+                assert not any(e['kind']=='text' for e in delivered), delivered
+                assert c['answer'] not in response.text
+        finally:c['release'].set()
+
+
+def test_transport_timeout_then_cancel_keeps_one_call_and_known_charge(setup):
+    dsn,c=setup;c['mode']='hold'
+    with serve(dsn,c) as (app,client):
+        cid=create(client);grant(client)
+        try:
+            with pytest.raises(httpx.ReadTimeout):ask(client,cid,timeout=.15)
+            assert c['wire'].wait(3)
+            row=client.get(f'{BASE}/conversations/{cid}/responses/by-key',params={'key':'key'}).json()['response']
+            assert row['state']=='running'
+            cancelled=client.post(f"{BASE}/responses/{row['response_id']}/cancel",json={})
+            assert cancelled.json()['response']['state']=='cancelled'
+            c['wire_release'].set()
+            end=time.monotonic()+3
+            while time.monotonic()<end:
+                status=client.get(BASE+'/model-policy').json()
+                if status['spent']==78 and status['reserved']==0:break
+                time.sleep(.02)
+            assert status['spent']==78 and status['reserved']==0
+            assert ask(client,cid).json()['response']['state']=='cancelled' and c['calls']==1
+        finally:c['wire_release'].set()
+
+
+def test_cli_real_process_private_receipts_exact_large_usage_and_no_defaults(setup,tmp_path):
+    dsn,c=setup
+    env=dict(PATH='/usr/bin:/bin',PYTHONDONTWRITEBYTECODE='1',PYTHONPATH=str(REPO/'packages/core'),
+        VKA_DATABASE_URL=dsn,TMPDIR=str(tmp_path))
+    records=[]
+    def command(module,args,model=None):
+        e=env|({'VKA_TEXT_MODEL_ID':model} if model else {})
+        cmd=[sys.executable,'-B','-m','vka_core.'+module,*args]
+        run=subprocess.run(cmd,cwd=tmp_path,env=e,capture_output=True,text=True,timeout=8)
+        records.append(dict(command=cmd,code=run.returncode,stdout=run.stdout,stderr=run.stderr))
+        assert run.stdout=='' and dsn not in run.stderr
+        return run
+    from test_gateway_review import spec as policy_spec
+    policy=policy_spec()|dict(monthly_limit_microusd=2_000_000,topic_limit_microusd=2_000_000,
+        call_limit_microusd=400000,expires_at=(datetime.now(timezone.utc)+timedelta(days=1)).isoformat())
+    source=tmp_path/'policy.json';source.write_text(json.dumps(dict(spec=policy,expected_owner_version=0,expected_grant_version=0)))
+    args=['policy-put','--owner-id','owner','--topic-id','topic','--input',str(source),'--output',str(tmp_path/'put.json')]
+    assert command('billing_cli',args).returncode==2
+    repo=BillingRepository(dsn);assert repo.summary('owner','topic')['grant'] is None
+    assert command('billing_cli',args,'deepseek-flash').returncode==0
+    assert stat.S_IMODE((tmp_path/'put.json').stat().st_mode)==0o600
+    assert command('billing_cli',args,'deepseek-flash').returncode==2
+    assert repo.summary('owner','topic')['owner_version']==1
+    from test_billing_pg import begin
+    started=begin(repo)
+    context=repo.context('owner','topic',started['response']['conversation_id'])
+    item=repo.admit('owner','topic',started['response']['response_id'],started['token'],context['snapshot'],
+        context['revision'],1,'deepseek-flash','a'*64,['question','evidence'],1048576,1024)
+    repo.mark_unknown('owner',item['operation']['operation_id'],item['dispatch_token'])
+    count=2**53+1
+    audit=tmp_path/'audit.json';audit.write_text(json.dumps(dict(receipt_key='cli-audit',action='settle_usage',
+        input_tokens=count,output_tokens=7,reason='synthetic independent exact-count audit',actor='reviewer')))
+    receipt=tmp_path/'audit-receipt.json'
+    command_args=['reconcile','--owner-id','owner','--operation-id',item['operation']['operation_id'],
+        '--input',str(audit),'--output',str(receipt)]
+    assert command('billing_cli',command_args).returncode==0
+    result=json.loads(receipt.read_text())
+    assert result['input_tokens']==count
+    assert result['actual_microusd']==(count*300000+999999)//1000000+9
+    assert result['overrun'] and repo.summary('owner','topic')['frozen']
+    assert stat.S_IMODE(receipt.stat().st_mode)==0o600
+    history=tmp_path/'history.json'
+    assert command('chat_cli',['history','--owner-id','owner','--topic-id','topic','--conversation-id',
+        started['response']['conversation_id'],'--output',str(history)]).returncode==0
+    assert stat.S_IMODE(history.stat().st_mode)==0o600
+    Path('/private/tmp/vka-dev013-review/recheck-boundaries/cli-commands.json').write_text(json.dumps(records,indent=2))

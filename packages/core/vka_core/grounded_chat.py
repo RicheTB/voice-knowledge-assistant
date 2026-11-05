@@ -27,7 +27,18 @@ class GroundedChatService:
         self._slot = threading.BoundedSemaphore(1)
 
     async def _db(self, method, *args):
-        return await asyncio.to_thread(getattr(self.repository, method), *args)
+        task = asyncio.create_task(asyncio.to_thread(getattr(self.repository, method), *args))
+        try:
+            return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            # Every DB boundary, including finish and the ordinary error-path fail,
+            # owns its bounded transaction until it settles. Cancellation of an
+            # awaiter cannot stop an already running thread or release our slot.
+            try:
+                await self._settle(task)
+            except Exception:
+                pass
+            raise
 
     @staticmethod
     async def _settle(task):
@@ -65,6 +76,10 @@ class GroundedChatService:
                 # A DB commit can be unknown; its existing key/deadline is the recovery path.
                 pass
             raise
+
+    async def _generate(self, owner, topic, response_id, token, snapshot, bundle):
+        """Internal core injection; the public service overrides this with durable admission."""
+        return await self.runtime.generate(bundle.payload)
 
     async def answer(self, owner, topic, conversation_id, key, question):
         question = question_text(question)
@@ -126,7 +141,21 @@ class GroundedChatService:
                 # This post-await check closes the resolve waiting window. DEV013 adds
                 # transactional dispatch admission; this is not an atomic external-call lock.
                 dispatched = True
-                output = await asyncio.wait_for(self.runtime.generate(bundle.payload), timeout=125)
+                generation = asyncio.create_task(
+                    self._generate(owner, topic, response_id, token, snapshot, bundle)
+                )
+                try:
+                    output = await asyncio.wait_for(asyncio.shield(generation), timeout=125)
+                except BaseException:
+                    # Own the child through cancellation/timeout and its billing cleanup.
+                    # Repeated cancellation of this answer must not detach that child.
+                    if not generation.done():
+                        generation.cancel()
+                    try:
+                        await self._settle(generation)
+                    except (Exception, asyncio.CancelledError):
+                        pass
+                    raise
                 if not isinstance(output, dict):
                     raise AnswerError("invalid_provider_response")
                 for name in usage:
@@ -161,7 +190,7 @@ class GroundedChatService:
             return await self._validated_response(owner, topic, saved)
         except asyncio.CancelledError:
             if response_id is not None:
-                await asyncio.shield(
+                cleanup = asyncio.create_task(
                     self._db(
                         "fail",
                         owner,
@@ -171,6 +200,7 @@ class GroundedChatService:
                         "provider_outcome_unknown" if dispatched else "process_interrupted",
                     )
                 )
+                await self._settle(cleanup)
             raise
         except Exception as exc:
             if response_id is None:

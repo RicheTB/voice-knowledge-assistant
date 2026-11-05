@@ -1,0 +1,197 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
+import { answer, ask, chatFetch, config, conversation, conversationPath, eventResponse, inProgress, openChat, operation, responsePath, spec, summary, workspace } from './chat-test-utils';
+import { deferred, response } from './test-utils';
+import { appendEvent, position, readEvents } from './chat-stream';
+import { microToUsd, usdToMicro } from './chat-contracts';
+import type { PersistedEvent } from './chat-contracts';
+
+// Independent sequences using the actual App/Api/Requests components, synthetic fetch only.
+const id = (n: number) => `${answer.response_id}:1:${n}`;
+const event = (n: number, kind: PersistedEvent['kind'], text: string | null = null, batch_seq: number | null = null): PersistedEvent => ({ stream_id: answer.response_id, generation: 1, stream_seq: n, kind, text, batch_seq, state: kind === 'terminal' ? 'succeeded' : kind === 'started' ? 'running' : null });
+const posts = (f: ReturnType<typeof chatFetch>) => f.mock.calls.filter(([p, init]) => String(p).endsWith('/responses') && init.method === 'POST');
+const sendButton = () => screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement;
+const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const validConfig = { ...config, model_id: 'deepseek-flash' };
+function fixture(extra: Parameters<typeof chatFetch>[0]) {
+  return chatFetch((path, init) => extra?.(path, init) ?? (path === '/v1/chat/config' ? response(validConfig) : undefined));
+}
+
+test('R1: previously linked success must not unlock a newer unknown operation via old history', async () => {
+  let sent = 0;
+  const fetcher = fixture((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') {
+      sent++;
+      return sent === 1 ? response({ response: answer }) : Promise.reject(new TypeError('synthetic lost receipt'));
+    }
+    if (path.includes('/history') && sent > 0) return response({ conversation, messages: [{ seq: 1, role: 'assistant', text: '首个回答历史审计', response_id: answer.response_id }], next_after: null });
+    if (path === responsePath) return response({ response: answer });
+  });
+  await openChat(); ask(); await screen.findByRole('region', { name: '已核验回答' });
+  await waitFor(() => expect(sendButton().disabled).toBe(false));
+  change('你的问题', '第二个可能已经计费的问题'); fireEvent.click(sendButton());
+  await screen.findByText(/提交结果待核对/);
+  const pendingKey = (screen.getByLabelText('原响应恢复 key') as HTMLInputElement).value;
+  expect(sendButton().disabled).toBe(true);
+  fireEvent.click(await screen.findByRole('button', { name: `核验响应 ${answer.response_id}`, hidden: true }));
+  await screen.findByRole('region', { name: '已核验回答' });
+  const wronglyUnlocked = !sendButton().disabled;
+  // Exercise the consequential user action if the UI enables it; no provider is involved.
+  if (wronglyUnlocked) { fireEvent.click(sendButton()); await screen.findByText(/提交结果待核对/); }
+  console.log('R1_OBSERVATION', JSON.stringify({ pendingKey, wronglyUnlocked, responsePostCount: posts(fetcher).length, uniquePostKeys: new Set(posts(fetcher).map(([, init]) => JSON.parse(String(init.body)).key)).size }));
+  expect(wronglyUnlocked, 'reading the old success must preserve the newer pending-operation lock').toBe(false);
+  expect(posts(fetcher)).toHaveLength(2);
+});
+
+test.each(['topic', 'logout', 'cancel', 'recover'])('terminal revalidation pending then %s ignores late old body', async mode => {
+  const late = deferred<Response>();
+  const safe = { ...answer, result: { ...answer.result!, answer: '主动恢复后核验的新正文' } };
+  const fetcher = fixture((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: inProgress });
+    if (path.endsWith('/snapshot')) return response({ response: inProgress, text: '', batch_seq: 0, cursor: id(0) });
+    if (path.includes('/events?')) return eventResponse([{ id: id(1), data: event(1, 'started') }, { id: id(2), data: event(2, 'terminal') }]);
+    if (path === responsePath) return late.promise;
+    if (path.endsWith('/cancel')) return response({ response: { ...inProgress, state: 'cancelled' } });
+    if (path.includes('/responses/by-key')) return response({ response: safe });
+  });
+  await openChat(); ask(); await screen.findByRole('button', { name: '取消响应' });
+  fireEvent.click(screen.getByRole('button', { name: '重连 / 重取快照' }));
+  await waitFor(() => expect(fetcher.mock.calls.some(([path]) => path === responsePath)).toBe(true));
+  if (mode === 'topic') { fireEvent.click(screen.getByRole('button', { name: /主题乙/ })); await screen.findByRole('heading', { level: 1, name: '主题乙' }); }
+  else if (mode === 'logout') { fireEvent.click(screen.getByRole('button', { name: '退出并清空' })); await screen.findByLabelText('访问令牌'); }
+  else if (mode === 'cancel') { fireEvent.click(screen.getByRole('button', { name: '取消响应' })); await screen.findByText('响应已取消；取消不代表免收费。'); }
+  else { fireEvent.click(screen.getByRole('button', { name: '按原 key 查询响应' })); await screen.findByText(safe.result.answer); }
+  await act(async () => late.resolve(response({ response: { ...answer, result: { ...answer.result!, answer: 'LATE_PRIVATE_旧正文' } } })));
+  expect(document.body.textContent).not.toContain('LATE_PRIVATE_旧正文');
+  expect(fetcher.mock.calls.find(([p]) => p === responsePath)![1].signal?.aborted).toBe(true);
+  expect(posts(fetcher)).toHaveLength(1);
+});
+
+test('snapshot expiry 409 removes previously verified answer and audit text, preserving key and no repost', async () => {
+  const fetcher = fixture((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: answer });
+    if (path.includes('/history')) return response({ conversation, messages: [{ seq: 1, role: 'assistant', text: '过期审计正文', response_id: answer.response_id }], next_after: null });
+    if (path.endsWith('/snapshot')) return response({ error: { code: 'authorization_changed' } }, 409);
+  });
+  await openChatWithHistory(); ask(); await screen.findByRole('region', { name: '已核验回答' });
+  const original = (screen.getByLabelText('原响应恢复 key') as HTMLInputElement).value;
+  fireEvent.click(screen.getByRole('button', { name: '重连 / 重取快照' }));
+  await screen.findByText(/事件中断、游标失效或序列有缺口/);
+  expect(screen.queryByRole('region', { name: '已核验回答' })).toBe(null);
+  expect(screen.queryByText('过期审计正文')).toBe(null);
+  expect((screen.getByLabelText('原响应恢复 key') as HTMLInputElement).value).toBe(original);
+  expect(posts(fetcher)).toHaveLength(1);
+});
+async function openChatWithHistory() {
+  await workspace(); fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  await screen.findByText('过期审计正文');
+}
+
+test('actual server-style 30s comment-only close requires explicit resnapshot and never retries POST', async () => {
+  const fetcher = fixture((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: inProgress });
+    if (path.endsWith('/snapshot')) return response({ response: inProgress, text: '', batch_seq: 0, cursor: id(0) });
+    if (path.includes('/events?')) return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(': waiting for persisted output\n\n')); setTimeout(() => c.close(), 30_000); } }), { headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
+  });
+  await openChat(); ask(); await screen.findByRole('button', { name: '取消响应' });
+  vi.useFakeTimers();
+  fireEvent.click(screen.getByRole('button', { name: '重连 / 重取快照' }));
+  await vi.waitFor(() => expect(fetcher.mock.calls.some(([p]) => String(p).includes('/events?'))).toBe(true));
+  await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+  expect(screen.getByText(/事件连接已结束.*未确认终态/)).toBeTruthy();
+  await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+  expect(fetcher.mock.calls.filter(([p]) => String(p).endsWith('/snapshot'))).toHaveLength(1);
+  expect(fetcher.mock.calls.filter(([p]) => String(p).includes('/events?'))).toHaveLength(1);
+  expect(fetcher.mock.calls.some(([p]) => p === responsePath)).toBe(false);
+  expect(posts(fetcher)).toHaveLength(1);
+});
+
+test.each(['missing-tail', 'stream-gap', 'batch-gap', 'duplicate'])('SSE %s cannot expose unverified Chinese output', async kind => {
+  let blocks = [{ id: id(1), data: event(1, 'started') }, { id: id(2), data: event(2, 'text', '不应展示的中文合成正文', 1) }];
+  if (kind === 'stream-gap') blocks = [{ id: id(2), data: event(2, 'text', '不应展示的中文合成正文', 1) }];
+  if (kind === 'batch-gap') blocks[1] = { id: id(2), data: event(2, 'text', '不应展示的中文合成正文', 2) };
+  if (kind === 'duplicate') blocks.push(blocks[1]);
+  const fetcher = fixture((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: inProgress });
+    if (path.endsWith('/snapshot')) return response({ response: inProgress, text: '', batch_seq: 0, cursor: id(0) });
+    if (path.includes('/events?')) {
+      if (kind !== 'missing-tail') return eventResponse(blocks);
+      const wire = `id: ${id(1)}\ndata: ${JSON.stringify(event(1, 'terminal'))}`;
+      return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(wire)); c.close(); } }), { headers: { 'Content-Type': 'text/event-stream' } });
+    }
+  });
+  await openChat(); ask(); await screen.findByRole('button', { name: '取消响应' });
+  fireEvent.click(screen.getByRole('button', { name: '重连 / 重取快照' }));
+  await screen.findByText(kind.includes('gap') ? /事件中断、游标失效或序列有缺口/ : /事件连接已结束.*未确认终态/);
+  expect(document.body.textContent).not.toContain('不应展示的中文合成正文');
+  expect(fetcher.mock.calls.some(([p]) => p === responsePath)).toBe(false);
+  expect(fetcher.mock.calls.filter(([p]) => String(p).includes('/events?'))).toHaveLength(1);
+  expect(posts(fetcher)).toHaveLength(1);
+});
+
+test('UTF8 split through every byte plus duplicate events preserves exact Chinese and terminal state', async () => {
+  let state = position(answer.response_id, id(0), 0, '');
+  const bytes = new TextEncoder().encode([
+    [1, event(1, 'started')], [2, event(2, 'text', '中文😀金额0.000001美元', 1)],
+    [2, event(2, 'text', '中文😀金额0.000001美元', 1)], [3, event(3, 'terminal')],
+  ].map(([n, e]) => `id: ${id(Number(n))}\r\ndata: ${JSON.stringify(e)}\r\n\r\n`).join(''));
+  const stream = new ReadableStream<Uint8Array>({ start(c) { for (const b of bytes) c.enqueue(Uint8Array.of(b)); c.close(); } });
+  await readEvents(stream, new AbortController().signal, (cursor, e) => { state = appendEvent(state, cursor, e); return state.terminal; });
+  expect(state.text).toBe('中文😀金额0.000001美元'); expect(state.batchSeq).toBe(1); expect(state.streamSeq).toBe(3); expect(state.terminal).toBe(true);
+});
+
+test('editing an existing profile-memory grant still defaults all consent and all budgets empty', async () => {
+  const fetcher = fixture(path => path.endsWith('/model-policy') ? response({ ...summary, monthly_limit_microusd: 1_000_000, grant: { version: 4, active: true, spec: { ...spec, allowed_data: ['question', 'evidence', 'profile_memory'] } } }) : undefined);
+  await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  await screen.findByRole('button', { name: '保存明确授权' });
+  for (const input of screen.getAllByRole('checkbox')) expect((input as HTMLInputElement).checked).toBe(false);
+  for (const label of ['跨主题月度预算 USD', '本主题预算 USD', '单次预算 USD']) expect((screen.getByLabelText(label) as HTMLInputElement).value).toBe('');
+  expect(fetcher.mock.calls.some(([, init]) => init.method === 'POST')).toBe(false);
+});
+
+test('private credential, question, answer and memory never touch browser storage during actual interactions', async () => {
+  const read = vi.spyOn(Storage.prototype, 'getItem'); const write = vi.spyOn(Storage.prototype, 'setItem');
+  fixture((path, init) => path === `${conversationPath}/responses` && init.method === 'POST' ? response({ response: answer }) : undefined);
+  await openChat(); ask(); await screen.findByRole('region', { name: '已核验回答' });
+  fireEvent.click(screen.getByRole('button', { name: '记忆管理' })); await screen.findByText('此范围暂无记忆。');
+  change('记忆键', 'private'); change('记忆内容', '仅本次页面的私有中文');
+  fireEvent.click(screen.getByRole('button', { name: '退出并清空' }));
+  expect(write).not.toHaveBeenCalled(); expect(read).not.toHaveBeenCalled();
+  expect(document.body.textContent).not.toContain('仅本次页面的私有中文');
+});
+
+test.each(['scope', 'logout'])('pending personal memory write followed by %s ignores private late receipt', async mode => {
+  const late = deferred<Response>();
+  const fetcher = fixture((path, init) => path === '/v1/memories' && init.method === 'POST' ? late.promise : undefined);
+  await workspace(); fireEvent.click(screen.getByRole('button', { name: '记忆管理' }));
+  fireEvent.click(screen.getByRole('button', { name: '个人记忆' }));
+  await screen.findByText('此范围暂无记忆。');
+  change('记忆键', 'private'); change('记忆内容', '私有个人内容');
+  fireEvent.click(screen.getByRole('button', { name: '明确保存记忆' }));
+  await waitFor(() => expect(fetcher.mock.calls.some(([p, init]) => p === '/v1/memories' && init.method === 'POST')).toBe(true));
+  if (mode === 'scope') { fireEvent.click(screen.getByRole('button', { name: '主题记忆' })); await screen.findByText('此范围暂无记忆。'); }
+  else { fireEvent.click(screen.getByRole('button', { name: '退出并清空' })); await screen.findByLabelText('访问令牌'); }
+  await act(async () => late.resolve(response({ memory: { scope: 'profile', topic_id: null, key: 'private', value: 'LATE_PRIVATE_MEMORY', version: 1 } })));
+  expect(document.body.textContent).not.toContain('LATE_PRIVATE_MEMORY');
+  expect(document.body.textContent).not.toContain('私有个人内容');
+  const post = fetcher.mock.calls.find(([p, init]) => p === '/v1/memories' && init.method === 'POST')!;
+  expect(post[1].signal?.aborted).toBe(true);
+  expect(JSON.parse(String(post[1].body)).topic_id).toBe(null);
+});
+
+test('unknown previous-month reservation never presents implicit refund or triggers reconciliation on read', async () => {
+  const fetcher = fixture(path => path.endsWith('/model-operations') ? response({ operations: [operation], next_after: null }) : undefined);
+  await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  await screen.findByText(/派发结果未知，仍保留原月预留/);
+  expect(screen.getByText(/预留 0.315803 USD · 费用上界估算 待核对/)).toBeTruthy();
+  expect(document.body.textContent).not.toMatch(/已退款|免收费成功|自动释放/);
+  fireEvent.click(screen.getByRole('button', { name: `人工核对 ${operation.operation_id}` }));
+  change('核对动作', 'release_proven_unbilled');
+  expect((screen.getByRole('button', { name: '提交人工核对' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(fetcher.mock.calls.some(([, init]) => init.method === 'POST')).toBe(false);
+});
+
+test.each([['0.000001', 1], ['0.999999', 999999], ['999999.999999', 999999999999], ['1000000.000000', 1000000000000]] as const)('exact decimal amount %s round-trips to integer microUSD', (text, micros) => {
+  expect(usdToMicro(text)).toBe(micros); expect(microToUsd(micros)).toBe(`${text.includes('.') ? text : text + '.000000'} USD`);
+});

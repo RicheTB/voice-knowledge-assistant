@@ -1,0 +1,33 @@
+
+ RUN  v5.1.0 /private/tmp/vka-dev013-ui-review/r1-revalidation/client
+
+stdout | src/review-interactions.test.tsx > R1: previously linked success must not unlock a newer unknown operation via old history
+R1_OBSERVATION {"pendingKey":"fa15ef4d-4edf-41e2-b99c-68bb1e27429a","wronglyUnlocked":false,"responsePostCount":2,"uniquePostKeys":2}
+
+ ✓ src/review-interactions.test.tsx > R1: previously linked success must not unlock a newer unknown operation via old history 203ms
+ ↓ src/review-interactions.test.tsx > terminal revalidation pending then topic ignores late old body
+ ↓ src/review-interactions.test.tsx > terminal revalidation pending then logout ignores late old body
+ ↓ src/review-interactions.test.tsx > terminal revalidation pending then cancel ignores late old body
+ ↓ src/review-interactions.test.tsx > terminal revalidation pending then recover ignores late old body
+ ↓ src/review-interactions.test.tsx > snapshot expiry 409 removes previously verified answer and audit text, preserving key and no repost
+ ↓ src/review-interactions.test.tsx > actual server-style 30s comment-only close requires explicit resnapshot and never retries POST
+ ↓ src/review-interactions.test.tsx > SSE missing-tail cannot expose unverified Chinese output
+ ↓ src/review-interactions.test.tsx > SSE stream-gap cannot expose unverified Chinese output
+ ↓ src/review-interactions.test.tsx > SSE batch-gap cannot expose unverified Chinese output
+ ↓ src/review-interactions.test.tsx > SSE duplicate cannot expose unverified Chinese output
+ ↓ src/review-interactions.test.tsx > UTF8 split through every byte plus duplicate events preserves exact Chinese and terminal state
+ ↓ src/review-interactions.test.tsx > editing an existing profile-memory grant still defaults all consent and all budgets empty
+ ↓ src/review-interactions.test.tsx > private credential, question, answer and memory never touch browser storage during actual interactions
+ ↓ src/review-interactions.test.tsx > pending personal memory write followed by scope ignores private late receipt
+ ↓ src/review-interactions.test.tsx > pending personal memory write followed by logout ignores private late receipt
+ ↓ src/review-interactions.test.tsx > unknown previous-month reservation never presents implicit refund or triggers reconciliation on read
+ ↓ src/review-interactions.test.tsx > exact decimal amount 0.000001 round-trips to integer microUSD
+ ↓ src/review-interactions.test.tsx > exact decimal amount 0.999999 round-trips to integer microUSD
+ ↓ src/review-interactions.test.tsx > exact decimal amount 999999.999999 round-trips to integer microUSD
+ ↓ src/review-interactions.test.tsx > exact decimal amount 1000000.000000 round-trips to integer microUSD
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 20 skipped (21)
+   Start at  12:34:38
+   Duration  1.05s (environment 57%, tests 21%, transform 12%, setup 8%, import 2%)
+

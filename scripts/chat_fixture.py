@@ -1,0 +1,227 @@
+"""Disposable browser fixture: real PG/API/UI, synthetic vectors and SDK transport.
+
+No actual provider or model quality claim. No real key is accepted. The owned
+private cluster is stopped on exit. stdin: status, restart, slow, timeout, normal, stop.
+"""
+
+import argparse
+import asyncio
+import json
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+import httpx
+import uvicorn
+from vka_api.main import create_app
+from vka_core.agent_runtime import AgentRuntime
+from vka_core.billing import BillingRepository
+from vka_core.chat_store import ChatRepository
+from vka_core.config import Settings
+from vka_core.import_jobs import documents_from_bytes
+from vka_core.workspace import WorkspaceRepository
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--web-dist", required=True, type=Path)
+    args = parser.parse_args()
+    if not args.web_dist.is_absolute() or not (args.web_dist / "index.html").is_file():
+        parser.error("explicit existing build required")
+    bin_dir = Path("/opt/homebrew/opt/postgresql@17/bin")
+    if " 17." not in subprocess.check_output([bin_dir / "postgres", "--version"], text=True):
+        parser.error("existing PostgreSQL17 required")
+    root = Path(tempfile.mkdtemp(prefix="vka-pg-", dir="/private/tmp"))
+    root.chmod(0o700)
+    data, pg_socket, log = root / "data", root / "socket", root / "pg.log"
+    pg_socket.mkdir(mode=0o700)
+    (root / "DEV002_TEST_CLUSTER").touch(mode=0o600)
+    env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
+    server = thread = None
+    listener = socket.socket()
+
+    def pg(*arguments):
+        subprocess.run(
+            [bin_dir / "pg_ctl", "-D", data, *arguments],
+            env=env,
+            check=True,
+            capture_output=True,
+            timeout=30,
+        )
+
+    try:
+        subprocess.run(
+            [
+                bin_dir / "initdb",
+                "-D",
+                data,
+                "-U",
+                "vka_test",
+                "-A",
+                "trust",
+                "--no-locale",
+                "-E",
+                "UTF8",
+            ],
+            env=env,
+            check=True,
+            capture_output=True,
+            timeout=60,
+        )
+        with (data / "postgresql.conf").open("a") as file:
+            file.write(f"\nlisten_addresses=''\nunix_socket_directories='{pg_socket}'\n")
+            file.write("unix_socket_permissions=0700\nmax_connections=30\n")
+        pg("-l", str(log), "-w", "start")
+        dsn = f"host={pg_socket} user=vka_test dbname=postgres connect_timeout=3"
+        workspace = WorkspaceRepository(dsn)
+        workspace.migrate()
+        workspace.create_topic("fixture", "synthetic-chat", "合成问答验收（不计真实费用）")
+        workspace.submit(
+            "fixture",
+            "synthetic-chat",
+            documents_from_bytes(
+                [{"source_id": "synthetic-pg", "raw": "PostgreSQL用于保存项目资料。".encode()}]
+            ),
+            "fixture-import",
+        )
+        claim = workspace.claim_import("fixture-worker")
+        workspace.publish(claim["id"], claim["lease_token"], [[1.0] + [0.0] * 1023])
+        ChatRepository(dsn).migrate()
+        BillingRepository(dsn).migrate()
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(128)
+        port = listener.getsockname()[1]
+        token = secrets.token_urlsafe(32)
+        app = create_app(
+            Settings(
+                _env_file=None,
+                database_url=dsn,
+                api_imports_enabled=True,
+                api_search_enabled=True,
+                api_workspace_enabled=True,
+                api_chat_enabled=True,
+                api_owner_id="fixture",
+                api_token=token,
+                api_port=port,
+                web_dist=args.web_dist,
+                search_model_root=root,
+                search_assets=root / "synthetic-not-a-model",
+                text_model_id="deepseek-flash",
+            )
+        )
+        app.state.search_service.encoder = lambda *a, **kw: [[1.0] + [0.0] * 1023]
+        control_state = {"mode": "normal", "calls": 0}
+
+        async def transport(request):
+            assert str(request.url) == "https://api.deepseek.com/chat/completions"
+            control_state["calls"] += 1
+            mode = control_state["mode"]
+            await asyncio.sleep(5 if mode == "slow" else 0.15)
+            if mode == "timeout":
+                raise httpx.ReadTimeout("synthetic fixture timeout")
+            bundle = json.loads(json.loads(request.content)["messages"][-1]["content"])
+            ev = bundle["evidence"][0]
+            answer = {
+                "status": "answered",
+                "answer": "项目资料由PostgreSQL保存。",
+                "citations": [{"chunk_id": ev["chunk_id"], "quote": "用于保存项目资料"}],
+            }
+            return httpx.Response(
+                200,
+                json={
+                    "id": "synthetic",
+                    "object": "chat.completion",
+                    "created": 1,
+                    "model": "deepseek-flash",
+                    "choices": [
+                        {
+                            "index": 0,
+                            "finish_reason": "stop",
+                            "message": {
+                                "role": "assistant",
+                                "content": json.dumps(answer, ensure_ascii=False),
+                            },
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 40, "total_tokens": 140},
+                },
+            )
+
+        app.state.chat_service.runtime = AgentRuntime(
+            model_id="deepseek-flash",
+            base_url="https://api.deepseek.com",
+            api_key="synthetic-not-a-key",
+            transport=httpx.MockTransport(transport),
+        )
+        server = uvicorn.Server(
+            uvicorn.Config(
+                app,
+                log_level="critical",
+                access_log=False,
+                proxy_headers=False,
+                timeout_graceful_shutdown=140,
+            )
+        )
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
+        thread.start()
+        deadline = time.monotonic() + 15
+        while not server.started:
+            if not thread.is_alive() or time.monotonic() > deadline:
+                raise RuntimeError("fixture start failed")
+            time.sleep(0.05)
+        control = root / "control.json"
+        with control.open("x") as file:
+            os.chmod(control, 0o600)
+            json.dump(
+                {
+                    "url": f"http://127.0.0.1:{port}/app/",
+                    "token": token,
+                    "dsn": dsn,
+                    "synthetic_only": True,
+                },
+                file,
+            )
+        print(json.dumps({"control_file": str(control)}), flush=True)
+        for line in sys.stdin:
+            command = line.strip()
+            if command == "stop":
+                break
+            if command == "restart":
+                pg("-m", "fast", "-l", str(log), "-w", "restart")
+                print('{"restart":"passed"}', flush=True)
+            elif command in ("normal", "slow", "timeout"):
+                control_state["mode"] = command
+            elif command == "status":
+                print(
+                    json.dumps(
+                        {
+                            **control_state,
+                            "ledger": BillingRepository(dsn).summary("fixture", "synthetic-chat"),
+                        }
+                    ),
+                    flush=True,
+                )
+            else:
+                print('{"error":"unknown_command"}', flush=True)
+    finally:
+        if server is not None:
+            server.should_exit = True
+        if thread is not None:
+            thread.join(145)
+            if thread.is_alive():
+                raise RuntimeError("fixture shutdown incomplete; preserving owned cluster")
+        listener.close()
+        if (data / "postmaster.pid").exists():
+            pg("-m", "fast", "-w", "stop")
+        shutil.rmtree(root)
+
+
+if __name__ == "__main__":
+    main()

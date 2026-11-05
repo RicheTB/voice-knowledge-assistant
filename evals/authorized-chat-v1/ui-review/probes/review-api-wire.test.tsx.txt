@@ -1,0 +1,33 @@
+import { fireEvent, screen } from '@testing-library/react';
+import { expect, test } from 'vitest';
+import actualWire from './api-wire-success.sse?raw';
+import boundedClose from './api-wire-timeout.sse?raw';
+import snapshot from './api-wire-snapshot.json';
+import { readEvents, position, appendEvent } from './chat-stream';
+import { answer, ask, chatFetch, conversationPath, inProgress, openChat, responsePath } from './chat-test-utils';
+import { response } from './test-utils';
+
+function wire(value: string) {
+  const bytes = new TextEncoder().encode(value);
+  return new ReadableStream<Uint8Array>({ start(c) { for (const byte of bytes) c.enqueue(Uint8Array.of(byte)); c.close(); } });
+}
+
+test('frontend parser consumes bytes serialized by actual FastAPI chat_routes, split bytewise', async () => {
+  let state = position(answer.response_id, `${answer.response_id}:1:0`, 0, '');
+  await readEvents(wire(actualWire), new AbortController().signal, (id, event) => { state = appendEvent(state, id, event); return state.terminal; });
+  expect(state.text).toBe(snapshot.text); expect(state.batchSeq).toBe(snapshot.batch_seq); expect(state.streamSeq).toBe(3); expect(state.terminal).toBe(true);
+});
+
+test('actual bounded-close route bytes leave UI explicit recovery, without GET or POST retry', async () => {
+  const fetcher = chatFetch((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: inProgress });
+    if (path.endsWith('/snapshot')) return response({ response: inProgress, text: '', batch_seq: 0, cursor: `${answer.response_id}:1:0` });
+    if (path.includes('/events?')) return new Response(wire(boundedClose), { headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
+  });
+  await openChat(); ask(); await screen.findByRole('button', { name: '取消响应' });
+  fireEvent.click(screen.getByRole('button', { name: '重连 / 重取快照' }));
+  await screen.findByText(/事件连接已结束.*未确认终态/);
+  expect(fetcher.mock.calls.filter(([p]) => String(p).includes('/events?'))).toHaveLength(1);
+  expect(fetcher.mock.calls.some(([p]) => p === responsePath)).toBe(false);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+});

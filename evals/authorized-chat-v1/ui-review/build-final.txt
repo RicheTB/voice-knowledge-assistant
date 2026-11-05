@@ -1,0 +1,18 @@
+
+> vka-local-workspace@0.0.0 build
+> npm run typecheck && vite build
+
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.47 kB │ gzip:  0.33 kB
+dist/assets/index-FStC1zw1.css   14.84 kB │ gzip:  4.17 kB
+dist/assets/index-DfBSTuPa.js   286.32 kB │ gzip: 89.45 kB
+
+✓ built in 136ms

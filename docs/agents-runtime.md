@@ -8,8 +8,8 @@
 
 本适配器是受信内部组件，**不能直接暴露成无授权业务 API**。
 构造参数或拥有凭据不代表取得外发或费用授权。本票不开放 HTTP 生成入口；
-主服务测试只能显式注入 fake。下一票必须先增加授权、预算预留、费用账本与未知结果恢复包装，
-再开放真实业务外呼。这里不实现授权检查、幂等账本、余额预留、结算或持久化。
+DEV013已在AuthorizedChatService/BillingRepository增加授权、预算预留、费用账本与未知结果恢复包装；
+公开HTTP必须使用该包装。SDK自身不实现授权检查、幂等账本、余额预留、结算或持久化。
 
 ## 冻结接口与资源边界
 
@@ -27,7 +27,7 @@ async close()
 同一个实例只允许一个在途调用；并发生成或在生成中关闭返回 `runtime_busy`。
 调用结束后再关闭；关闭幂等，关闭后生成返回 `runtime_closed`。
 实例属于创建客户端的事件循环，不跨事件循环或线程共享。
-只读 `model_id` 属性提供模型标识供主层结果记录，不包含凭据。
+只读 `model_id` 与 `max_output_tokens` 属性供主层记录及核验预留边界，不包含凭据。
 
 - `base_url` 仅接受精确的 `https://api.deepseek.com` 或其单个尾斜杠形式，
   两种输入都使用无路径的 canonical 地址。旧 `/v1` 输入直接拒绝，不做兼容映射。
@@ -170,3 +170,8 @@ usage 缺失/负数/类型强转、成功/错误/取消/墙钟超时、输入/�
 |版本|日期|作者|内容|
 |---|---|---|---|
 |v1.0.0|2026-11-05|Parfit；Codex整理版本记录|实际SDK适配、严格输入/usage/日志边界与canonical/nonthinking增量；验证回执分列|
+|v1.1.0|2026-11-05|Codex|登记Hegel严格只读usage回执及DEV013授权包装，保留原取消兼容语义|
+
+## DEV013已知usage回执
+
+AgentRuntimeError(code, usage=None)保持静态str/args/code；合法usage为只读映射，精确字段input_tokens/output_tokens，仅严格非负整数且单项及总和不超过2**63-2。收齐完整JSON后先提取计数，再检查输出/SDK/关闭；即使length、输出超界、refusal、request-id非法、后续关闭失败或取消，主网关仍能结算已知用量。缺失/不合法/未收齐数据保持None，不能当0。每次调用ContextVar隔离，错误不带正文/request-id/异常链或前次receipt；原取消转换为静态provider_outcome_unknown的兼容语义保留。Hegel作者184 SDK测试和原R1四探针通过；独立结果读DEV013，不把作者测试冒充最终验收。

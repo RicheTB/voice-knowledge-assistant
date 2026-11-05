@@ -1,0 +1,101 @@
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Api, ApiError, aborted, errorMessage } from './api';
+import { topicPath } from './contracts';
+import { dataLabels, microToUsd, usdToMicro } from './chat-contracts';
+import type { DataKind, ModelConfig, PolicySummary } from './chat-contracts';
+import { Notice, useRequests } from './ui';
+import { ModelOperations } from './ModelOperations';
+
+function grantState(grant: NonNullable<PolicySummary['grant']>) {
+  if (!grant.active) return '已撤销';
+  const expires = Date.parse(grant.spec.expires_at);
+  if (!Number.isFinite(expires)) return '期限不可用，须刷新核对';
+  return expires <= Date.now() ? '已到期' : '未撤销（有效性以服务端当前核验为准）';
+}
+
+export function ChatSettings({ api, topicId, onChanged }: { api: Api; topicId: string; onChanged: () => void }) {
+  const requests = useRequests(api);
+  const [config, setConfig] = useState<ModelConfig | null>(null);
+  const [summary, setSummary] = useState<PolicySummary | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const path = `${topicPath(topicId)}/model-policy`;
+  async function load() {
+    requests.cancel(); setError(''); setConfig(null); setSummary(null); setBusy(true);
+    try {
+      const [model, policy] = await Promise.allSettled([requests.get<ModelConfig>('/v1/chat/config'), requests.get<PolicySummary>(path)]);
+      if (model.status === 'rejected') {
+        if (model.reason instanceof ApiError && model.reason.status === 404) throw new ApiError(404, 'chat_disabled');
+        throw model.reason;
+      }
+      if (policy.status === 'rejected') throw policy.reason;
+      setConfig(model.value); setSummary(policy.value); setLocked(false); setRevision(value => value + 1);
+    } catch (cause) { if (!aborted(cause)) setError(errorMessage(cause)); }
+    finally { setBusy(false); }
+  }
+  useEffect(() => { void load(); }, []);
+  async function revoke() {
+    if (!summary?.grant) return;
+    setBusy(true); setError(''); onChanged();
+    try {
+      setSummary(await requests.get<PolicySummary>(`${path}/revoke`, { expected_grant_version: summary.grant.version }));
+      setRevision(value => value + 1);
+    } catch (cause) { if (!aborted(cause)) { setLocked(true); setError(`${errorMessage(cause)} 请刷新授权核对，勿重复撤权。`); } }
+    finally { setBusy(false); }
+  }
+  return <section className="panel"><div className="section-heading"><div><p className="eyebrow">MODEL / CONSENT / USAGE</p><h2>模型、授权与费用</h2></div><button disabled={busy} onClick={() => void load()}>刷新配置与用量</button></div>
+    <p className="field-help">网页不接收或保存模型密钥。请在本机服务端 .env 配置已核验的 DeepSeek 模型与凭据，并显式启用聊天；未配置时仍可查看历史和记忆。</p>
+    <p className="field-help">聊天路由默认不注册，配置接口 404 表示聊天未启用；启用后模型未配置仍可访问本地历史与记忆。授权自然到期也会使旧成功回答与事件失效，须重新核对。</p>
+    {error && <Notice error>{error}</Notice>}{busy && <Notice>正在核对配置与授权…</Notice>}
+    {config && <Notice>{!config.enabled ? '聊天服务尚未启用。' : !config.configured ? '模型尚未配置，暂不能调用供应商。' : `当前模型：${config.provider} / ${config.model_id}`}</Notice>}
+    {summary && <>
+      <dl className="settings-summary"><dt>UTC 月份</dt><dd>{summary.month}</dd><dt>月度上限（跨主题共享）</dt><dd>{microToUsd(summary.monthly_limit_microusd)}</dd><dt>月度费用上界估算</dt><dd>{microToUsd(summary.spent)}</dd><dt>月度预留（含 unknown）</dt><dd>{microToUsd(summary.reserved)}</dd><dt>本主题费用上界估算 / 预留</dt><dd>{microToUsd(summary.topic_spent)} / {microToUsd(summary.topic_reserved)}</dd><dt>账户</dt><dd>{summary.frozen ? '已冻结：先核对超额或未知费用' : '未冻结'}</dd></dl>
+      <p className="field-help">金额按冻结峰值 / cache-miss 单价和真实 usage 计算费用上界估算，不是供应商实际账单；unknown 不释放预留，跨月仍保留原月占额。取消、撤权都不保证免收费。</p>
+      {summary.grant ? <div className="notice"><p>当前授权版本 {summary.grant.version} · {grantState(summary.grant)} · 到期 {summary.grant.spec.expires_at}</p><p>授权模型 {summary.grant.spec.model_id} · {summary.grant.spec.endpoint}</p><p>外发：{summary.grant.spec.allowed_data.map(kind => dataLabels[kind]).join('、')}</p><p>主题上限 {microToUsd(summary.grant.spec.topic_limit_microusd)} · 单次上限 {microToUsd(summary.grant.spec.call_limit_microusd)}</p><button className="button-danger" disabled={busy || locked || !summary.grant.active} onClick={() => void revoke()}>撤销当前授权</button></div> : <Notice>尚未授权。默认没有正预算，也不会自动发送资料或个人记忆。</Notice>}
+      {config && <PolicyForm key={revision} config={config} summary={summary} disabled={busy || locked} save={async spec => {
+        setBusy(true); setError(''); onChanged();
+        try {
+          setSummary(await requests.get<PolicySummary>(path, { spec, expected_owner_version: summary.owner_version, expected_grant_version: summary.grant?.version ?? 0 }));
+          setRevision(value => value + 1);
+        } catch (cause) { if (!aborted(cause)) { setLocked(true); setError(`${errorMessage(cause)} 请刷新授权核对结果，勿重复提交。`); } }
+        finally { setBusy(false); }
+      }} />}
+    </>}
+    <ModelOperations api={api} topicId={topicId} onChanged={() => { onChanged(); void load(); }} />
+  </section>;
+}
+function PolicyForm({ config, summary, disabled, save }: { config: ModelConfig; summary: PolicySummary; disabled: boolean; save: (spec: unknown) => Promise<void> }) {
+  const [monthly, setMonthly] = useState('');
+  const [topic, setTopic] = useState('');
+  const [call, setCall] = useState('');
+  const [expires, setExpires] = useState('');
+  const [allowed, setAllowed] = useState<DataKind[]>([]);
+  const [consent, setConsent] = useState(false);
+  const profile = config.profile;
+  const amounts = [monthly, topic, call].map(usdToMicro);
+  const expiry = new Date(expires).getTime();
+  const validExpiry = Number.isFinite(expiry) && expiry > Date.now() && expiry <= Date.now() + 31 * 86400_000;
+  const valid = !!profile && !!config.model_id && config.enabled && config.configured && amounts.every(amount => amount !== null) && validExpiry && allowed.length > 0 && consent && !summary.frozen;
+  function submit(event: FormEvent) {
+    event.preventDefault(); if (!valid || !profile || !config.model_id || disabled) return;
+    void save({ ...profile, provider: 'deepseek', model_id: config.model_id, output_token_limit: config.max_output_tokens,
+      monthly_limit_microusd: amounts[0], topic_limit_microusd: amounts[1], call_limit_microusd: amounts[2],
+      allowed_data: allowed, expires_at: new Date(expires).toISOString() });
+  }
+  return <form onSubmit={submit} className="policy-form"><h3>明确设置一次授权</h3>
+    {profile && <p className="field-help">端点 {profile.endpoint} · 价格版本 {profile.price_version}<br />每百万输入 {microToUsd(profile.input_price_microusd_per_million)} / 输出 {microToUsd(profile.output_price_microusd_per_million)}；保守输入边界 {profile.input_token_limit}，输出边界 {config.max_output_tokens}。预算过低会被拒绝，不自动调高。</p>}
+    <fieldset disabled={disabled || !profile || !config.configured || !config.enabled}><legend>授权预算上限（USD，最多六位小数；必填且大于零）</legend>
+      <label htmlFor="budget-monthly">跨主题月度预算 USD</label><input id="budget-monthly" inputMode="decimal" value={monthly} onChange={event => setMonthly(event.target.value)} placeholder="未授权" />
+      <label htmlFor="budget-topic">本主题预算 USD</label><input id="budget-topic" inputMode="decimal" value={topic} onChange={event => setTopic(event.target.value)} placeholder="未授权" />
+      <label htmlFor="budget-call">单次预算 USD</label><input id="budget-call" inputMode="decimal" value={call} onChange={event => setCall(event.target.value)} placeholder="未授权" />
+      {[monthly, topic, call].some(value => value !== '' && usdToMicro(value) === null) && <Notice error>预算须为大于零的普通十进制，最多六位小数且不超过 1000000 USD；不做舍入。</Notice>}
+      <label htmlFor="grant-expiry">授权到期时间（本地时间，31 天内）</label><input id="grant-expiry" type="datetime-local" value={expires} onChange={event => setExpires(event.target.value)} />
+      {expires && !validExpiry && <Notice error>请选择未来 31 天内的有效时间。</Notice>}
+      <fieldset><legend>允许外发的数据类别（逐项明确选择）</legend>{(Object.keys(dataLabels) as DataKind[]).map(kind => <label className="check-label" key={kind}><input type="checkbox" checked={allowed.includes(kind)} onChange={event => setAllowed(previous => event.target.checked ? [...previous, kind] : previous.filter(value => value !== kind))} />{dataLabels[kind]}</label>)}</fieldset>
+      <label className="check-label"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />我同意向上述端点发送勾选数据，并按上述期限与三层预算调用指定模型</label>
+    </fieldset><button className="button-primary" disabled={disabled || !valid}>保存明确授权</button>
+  </form>;
+}

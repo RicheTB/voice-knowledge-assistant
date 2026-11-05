@@ -1,5 +1,12 @@
 # 版本记录
 
+## v0.14.0 — 2026-11-05 — DEV013授权对话（验收中，未发布）
+
+- 增加显式PG账本与授权/三层预算原子准入，冻结模型/价格/月，unknown保留预留、原token迟到usage与人工核账幂等；不自动重发或切换供应商。
+- 网页中文聊天、PG会话历史/记忆更正忘记、原key恢复/取消、模型配置/授权/用量；chat002迁移将输出/消息/事件同事务保存，SSE只交付持久验证结果。
+- 修复SDK内容拒绝丢失已知usage（Hegel）、外层重复取消提前释放槽（主Codex）；独立Meitner复验进行中。账本Peirce，网页Tesla，Hegel另独立复核网页。真实调用ID及边界见DEV013任务和共享参与记录。
+- 新增authorized_chat/provider_profiles/chat_stream/billing/billing_cli、SQL、APIchat_models/routes、对应测试、scripts/chat_fixture；更新config/runtime/core hook、API接线、client、pyproject/uv.lock/.env.example、包验证脚本和相关README/ARCHITECTURE/任务/本说明。细分验证见evals/authorized-chat-v1；不冒称真实模型质量或已推送。
+
 ## v0.13.0 — 2026-11-05 — DEV012证据问答与持久对话核心
 
 - 工程及独立冻结签收通过（126项源码/脚本、41安装资源）；GitHub引用更新失败，尚未发布PR，不把本地完成当远端交付。回执和恢复入口见DEV012任务票。
