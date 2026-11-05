@@ -1,6 +1,6 @@
 # 实时 API
 
-版本v0.15.0（2026-11-05，Codex）。默认只有离线健康端点；显式开关启用TXT导入、检索/Redis、同源Web及DEV013授权对话/持久SSE。DEV014新增原始文件/指定URL来源接线，仍在独立与端到端验收；准确状态读任务票。
+版本v0.17.0（2026-11-05，Codex）。默认只有离线健康端点；显式开关启用TXT导入、检索/Redis、同源Web及DEV013授权对话/持久SSE。DEV014来源已发布，DEV019增加指定来源的问题补采；准确验收状态读任务票。
 
 ## 启用与恢复
 
@@ -228,3 +228,24 @@ TXT导入仍须一次携带主题全部当前未删来源，最多16文件/64KiB
 |版本|日期|作者|内容|
 |---|---|---|---|
 |v0.15.0|2026-11-05|Codex及DEV014作者|补来源政策/URL/原始上传/回执/溯源、限额与分阶段状态、运行及无损回滚|
+
+
+## 指定来源问题补采（DEV019）
+
+启用现有sources开关即可注册POST `/v1/topics/{topic}/supplements`，不自动选择搜索供应商。请求示例仅为合成契约，真实运行仍须先授权精确主机：
+
+```json
+{"key":"gap-001","question":"青岚资料室周六几点开放？","gap_kind":"missing_evidence","urls":["https://example.org/hours"],"request_limit":3,"run_seconds":90}
+```
+
+question为trim后1–2000字符/8192UTF8字节、不含控制字符，保存在本机，不进入URL。gap_kind支持missing_evidence/stale_evidence/conflicting_evidence，是用户声明的缺口类型，不是系统质量判定。1–5个不同canonical HTTPS URL，生成稳定`web-<sha256>`来源ID；只去除相同URL重复提交，不合并不同URL同文身份。request_limit必填1–20且不少于URL数量，含重定向；run_seconds必填30–600，包括排队、下载、解析和子索引。现有collection-policy仍逐请求核对host/TTL/版本，不因提交问题而扩大权限。
+
+回执仍`{job: ...}`，仅补采增加`supplement:{question,gap_kind,request_limit,run_seconds}`。GET collections/by-key、GET collections/{id}与POST collections/{id}/cancel保持原恢复和取消路径，不自动换key或重试。相同规范URL的当前规范化文字版本全未变化时，`state=succeeded,phase=no_new_information,index=null`，不增加generation；这仅表示本轮无文字版本变化，不证明已能回答。之后事实/索引版本改变，历史phase变为index_stale。部分变化正常准备完整主题索引，只有complete且result_current为true才表示当前可检索。
+
+本切片一次请求只有一轮固定目标采集，不自动发现网址、扩大主题、调用Planner或重新发送收费问题；网页完成后由用户回到对话重新询问。没有新增模型/搜索调用，request_limit是抓取额度，不是完整研究费用授权。开发验证用显式注入的模拟抓取，产品默认无mock供应商。
+
+升级：停API/source/import Worker，使用0.17.0显式`vka-import-jobs migrate`，追加queue004；旧迁移不改写。旧版迁移器拒绝未知004且旧回执读者不能理解新phase，回退须关闭来源/保留兼容读者或前向修复，不能删004、任务、字段或原文冒充兼容。
+
+|版本|日期|作者|内容|
+|---|---|---|---|
+|v0.17.0|2026-11-05|Codex|补采接口、问题/限额/精确来源停止、共享恢复和004升级回退边界|

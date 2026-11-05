@@ -8,6 +8,7 @@ abstained (contradictory synthetic refusal), empty (no search candidates), stop.
 import argparse
 import asyncio
 import json
+import logging
 import os
 import secrets
 import shutil
@@ -17,22 +18,28 @@ import sys
 import tempfile
 import threading
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
 import uvicorn
 from vka_api.main import create_app
+from vka_core import source_worker
 from vka_core.agent_runtime import AgentRuntime
 from vka_core.billing import BillingRepository
 from vka_core.chat_store import ChatRepository
 from vka_core.config import Settings
 from vka_core.import_jobs import documents_from_bytes
+from vka_core.source_jobs import SourceRepository
 from vka_core.workspace import WorkspaceRepository
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--web-dist", required=True, type=Path)
+    parser.add_argument(
+        "--supplements", action="store_true", help="Enable synthetic source fixture"
+    )
     args = parser.parse_args()
     if not args.web_dist.is_absolute() or not (args.web_dist / "index.html").is_file():
         parser.error("explicit existing build required")
@@ -108,6 +115,7 @@ def main():
                 api_search_enabled=True,
                 api_workspace_enabled=True,
                 api_chat_enabled=True,
+                api_sources_enabled=args.supplements,
                 api_owner_id="fixture",
                 api_token=token,
                 api_port=port,
@@ -174,6 +182,22 @@ def main():
             api_key="synthetic-not-a-key",
             transport=httpx.MockTransport(transport),
         )
+        if args.supplements:
+            # Fixture injection only: no product provider selection or network fallback.
+            def synthetic_fetch(url, *, allowed_hosts, on_attempt, heartbeat, stop, wall_seconds):
+                if url != "https://example.org/hours" or allowed_hosts != ["example.org"]:
+                    raise RuntimeError("fixture accepts only its synthetic URL")
+                assert heartbeat() and not stop.is_set() and wall_seconds > 0
+                assert on_attempt(url)
+                return dict(
+                    raw="青岚资料室周六上午九点开放。".encode(),
+                    media_type="text/plain",
+                    original_uri=url,
+                    resolved_uri=url,
+                    fetched_at=datetime.now(UTC).isoformat(),
+                )
+
+            source_worker.fetch_supervised = synthetic_fetch
         server = uvicorn.Server(
             uvicorn.Config(
                 app,
@@ -210,6 +234,26 @@ def main():
             if command == "restart":
                 pg("-m", "fast", "-l", str(log), "-w", "restart")
                 print('{"restart":"passed"}', flush=True)
+            elif command == "collect" and args.supplements:
+                code = source_worker.poll_sources(
+                    SourceRepository(dsn),
+                    "fixture-source",
+                    threading.Event(),
+                    logging.getLogger("fixture"),
+                )
+                claim = workspace.claim_import("fixture-index")
+                if claim:
+                    payload = workspace.payload(claim["id"], claim["lease_token"])
+                    vectors = [
+                        [1.0] + [0.0] * 1023 for doc in payload["documents"] for _ in doc["chunks"]
+                    ]
+                    workspace.publish(claim["id"], claim["lease_token"], vectors)
+                print(
+                    json.dumps(
+                        {"synthetic_collection_exit": code, "index_published": claim is not None}
+                    ),
+                    flush=True,
+                )
             elif command in ("normal", "slow", "timeout", "abstained", "empty"):
                 control_state["mode"] = command
             elif command == "status":

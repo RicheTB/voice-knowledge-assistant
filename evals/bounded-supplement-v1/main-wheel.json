@@ -1,0 +1,11 @@
+{
+  "wheel": "voice_knowledge_assistant-0.17.0-py3-none-any.whl",
+  "sha256": "c6c48b59e454033bd161af567fd53b54c3e7519d8d785eece226ee8585c4d3c0",
+  "byte_verified": {
+    "vka_core/source_jobs.py": "packages/core/vka_core/source_jobs.py",
+    "vka_core/source_worker.py": "packages/core/vka_core/source_worker.py",
+    "vka_core/sql/004_bounded_supplement.sql": "packages/core/vka_core/sql/004_bounded_supplement.sql",
+    "vka_api/source_routes.py": "apps/api/vka_api/source_routes.py"
+  },
+  "scope": "package contents and version only, not installed deployment"
+}

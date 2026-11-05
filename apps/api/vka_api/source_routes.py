@@ -103,6 +103,48 @@ class SubmitCollectionRequest(_StrictModel):
         return self
 
 
+class SupplementInfo(_StrictModel):
+    question: str = Field(min_length=1, max_length=2000)
+    gap_kind: Literal["missing_evidence", "stale_evidence", "conflicting_evidence"]
+    request_limit: int = Field(ge=1, le=20)
+    run_seconds: int = Field(ge=30, le=600)
+
+    @field_validator("question")
+    @classmethod
+    def valid_question(cls, value):
+        if value != value.strip() or any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in value):
+            raise ValueError("invalid supplement question")
+        if len(value.encode("utf-8")) > 8192:
+            raise ValueError("invalid supplement question")
+        return value
+
+
+class SubmitSupplementRequest(SupplementInfo):
+    key: Identifier
+    urls: list[Annotated[str, Field(min_length=1, max_length=2048)]] = Field(
+        min_length=1, max_length=5
+    )
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def trim_question(cls, value):
+        if isinstance(value, str) and any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in value):
+            raise ValueError("invalid supplement question")
+        return value.strip() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def valid_plan(self):
+        _identifier(self.key)
+        source_jobs.supplement_spec(
+            self.urls,
+            question=self.question,
+            gap_kind=self.gap_kind,
+            request_limit=self.request_limit,
+            run_seconds=self.run_seconds,
+        )
+        return self
+
+
 class CollectionPolicy(_StrictModel):
     mode: Literal["local_only", "progressive"]
     allowed_hosts: list[Host] = Field(max_length=20)
@@ -154,6 +196,7 @@ class SourceReceipt(_StrictModel):
         "index_running",
         "index_cancelled",
         "index_failed",
+        "no_new_information",
     ]
     request_count: int = Field(ge=0, le=20)
     error_code: (
@@ -184,6 +227,40 @@ class SourceReceipt(_StrictModel):
     )
     source_ids: list[Identifier] = Field(min_length=1, max_length=5)
     index: ImportJobReceipt | None
+    supplement: SupplementInfo | None = None
+
+    @model_validator(mode="after")
+    def valid_supplement(self):
+        if self.supplement is not None and (
+            self.request_count > self.supplement.request_limit
+            or len(self.source_ids) > self.supplement.request_limit
+        ):
+            raise ValueError("supplement limit exceeded")
+        if self.phase == "no_new_information" or (
+            self.phase == "index_stale" and self.index is None
+        ):
+            if (
+                self.supplement is None
+                or self.index is not None
+                or self.state != "succeeded"
+                or self.error_code is not None
+            ):
+                raise ValueError("invalid unchanged supplement")
+        elif self.supplement is not None:
+            if self.index is None:
+                if self.state == "succeeded" or self.phase != self.state:
+                    raise ValueError("invalid supplement phase")
+            else:
+                phase = (
+                    ("complete" if self.index.result_current else "index_stale")
+                    if self.index.state == "succeeded"
+                    else "index_" + self.index.state
+                )
+                if self.state != "succeeded" or self.phase != phase:
+                    raise ValueError("invalid supplement index")
+                if not set(self.source_ids) <= {i.source_id for i in self.index.inputs}:
+                    raise ValueError("incomplete supplement index")
+        return self
 
     @field_validator("task_id")
     @classmethod
@@ -328,7 +405,7 @@ async def _call(request, method, topic_id, *args, mutation=False, **kwargs):
 
 
 def _project(model, result):
-    return {name: result[name] for name in model.model_fields}
+    return {name: result[name] for name in model.model_fields if name in result}
 
 
 def _response(result, model, field, item_model, status=200):
@@ -351,9 +428,12 @@ def _response(result, model, field, item_model, status=200):
             public["index"] = child
         _check_json(public)
         receipt = model.model_validate({field: public})
+        content = receipt.model_dump(mode="json")
+        if item_model is SourceReceipt and content[field]["supplement"] is None:
+            del content[field]["supplement"]
         return JSONResponse(
             status_code=status,
-            content=receipt.model_dump(mode="json"),
+            content=content,
             headers={"Cache-Control": "no-store"},
         )
     except Exception:
@@ -404,6 +484,25 @@ async def submit_urls(request: Request, topic_id: TopicPath):
         body.key,
         mutation=True,
     )
+    return _response(result, SourceResponse, "job", SourceReceipt, 202)
+
+
+@router.post(
+    "/{topic_id}/supplements",
+    status_code=202,
+    response_model=SourceResponse,
+    openapi_extra=_json_body(SubmitSupplementRequest),
+)
+async def submit_supplement(request: Request, topic_id: TopicPath):
+    if error := await _guard(request, topic_id):
+        return error
+    body = await _body(request, SubmitSupplementRequest)
+    if isinstance(body, JSONResponse):
+        return body
+    result = await _call(request, "submit_supplement", topic_id, mutation=True, **body.model_dump())
+    # A successful submit must not silently degrade to an ordinary collection.
+    if not isinstance(result, JSONResponse) and (not result or not result.get("supplement")):
+        return problem(500, "operation_failed")
     return _response(result, SourceResponse, "job", SourceReceipt, 202)
 
 

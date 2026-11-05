@@ -1,0 +1,12 @@
+{"postgres": "postgres (PostgreSQL) 17.11 (Homebrew)", "command": ["/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python", "-m", "pytest", "-p", "no:cacheprovider", "-ra", "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/bounded-supplement-v1/reviewer/test_independent_pg.py"], "tcp": false}
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 15 items
+
+evals/bounded-supplement-v1/reviewer/test_independent_pg.py ............ [ 80%]
+...                                                                      [100%]
+
+============================== 15 passed in 2.56s ==============================

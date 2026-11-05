@@ -1,0 +1,983 @@
+Traceback (most recent call last):
+  File "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/test_pg_queue.py", line 321, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/test_pg_queue.py", line 110, in main
+    subprocess.run(
+  File "/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/opt/homebrew/bin/initdb', '-D', '/private/tmp/vka-pg-kzhxcxhm/data', '-U', 'vka_test', '-A', 'trust', '--no-locale', '-E', 'UTF8']' returned non-zero exit status 1.
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 387 items / 300 deselected / 87 selected
+
+tests/integration/test_source_fix_regressions_pg.py ...                  [  3%]
+tests/integration/test_source_jobs_pg.py ..............                  [ 19%]
+tests/integration/test_source_pipeline_pg.py ........                    [ 28%]
+tests/integration/test_supplement_pg.py ................................ [ 65%]
+..FF......F.FF.FF.F.FF.FFFF...                                           [100%]
+
+=================================== FAILURES ===================================
+_ test_no_new_information_receipt_becomes_stale_after_scope_revision[data_revision] _
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x1111a91d0>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_e24f24de6d764a5381016f3412d894ba host=/private/tmp/vka-pg-cfbpy0cu/socket'
+revision = 'data_revision'
+
+    @pytest.mark.parametrize("revision", ["data_revision", "index_revision"])
+    def test_no_new_information_receipt_becomes_stale_after_scope_revision(repo, pg_dsn, revision):
+        initial, _ = prepared(repo, {A: b"same"}, "initial")
+        publish(pg_dsn, initial)
+        unchanged, _ = prepared(repo, {A: b"same"}, "unchanged")
+        assert unchanged["phase"] == "no_new_information"
+>       change_context(repo, pg_dsn, revision, {})
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:139: in change_context
+    query(dsn, f"UPDATE vka_vector.scopes SET {change}={change}+1")
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x10e88d6c0>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+_ test_no_new_information_receipt_becomes_stale_after_scope_revision[index_revision] _
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x1114ee150>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_b12c6202aef44cd2a900e732ef1ed370 host=/private/tmp/vka-pg-cfbpy0cu/socket'
+revision = 'index_revision'
+
+    @pytest.mark.parametrize("revision", ["data_revision", "index_revision"])
+    def test_no_new_information_receipt_becomes_stale_after_scope_revision(repo, pg_dsn, revision):
+        initial, _ = prepared(repo, {A: b"same"}, "initial")
+        publish(pg_dsn, initial)
+        unchanged, _ = prepared(repo, {A: b"same"}, "unchanged")
+        assert unchanged["phase"] == "no_new_information"
+>       change_context(repo, pg_dsn, revision, {})
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:139: in change_context
+    query(dsn, f"UPDATE vka_vector.scopes SET {change}={change}+1")
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x10e88dd80>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+____ test_context_change_fences_requests_results_and_index_handoff[expire] _____
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x111366150>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_901922c3fd8f4cee997f59350b796bc8 host=/private/tmp/vka-pg-cfbpy0cu/socket'
+change = 'expire'
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "revoke",
+            "expire",
+            "policy_revision",
+            "data_revision",
+            "index_revision",
+            "cancel",
+            "lease",
+            "deadline",
+        ],
+    )
+    def test_context_change_fences_requests_results_and_index_handoff(repo, pg_dsn, change):
+        receipt, task = collected(repo, {A: b"synthetic"})
+        task["parent_id"] = receipt["task_id"]
+>       change_context(repo, pg_dsn, change, task)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:132: in change_context
+    query(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x10e88dfc0>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+_ test_context_change_fences_requests_results_and_index_handoff[data_revision] _
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x11140b510>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_27f675c39007492dafae4e75fad393db host=/private/tmp/vka-pg-cfbpy0cu/socket'
+change = 'data_revision'
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "revoke",
+            "expire",
+            "policy_revision",
+            "data_revision",
+            "index_revision",
+            "cancel",
+            "lease",
+            "deadline",
+        ],
+    )
+    def test_context_change_fences_requests_results_and_index_handoff(repo, pg_dsn, change):
+        receipt, task = collected(repo, {A: b"synthetic"})
+        task["parent_id"] = receipt["task_id"]
+>       change_context(repo, pg_dsn, change, task)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:139: in change_context
+    query(dsn, f"UPDATE vka_vector.scopes SET {change}={change}+1")
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x111200c40>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+_ test_context_change_fences_requests_results_and_index_handoff[index_revision] _
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x111404490>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_0852a9f6978a4602a62537299b8d1dc5 host=/private/tmp/vka-pg-cfbpy0cu/socket'
+change = 'index_revision'
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "revoke",
+            "expire",
+            "policy_revision",
+            "data_revision",
+            "index_revision",
+            "cancel",
+            "lease",
+            "deadline",
+        ],
+    )
+    def test_context_change_fences_requests_results_and_index_handoff(repo, pg_dsn, change):
+        receipt, task = collected(repo, {A: b"synthetic"})
+        task["parent_id"] = receipt["task_id"]
+>       change_context(repo, pg_dsn, change, task)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:139: in change_context
+    query(dsn, f"UPDATE vka_vector.scopes SET {change}={change}+1")
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x111200d00>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+_____ test_context_change_fences_requests_results_and_index_handoff[lease] _____
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x11153cf50>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_0917d5f5197a46038d36535482878cb4 host=/private/tmp/vka-pg-cfbpy0cu/socket'
+change = 'lease'
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "revoke",
+            "expire",
+            "policy_revision",
+            "data_revision",
+            "index_revision",
+            "cancel",
+            "lease",
+            "deadline",
+        ],
+    )
+    def test_context_change_fences_requests_results_and_index_handoff(repo, pg_dsn, change):
+        receipt, task = collected(repo, {A: b"synthetic"})
+        task["parent_id"] = receipt["task_id"]
+>       change_context(repo, pg_dsn, change, task)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:144: in change_context
+    query(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x111200e80>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+___ test_context_change_fences_requests_results_and_index_handoff[deadline] ____
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x111373410>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_030253ba5bea4509b4f36b13a7114768 host=/private/tmp/vka-pg-cfbpy0cu/socket'
+change = 'deadline'
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "revoke",
+            "expire",
+            "policy_revision",
+            "data_revision",
+            "index_revision",
+            "cancel",
+            "lease",
+            "deadline",
+        ],
+    )
+    def test_context_change_fences_requests_results_and_index_handoff(repo, pg_dsn, change):
+        receipt, task = collected(repo, {A: b"synthetic"})
+        task["parent_id"] = receipt["task_id"]
+>       change_context(repo, pg_dsn, change, task)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:144: in change_context
+    query(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x111201900>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+_____ test_prepared_supplement_cannot_publish_after_fence_changes[expire] ______
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x11138f390>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_09676f9c59b64bb79d5c095adbc32b53 host=/private/tmp/vka-pg-cfbpy0cu/socket'
+change = 'expire'
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "revoke",
+            "expire",
+            "policy_revision",
+            "data_revision",
+            "index_revision",
+            "cancel",
+            "lease",
+            "deadline",
+        ],
+    )
+    def test_prepared_supplement_cannot_publish_after_fence_changes(repo, pg_dsn, change):
+        receipt, parent = prepared(repo, {A: b"synthetic"})
+        imports, child, _, vectors = claim_index(pg_dsn, receipt)
+        child["parent_id"] = parent["id"]
+>       change_context(repo, pg_dsn, change, child)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:455: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:132: in change_context
+    query(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x111201600>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+__ test_prepared_supplement_cannot_publish_after_fence_changes[data_revision] __
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x11140ae50>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_e3af4925c4f544deaf46f107add73839 host=/private/tmp/vka-pg-cfbpy0cu/socket'
+change = 'data_revision'
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "revoke",
+            "expire",
+            "policy_revision",
+            "data_revision",
+            "index_revision",
+            "cancel",
+            "lease",
+            "deadline",
+        ],
+    )
+    def test_prepared_supplement_cannot_publish_after_fence_changes(repo, pg_dsn, change):
+        receipt, parent = prepared(repo, {A: b"synthetic"})
+        imports, child, _, vectors = claim_index(pg_dsn, receipt)
+        child["parent_id"] = parent["id"]
+>       change_context(repo, pg_dsn, change, child)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:455: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:139: in change_context
+    query(dsn, f"UPDATE vka_vector.scopes SET {change}={change}+1")
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x10e88d9c0>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+_ test_prepared_supplement_cannot_publish_after_fence_changes[index_revision] __
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x111404110>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_181d0f72199e414da78e718711d08458 host=/private/tmp/vka-pg-cfbpy0cu/socket'
+change = 'index_revision'
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "revoke",
+            "expire",
+            "policy_revision",
+            "data_revision",
+            "index_revision",
+            "cancel",
+            "lease",
+            "deadline",
+        ],
+    )
+    def test_prepared_supplement_cannot_publish_after_fence_changes(repo, pg_dsn, change):
+        receipt, parent = prepared(repo, {A: b"synthetic"})
+        imports, child, _, vectors = claim_index(pg_dsn, receipt)
+        child["parent_id"] = parent["id"]
+>       change_context(repo, pg_dsn, change, child)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:455: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:139: in change_context
+    query(dsn, f"UPDATE vka_vector.scopes SET {change}={change}+1")
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x10e88d0c0>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+______ test_prepared_supplement_cannot_publish_after_fence_changes[lease] ______
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x111096290>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_f00b8bce5d344041b720297ffdfd28ff host=/private/tmp/vka-pg-cfbpy0cu/socket'
+change = 'lease'
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "revoke",
+            "expire",
+            "policy_revision",
+            "data_revision",
+            "index_revision",
+            "cancel",
+            "lease",
+            "deadline",
+        ],
+    )
+    def test_prepared_supplement_cannot_publish_after_fence_changes(repo, pg_dsn, change):
+        receipt, parent = prepared(repo, {A: b"synthetic"})
+        imports, child, _, vectors = claim_index(pg_dsn, receipt)
+        child["parent_id"] = parent["id"]
+>       change_context(repo, pg_dsn, change, child)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:455: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:144: in change_context
+    query(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x111201a80>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+____ test_prepared_supplement_cannot_publish_after_fence_changes[deadline] _____
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x1111b7a10>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_b927b596e2334578bed48de6719a51c9 host=/private/tmp/vka-pg-cfbpy0cu/socket'
+change = 'deadline'
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "revoke",
+            "expire",
+            "policy_revision",
+            "data_revision",
+            "index_revision",
+            "cancel",
+            "lease",
+            "deadline",
+        ],
+    )
+    def test_prepared_supplement_cannot_publish_after_fence_changes(repo, pg_dsn, change):
+        receipt, parent = prepared(repo, {A: b"synthetic"})
+        imports, child, _, vectors = claim_index(pg_dsn, receipt)
+        child["parent_id"] = parent["id"]
+>       change_context(repo, pg_dsn, change, child)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:455: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:144: in change_context
+    query(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x111201780>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+____ test_collection_deadline_includes_queue_wait_and_is_inherited_by_child ____
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x1114efb50>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_e90f75d471764b728981260b9cf55598 host=/private/tmp/vka-pg-cfbpy0cu/socket'
+
+    def test_collection_deadline_includes_queue_wait_and_is_inherited_by_child(repo, pg_dsn):
+        receipt = submit(repo, run_seconds=30)
+        # Simulate time spent queued without sleeps or resetting the user runtime on claim.
+>       query(
+            pg_dsn,
+            "UPDATE vka_queue.tasks SET deadline_at=clock_timestamp()+interval '10 seconds' "
+            "WHERE id=%s",
+            (receipt["task_id"],),
+        )
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:471: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x111200d00>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+____________ test_expired_collection_is_terminal_and_never_retried _____________
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x1113a5e90>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_a4e83d10b3d84fb498fa686fa7e3a301 host=/private/tmp/vka-pg-cfbpy0cu/socket'
+
+    def test_expired_collection_is_terminal_and_never_retried(repo, pg_dsn):
+        receipt = submit(repo)
+        task = repo.claim_source("collector")
+>       change_context(repo, pg_dsn, "lease", task)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:506: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:144: in change_context
+    query(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:28: in query
+    return conn.execute(statement, parameters).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x111200340>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+=========================== short test summary info ============================
+FAILED tests/integration/test_supplement_pg.py::test_no_new_information_receipt_becomes_stale_after_scope_revision[data_revision]
+FAILED tests/integration/test_supplement_pg.py::test_no_new_information_receipt_becomes_stale_after_scope_revision[index_revision]
+FAILED tests/integration/test_supplement_pg.py::test_context_change_fences_requests_results_and_index_handoff[expire]
+FAILED tests/integration/test_supplement_pg.py::test_context_change_fences_requests_results_and_index_handoff[data_revision]
+FAILED tests/integration/test_supplement_pg.py::test_context_change_fences_requests_results_and_index_handoff[index_revision]
+FAILED tests/integration/test_supplement_pg.py::test_context_change_fences_requests_results_and_index_handoff[lease]
+FAILED tests/integration/test_supplement_pg.py::test_context_change_fences_requests_results_and_index_handoff[deadline]
+FAILED tests/integration/test_supplement_pg.py::test_prepared_supplement_cannot_publish_after_fence_changes[expire]
+FAILED tests/integration/test_supplement_pg.py::test_prepared_supplement_cannot_publish_after_fence_changes[data_revision]
+FAILED tests/integration/test_supplement_pg.py::test_prepared_supplement_cannot_publish_after_fence_changes[index_revision]
+FAILED tests/integration/test_supplement_pg.py::test_prepared_supplement_cannot_publish_after_fence_changes[lease]
+FAILED tests/integration/test_supplement_pg.py::test_prepared_supplement_cannot_publish_after_fence_changes[deadline]
+FAILED tests/integration/test_supplement_pg.py::test_collection_deadline_includes_queue_wait_and_is_inherited_by_child
+FAILED tests/integration/test_supplement_pg.py::test_expired_collection_is_terminal_and_never_retried
+================ 14 failed, 73 passed, 300 deselected in 14.10s ================
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 390 items / 300 deselected / 90 selected
+
+tests/integration/test_source_fix_regressions_pg.py ...                  [  3%]
+tests/integration/test_source_jobs_pg.py ..............                  [ 18%]
+tests/integration/test_source_pipeline_pg.py ........                    [ 27%]
+tests/integration/test_supplement_pg.py ................................ [ 63%]
+F................................                                        [100%]
+
+=================================== FAILURES ===================================
+____ test_valid_numeric_boundaries_are_persisted_without_expansion[20-600] _____
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x11122a810>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_4fed48b3557b47ee84482680984d9b99 host=/private/tmp/vka-pg-qp3ylwv8/socket'
+request_limit = 20, seconds = 600
+
+    @pytest.mark.parametrize("request_limit,seconds", [(1, 30), (20, 600)])
+    def test_valid_numeric_boundaries_are_persisted_without_expansion(
+        repo, pg_dsn, request_limit, seconds
+    ):
+        receipt = submit(repo, request_limit=request_limit, run_seconds=seconds, question="😀" * 2000)
+        assert receipt["supplement"]["request_limit"] == request_limit
+        assert receipt["supplement"]["run_seconds"] == seconds
+>       assert query(
+            pg_dsn,
+            "SELECT deadline_seconds,max_attempts,deadline_at-created_at<=%s*interval '1 second' "
+            "FROM vka_queue.tasks WHERE id=%s",
+            (seconds, receipt["task_id"]),
+        ) == [(seconds, 1, True)]
+E       assert [(600, 1, False)] == [(600, 1, True)]
+E         
+E         At index 0 diff: (600, 1, False) != (600, 1, True)
+E         Use -v to get more diff
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_supplement_pg.py:248: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/test_supplement_pg.py::test_valid_numeric_boundaries_are_persisted_without_expansion[20-600]
+================ 1 failed, 89 passed, 300 deselected in 14.75s =================
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 390 items / 300 deselected / 90 selected
+
+tests/integration/test_source_fix_regressions_pg.py ...                  [  3%]
+tests/integration/test_source_jobs_pg.py ..............                  [ 18%]
+tests/integration/test_source_pipeline_pg.py ........                    [ 27%]
+tests/integration/test_supplement_pg.py ................................ [ 63%]
+.................................                                        [100%]
+
+===================== 90 passed, 300 deselected in 16.48s ======================
+PASS: restart retained queued task and stable event IDs

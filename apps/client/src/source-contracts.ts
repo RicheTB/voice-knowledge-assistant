@@ -17,10 +17,17 @@ export type CollectionPolicy = {
   expires_at: string | null; network_authorized: boolean; max_sources: 5; max_requests: 20;
   run_seconds: 600; search_provider: 'not_configured';
 };
+export const gapKinds = {
+  missing_evidence: '缺少相关证据', stale_evidence: '资料可能过时', conflicting_evidence: '资料存在冲突',
+} as const;
+export type Supplement = {
+  question: string; gap_kind: keyof typeof gapKinds; request_limit: number; run_seconds: number;
+};
 export type CollectionJob = {
   task_id: string; state: Job['state'];
-  phase: 'queued' | 'running' | 'failed' | 'cancelled' | 'index_queued' | 'index_running' | 'index_failed' | 'index_cancelled' | 'index_stale' | 'complete';
+  phase: 'queued' | 'running' | 'failed' | 'cancelled' | 'index_queued' | 'index_running' | 'index_failed' | 'index_cancelled' | 'index_stale' | 'complete' | 'no_new_information';
   request_count: number; error_code: CollectionErrorCode | null; source_ids: string[]; index: Job | null;
+  supplement?: Supplement | null;
 };
 export type Provenance = {
   raw_sha256: string; raw_size: number; media_type: MediaType; original_uri: string; resolved_uri: string;
@@ -66,6 +73,35 @@ export function parseTargets(value: string): { source_id: string; url: string }[
   if (new Set(targets.map(parts => parts[0])).size !== targets.length) return null;
   return targets.map(([source_id, url]) => ({ source_id, url }));
 }
+// Match Python's Unicode whitespace trim; JS trim also removes the non-space BOM.
+export const trimSupplementQuestion = (value: string) => value.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
+export function validSupplementQuestion(value: string): boolean {
+  const trimmed = trimSupplementQuestion(value);
+  return trimmed.length > 0 && Array.from(trimmed).length <= 2000 && new TextEncoder().encode(trimmed).length <= 8192 && !/[\p{Cc}\p{Cs}]/u.test(value);
+}
+/** Match the server's URL spelling without WHATWG path/dot-segment rewriting. */
+export function canonicalSupplementUrl(value: string): string | null {
+  if (!specifiedUrl(value) || /%(?![\da-f]{2})/i.test(value) || /\p{Cs}/u.test(value)) return null;
+  const parts = /^https:\/\/([^/?]+)([^?]*)(?:\?(.*))?$/i.exec(value);
+  if (!parts) return null;
+  const quote = (part: string, query = false) => Array.from(part, char =>
+    /^[A-Za-z0-9/%:@!$&'()*+,;=._~-]$/.test(char) || query && char === '?' ? char : encodeURIComponent(char)).join('');
+  const query = parts[3] ? `?${quote(parts[3], true)}` : '';
+  const canonical = `https://${specifiedUrl(value)}${quote(parts[2] || '/')}${query}`;
+  return canonical.length <= 2048 ? canonical : null;
+}
+export function parseSupplementUrls(value: string): string[] | null {
+  const lines = value.trim().split(/\r?\n/);
+  if (lines.length < 1 || lines.length > 5) return null;
+  const urls = lines.map(line => canonicalSupplementUrl(line.trim()));
+  return urls.every((url): url is string => url !== null) && new Set(urls).size === urls.length ? urls : null;
+}
+export function isSupplement(value: unknown): value is Supplement {
+  return object(value) && exact(value, ['question', 'gap_kind', 'request_limit', 'run_seconds']) &&
+    typeof value.question === 'string' && value.question === trimSupplementQuestion(value.question) && validSupplementQuestion(value.question) &&
+    typeof value.gap_kind === 'string' && Object.hasOwn(gapKinds, value.gap_kind) &&
+    integer(value.request_limit, 1, 20) && integer(value.run_seconds, 30, 600);
+}
 export function fileMedia(file: File): MediaType | null {
   const extension = file.name.split('.').pop()?.toLowerCase();
   return ({ txt: 'text/plain', md: 'text/markdown', markdown: 'text/markdown', html: 'text/html', htm: 'text/html', pdf: 'application/pdf' } as Record<string, MediaType>)[extension ?? ''] ?? null;
@@ -89,15 +125,21 @@ export function isImportJob(value: unknown): value is Job {
   return !value.result_current && value.result_generation_id === null && value.result_index_revision === null;
 }
 export function isCollectionJob(value: unknown): value is CollectionJob {
-  if (!object(value) || !exact(value, ['task_id', 'state', 'phase', 'request_count', 'error_code', 'source_ids', 'index']) || !uuid(value.task_id) || typeof value.state !== 'string' || !states.includes(value.state) || !integer(value.request_count, 0, 20) || !collectionCode(value.error_code) || !list(value.source_ids, id, 1, 5) || new Set(value.source_ids).size !== value.source_ids.length) return false;
-  if (value.index === null) return value.state !== 'succeeded' && value.phase === value.state;
+  if (!object(value) || !exact(value, ['task_id', 'state', 'phase', 'request_count', 'error_code', 'source_ids', 'index', ...(Object.hasOwn(value, 'supplement') ? ['supplement'] : [])]) || !uuid(value.task_id) || typeof value.state !== 'string' || !states.includes(value.state) || !integer(value.request_count, 0, 20) || !collectionCode(value.error_code) || !list(value.source_ids, id, 1, 5) || new Set(value.source_ids).size !== value.source_ids.length) return false;
+  if (Object.hasOwn(value, 'supplement') && value.supplement !== null && !isSupplement(value.supplement)) return false;
+  const supplement = value.supplement;
+  if (supplement != null && (!isSupplement(supplement) || value.request_count > supplement.request_limit || value.source_ids.length > supplement.request_limit || !value.source_ids.every(source => /^web-[0-9a-f]{64}$/.test(source)))) return false;
+  if (value.index === null) {
+    if (value.phase === 'no_new_information' || value.phase === 'index_stale') return supplement != null && value.state === 'succeeded' && value.error_code === null;
+    return value.state !== 'succeeded' && value.phase === value.state;
+  }
   const index = value.index;
   if (value.state !== 'succeeded' || !isImportJob(index)) return false;
   const phase = index.state === 'succeeded' ? (index.result_current ? 'complete' : 'index_stale') : `index_${index.state}`;
   return value.phase === phase && value.source_ids.every(source => index.inputs.some(input => input.source_id === source));
 }
 export function collectionTerminal(job: CollectionJob) {
-  return ['failed', 'cancelled', 'index_failed', 'index_cancelled', 'index_stale', 'complete'].includes(job.phase);
+  return ['failed', 'cancelled', 'index_failed', 'index_cancelled', 'index_stale', 'complete', 'no_new_information'].includes(job.phase);
 }
 export function isProvenance(value: unknown): value is Provenance {
   if (!object(value) || !exact(value, ['raw_sha256', 'raw_size', 'media_type', 'original_uri', 'resolved_uri', 'fetched_at', 'title', 'page_count', 'parser_version', 'version_sha256'])) return false;
@@ -126,7 +168,7 @@ const sourceMessages: Record<string, string> = {
   address_denied: '该网址解析到不允许访问的地址；仅支持公开网站。',
   authorization_required: '采集授权未生效、已变更或已到期，请核对授权与期限。',
   authorization_changed: '采集授权已变更或到期，请核对当前授权。',
-  attempt_limit: '本次已达到 20 次网页请求上限（包含重定向），请核对任务。',
+  attempt_limit: '本次已达到任务的网页请求上限（包含重定向），请核对任务。',
   redirect_limit: '网页重定向次数超过限制，已停止采集。',
   timeout: '采集超时，未自动重试；请查询原任务。',
   fetch_failed: '网页读取失败；仅支持无需登录、无需脚本的公开静态内容。',

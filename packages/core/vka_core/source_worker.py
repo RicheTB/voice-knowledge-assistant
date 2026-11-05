@@ -77,7 +77,7 @@ def poll_sources(repo, worker_id, stop, logger):
                 stop=stop,
             )
         wall()
-        repo.prepare_index(task_id, token, stop=stop)
+        receipt = repo.prepare_index(task_id, token, stop=stop)
     except (SourceJobError, SourceProcessError, FetchProcessError) as exc:
         code = rejected[-1] if rejected else exc.code
         logger.error("Source collection failed code=%s", code)
@@ -85,5 +85,8 @@ def poll_sources(repo, worker_id, stop, logger):
             repo.fail_source(task_id, token, code)
         # No blind redispatch after lease loss or an uncertain DB commit.
         return 2
-    logger.info("Source collection prepared an index task.")
+    if receipt["phase"] == "no_new_information":
+        logger.info("Source collection stopped: specified content unchanged.")
+    else:
+        logger.info("Source collection prepared an index task.")
     return 0
