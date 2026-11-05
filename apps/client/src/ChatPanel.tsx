@@ -8,7 +8,7 @@ import { appendEvent, position, readEvents } from './chat-stream';
 import { Notice, useRequests } from './ui';
 import { ChatResult } from './ChatResult';
 
-export function ChatPanel({ api, topicId, recovery, remember }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void }) {
+export function ChatPanel({ api, topicId, recovery, remember, onOpenMaterials }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; onOpenMaterials?: () => void }) {
   const requests = useRequests(api);
   const configuration = useRequests(api);
   const [config, setConfig] = useState<ModelConfig | null>(null);
@@ -58,11 +58,11 @@ export function ChatPanel({ api, topicId, recovery, remember }: { api: Api; topi
     <div className="view-tabs conversation-list" aria-label="会话列表">{conversations.map(conversation => <button key={conversation.conversation_id} aria-pressed={selected?.conversation_id === conversation.conversation_id} onClick={() => setSelected(conversation)}>{conversation.title || '未命名会话'}</button>)}</div>
     {after && <button disabled={busy} onClick={() => void load(after)}>加载更多会话</button>}
     {!selected && <p className="field-help">选择或创建会话开始。响应和凭据仅留在当前页面内存，刷新后从服务端会话历史定位。</p>}
-    {selected && <ChatConversation key={selected.conversation_id} api={api} topicId={topicId} conversation={selected} canSend={!!config?.enabled && config.configured} recovery={recovery[selected.conversation_id]} remember={(key, pending) => remember(selected.conversation_id, key, pending)} />}
+    {selected && <ChatConversation key={selected.conversation_id} api={api} topicId={topicId} conversation={selected} canSend={!!config?.enabled && config.configured} recovery={recovery[selected.conversation_id]} remember={(key, pending) => remember(selected.conversation_id, key, pending)} onOpenMaterials={onOpenMaterials} />}
   </section>;
 }
 
-function ChatConversation({ api, topicId, conversation, canSend, recovery, remember }: { api: Api; topicId: string; conversation: Conversation; canSend: boolean; recovery?: { key: string; pending: boolean }; remember: (key: string, pending: boolean) => void }) {
+function ChatConversation({ api, topicId, conversation, canSend, recovery, remember, onOpenMaterials }: { api: Api; topicId: string; conversation: Conversation; canSend: boolean; recovery?: { key: string; pending: boolean }; remember: (key: string, pending: boolean) => void; onOpenMaterials?: () => void }) {
   const historyRequests = useRequests(api);
   const control = useRequests(api);
   const sending = useRequests(api);
@@ -197,7 +197,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
       <div className="inline-controls"><button disabled={busy} onClick={() => void lookup(response.response_id)}>核验当前响应</button><button disabled={busy} onClick={() => void reconnect()}>重连 / 重取快照</button>{running(response) && <button disabled={busy} className="button-danger" onClick={() => void cancel()}>取消响应</button>}</div>
       {response.state === 'cancelled' && <Notice>响应已取消；取消不代表免收费。</Notice>}
       {response.state === 'failed' && <Notice error>响应失败，请核对当前资料、授权和费用状态。</Notice>}
-      {response.state === 'succeeded' && response.result && <ChatResult response={response} />}
+      {response.state === 'succeeded' && response.result && <ChatResult response={response} onOpenMaterials={onOpenMaterials} />}
     </div>}
   </div>;
 }

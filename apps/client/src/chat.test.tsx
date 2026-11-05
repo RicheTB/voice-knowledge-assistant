@@ -152,7 +152,7 @@ test('R1: previously linked success must not unlock a newer unknown operation vi
   const posts = () => fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/responses') && init.method === 'POST');
   const sendButton = () => screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement;
   const keyInput = () => screen.getByLabelText('原响应恢复 key') as HTMLInputElement;
-  await openChat(); ask(); await screen.findByRole('region', { name: '已核验回答' });
+  await openChat(); ask(); await screen.findByRole('region', { name: '回答与证据' });
   await waitFor(() => expect(sendButton().disabled).toBe(false));
   const firstKey = keyInput().value;
   fireEvent.change(screen.getByLabelText('你的问题'), { target: { value: recovered.question } }); fireEvent.click(sendButton());
@@ -160,7 +160,7 @@ test('R1: previously linked success must not unlock a newer unknown operation vi
   const pendingKey = keyInput().value;
   expect(pendingKey).not.toBe(firstKey); expect(sendButton().disabled).toBe(true);
   fireEvent.click(await screen.findByRole('button', { name: `核验响应 ${answer.response_id}`, hidden: true }));
-  await screen.findByRole('region', { name: '已核验回答' });
+  await screen.findByRole('region', { name: '回答与证据' });
   const wronglyUnlocked = !sendButton().disabled;
   // Exercise the consequential third click even when disabled; no provider is involved.
   await act(async () => { fireEvent.click(sendButton()); });
@@ -180,7 +180,7 @@ test('R1: previously linked success must not unlock a newer unknown operation vi
   expect(keyInput().value).toBe(pendingKey); expect(keyInput().readOnly).toBe(true);
   expect((screen.getByLabelText('你的问题') as HTMLTextAreaElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: `核验响应 ${answer.response_id}`, hidden: true }));
-  await screen.findByRole('region', { name: '已核验回答' });
+  await screen.findByRole('region', { name: '回答与证据' });
   expect(keyInput().value).toBe(pendingKey); expect(keyInput().readOnly).toBe(true);
   expect(sendButton().disabled).toBe(true);
   fireEvent.click(sendButton()); fireEvent.submit(screen.getByLabelText('你的问题').closest('form')!);
@@ -202,14 +202,14 @@ test('switching recovery key after A success clears its association and 404 keep
     if (path === responsePath) return response({ response: answer });
     if (path.includes('/responses/by-key')) return response({ error: { code: 'not_found' } }, 404);
   });
-  await openChat(); ask(); await screen.findByRole('region', { name: '已核验回答' });
+  await openChat(); ask(); await screen.findByRole('region', { name: '回答与证据' });
   await waitFor(() => expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(false));
   const nextKey = 'explicit-manual-recovery-B';
   fireEvent.change(screen.getByLabelText('原响应恢复 key'), { target: { value: nextKey } });
   fireEvent.click(screen.getByRole('button', { name: '按原 key 查询响应' }));
   await screen.findByText(/查询未确认提交结果/);
   fireEvent.click(screen.getByRole('button', { name: `核验响应 ${answer.response_id}`, hidden: true }));
-  await screen.findByRole('region', { name: '已核验回答' });
+  await screen.findByRole('region', { name: '回答与证据' });
   const key = screen.getByLabelText('原响应恢复 key') as HTMLInputElement;
   expect(key.value).toBe(nextKey); expect(key.readOnly).toBe(true);
   expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true);
@@ -233,5 +233,5 @@ test('conversation and audit history pagination use server cursors; history neve
   fireEvent.click(await screen.findByRole('button', { name: '加载更多历史', hidden: true }));
   await screen.findByText('仅作审计的旧答案');
   expect(fetcher.mock.calls.some(([path]) => path === responsePath)).toBe(false);
-  expect(screen.queryByRole('region', { name: '已核验回答' })).toBe(null);
+  expect(screen.queryByRole('region', { name: '回答与证据' })).toBe(null);
 });

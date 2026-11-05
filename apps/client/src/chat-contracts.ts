@@ -2,9 +2,10 @@ import type { Snapshot } from './contracts';
 export type Conversation = { conversation_id: string; topic_id: string; title: string; created_at: string; updated_at: string };
 export type Message = { seq: number; role: string; text: string; response_id: string };
 export type Citation = { chunk_id: string; quote: string; source_id: string; version_sha256: string; start: number; end: number };
+export type EvidenceAssessment = { outcome: 'no_candidates' | 'model_abstained' | 'citations_validated'; provided_count: number };
 export type ChatResponse = {
   response_id: string; conversation_id: string; topic_id: string; state: string; question: string;
-  result: null | { status: string; answer: string; citations: Citation[]; snapshot: Omit<Snapshot, 'profile_id'> | null; context_revision: number; context_limited: boolean; model_id: string | null; usage: { input_tokens?: number; output_tokens?: number } | null };
+  result: null | { status: string; answer: string; citations: Citation[]; snapshot: Omit<Snapshot, 'profile_id'> | null; context_revision: number; context_limited: boolean; model_id: string | null; usage: { input_tokens?: number; output_tokens?: number } | null; evidence_assessment?: EvidenceAssessment | null };
   error_code: string | null; created_at: string; updated_at: string;
 };
 export type StreamSnapshot = { response: ChatResponse; text: string; batch_seq: number; cursor: string };
@@ -17,10 +18,31 @@ export function isChatResponse(value: unknown): value is ChatResponse {
   if (item.state !== 'succeeded') return item.result === null;
   const result = item.result;
   if (!result || typeof result !== 'object' || typeof result.answer !== 'string' || !['answered', 'insufficient_evidence'].includes(result.status) || !Array.isArray(result.citations)) return false;
+  // Status and citation consistency applies to historical results too.
+  if ((result.status === 'answered') !== (result.citations.length > 0)) return false;
   if (typeof result.context_limited !== 'boolean' || !Number.isSafeInteger(result.context_revision) || (result.model_id !== null && typeof result.model_id !== 'string')) return false;
   if (!result.citations.every(citation => citation && [citation.chunk_id, citation.quote, citation.source_id, citation.version_sha256].every(field => typeof field === 'string') && Number.isSafeInteger(citation.start) && Number.isSafeInteger(citation.end))) return false;
   if (result.snapshot !== null && (!result.snapshot || typeof result.snapshot.generation_id !== 'string' || !Number.isSafeInteger(result.snapshot.index_revision) || !Number.isSafeInteger(result.snapshot.data_revision))) return false;
   if (result.usage !== null && (!result.usage || typeof result.usage !== 'object' || [result.usage.input_tokens, result.usage.output_tokens].some(count => count !== undefined && (!Number.isSafeInteger(count) || count < 0)))) return false;
+  const assessment = result.evidence_assessment;
+  // Missing/null means unrecorded: never infer a classification from model/usage.
+  if (assessment !== undefined && assessment !== null) {
+    if (typeof assessment !== 'object' || Array.isArray(assessment) || Object.keys(assessment).length !== 2 || !Object.hasOwn(assessment, 'outcome') || !Object.hasOwn(assessment, 'provided_count')) return false;
+    const count = assessment.provided_count;
+    if (!Number.isSafeInteger(count) || count < 0 || count > 5) return false;
+    switch (assessment.outcome) {
+      case 'no_candidates':
+        if (result.status !== 'insufficient_evidence' || count !== 0 || result.model_id !== null || result.usage?.input_tokens !== 0 || result.usage?.output_tokens !== 0) return false;
+        break;
+      case 'model_abstained':
+        if (result.status !== 'insufficient_evidence' || count < 1) return false;
+        break;
+      case 'citations_validated':
+        if (result.status !== 'answered' || count < 1 || new Set(result.citations.map(citation => citation.chunk_id)).size > count) return false;
+        break;
+      default: return false;
+    }
+  }
   return true;
 }
 export type ChatRecovery = Record<string, { key: string; pending: boolean }>;

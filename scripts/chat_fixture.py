@@ -1,7 +1,8 @@
 """Disposable browser fixture: real PG/API/UI, synthetic vectors and SDK transport.
 
 No actual provider or model quality claim. No real key is accepted. The owned
-private cluster is stopped on exit. stdin: status, restart, slow, timeout, normal, stop.
+private cluster is stopped on exit. stdin: status, restart, slow, timeout, normal,
+abstained (contradictory synthetic refusal), empty (no search candidates), stop.
 """
 
 import argparse
@@ -118,6 +119,13 @@ def main():
         )
         app.state.search_service.encoder = lambda *a, **kw: [[1.0] + [0.0] * 1023]
         control_state = {"mode": "normal", "calls": 0}
+        original_search = app.state.search_service.search
+
+        def search(*args, **kwargs):
+            result = original_search(*args, **kwargs)
+            return {**result, "evidence": []} if control_state["mode"] == "empty" else result
+
+        app.state.search_service.search = search
 
         async def transport(request):
             assert str(request.url) == "https://api.deepseek.com/chat/completions"
@@ -133,6 +141,12 @@ def main():
                 "answer": "项目资料由PostgreSQL保存。",
                 "citations": [{"chunk_id": ev["chunk_id"], "quote": "用于保存项目资料"}],
             }
+            if mode == "abstained":
+                answer = {
+                    "status": "insufficient_evidence",
+                    "answer": "合成错误断言：资料保存在火星，自动采集已完成。",
+                    "citations": [],
+                }
             return httpx.Response(
                 200,
                 json={
@@ -196,7 +210,7 @@ def main():
             if command == "restart":
                 pg("-m", "fast", "-l", str(log), "-w", "restart")
                 print('{"restart":"passed"}', flush=True)
-            elif command in ("normal", "slow", "timeout"):
+            elif command in ("normal", "slow", "timeout", "abstained", "empty"):
                 control_state["mode"] = command
             elif command == "status":
                 print(

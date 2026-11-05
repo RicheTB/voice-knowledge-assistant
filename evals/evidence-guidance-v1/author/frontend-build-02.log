@@ -1,0 +1,23 @@
+{"cwd":"/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client","command":"/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin/npm","args":["run","build","--","--outDir","/private/tmp/vka-dev018-browser-dist"],"start":"2026-11-05T12:46:09.908Z","end":"2026-11-05T12:46:11.333Z","exit":0,"signal":null}
+
+> vka-local-workspace@0.0.0 build
+> npm run typecheck && vite build --outDir /private/tmp/vka-dev018-browser-dist
+
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 34 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../../../private/tmp/vka-dev018-browser-dist/index.html                   0.47 kB │ gzip:  0.33 kB
+../../../../../../../private/tmp/vka-dev018-browser-dist/assets/index-BREMtj6d.css   16.49 kB │ gzip:  4.45 kB
+../../../../../../../private/tmp/vka-dev018-browser-dist/assets/index-mlETNTBy.js   314.80 kB │ gzip: 98.46 kB
+
+✓ built in 351ms
+
+(!) outDir /private/tmp/vka-dev018-browser-dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+

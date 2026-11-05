@@ -11,6 +11,79 @@ class AnswerError(RuntimeError):
         super().__init__(code)
 
 
+INSUFFICIENT_ANSWERS = {
+    "no_candidates": (
+        "本次检索没有返回可用资料片段。请补充资料，或明确问题中的对象和时间范围后重试。"
+    ),
+    "model_abstained": (
+        "已检索到资料片段，但模型未能据此给出有证据支持的回答。"
+        "请补充相关资料，或缩小问题范围后重试。"
+    ),
+}
+
+
+def assess_evidence(result, provided_count):
+    """Describe the executed path, never semantic confidence or model accuracy.
+
+    Called only after validating the model's original response. Refusal text is
+    canonicalized before persistence so history and stream batches agree.
+    """
+    if type(provided_count) is not int or not 0 <= provided_count <= 5:
+        raise AnswerError("invalid_evidence")
+    if result["status"] == "answered":
+        outcome = "citations_validated"
+    else:
+        outcome = "model_abstained" if provided_count else "no_candidates"
+    result = {
+        **result,
+        "evidence_assessment": {
+            "outcome": outcome,
+            "provided_count": provided_count,
+        },
+    }
+    if outcome in INSUFFICIENT_ANSWERS:
+        result["answer"] = INSUFFICIENT_ANSWERS[outcome]
+    return result
+
+
+def validate_evidence_assessment(result):
+    """Validate optional saved metadata without inventing a classification for legacy data."""
+    assessment = result.get("evidence_assessment")
+    if assessment is None:
+        return
+    if not isinstance(assessment, dict) or set(assessment) != {"outcome", "provided_count"}:
+        raise AnswerError("invalid_model_answer")
+    count, outcome = assessment["provided_count"], assessment["outcome"]
+    if type(count) is not int or not 0 <= count <= 5 or not isinstance(outcome, str):
+        raise AnswerError("invalid_model_answer")
+    citations = result.get("citations")
+    if not isinstance(citations, list):
+        raise AnswerError("invalid_model_answer")
+    if outcome == "citations_validated":
+        if result.get("status") != "answered" or count == 0 or not citations:
+            raise AnswerError("invalid_model_answer")
+        ids = [c.get("chunk_id") for c in citations if isinstance(c, dict)]
+        if len(ids) != len(citations) or any(not isinstance(i, str) for i in ids):
+            raise AnswerError("invalid_model_answer")
+        if len(set(ids)) > count:
+            raise AnswerError("invalid_model_answer")
+    elif outcome in INSUFFICIENT_ANSWERS:
+        if result.get("status") != "insufficient_evidence" or citations:
+            raise AnswerError("invalid_model_answer")
+        if result.get("answer") != INSUFFICIENT_ANSWERS[outcome]:
+            raise AnswerError("invalid_model_answer")
+        if (outcome == "no_candidates") != (count == 0):
+            raise AnswerError("invalid_model_answer")
+        if outcome == "no_candidates" and (
+            result.get("model_id") is not None
+            or result.get("usage") != {"input_tokens": 0, "output_tokens": 0}
+            or any(type(v) is not int for v in result["usage"].values())
+        ):
+            raise AnswerError("invalid_model_answer")
+    else:
+        raise AnswerError("invalid_model_answer")
+
+
 def question_text(value):
     if not isinstance(value, str):
         raise AnswerError("invalid_request")

@@ -1,0 +1,14 @@
+{"cwd":"/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client","command":"/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin/npm","args":["test","--","src/evidence-guidance.test.tsx"],"start":"2026-11-05T12:46:09.896Z","end":"2026-11-05T12:46:14.166Z","exit":0,"signal":null}
+
+> vka-local-workspace@0.0.0 test
+> vitest run src/evidence-guidance.test.tsx
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  1 passed (1)
+      Tests  49 passed (49)
+   Start at  20:46:10
+   Duration  3.65s (tests 59%, environment 31%, setup 5%, transform 4%, import 1%)
+

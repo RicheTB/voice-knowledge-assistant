@@ -10,10 +10,12 @@ from uuid import uuid4
 
 from vka_core.chat_contracts import (
     AnswerError,
+    assess_evidence,
     build_prompt,
     question_text,
     retrieval_query,
     validate_answer,
+    validate_evidence_assessment,
 )
 from vka_core.local_search import SearchError
 
@@ -167,6 +169,7 @@ class GroundedChatService:
             # Re-resolve every supplied chunk, not only the citations the model chose to show.
             if bundle.evidence:
                 await self._resolve(owner, topic, snapshot, bundle)
+            result = assess_evidence(result, len(bundle.evidence))
             result.update(
                 snapshot=snapshot,
                 context_revision=bundle.context_revision,
@@ -174,6 +177,7 @@ class GroundedChatService:
                 usage=usage,
                 model_id=model_id,
             )
+            validate_evidence_assessment(result)
             accepted = await self._db(
                 "finish",
                 owner,
@@ -234,6 +238,7 @@ class GroundedChatService:
         if response["state"] != "succeeded":
             return response
         result = response["result"]
+        validate_evidence_assessment(result)
         current = await self._db("context", owner, topic, response["conversation_id"])
         if current["revision"] != result["context_revision"]:
             raise AnswerError("context_changed")

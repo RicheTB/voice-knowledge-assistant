@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 
 from psycopg.types.json import Jsonb
 
+from vka_core.chat_contracts import AnswerError, validate_evidence_assessment
 from vka_core.queue import QueueError, QueueRepository
 from vka_core.vector_store import VectorRepository, _canonical
 
@@ -141,6 +142,10 @@ def _result(value, snapshot, revision):
         or (result["status"] == "answered" and snapshot is None)
     ):
         raise ChatError("invalid_request")
+    try:
+        validate_evidence_assessment(result)
+    except AnswerError:
+        raise ChatError("invalid_request") from None
     return result
 
 

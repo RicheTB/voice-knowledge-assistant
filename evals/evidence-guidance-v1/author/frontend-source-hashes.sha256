@@ -1,0 +1,6 @@
+cbb4d950945c74ec0a6c3db5f5e43258aa7cfa205c8724f12e2ae2b4094316cd  apps/client/src/chat-contracts.ts
+5df48d92d2e91d7ab86dc3535f5e1cdcc9e827622a3a4e045cdfcefb13e946eb  apps/client/src/ChatResult.tsx
+ceedc41539c76579e0d9caa854c782554f60c2fecd4d19740a36f3fdd5a2053b  apps/client/src/ChatPanel.tsx
+5e5454e3471e6c7b60843d99ba9eaedb3c6af9ab71896b4792379aafda13e271  apps/client/src/Workspace.tsx
+8064b117bf57918040ca8fe4f3fb70f0d0e3ca5234064a0a7c37e5dae73c1b40  apps/client/src/evidence-guidance.test.tsx
+2562e3bfa194543d5251ef665365ddd61b29a6929c17ef1a5f38042b2bd9d168  apps/client/src/chat.test.tsx

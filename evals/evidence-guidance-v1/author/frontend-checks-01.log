@@ -1,0 +1,78 @@
+{"cwd":"/Users/zyb/Desktop/mcp/voice-knowledge-assistant","command":"git","args":["diff","--check","--","apps/client/src/chat-contracts.ts","apps/client/src/ChatResult.tsx","apps/client/src/ChatPanel.tsx","apps/client/src/Workspace.tsx","apps/client/src/evidence-guidance.test.tsx","apps/client/src/chat.test.tsx"],"exit":0,"signal":null}
+
+{"cwd":"/Users/zyb/Desktop/mcp/voice-knowledge-assistant","command":"/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin/node","args":["--version"],"exit":0,"signal":null}
+v24.22.2
+
+{"cwd":"/Users/zyb/Desktop/mcp/voice-knowledge-assistant","command":"/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin/node","args":["/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/lib/node_modules/npm/bin/npm-cli.js","--version"],"exit":0,"signal":null}
+11.19.1
+
+{"cwd":"/Users/zyb/Desktop/mcp/voice-knowledge-assistant","command":"shasum","args":["-a","256","apps/client/src/chat-contracts.ts","apps/client/src/ChatResult.tsx","apps/client/src/ChatPanel.tsx","apps/client/src/Workspace.tsx","apps/client/src/evidence-guidance.test.tsx","apps/client/src/chat.test.tsx"],"exit":0,"signal":null}
+cbb4d950945c74ec0a6c3db5f5e43258aa7cfa205c8724f12e2ae2b4094316cd  apps/client/src/chat-contracts.ts
+5df48d92d2e91d7ab86dc3535f5e1cdcc9e827622a3a4e045cdfcefb13e946eb  apps/client/src/ChatResult.tsx
+ceedc41539c76579e0d9caa854c782554f60c2fecd4d19740a36f3fdd5a2053b  apps/client/src/ChatPanel.tsx
+5e5454e3471e6c7b60843d99ba9eaedb3c6af9ab71896b4792379aafda13e271  apps/client/src/Workspace.tsx
+8064b117bf57918040ca8fe4f3fb70f0d0e3ca5234064a0a7c37e5dae73c1b40  apps/client/src/evidence-guidance.test.tsx
+2562e3bfa194543d5251ef665365ddd61b29a6929c17ef1a5f38042b2bd9d168  apps/client/src/chat.test.tsx
+
+{"check":"own-source whitespace: final newline and no trailing spaces/tabs","path":"apps/client/src/chat-contracts.ts","passed":true}
+{"check":"own-source whitespace: final newline and no trailing spaces/tabs","path":"apps/client/src/ChatResult.tsx","passed":true}
+{"check":"own-source whitespace: final newline and no trailing spaces/tabs","path":"apps/client/src/ChatPanel.tsx","passed":true}
+{"check":"own-source whitespace: final newline and no trailing spaces/tabs","path":"apps/client/src/Workspace.tsx","passed":true}
+{"check":"own-source whitespace: final newline and no trailing spaces/tabs","path":"apps/client/src/evidence-guidance.test.tsx","passed":true}
+{"check":"own-source whitespace: final newline and no trailing spaces/tabs","path":"apps/client/src/chat.test.tsx","passed":true}
+{"cwd":"/Users/zyb/Desktop/mcp/voice-knowledge-assistant","command":"git","args":["diff","--","apps/client/src/chat.test.tsx"],"exit":0}
+diff --git a/apps/client/src/chat.test.tsx b/apps/client/src/chat.test.tsx
+index 591bc1c..a7b8f16 100644
+--- a/apps/client/src/chat.test.tsx
++++ b/apps/client/src/chat.test.tsx
+@@ -152,7 +152,7 @@ test('R1: previously linked success must not unlock a newer unknown operation vi
+   const posts = () => fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/responses') && init.method === 'POST');
+   const sendButton = () => screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement;
+   const keyInput = () => screen.getByLabelText('原响应恢复 key') as HTMLInputElement;
+-  await openChat(); ask(); await screen.findByRole('region', { name: '已核验回答' });
++  await openChat(); ask(); await screen.findByRole('region', { name: '回答与证据' });
+   await waitFor(() => expect(sendButton().disabled).toBe(false));
+   const firstKey = keyInput().value;
+   fireEvent.change(screen.getByLabelText('你的问题'), { target: { value: recovered.question } }); fireEvent.click(sendButton());
+@@ -160,7 +160,7 @@ test('R1: previously linked success must not unlock a newer unknown operation vi
+   const pendingKey = keyInput().value;
+   expect(pendingKey).not.toBe(firstKey); expect(sendButton().disabled).toBe(true);
+   fireEvent.click(await screen.findByRole('button', { name: `核验响应 ${answer.response_id}`, hidden: true }));
+-  await screen.findByRole('region', { name: '已核验回答' });
++  await screen.findByRole('region', { name: '回答与证据' });
+   const wronglyUnlocked = !sendButton().disabled;
+   // Exercise the consequential third click even when disabled; no provider is involved.
+   await act(async () => { fireEvent.click(sendButton()); });
+@@ -180,7 +180,7 @@ test('R1: previously linked success must not unlock a newer unknown operation vi
+   expect(keyInput().value).toBe(pendingKey); expect(keyInput().readOnly).toBe(true);
+   expect((screen.getByLabelText('你的问题') as HTMLTextAreaElement).disabled).toBe(true);
+   fireEvent.click(screen.getByRole('button', { name: `核验响应 ${answer.response_id}`, hidden: true }));
+-  await screen.findByRole('region', { name: '已核验回答' });
++  await screen.findByRole('region', { name: '回答与证据' });
+   expect(keyInput().value).toBe(pendingKey); expect(keyInput().readOnly).toBe(true);
+   expect(sendButton().disabled).toBe(true);
+   fireEvent.click(sendButton()); fireEvent.submit(screen.getByLabelText('你的问题').closest('form')!);
+@@ -202,14 +202,14 @@ test('switching recovery key after A success clears its association and 404 keep
+     if (path === responsePath) return response({ response: answer });
+     if (path.includes('/responses/by-key')) return response({ error: { code: 'not_found' } }, 404);
+   });
+-  await openChat(); ask(); await screen.findByRole('region', { name: '已核验回答' });
++  await openChat(); ask(); await screen.findByRole('region', { name: '回答与证据' });
+   await waitFor(() => expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(false));
+   const nextKey = 'explicit-manual-recovery-B';
+   fireEvent.change(screen.getByLabelText('原响应恢复 key'), { target: { value: nextKey } });
+   fireEvent.click(screen.getByRole('button', { name: '按原 key 查询响应' }));
+   await screen.findByText(/查询未确认提交结果/);
+   fireEvent.click(screen.getByRole('button', { name: `核验响应 ${answer.response_id}`, hidden: true }));
+-  await screen.findByRole('region', { name: '已核验回答' });
++  await screen.findByRole('region', { name: '回答与证据' });
+   const key = screen.getByLabelText('原响应恢复 key') as HTMLInputElement;
+   expect(key.value).toBe(nextKey); expect(key.readOnly).toBe(true);
+   expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true);
+@@ -233,5 +233,5 @@ test('conversation and audit history pagination use server cursors; history neve
+   fireEvent.click(await screen.findByRole('button', { name: '加载更多历史', hidden: true }));
+   await screen.findByText('仅作审计的旧答案');
+   expect(fetcher.mock.calls.some(([path]) => path === responsePath)).toBe(false);
+-  expect(screen.queryByRole('region', { name: '已核验回答' })).toBe(null);
++  expect(screen.queryByRole('region', { name: '回答与证据' })).toBe(null);
+ });

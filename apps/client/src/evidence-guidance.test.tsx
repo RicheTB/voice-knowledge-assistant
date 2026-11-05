@@ -1,0 +1,215 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, test, vi } from 'vitest';
+import { App } from './App';
+import { ChatResult } from './ChatResult';
+import { isChatResponse } from './chat-contracts';
+import type { ChatResponse, EvidenceAssessment } from './chat-contracts';
+import { answer, ask, chatFetch, conversation, conversationPath, openChat, responsePath } from './chat-test-utils';
+import { chooseTopic, connect, response, topicA, topicB } from './test-utils';
+
+type Result = NonNullable<ChatResponse['result']>;
+const result = (overrides: Partial<Result> = {}): ChatResponse => ({ ...answer, result: { ...answer.result!, ...overrides } });
+// Exact backend INSUFFICIENT_ANSWERS; legacy fixtures deliberately keep their old text.
+const refusalAnswers = {
+  no_candidates: '本次检索没有返回可用资料片段。请补充资料，或明确问题中的对象和时间范围后重试。',
+  model_abstained: '已检索到资料片段，但模型未能据此给出有证据支持的回答。请补充相关资料，或缩小问题范围后重试。',
+};
+const refusal = (assessment?: EvidenceAssessment | null) => result({
+  status: 'insufficient_evidence',
+  answer: assessment?.outcome === 'no_candidates' || assessment?.outcome === 'model_abstained' ? refusalAnswers[assessment.outcome] : '当前资料不足，请补充资料。',
+  citations: [],
+  evidence_assessment: assessment,
+});
+const noCandidates = () => result({ ...refusal({ outcome: 'no_candidates', provided_count: 0 }).result!, model_id: null, usage: { input_tokens: 0, output_tokens: 0 } });
+
+describe('evidence assessment response boundary', () => {
+  test('accepts omitted/null historical metadata without modifying the stored text or adding metadata', () => {
+    for (const historical of [answer, result({ evidence_assessment: null }), refusal(), refusal(null)]) {
+      const before = JSON.stringify(historical);
+      expect(isChatResponse(historical)).toBe(true);
+      expect(JSON.stringify(historical)).toBe(before);
+    }
+    expect(Object.hasOwn(answer.result!, 'evidence_assessment')).toBe(false);
+  });
+
+  test('accepts all three exact classifications including count bounds and multiple quotes in one chunk', () => {
+    expect(isChatResponse(noCandidates())).toBe(true);
+    for (const provided_count of [1, 5]) {
+      expect(isChatResponse(refusal({ outcome: 'model_abstained', provided_count }))).toBe(true);
+      expect(isChatResponse(result({ evidence_assessment: { outcome: 'citations_validated', provided_count } }))).toBe(true);
+    }
+    expect(isChatResponse(result({
+      evidence_assessment: { outcome: 'citations_validated', provided_count: 1 },
+      citations: [answer.result!.citations[0], { ...answer.result!.citations[0], quote: '同块第二段原文' }],
+    }))).toBe(true);
+  });
+
+  test.each([
+    'no_candidates', 0, false, [], {},
+    { outcome: 'citations_validated' }, { provided_count: 1 },
+    { outcome: 'semantic_quality_certified', provided_count: 1 },
+    { outcome: 'citations_validated', provided_count: 1, confidence: 1 },
+    { outcome: 'citations_validated', provided_count: '1' },
+    { outcome: 'citations_validated', provided_count: true },
+    { outcome: 'citations_validated', provided_count: null },
+    { outcome: 'citations_validated', provided_count: -1 },
+    { outcome: 'citations_validated', provided_count: 0.5 },
+    { outcome: 'citations_validated', provided_count: 6 },
+    { outcome: 'citations_validated', provided_count: Number.NaN },
+    { outcome: 'citations_validated', provided_count: Number.POSITIVE_INFINITY },
+  ])('rejects malformed/extra assessment fields: %j', evidence_assessment => {
+    expect(isChatResponse({ ...answer, result: { ...answer.result, evidence_assessment } })).toBe(false);
+  });
+
+  test.each([
+    ['historical answered without citation', result({ citations: [] })],
+    ['historical refusal with citation', result({ status: 'insufficient_evidence' })],
+    ['null metadata answered without citation', result({ citations: [], evidence_assessment: null })],
+    ['null metadata refusal with citation', result({ status: 'insufficient_evidence', evidence_assessment: null })],
+    ['no_candidates answered', result({ evidence_assessment: { outcome: 'no_candidates', provided_count: 0 } })],
+    ['no_candidates with citation', result({ ...noCandidates().result!, citations: answer.result!.citations })],
+    ['no_candidates count one', result({ ...noCandidates().result!, evidence_assessment: { outcome: 'no_candidates', provided_count: 1 } })],
+    ['no_candidates with model', result({ ...noCandidates().result!, model_id: 'synthetic-model' })],
+    ['no_candidates unknown usage', result({ ...noCandidates().result!, usage: null })],
+    ['no_candidates incomplete usage', result({ ...noCandidates().result!, usage: { input_tokens: 0 } })],
+    ['no_candidates nonzero input', result({ ...noCandidates().result!, usage: { input_tokens: 1, output_tokens: 0 } })],
+    ['no_candidates nonzero output', result({ ...noCandidates().result!, usage: { input_tokens: 0, output_tokens: 1 } })],
+    ['model_abstained answered', result({ evidence_assessment: { outcome: 'model_abstained', provided_count: 1 } })],
+    ['model_abstained with citation', result({ status: 'insufficient_evidence', evidence_assessment: { outcome: 'model_abstained', provided_count: 1 } })],
+    ['model_abstained count zero', refusal({ outcome: 'model_abstained', provided_count: 0 })],
+    ['citations_validated refusal', refusal({ outcome: 'citations_validated', provided_count: 1 })],
+    ['citations_validated without citation', result({ citations: [], evidence_assessment: { outcome: 'citations_validated', provided_count: 1 } })],
+    ['citations_validated count zero', result({ evidence_assessment: { outcome: 'citations_validated', provided_count: 0 } })],
+    ['unique citation chunks exceed provided count', result({ evidence_assessment: { outcome: 'citations_validated', provided_count: 1 }, citations: [answer.result!.citations[0], { ...answer.result!.citations[0], chunk_id: 'chunk-2' }] })],
+  ])('rejects contradictory result: %s', (_name, value) => {
+    expect(isChatResponse(value)).toBe(false);
+  });
+});
+
+describe('evidence explanation and explicit guidance', () => {
+  test.each([
+    ['未返回片段', noCandidates(), 0],
+    ['模型未能据资料作答', refusal({ outcome: 'model_abstained', provided_count: 5 }), 5],
+    ['引用位置已核验', result({ evidence_assessment: { outcome: 'citations_validated', provided_count: 1 } }), 1],
+  ])('shows the fixed classification %s with counts separated from confidence', (label, value, count) => {
+    render(<ChatResult response={value} />);
+    expect(screen.getByText(`证据分类：${label}`)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`本次提供给生成模型的资料片段数：${count}。`)).textContent).toContain('不是置信度，也不是全库匹配数');
+    const caveat = value.result!.status === 'answered' ? '引用与原文一致，不代表答案已被证据充分支持；请对照原文核对。' : '本次未形成带引用的回答。请补充相关资料，或缩小问题范围。';
+    expect(screen.getByText(caveat)).toBeTruthy();
+    if (value.result!.status === 'insufficient_evidence') expect(screen.queryByText(/引用与原文一致/)).toBe(null);
+    expect(screen.getByRole('region', { name: '回答与证据' }).getAttribute('aria-describedby')).toBeTruthy();
+    expect(screen.queryByText('证据分类：旧结果未记录，分类未知')).toBe(null);
+  });
+
+  test.each([undefined, null])('historical metadata %j remains unknown even for null model and zero usage', evidence_assessment => {
+    const oldText = '旧版原始拒答正文，保持历史记录。';
+    render(<ChatResult response={result({ ...noCandidates().result!, answer: oldText, evidence_assessment })} />);
+    expect(screen.getByText('证据分类：旧结果未记录，分类未知')).toBeTruthy();
+    expect(screen.getByText(oldText)).toBeTruthy();
+    expect(screen.queryByText(/本次提供给生成模型的资料片段数/)).toBe(null);
+    expect(screen.queryByText(/本次未调用生成模型/)).toBe(null);
+    expect(screen.getByText(/模型 未记录模型/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '前往当前主题“资料与检索”' })).toBe(null);
+  });
+
+  test('refusal guidance is concrete and callback is optional, invoked only by an explicit click', () => {
+    const onOpenMaterials = vi.fn();
+    render(<ChatResult response={refusal({ outcome: 'model_abstained', provided_count: 2 })} onOpenMaterials={onOpenMaterials} />);
+    expect(screen.getByText(/缩小问题.*对象、时间和适用范围/)).toBeTruthy();
+    expect(screen.getByText(/原始资料，等待索引完成后再显式提问/)).toBeTruthy();
+    expect(onOpenMaterials).not.toHaveBeenCalled();
+    const button = screen.getByRole('button', { name: '前往当前主题“资料与检索”' });
+    expect(button.getAttribute('type')).toBe('button');
+    fireEvent.click(button);
+    expect(onOpenMaterials).toHaveBeenCalledTimes(1);
+  });
+
+  test('answered result explains literal citation validation and does not offer refusal guidance', () => {
+    render(<ChatResult response={result({ evidence_assessment: { outcome: 'citations_validated', provided_count: 2 } })} onOpenMaterials={vi.fn()} />);
+    expect(screen.getByText('证据分类：引用位置已核验')).toBeTruthy();
+    expect(screen.getByText('引用与原文一致，不代表答案已被证据充分支持；请对照原文核对。')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '前往当前主题“资料与检索”' })).toBe(null);
+    expect(screen.getByText('引用 1 · 合成资料')).toBeTruthy();
+  });
+});
+
+test.each([topicA, topicB])('guidance opens CURRENT topic $topic_id materials with GETs only and retains the original key', async topic => {
+  const currentConversation = { ...conversation, topic_id: topic.topic_id };
+  const path = `/v1/topics/${topic.topic_id}/conversations/${conversation.conversation_id}`;
+  const currentRefusal = { ...refusal({ outcome: 'model_abstained', provided_count: 2 }), topic_id: topic.topic_id };
+  const fetcher = chatFetch((url, init) => {
+    if (url.endsWith('/collection-policy')) return response({ error: { code: 'not_found' } }, 404);
+    if (url === `/v1/topics/${topic.topic_id}/conversations`) return response({ conversations: [currentConversation], next_after: null });
+    if (url === `${path}/responses` && init.method === 'POST') return response({ response: currentRefusal });
+    if (url.includes('/responses/by-key')) return response({ response: currentRefusal });
+  });
+  render(<App />); connect(); await chooseTopic(topic.name);
+  fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  await screen.findByText('还没有历史消息。');
+  ask(); await screen.findByText('证据分类：模型未能据资料作答');
+  const original = (screen.getByLabelText('原响应恢复 key') as HTMLInputElement).value;
+  const before = fetcher.mock.calls.length;
+  fireEvent.click(screen.getByRole('button', { name: '前往当前主题“资料与检索”' }));
+  await screen.findByRole('heading', { name: '从原文寻找证据' });
+  await screen.findByText(/采集路由未启用，当前未配置/);
+  expect(screen.getByRole('heading', { name: topic.name, level: 1 })).toBeTruthy();
+  expect(screen.getByRole('button', { name: '资料与检索' }).getAttribute('aria-pressed')).toBe('true');
+  const navigationCalls = fetcher.mock.calls.slice(before);
+  expect(navigationCalls.length).toBeGreaterThan(0);
+  expect(navigationCalls.every(([url, init]) => String(url).startsWith(`/v1/topics/${topic.topic_id}/`) && init.method === 'GET')).toBe(true);
+  expect(navigationCalls.some(([url]) => /\/search|\/responses|\/collections|\/source-uploads/.test(String(url)))).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  await screen.findByText('还没有历史消息。');
+  expect((screen.getByLabelText('原响应恢复 key') as HTMLInputElement).value).toBe(original);
+  expect(screen.queryByText(currentRefusal.result!.answer)).toBe(null);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: '按原 key 查询响应' }));
+  await screen.findByText('证据分类：模型未能据资料作答');
+  expect(fetcher.mock.calls.find(([url]) => String(url).includes('/responses/by-key'))![0]).toBe(`${path}/responses/by-key?key=${original}`);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+});
+
+test('an old refusal guidance path preserves a newer unknown submission lock without retries', async () => {
+  const oldRefusal = refusal(null);
+  const fetcher = chatFetch((path, init) => {
+    if (path.endsWith('/collection-policy')) return response({ error: { code: 'not_found' } }, 404);
+    if (path === `${conversationPath}/responses` && init.method === 'POST') return Promise.reject(new TypeError('synthetic lost receipt'));
+    if (path.endsWith('/history')) return response({ conversation, messages: [{ seq: 1, role: 'assistant', text: '旧拒答审计记录', response_id: oldRefusal.response_id }], next_after: null });
+    if (path === responsePath) return response({ response: oldRefusal });
+  });
+  render(<App />); connect(); await chooseTopic();
+  fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  await screen.findByText('旧拒答审计记录');
+  ask(); await screen.findByText(/提交结果待核对/);
+  const original = (screen.getByLabelText('原响应恢复 key') as HTMLInputElement).value;
+  fireEvent.click(screen.getByRole('button', { name: `核验响应 ${oldRefusal.response_id}`, hidden: true }));
+  await screen.findByText('证据分类：旧结果未记录，分类未知');
+  fireEvent.click(screen.getByRole('button', { name: '前往当前主题“资料与检索”' }));
+  await screen.findByRole('heading', { name: '从原文寻找证据' });
+  fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  await screen.findByText('旧拒答审计记录');
+  const key = screen.getByLabelText('原响应恢复 key') as HTMLInputElement;
+  expect(key.value).toBe(original); expect(key.readOnly).toBe(true);
+  expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.submit(screen.getByLabelText('你的问题').closest('form')!);
+  await act(async () => {});
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+  expect(fetcher.mock.calls.some(([path]) => String(path).includes('/responses/by-key'))).toBe(false);
+});
+
+test('a contradictory successful receipt is hidden and keeps its original key pending without automatic POST retry', async () => {
+  const invalid = result({ evidence_assessment: { outcome: 'no_candidates', provided_count: 0 }, answer: 'CONTRADICTORY_ANSWER_SENTINEL' });
+  const fetcher = chatFetch((path, init) => path === `${conversationPath}/responses` && init.method === 'POST' ? response({ response: invalid }) : undefined);
+  await openChat(); ask(); await screen.findByText(/提交结果待核对/);
+  expect(document.body.textContent).not.toContain('CONTRADICTORY_ANSWER_SENTINEL');
+  const key = screen.getByLabelText('原响应恢复 key') as HTMLInputElement;
+  expect(key.value).toMatch(/^[a-f\d-]{36}$/); expect(key.readOnly).toBe(true);
+  await waitFor(() => expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true));
+  fireEvent.submit(screen.getByLabelText('你的问题').closest('form')!);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+});

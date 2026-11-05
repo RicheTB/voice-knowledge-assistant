@@ -2,6 +2,7 @@
 
 import re
 
+from vka_core.chat_contracts import AnswerError, validate_evidence_assessment
 from vka_core.chat_store import ChatError, ChatRepository, _identifier, _number, _public, _uuid
 from vka_core.queue import QueueError
 
@@ -47,6 +48,10 @@ class ChatStreamRepository(ChatRepository):
         scope = self._scope(conn, owner, topic)
         row = self._response(conn, owner, topic, response_id)
         if row["state"] == "succeeded":
+            try:
+                validate_evidence_assessment(row["result"])
+            except AnswerError:
+                raise StreamError("operation_failed") from None
             if row["result"]["context_revision"] != revision:
                 raise StreamError("context_changed")
             if not self._matches(scope, row["result"]["snapshot"]):
