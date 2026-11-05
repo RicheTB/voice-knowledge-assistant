@@ -1,0 +1,34 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+metadata {} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata [] GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata 'no_candidates' GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata False GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': [], 'provided_count': 1} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'trusted', 'provided_count': 1} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': True} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': 1.5} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': '1'} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': -1} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': 6} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': 0} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'model_abstained', 'provided_count': 1} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': 1, 'confidence': 1} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.....F....
+=================================== FAILURES ===================================
+_______ test_reviewer_count_is_prompt_count_not_retrieved_or_cited_count _______
+
+    def test_reviewer_count_is_prompt_count_not_retrieved_or_cited_count():
+        repo, search, runtime = Repository(), Search(), Runtime()
+        search.evidence = [{**EVIDENCE, "chunk_id": EVIDENCE["chunk_id"] if i == 0 else str(i) * 64} for i in range(7)]
+        response = run(GroundedChatService(repo, search, runtime))
+>       assert response["state"] == "succeeded", response
+E       AssertionError: {'response_id': '9d33feb1-522b-46a9-8ee7-f359d0489d33', 'conversation_id': 'conversation', 'state': 'failed', 'question': '资料存在哪里？', ...}
+E       assert 'failed' == 'succeeded'
+E         
+E         - succeeded
+E         + failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/evidence-guidance-v1/reviewer/test_reviewer_pg.py:123: AssertionError
+=========================== short test summary info ============================
+FAILED evals/evidence-guidance-v1/reviewer/test_reviewer_pg.py::test_reviewer_count_is_prompt_count_not_retrieved_or_cited_count
+1 failed, 22 passed, 325 deselected in 5.71s

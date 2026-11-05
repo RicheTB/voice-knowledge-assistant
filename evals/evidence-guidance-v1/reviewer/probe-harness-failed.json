@@ -1,0 +1,84 @@
+{
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "scripts/test_pg_queue.py"
+  ],
+  "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+  "environment": {
+    "PATH": "/opt/homebrew/opt/postgresql@17/bin:/Users/zyb/.qoder/entry:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/opt/pmk/env/global/bin:/opt/homebrew/bin:/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-path:/Users/zyb/.codex/tmp/arg0-macos/codex-arg0HjaK3U:/Users/zyb/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override:/Users/zyb/.opencode/bin:/Users/zyb/.local/bin:/Users/zyb/.nvm/versions/node/v20.19.2/bin:/Applications/Sublime Text.app/Contents/SharedSupport/bin:/Users/zyb/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/fallback:/Applications/ChatGPT.app/Contents/Resources:/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS",
+    "PYTHONPATH": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core:/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/api:/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/worker:/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests:/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "PYTEST_ADDOPTS": "-q -s -p no:cacheprovider /Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/evidence-guidance-v1/reviewer/test_reviewer_pg.py -k reviewer"
+  },
+  "platform": "macOS-26.1-arm64-arm-64bit",
+  "python": "3.11.16 (main, Sep  1 2026, 14:08:22) [Clang 22.1.3 ]",
+  "packages": {
+    "pytest": "9.2.0",
+    "pydantic": "2.14.2",
+    "psycopg": "3.3.7",
+    "openai-agents": "0.24.0",
+    "httpx": "0.28.1"
+  },
+  "start": "2026-11-05T12:51:35.133688+00:00",
+  "source_before": {
+    "head": "52308ff603bcec2bbca07af3b755135d7aa200bf",
+    "sha256": {
+      "ARCHITECTURE.md": "0bc615503337058e1fc7de0c74cf5b48b614a824c1d4ac812c5d34cdee4d523f",
+      "CHANGELOG.md": "83129bd3ff9727fe86c013f66c1d7d37c5b0f37576efc2b5f62798817b6587a9",
+      "README.md": "d8ee8b8755f82e6582d951a82a43eca6130a24113bf1ea8235c041cb25091665",
+      "apps/api/vka_api/chat_models.py": "70a197cd114e80d65a14dcdf8314c8143149038e060438ae6840a927d3b817a5",
+      "apps/client/src/ChatPanel.tsx": "ceedc41539c76579e0d9caa854c782554f60c2fecd4d19740a36f3fdd5a2053b",
+      "apps/client/src/ChatResult.tsx": "5df48d92d2e91d7ab86dc3535f5e1cdcc9e827622a3a4e045cdfcefb13e946eb",
+      "apps/client/src/Workspace.tsx": "5e5454e3471e6c7b60843d99ba9eaedb3c6af9ab71896b4792379aafda13e271",
+      "apps/client/src/chat-contracts.ts": "cbb4d950945c74ec0a6c3db5f5e43258aa7cfa205c8724f12e2ae2b4094316cd",
+      "apps/client/src/chat.test.tsx": "2562e3bfa194543d5251ef665365ddd61b29a6929c17ef1a5f38042b2bd9d168",
+      "apps/client/src/evidence-guidance.test.tsx": "8064b117bf57918040ca8fe4f3fb70f0d0e3ca5234064a0a7c37e5dae73c1b40",
+      "docs/authorized-chat.md": "a6e9406afa6d3cd036ca757d4fb1bc0fec4e8f367e25a872a42f59cd49876ec4",
+      "docs/chat-core.md": "56bca10bef20b89b65fde597c1f65bf624e3fe78df9c4583aa9b7cd8b2ff71bc",
+      "docs/tasks/DEV-018.md": "406bbe5ef977187ed8035ac2ffffd165e02550aec90a70e3bcd304ecb88d2e72",
+      "packages/core/vka_core/chat_contracts.py": "e3c32ee0e2a555aa2236cfad13d0aa2881971a22f750bb701037e87204ca96ae",
+      "packages/core/vka_core/chat_store.py": "8aa8bb12240025edcfa1d1b8c199b8900a8eab03b3f1e204585351925f796fbf",
+      "packages/core/vka_core/chat_stream.py": "2403355c4342f2a0e2eb09acefd37ed6688ad5fc0398a941275ced3d38c4f2b7",
+      "packages/core/vka_core/grounded_chat.py": "810c2cd0a1af2398cd71d3b9d6a1cdf2aa0ca9ea8cb2057ac1b4009fe84e4e95",
+      "pyproject.toml": "17678f17a7fa35c025f798552eb74ff6e7a223e5fff5a1b704fa66231f870b73",
+      "scripts/chat_fixture.py": "e17225086a9acc2583003e347e4321347033a56ba49cfd389d7fad8acf65c8bc",
+      "tests/integration/test_chat_http_pg.py": "5a384297c6a5f748853a2ae3743fcc07208e46d3f44c212308423ce8aaf1d535",
+      "tests/integration/test_evidence_guidance_pg.py": "73f3da40270f05678c0eab358a262354ee511255706e714c19a8b93bfe2b1ab8",
+      "tests/test_evidence_guidance.py": "baaca14582909c7284ff565187d7c62976ef887454abd6b6d765c7f5aabe54e8",
+      "uv.lock": "2fc4337470872ec9ffcb710804d2bd31d973810873d57d55e2c55f968f8ad264"
+    }
+  },
+  "exit_code": 1,
+  "end": "2026-11-05T12:51:42.173660+00:00",
+  "source_after": {
+    "head": "52308ff603bcec2bbca07af3b755135d7aa200bf",
+    "sha256": {
+      "ARCHITECTURE.md": "0bc615503337058e1fc7de0c74cf5b48b614a824c1d4ac812c5d34cdee4d523f",
+      "CHANGELOG.md": "83129bd3ff9727fe86c013f66c1d7d37c5b0f37576efc2b5f62798817b6587a9",
+      "README.md": "d8ee8b8755f82e6582d951a82a43eca6130a24113bf1ea8235c041cb25091665",
+      "apps/api/vka_api/chat_models.py": "70a197cd114e80d65a14dcdf8314c8143149038e060438ae6840a927d3b817a5",
+      "apps/client/src/ChatPanel.tsx": "ceedc41539c76579e0d9caa854c782554f60c2fecd4d19740a36f3fdd5a2053b",
+      "apps/client/src/ChatResult.tsx": "5df48d92d2e91d7ab86dc3535f5e1cdcc9e827622a3a4e045cdfcefb13e946eb",
+      "apps/client/src/Workspace.tsx": "5e5454e3471e6c7b60843d99ba9eaedb3c6af9ab71896b4792379aafda13e271",
+      "apps/client/src/chat-contracts.ts": "cbb4d950945c74ec0a6c3db5f5e43258aa7cfa205c8724f12e2ae2b4094316cd",
+      "apps/client/src/chat.test.tsx": "2562e3bfa194543d5251ef665365ddd61b29a6929c17ef1a5f38042b2bd9d168",
+      "apps/client/src/evidence-guidance.test.tsx": "8064b117bf57918040ca8fe4f3fb70f0d0e3ca5234064a0a7c37e5dae73c1b40",
+      "docs/authorized-chat.md": "a6e9406afa6d3cd036ca757d4fb1bc0fec4e8f367e25a872a42f59cd49876ec4",
+      "docs/chat-core.md": "56bca10bef20b89b65fde597c1f65bf624e3fe78df9c4583aa9b7cd8b2ff71bc",
+      "docs/tasks/DEV-018.md": "406bbe5ef977187ed8035ac2ffffd165e02550aec90a70e3bcd304ecb88d2e72",
+      "packages/core/vka_core/chat_contracts.py": "e3c32ee0e2a555aa2236cfad13d0aa2881971a22f750bb701037e87204ca96ae",
+      "packages/core/vka_core/chat_store.py": "8aa8bb12240025edcfa1d1b8c199b8900a8eab03b3f1e204585351925f796fbf",
+      "packages/core/vka_core/chat_stream.py": "2403355c4342f2a0e2eb09acefd37ed6688ad5fc0398a941275ced3d38c4f2b7",
+      "packages/core/vka_core/grounded_chat.py": "810c2cd0a1af2398cd71d3b9d6a1cdf2aa0ca9ea8cb2057ac1b4009fe84e4e95",
+      "pyproject.toml": "17678f17a7fa35c025f798552eb74ff6e7a223e5fff5a1b704fa66231f870b73",
+      "scripts/chat_fixture.py": "e17225086a9acc2583003e347e4321347033a56ba49cfd389d7fad8acf65c8bc",
+      "tests/integration/test_chat_http_pg.py": "5a384297c6a5f748853a2ae3743fcc07208e46d3f44c212308423ce8aaf1d535",
+      "tests/integration/test_evidence_guidance_pg.py": "73f3da40270f05678c0eab358a262354ee511255706e714c19a8b93bfe2b1ab8",
+      "tests/test_evidence_guidance.py": "baaca14582909c7284ff565187d7c62976ef887454abd6b6d765c7f5aabe54e8",
+      "uv.lock": "2fc4337470872ec9ffcb710804d2bd31d973810873d57d55e2c55f968f8ad264"
+    }
+  }
+}

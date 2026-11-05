@@ -1,0 +1,30 @@
+COMMAND ["/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin/node", "node_modules/vitest/vitest.mjs", "run", "--configLoader", "runner", "--config", "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/evidence-guidance-v1/reviewer/frontend.config.mts", "--no-cache", "--no-fsModuleCache"]
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  12 passed (12)
+      Tests  174 passed (174)
+   Start at  20:52:11
+   Duration  3.65s (tests 49%, environment 35%, transform 9%, setup 4%, import 2%)
+
+Environment  jsdom was created 12 times · 9.88s total, 35% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+COMMAND ["/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin/node", "node_modules/typescript/bin/tsc", "--noEmit"]
+COMMAND ["/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin/node", "node_modules/vite/bin/vite.js", "build", "--configLoader", "runner", "--config", "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/evidence-guidance-v1/reviewer/frontend.config.mts", "--outDir", "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/evidence-guidance-v1/reviewer/frontend-dist"]
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 34 modules transformed.
+
+(!) outDir /Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/evidence-guidance-v1/reviewer/frontend-dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../evals/evidence-guidance-v1/reviewer/frontend-dist/index.html                   0.47 kB │ gzip:  0.33 kB
+../../evals/evidence-guidance-v1/reviewer/frontend-dist/assets/index-BREMtj6d.css   16.49 kB │ gzip:  4.45 kB
+../../evals/evidence-guidance-v1/reviewer/frontend-dist/assets/index-QeLk6Idp.js   314.87 kB │ gzip: 98.47 kB
+
+✓ built in 134ms
