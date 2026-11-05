@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "command": "deletion-receipt --root <owned-upgraded> --topic-id upgrade-deleted --key <existing-key> --output <new-private-file>",
+  "receipt": {
+    "topic_id": "upgrade-deleted",
+    "key": "b16639f9-79c9-4788-ac79-bf1cf07c782d",
+    "state": "purged",
+    "purged_at": "2026-11-05T20:38:00.238859+00:00",
+    "retained": [
+      "billing_audit",
+      "owner_profile",
+      "deletion_receipt",
+      "external_backups"
+    ],
+    "backup_cleanup_required": true
+  },
+  "receipt_sha256": "0b05698e261383cd8b98d8b3ba17c71fe534d247bd62dce7e16dfb52ea03cdc6",
+  "projection_identity_matches": true,
+  "restore_hold": true,
+  "all_owned_pg_stopped": true,
+  "external_calls": 0,
+  "archival_probe_correction": "First in-memory archive lookup used deletions at top level, raised KeyError before writing; corrected to tables.deletions; PG command already passed and was not rerun."
+}

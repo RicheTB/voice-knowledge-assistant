@@ -2,7 +2,7 @@
 
 个人本机优先的知识助手：有界资料采集、可溯源RAG和文本多轮对话。中文双向语音及移动端留作后续。
 
-**当前工程版本0.26.0；完整MVP与真实模型质量仍未验收。** DEV001–014、016–028已通过各自工程验收；DEV028启动入口回执见[任务票](docs/tasks/DEV-028.md)。各阶段的准确范围、失败和证据保存在任务票及[变更记录](CHANGELOG.md)，不以测试数量计算完成率。
+**当前工程版本0.27.0；完整MVP与真实模型质量仍未验收。** DEV001–014、016–029已通过各自工程验收；DEV029同schema跨版本恢复回执见[任务票](docs/tasks/DEV-029.md)。各阶段的准确范围、失败和证据保存在任务票及[变更记录](CHANGELOG.md)，不以测试数量计算完成率。
 
 **先用模拟资料试用：** 本机依赖已准备好时，双击仓库根目录“启动模拟试用.command”，或在仓库根运行：
 
@@ -20,9 +20,9 @@
 |检索、问答与记忆|[混合检索/缓存](apps/api/README.md#混合检索与候选缓存dev010)、[授权对话](docs/authorized-chat.md)、[短追问及有界历史摘录](docs/chat-core.md)；真实回答准确度仍待评测|
 |问题补采|[指定网址与预授权自动补采](docs/automatic-research.md)；真实零候选可安排一轮，完成后手动再问；没有开放搜索或语义多轮研究|
 |移除、清除与恢复核对|[主题隐私规则](docs/topic-privacy.md)及[恢复只读比较](docs/LOCAL-RUNBOOK.md#恢复费用与删除状态的只读核对dev027)；未知费用不清零，投影相同不自动解除恢复hold|
-|工程评测与后续交付|[中文合成评测](evals/synthetic-scenarios-v1/README.md)、[连续交付计划](docs/OVERNIGHT-MVP.md)；真实质量、权威尾账、跨版本升级和用户最终签收单列|
+|工程评测与后续交付|[中文合成评测](evals/synthetic-scenarios-v1/README.md)、[连续交付计划](docs/OVERNIGHT-MVP.md)；真实质量、权威尾账、跨schema升级和用户最终签收单列|
 
-本地正常启动/同版恢复已交付；[DEV015草稿PR13](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)的异常信号动态签收缺口仍保留，不把正常启停扩大为任意中断恢复保证。
+本地正常启动/同版恢复及[显式同schema跨版本新根恢复](docs/LOCAL-RUNBOOK.md)已交付，恢复继续冻结业务，原库/备份保留；[DEV015草稿PR13](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)的异常信号动态签收缺口仍保留，不把正常启停扩大为任意中断恢复保证。
 
 ## 仓库划分
 

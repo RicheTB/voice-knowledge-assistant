@@ -1,0 +1,13 @@
+{
+  "topic_id": "upgrade-deleted",
+  "key": "b16639f9-79c9-4788-ac79-bf1cf07c782d",
+  "state": "purged",
+  "purged_at": "2026-11-05T20:38:00.238859+00:00",
+  "retained": [
+    "billing_audit",
+    "owner_profile",
+    "deletion_receipt",
+    "external_backups"
+  ],
+  "backup_cleanup_required": true
+}

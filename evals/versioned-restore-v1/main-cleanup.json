@@ -1,0 +1,9 @@
+{
+  "owned_root": "/private/tmp/vka-dev029-zmuhapbc",
+  "marker_checked": true,
+  "pidfiles_absent": true,
+  "unix_sockets_absent": true,
+  "removed": true,
+  "after_independent_readonly_signoff": true,
+  "scope": "only DEV029 owned synthetic root; no other service or IPC touched"
+}

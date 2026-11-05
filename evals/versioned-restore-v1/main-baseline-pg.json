@@ -1,0 +1,9 @@
+{
+  "stage": "baseline",
+  "package_version": "0.26.0",
+  "operator_sha256": "be89bef925f53dd94ba13cca06486af6fb054837212db7d0748d52b929c4b5f1",
+  "external_calls": 0,
+  "owned_root": "/private/tmp/vka-dev029-zmuhapbc",
+  "status": "failed",
+  "error_type": "UndefinedTable"
+}

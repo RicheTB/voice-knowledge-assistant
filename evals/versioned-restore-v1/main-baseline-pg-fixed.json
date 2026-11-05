@@ -1,0 +1,48 @@
+{
+  "stage": "baseline",
+  "package_version": "0.26.0",
+  "operator_sha256": "be89bef925f53dd94ba13cca06486af6fb054837212db7d0748d52b929c4b5f1",
+  "external_calls": 0,
+  "owned_root": "/private/tmp/vka-dev029-zmuhapbc",
+  "resumed_after_probe_table_name_fix": true,
+  "facts": {
+    "raw": {
+      "rows": 1,
+      "sha256": "ce0a640074c5162b65c0ffe52fbf4519fb4978cc5cde7245931532603ded7a83"
+    },
+    "messages": {
+      "rows": 3,
+      "sha256": "6289cadf6b2f69035a74e50859d3197a4f6873fe6d20c96f29651ad3a2169d6c"
+    },
+    "memory": {
+      "rows": 1,
+      "sha256": "431ac2976fced020ae4f5f0a3111bbb00d0691501ba9e335d1f2295e2bf47b55"
+    },
+    "fees": {
+      "rows": 1,
+      "sha256": "c25644b232debfedb0aef519800e1d4441ec3a894dde410acf71ec661f2444d8"
+    },
+    "deletions": {
+      "rows": 1,
+      "sha256": "99792a804773f520ec20a85b6c04fd7032cb01d9a261f6188ed7bd76e5f69f0c"
+    },
+    "sealed": {
+      "rows": 2,
+      "sha256": "738643039d153b349aa7bea0a8c18114b8b1380c44619d771ae5c00b5d7afdff"
+    }
+  },
+  "backup": {
+    "status": "backed_up_stopped",
+    "backup": "/private/tmp/vka-dev029-zmuhapbc/backup",
+    "dump": {
+      "sha256": "d3bc00b19e996fcd708d4b3a09ae9a8f38c0c10b7497712a9e4403daee8993be",
+      "bytes": 95454
+    },
+    "snapshot_at": "2026-11-05 20:39:21.065148+00",
+    "elapsed_seconds": 0.5728415829944424
+  },
+  "manifest_sha256": "72c81ec3e349d451d594bc3e9d6fafa79ec3a5d6b130303149c2e85e1296c13c",
+  "original_config_sha256": "e90d80f196733665c05b024b7886ebb4f3ca8dff479f0bdb4f5e7a8b6166f228",
+  "status": "passed",
+  "all_owned_pg_stopped": true
+}

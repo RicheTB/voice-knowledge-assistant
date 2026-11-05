@@ -1,0 +1,13 @@
+{
+  "owned_root": "/private/tmp/vka-dev029-zmuhapbc",
+  "baseline_code": "/private/tmp/vka-dev029-zmuhapbc/baseline-code",
+  "baseline_commit": "8970afd31a2b1ed7fbbd7bd5222443f2ac458403",
+  "source_sha256": {
+    "scripts/local_mvp.py": "be89bef925f53dd94ba13cca06486af6fb054837212db7d0748d52b929c4b5f1",
+    "scripts/pg_snapshot.py": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5",
+    "pyproject.toml": "c5c6f98ff1c0614b444b6e4e5af4b98de6339d16c73f6740dbf79e3cfe695cc6",
+    "uv.lock": "c65cb5cb622c07fde8bf4da4f67a722d0f6c27abcc758f66cb75834035726728"
+  },
+  "baseline_wheel": "/private/tmp/vka-dev028-dist/voice_knowledge_assistant-0.26.0-py3-none-any.whl",
+  "baseline_wheel_sha256": "160fc6193bf921549d189d8db0d4a4ccf70545b868e90c17ceb1f28d50a17b30"
+}

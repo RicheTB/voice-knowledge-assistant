@@ -1,5 +1,12 @@
 # 版本记录
 
+## 0.27.0 — 2026-11-06
+
+- DEV029：显式upgrade-restore绑定原manifest字节摘要和版本变化确认，已知FORMAT3源版本恢复到全新根；保持相同SQL、迁移、Python/外部包、模型和snapshot helper，只允许记录本项目代码/启动器/Web等变化。
+- 普通restore门禁等价保留。目标runtime前后复验、完整catalog/行/序列核对和私有回执成功后才ready；原库/备份不改，hold与unknown保留，不自动开启业务。
+- 独立200项离线覆盖及实际0.26 wheel→0.27 wheel正常PG恢复、已有删除回执核对；首验证脚本表名错误与归档JSON层级错误保留，纠正后未重复种入未知费用或重跑已完成操作。开发环境已恢复editable0.27。
+- 无新依赖/迁移/服务；跨schema升级、完整尾账/解除hold、DEV015异常信号和真实供应商质量仍不据此通过。证据见docs/tasks/DEV-029.md及evals/versioned-restore-v1。
+
 ## 0.26.0 — 2026-11-06
 
 - 新增模拟试用启动检查、macOS双击入口，复用现有临时试用进程；不下载/安装/自动构建，缺条件静态提示。

@@ -1,6 +1,6 @@
 # 架构与设计入口
 
-版本v0.26.0-doc，2026-11-06由Codex更新开发入口。本页是带来源的简要入口，不替代完整开发准备契约。
+版本v0.27.0-doc，2026-11-06由Codex更新开发入口。本页是带来源的简要入口，不替代完整开发准备契约。
 
 当前DEV001–014已发布，DEV015原任务仍在草稿PR13，DEV024整合正常交付工具并接入当前迁移/隐私。用户选择先使用模拟资料：[DEV016](docs/tasks/DEV-016.md)固定中文语料、真实BGE/PG检索、模拟SDK契约分层评测。数据命中不代表生成正确，未知问题候选、未使用前文的追问及真实引用配错误断言均保留报告；不改变产品架构或真实质量门禁。
 
@@ -14,7 +14,7 @@ DEV020在现有PG聊天事实源上按请求重建较早轮次摘录，附revisi
 
 DEV023增加零候选完成事务内的确定性自动补采，预授权精确URL、固定一轮、次数和请求额度持久预占；研究协调器不发模型/搜索调用，执行仍是原PG队列/Worker。空主题由原件/待索引正文与vector事实共同判断；不能把检索失败当资料缺口。详细流程见[自动补采](docs/automatic-research.md)。
 
-DEV024整合专用前台运行器与FORMAT3停写备份/同版恢复。inventory精确核对七schema，包含privacy/research数据；新增或缺失schema拒绝，避免新模块静默漏验。恢复保持hold，删除清单重放通过独占生命周期锁仅启动PG、固定owner且禁dotenv，不启动业务和收费调用。跨版本升级仍需独立方案；原DEV015异常信号限制保留。操作入口见[本机手册](docs/LOCAL-RUNBOOK.md)。
+DEV024整合专用前台运行器与FORMAT3停写备份/同版恢复。inventory精确核对七schema，包含privacy/research数据；新增或缺失schema拒绝，避免新模块静默漏验。恢复保持hold，删除清单重放通过独占生命周期锁仅启动PG、固定owner且禁dotenv，不启动业务和收费调用。受限跨版本新根恢复由DEV029补齐；原DEV015异常信号限制保留。操作入口见[本机手册](docs/LOCAL-RUNBOOK.md)。
 
 DEV025提供显式--trial本机临时入口，TrialSettings仅接受init值，不继承process环境/dotenv。真实PG/API/SDK/任务配固定网络与向量替身；自动Worker遇到已失效领取只丢弃该claim，其他未知错误停止。Web副本顶端提示与通用七步引导不改变产品API/授权/预算。见[首次试用](docs/FIRST-TRIAL.md)。
 
@@ -23,6 +23,8 @@ DEV026在SourcePanel显式提交后、恢复key/POST之前进行有界本机File
 DEV027提供受停机锁保护的财务/主题删除投影导出，同一REPEATABLE READ READ ONLY事务验证迁移并固定owner。比较为纯文件，检查实例/身份/摘要和汇总，报告差异及未决操作，不改变账目/hold。两快照相等不是权威尾账或RPO证明；无新服务/依赖/迁移，详见本机手册。
 
 DEV028提供标准库只读准备检查与macOS入口，满足条件后exec现有trial进程，保持stdin/正常停止生命周期；不引入服务/网络/模型授权。预检对齐API资源路由与试用构建复制约束，仍不保证运行健康。
+
+DEV029显式upgrade-restore在独立全新根恢复已知FORMAT3旧版，普通restore继续严格同版。纯策略限定SQL/迁移、Python/外部发行包、模型和snapshot helper不变，仅允许审计本项目Python/启动器/Web等变化；同字节manifest摘要及版本变化确认后导入，前后runtime和完整事实/catalog核验，写私有回执才ready。原库/备份不变，hold和unknown继续保留；不是任意schema迁移或恢复上线授权。
 
 ## 已确认架构
 
@@ -236,3 +238,4 @@ Web确认原来源版本→workspace事务scope锁→墓碑/data revision→取�
 |v0.24.0-doc|2026-11-06|Codex|明确上传前本机读取与POST后未知状态的分界，不改变原API|
 |v0.25.0-doc|2026-11-06|Codex|增加恢复财务/删除投影核对与保留hold边界，未据等值报告授权恢复上线|
 |v0.26.0-doc|2026-11-06|Codex|模拟试用入口、准备检查与进程替换边界|
+|v0.27.0-doc|2026-11-06|Codex|增加同schema跨版本隔离恢复策略与原事实/hold保留，不放宽普通restore|
