@@ -1,21 +1,21 @@
 # 版本记录
 
-## 未发布 — 2026-11-05 — DEV015本机交付工具（运行包仍v0.15.0）
+## 草稿PR13 — 2026-11-05 — DEV015本机交付工具（运行包仍v0.15.0）
 
 - 新增checkout运维工具local_mvp：项目独有前台init/run/停写backup/新根restore，显式固定依赖与模型/Web/配置身份；默认恢复hold，无worker/key的业务核对模式。
 - 新增verify_backup_restore、共享pg_snapshot及对应测试：真实自有PG、精确数据/catalog/序列/unknown费用一致性与本机BGE派生重建；保留原失败和返工。
 - 新增LOCAL-RUNBOOK、MVP-ACCEPTANCE、DEV015任务票与evals/local-delivery-v1证据。主最终85定向测试、第七轮完整实际stack与最终BGE通过；A/helper独立复验通过，B新版真实异常信号动态验证仍保留，准确范围见任务票，未宣告完整MVP通过。
 
-## v0.15.0 — 2026-11-05 — DEV014有界来源（本地工程签收，发布待办）
+## v0.15.0 — 2026-11-05 — DEV014有界来源（已通过PR12发布）
 
 - 静态HTML、UTF8 TXT/Markdown与文本PDF统一提取；pypdf固定6.21.4。HTTPS指定URL逐跳host/DNS/固定IP与TLS验证，严格HTTP framing，无脚本/OCR/视频或自动搜索供应商。
 - 解析和抓取采用最小环境独立进程、私有文件、墙钟/租约/采样RSS监督；每个HTTP发送前父PG准入与计数完成后ACK。首版原件PG有界存储、source_collect持久队列、同事务来源溯源和txt_import交接，子索引持续受原授权约束。
 - 干净wheel发现历史运行依赖httpx仅列dev，显式固定现有httpx0.28.1到runtime，含聊天的隔离app factory复跑通过；不靠开发依赖掩盖缺包。
 - 增加source_*、fetch_supervisor、queue003、API来源路由与严格二进制上传例外、Web来源页面和原key恢复；修改Worker/config/import guard、测试与真实来源smoke脚本、依赖/文档。精确写集、实际开发者/复核者和验证结果见DEV014任务票；未宣告全MVP或真实供应商质量通过。
 
-- 最终签收：主3393离线、306PG/4专用Redis另通过，独立修复原反例通过；真实本机BGE、最终浏览器与隔离wheel通过。原失败、参与归属和源/证据hash见evals/bounded-sources-v1。完整MVP与发布仍未完成。
+- 最终签收：主3393离线、306PG/4专用Redis另通过，独立修复原反例通过；真实本机BGE、最终浏览器与隔离wheel通过。原失败、参与归属和源/证据hash见evals/bounded-sources-v1。DEV014已通过PR12发布，完整MVP仍未完成。
 
-## v0.14.0 — 2026-11-05 — DEV013授权对话（本地工程签收，发布待办）
+## v0.14.0 — 2026-11-05 — DEV013授权对话（已通过PR11发布）
 
 - 增加显式PG账本与授权/三层预算原子准入，冻结模型/价格/月，unknown保留预留、原token迟到usage与人工核账幂等；不自动重发或切换供应商。
 - 网页中文聊天、PG会话历史/记忆更正忘记、原key恢复/取消、模型配置/授权/用量；chat002迁移将输出/消息/事件同事务保存，SSE只交付持久验证结果。
@@ -24,7 +24,7 @@
 
 ## v0.13.0 — 2026-11-05 — DEV012证据问答与持久对话核心
 
-- 工程及独立冻结签收通过（126项源码/脚本、41安装资源）；GitHub引用更新失败，尚未发布PR，不把本地完成当远端交付。回执和恢复入口见DEV012任务票。
+- 工程及独立冻结签收通过（126项源码/脚本、41安装资源）；GitHub写入恢复后已通过PR10发布，原引用更新失败记录保留为历史。回执和恢复入口见DEV012任务票。
 
 - 新增独立显式chat迁移、完整文本历史、单会话在途/同key幂等、取消/过期、显式profile/topic记忆版本与忘记后上下文失效。CLI管理和历史导出使用独占0600文件，不打印正文。
 - 固定openai-agents0.24.0，实际Agent/Runner/ChatCompletions适配；显式DeepSeek端点/模型、禁trace/重试/工具、响应和usage限界，资料只作数据。核心校验引用连续原文，交付前双重重验scope snapshot与记忆revision。

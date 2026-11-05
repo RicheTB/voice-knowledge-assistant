@@ -44,7 +44,7 @@ print('artifact and source hashes verified')
 PY
 ```
 
-开发者完整调用ID、实际模型、角色/写集/返工/关闭见任务票及basic-book《开发者与任务参与记录》。GitHub引用写入问题单列，未推送的本地SHA不拼接伪造GitHub提交链接。
+开发者完整调用ID、实际模型、角色/写集/返工/关闭见任务票及basic-book《开发者与任务参与记录》。GitHub引用写入已恢复：DEV012–014已合并，DEV015草稿PR13；main/github-publication-final.json保存发布时快照，后续头由PR13核验，不把草稿称已合并。
 
 |版本|日期|作者|内容|
 |---|---|---|---|

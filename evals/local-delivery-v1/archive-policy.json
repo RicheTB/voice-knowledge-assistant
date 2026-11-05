@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "exact_files": 385,
+  "exact_files": 389,
   "selection": "top-level reports, scripts and explicitly named frozen snapshots; only selected synthetic PG logs",
   "excluded": [
     "database dumps",

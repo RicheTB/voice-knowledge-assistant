@@ -1679,15 +1679,35 @@
     "sha256": "7ffa696adf577f4399c81c9592d12929484744860fa8d6e9d89ff71bf7a16b45",
     "bytes": 18550
   },
+  "main/github-publication-final.json": {
+    "source": "/private/tmp/vka-dev015-main/github-publication-final.json",
+    "sha256": "58b5696959831d2317df64fc88038e35ce0ba1271945abf0ee656bedd1545426",
+    "bytes": 2620
+  },
   "main/github-publish-retry.json": {
     "source": "/private/tmp/vka-dev015-main/github-publish-retry.json",
     "sha256": "c8fbd9bfe8b07a97719dec9883157deef6e665382ddc6b227c88b68ba294d08b",
     "bytes": 646
   },
+  "main/github-ssh-publish-next.txt": {
+    "source": "/private/tmp/vka-dev015-main/github-ssh-publish-next.txt",
+    "sha256": "9ec3649090f5392f319f2c873ce2bba8cdffd77f80306bc10a6209daef2ee99c",
+    "bytes": 340
+  },
+  "main/github-ssh-publish-retry.txt": {
+    "source": "/private/tmp/vka-dev015-main/github-ssh-publish-retry.txt",
+    "sha256": "57c3c0595bfed7e2aee68a1211d2d2d643bc2447468daae1a5775be764a4c9a1",
+    "bytes": 370
+  },
   "main/harden_inputs.py": {
     "source": "/private/tmp/vka-dev015-main/harden_inputs.py",
     "sha256": "f0c1490a9535619c76e900ffec6cdde59e9ef8f2b640da7915b19402a9f3fbd8",
     "bytes": 5412
+  },
+  "main/local-commit.txt": {
+    "source": "/private/tmp/vka-dev015-main/local-commit.txt",
+    "sha256": "4b8515e4d46091f5e189dde7057bd30c4780d906b142b7bdf2cb0395f1409032",
+    "bytes": 30980
   },
   "main/local-unit-first.txt": {
     "source": "/private/tmp/vka-dev015-main/local-unit-first.txt",

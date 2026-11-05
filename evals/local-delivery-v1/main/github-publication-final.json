@@ -1,0 +1,72 @@
+{
+  "recorded_at": "2026-11-05T07:59:55.818764+00:00",
+  "repository": "RicheTB/voice-knowledge-assistant",
+  "transport": "existing repository SSH key, normal pushes; no credential changes or force push",
+  "records": [
+    {
+      "number": 10,
+      "url": "https://github.com/RicheTB/voice-knowledge-assistant/pull/10",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head": "task/DEV-012-grounded-chat",
+      "head_sha": "2d05ad875ea5b7bd3c16c548cb35a0f2e43c8995",
+      "base": "main",
+      "base_sha": "8709652a4d8d82741ff616a9c766f7c2b0288dbb",
+      "merge_commit_sha": "d29472517b32785ba88a19b5c5f235f76f59a116",
+      "merged_at": "2026-11-05T07:53:44Z"
+    },
+    {
+      "number": 11,
+      "url": "https://github.com/RicheTB/voice-knowledge-assistant/pull/11",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head": "task/DEV-013-authorized-chat",
+      "head_sha": "6c32ff60c874444d841ec367a474d2c1e430dbf1",
+      "base": "main",
+      "base_sha": "d29472517b32785ba88a19b5c5f235f76f59a116",
+      "merge_commit_sha": "63f7f003a17776e26a3b68af0b6bbf916688451e",
+      "merged_at": "2026-11-05T07:54:35Z"
+    },
+    {
+      "number": 12,
+      "url": "https://github.com/RicheTB/voice-knowledge-assistant/pull/12",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head": "task/DEV-014-bounded-sources",
+      "head_sha": "d4df252329a655754ffc992808065e15d47cdef0",
+      "base": "main",
+      "base_sha": "63f7f003a17776e26a3b68af0b6bbf916688451e",
+      "merge_commit_sha": "c86d5e3ce2fb2d88d0401a153f6f05051cafab78",
+      "merged_at": "2026-11-05T07:56:20Z"
+    },
+    {
+      "number": 13,
+      "url": "https://github.com/RicheTB/voice-knowledge-assistant/pull/13",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head": "task/DEV-015-local-delivery",
+      "head_sha": "5dd0ff64ef8ff9d0185f9cb44ee965ea20a5de96",
+      "base": "main",
+      "base_sha": "c86d5e3ce2fb2d88d0401a153f6f05051cafab78",
+      "merge_commit_sha": "9cdc052c968d3957dccae40b87fbf28279e24f83",
+      "merged_at": null
+    },
+    {
+      "number": 14,
+      "url": "https://github.com/RicheTB/voice-knowledge-assistant/pull/14",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head": "docs/publish-receipts-20261105",
+      "head_sha": "721e7c76aa5987072887aefc87dc1e1b277d07d8",
+      "base": "main",
+      "base_sha": "c86d5e3ce2fb2d88d0401a153f6f05051cafab78",
+      "merge_commit_sha": "ab010d3ad68f9ddd9f65c1cfe1034d43213613a2",
+      "merged_at": "2026-11-05T07:58:56Z"
+    }
+  ]
+}
