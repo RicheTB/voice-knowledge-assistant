@@ -347,6 +347,7 @@ def test_ascii_topic_boundaries_and_isolation(routes, suffix, method, topic):
         ("search_busy", 429),
         ("retrieval_unavailable", 503),
         ("encoding_unavailable", 503),
+        ("topic_purged", 410),
         (SECRET, 500),
     ],
 )

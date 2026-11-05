@@ -1,0 +1,31 @@
+
+> vka-local-workspace@0.0.0 test
+> vitest run src/privacy.test.tsx src/session.test.tsx
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  2 passed (2)
+      Tests  39 passed (39)
+   Start at  00:16:43
+   Duration  1.42s (environment 45%, tests 43%, setup 7%, transform 4%, import 1%)
+
+
+> vka-local-workspace@0.0.0 build
+> npm run typecheck && vite build
+
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 38 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.47 kB │ gzip:   0.33 kB
+dist/assets/index-ChecMGcg.css   17.20 kB │ gzip:   4.61 kB
+dist/assets/index-psPYLTys.js   343.63 kB │ gzip: 107.57 kB
+
+✓ built in 107ms

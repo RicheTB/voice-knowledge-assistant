@@ -156,6 +156,7 @@ class SearchErrorResponse(_StrictModel):
 
 
 _ERROR_STATUS = {
+    "topic_purged": 410,
     "invalid_request": 422,
     "index_not_ready": 409,
     "snapshot_changed": 409,
@@ -177,6 +178,7 @@ router = APIRouter(
             403: "Local request origin rejected",
             408: "Request body deadline exceeded",
             409: "Index, snapshot, or profile unavailable",
+            410: "Topic permanently purged",
             413: "Request body too large",
             415: "Unsupported media type or encoding",
             422: "Invalid search input",

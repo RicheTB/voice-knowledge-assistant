@@ -214,6 +214,12 @@ button.button-primary:not(:disabled):hover,
   font-size:13px;
 }
 
+.privacy-panel h3 { margin-top:16px; }
+.privacy-panel .settings-summary { display:block; }
+.privacy-count { display:grid; grid-template-columns:minmax(100px,1fr) minmax(0,2fr); gap:12px; padding:5px 0; }
+.privacy-panel .check-label input { width:18px; height:18px; flex-shrink:0; }
+.privacy-panel .recovery-details>p { margin:8px 0; }
+
 .removal-sources code {
   font-size:11px;
   overflow-wrap:anywhere;
@@ -437,6 +443,8 @@ button.button-primary:not(:disabled):hover,
   color:var(--muted);
 }
 
+.privacy-recovery { max-width: 1440px; margin: 0 auto; padding: 0 24px 24px; }
+.privacy-recovery > details > summary { cursor: pointer; padding: 12px 0; }
 .workspace-layout {
   display:grid;
   grid-template-columns:265px minmax(0,1fr);

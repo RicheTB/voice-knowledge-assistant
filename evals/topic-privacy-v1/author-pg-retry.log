@@ -1,0 +1,66 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 444 items / 442 deselected / 2 selected
+
+tests/integration/test_topic_privacy_extended_pg.py F.                   [100%]
+
+=================================== FAILURES ===================================
+________________ test_privacy_extended_content_jobs_and_fencing ________________
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_f9a6336b64b842a199221a484d8d26de host=/private/tmp/vka-pg-akarowfm/socket'
+
+    def test_privacy_extended_content_jobs_and_fencing(pg_dsn):
+        p = PrivacyRepository(pg_dsn)
+        p.migrate()
+        for owner, topic in (("owner", "topic"), ("owner", "other"), ("other", "topic")):
+            p.create_topic(owner, topic, "synthetic title")
+        chat = ChatRepository(pg_dsn)
+        chat.put_memory("owner", None, "pref", "retain profile", 0)
+        chat.put_memory("owner", "topic", "secret", "erase topic memory", 0)
+        chat.put_memory("owner", "other", "keep", "retain other topic", 0)
+        chat.put_memory("other", "topic", "keep", "retain other owner", 0)
+        cid = str(uuid4())
+        chat.create_conversation("owner", "topic", cid, "private history")
+        chat.begin("owner", "topic", cid, "chat-key", "private question", str(uuid4()))
+    
+        imports = ImportRepository(pg_dsn)
+        imports.submit("owner", "topic", docs(), "seed")
+        first = imports.claim_import("indexer")
+        imports.publish(first["id"], first["lease_token"], [[1.0] + [0.0] * 1023])
+        imports.submit("owner", "topic", docs(), "pending")
+        late_import = imports.claim_import("late-indexer")
+        source = SourceRepository(pg_dsn)
+        source.set_policy("owner", "topic", mode="progressive", allowed_hosts=["example.org"], ttl_seconds=600)
+        source.submit_urls("owner", "topic", [{"source_id": "web", "url": "https://example.org/private"}], "url")
+        late_source = source.claim_source("late-source")
+        source.admit_request(late_source["id"], late_source["lease_token"], "https://example.org/private")
+        raw = b"synthetic secret raw"
+        extraction = extract_source(raw, "text/plain")
+        source.store_result(late_source["id"], late_source["lease_token"], "web", raw, extraction,
+                            original_uri="https://example.org/private", resolved_uri="https://example.org/private",
+                            fetched_at=datetime.now(UTC).isoformat())
+        with psycopg.connect(pg_dsn) as c:
+            physical = c.execute("SELECT physical_table FROM vka_vector.generations WHERE owner_id='owner' AND scope_id='topic'").fetchall()
+            assert physical
+            assert c.execute("SELECT count(*) FROM vka_source.artifacts").fetchone()[0] == 1
+            assert c.execute("SELECT count(*) FROM vka_chat.response_events").fetchone()[0] > 0
+        purge(p)
+        with psycopg.connect(pg_dsn) as c:
+            for table in ("vka_source.artifacts", "vka_source.items", "vka_source.requests", "vka_source.runs", "vka_source.policies", "vka_queue.import_jobs", "vka_vector.versions", "vka_vector.chunks", "vka_chat.messages", "vka_chat.response_events"):
+                assert c.execute(f"SELECT count(*) FROM {table}").fetchone()[0] == 0, table
+            for (table,) in physical:
+                assert c.execute("SELECT to_regclass(%s)", ("vka_vector." + table,)).fetchone()[0] is None
+            assert c.execute("SELECT question, state, token FROM vka_chat.responses").fetchone() == ("", "cancelled", None)
+            assert c.execute("SELECT count(*) FROM vka_queue.tasks WHERE id=ANY(%s)", ([late_import["id"], late_source["id"]],)).fetchone()[0] == 0
+>       assert chat.list_memories("owner", None)["memories"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: list indices must be integers or slices, not str
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_topic_privacy_extended_pg.py:89: TypeError
+=========================== short test summary info ============================
+FAILED tests/integration/test_topic_privacy_extended_pg.py::test_privacy_extended_content_jobs_and_fencing
+================= 1 failed, 1 passed, 442 deselected in 1.63s ==================

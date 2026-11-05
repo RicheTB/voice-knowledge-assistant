@@ -10,6 +10,7 @@ from pydantic import AwareDatetime, Field, ValidationError, field_validator, mod
 from starlette.concurrency import run_in_threadpool
 from vka_core import source_jobs
 from vka_core.queue import QueueError
+from vka_core.vector_store import TopicPurged
 
 from vka_api.import_routes import (
     ID_PATTERN,
@@ -394,6 +395,8 @@ async def _call(request, method, topic_id, *args, mutation=False, **kwargs):
             *args,
             **kwargs,
         )
+    except TopicPurged:
+        return problem(410, "topic_purged")
     except source_jobs.SourceJobError as exc:
         # SourceJobError derives from QueueError: classify it before storage errors.
         status = _ERROR_CODES.get(exc.code) if isinstance(exc.code, str) else None

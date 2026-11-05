@@ -27,7 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 app.state.search_service.close()
             app.state.started = False
 
-    app = FastAPI(title="Voice Knowledge Assistant", version="0.15.0", lifespan=lifespan)
+    app = FastAPI(title="Voice Knowledge Assistant", version="0.20.0", lifespan=lifespan)
     app.state.settings = config
     app.state.started = False
 
@@ -74,12 +74,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(search_router)
 
     if config.api_workspace_enabled:
+        from vka_core.privacy import PrivacyRepository
         from vka_core.workspace import WorkspaceRepository
 
+        from vka_api.privacy_routes import router as privacy_router
         from vka_api.web_routes import router as web_router
         from vka_api.workspace_routes import router as workspace_router
 
         app.state.workspace_repository = WorkspaceRepository(config.database_url.get_secret_value())
+        app.state.privacy_repository = PrivacyRepository(config.database_url.get_secret_value())
+        app.include_router(privacy_router)
         app.include_router(workspace_router)
         app.include_router(web_router)
 

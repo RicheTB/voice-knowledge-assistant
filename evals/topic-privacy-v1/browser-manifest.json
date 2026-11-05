@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "instance_id": "57d0002b-a68f-4f8f-96d7-81d2ba056ced",
+  "owner_id": "fixture",
+  "topic_id": "synthetic-chat",
+  "key": "8e376448-fd7a-4541-b400-1749ab86862c",
+  "purged_at": "2026-11-06T00:18:34.806250+08:00",
+  "manifest_sha256": "48dfc7c338360aa9d39fa7e13b709751301e77ed8efe9c4ea3e3a310ad206eb4"
+}

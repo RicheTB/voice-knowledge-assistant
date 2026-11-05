@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 5 items
+
+evals/topic-privacy-v1/reviewer/test_fix1_probe.py::test_reviewfix_cli_preflight_parent_replacement_not_redirected PASSED [ 20%]
+evals/topic-privacy-v1/reviewer/test_fix2_probe.py::test_fix2_parent_fd_closed_and_outcome[success] PASSED [ 40%]
+evals/topic-privacy-v1/reviewer/test_fix2_probe.py::test_fix2_parent_fd_closed_and_outcome[output_collision] PASSED [ 60%]
+evals/topic-privacy-v1/reviewer/test_fix2_probe.py::test_fix2_parent_fd_closed_and_outcome[database_failure] PASSED [ 80%]
+evals/topic-privacy-v1/reviewer/test_fix2_probe.py::test_fix2_parent_fd_closed_and_outcome[preflight_failure] PASSED [100%]
+
+============================== 5 passed in 0.14s ===============================

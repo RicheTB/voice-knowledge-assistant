@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from starlette.concurrency import run_in_threadpool
 from vka_core import import_jobs
 from vka_core.queue import QueueError
+from vka_core.vector_store import TopicPurged
 
 from vka_api.local_http import problem
 
@@ -236,6 +237,8 @@ async def _call(request, method, topic_id, *args, mutation=False, conflict=False
             topic_id,
             *args,
         )
+    except TopicPurged:
+        return problem(410, "topic_purged")
     except import_jobs.ImportJobError as exc:
         if exc.code == "snapshot_stale":
             return problem(409, "snapshot_stale")
