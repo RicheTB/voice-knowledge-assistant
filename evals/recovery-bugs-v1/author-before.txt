@@ -1,0 +1,2392 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+stderr | src/jobs-robustness.test.tsx > invalid list is rejected before rendering and can be explicitly refreshed: 0
+An error occurred in the <Jobs> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+
+stderr | src/jobs-robustness.test.tsx > invalid list is rejected before rendering and can be explicitly refreshed: 1
+An error occurred in the <Jobs> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+
+stderr | src/jobs-robustness.test.tsx > invalid list is rejected before rendering and can be explicitly refreshed: 3
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/jobs-robustness.test.tsx > invalid list is rejected before rendering and can be explicitly refreshed: 4
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `12345678-1234-1234-1234-123456789012`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ❯ src/jobs-robustness.test.tsx (11 tests | 11 failed) 8073ms
+   × waits for the aborted fetch request to settle before resuming 13ms
+   × waits for the aborted json request to settle before resuming 2ms
+   × waits for the aborted refresh request to settle before resuming 1ms
+   × invalid list is rejected before rendering and can be explicitly refreshed: 0 1004ms
+   × invalid list is rejected before rendering and can be explicitly refreshed: 1 1011ms
+   × invalid list is rejected before rendering and can be explicitly refreshed: 2 1007ms
+   × invalid list is rejected before rendering and can be explicitly refreshed: 3 1005ms
+   × invalid list is rejected before rendering and can be explicitly refreshed: 4 1010ms
+   × invalid list is rejected before rendering and can be explicitly refreshed: 5 1006ms
+   × invalid list is rejected before rendering and can be explicitly refreshed: 6 1006ms
+   × invalid list is rejected before rendering and can be explicitly refreshed: 7 1005ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/jobs-robustness.test.tsx > waits for the aborted fetch request to settle before resuming
+ FAIL  src/jobs-robustness.test.tsx > waits for the aborted json request to settle before resuming
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ src/jobs-robustness.test.tsx:21:19
+     19|   if (stage === 'refresh') view.rerender(<Jobs api={api} topicId="topi…
+     20|   else await act(async () => { visible(false); visible(true); });
+     21|   expect(fetcher).toHaveBeenCalledTimes(1);
+       |                   ^
+     22|   await act(async () => { if (stage === 'json') pendingJson.resolve({ …
+     23|   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  src/jobs-robustness.test.tsx > waits for the aborted refresh request to settle before resuming
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ src/jobs-robustness.test.tsx:21:19
+     19|   if (stage === 'refresh') view.rerender(<Jobs api={api} topicId="topi…
+     20|   else await act(async () => { visible(false); visible(true); });
+     21|   expect(fetcher).toHaveBeenCalledTimes(1);
+       |                   ^
+     22|   await act(async () => { if (stage === 'json') pendingJson.resolve({ …
+     23|   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  src/jobs-robustness.test.tsx > invalid list is rejected before rendering and can be explicitly refreshed: 0
+ FAIL  src/jobs-robustness.test.tsx > invalid list is rejected before rendering and can be explicitly refreshed: 1
+TestingLibraryElementError: Unable to find role="alert"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div />[39m
+[36m</body>[39m
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/jobs-robustness.test.tsx:40:24
+     38|   vi.stubGlobal('fetch', fetcher);
+     39|   render(<Jobs api={new Api('synthetic', () => {})} topicId="topic-a" …
+     40|   expect((await screen.findByRole('alert')).textContent).toContain('自动…
+       |                        ^
+     41|   await act(async () => { visible(false); visible(true); });
+     42|   expect(fetcher).toHaveBeenCalledTimes(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  src/jobs-robustness.test.tsx > invalid list is rejected before rendering and can be explicitly refreshed: 2
+TestingLibraryElementError: Unable to find role="alert"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"jobs-title"[39m
+      [33mclass[39m=[32m"panel"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"eyebrow"[39m
+          [36m>[39m
+            [0m02 / PROCESSING[0m
+          [36m</p>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"jobs-title"[39m
+          [36m>[39m
+            [0m最近任务[0m
+          [36m</h2>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-quiet"[39m
+        [36m>[39m
+          [0m刷新任务[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m等待或运行时每 2 秒查询；切到后台暂停。排队不代表 Worker 健康。[0m
+      [36m</p>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"job-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"jobs-title"[39m
+      [33mclass[39m=[32m"panel"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"eyebrow"[39m
+          [36m>[39m
+            [0m02 / PROCESSING[0m
+          [36m</p>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"jobs-title"[39m
+          [36m>[39m
+            [0m最近任务[0m
+          [36m</h2>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-quiet"[39m
+        [36m>[39m
+          [0m刷新任务[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m等待或运行时每 2 秒查询；切到后台暂停。排队不代表 Worker 健康。[0m
+      [36m</p>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"job-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/jobs-robustness.test.tsx:40:24
+     38|   vi.stubGlobal('fetch', fetcher);
+     39|   render(<Jobs api={new Api('synthetic', () => {})} topicId="topic-a" …
+     40|   expect((await screen.findByRole('alert')).textContent).toContain('自动…
+       |                        ^
+     41|   await act(async () => { visible(false); visible(true); });
+     42|   expect(fetcher).toHaveBeenCalledTimes(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  src/jobs-robustness.test.tsx > invalid list is rejected before rendering and can be explicitly refreshed: 3
+TestingLibraryElementError: Unable to find role="alert"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"jobs-title"[39m
+      [33mclass[39m=[32m"panel"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"eyebrow"[39m
+          [36m>[39m
+            [0m02 / PROCESSING[0m
+          [36m</p>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"jobs-title"[39m
+          [36m>[39m
+            [0m最近任务[0m
+          [36m</h2>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-quiet"[39m
+        [36m>[39m
+          [0m刷新任务[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m等待或运行时每 2 秒查询；切到后台暂停。排队不代表 Worker 健康。[0m
+      [36m</p>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"job-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"jobs-title"[39m
+      [33mclass[39m=[32m"panel"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"eyebrow"[39m
+          [36m>[39m
+            [0m02 / PROCESSING[0m
+          [36m</p>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"jobs-title"[39m
+          [36m>[39m
+            [0m最近任务[0m
+          [36m</h2>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-quiet"[39m
+        [36m>[39m
+          [0m刷新任务[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m等待或运行时每 2 秒查询；切到后台暂停。排队不代表 Worker 健康。[0m
+      [36m</p>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"job-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/jobs-robustness.test.tsx:40:24
+     38|   vi.stubGlobal('fetch', fetcher);
+     39|   render(<Jobs api={new Api('synthetic', () => {})} topicId="topic-a" …
+     40|   expect((await screen.findByRole('alert')).textContent).toContain('自动…
+       |                        ^
+     41|   await act(async () => { visible(false); visible(true); });
+     42|   expect(fetcher).toHaveBeenCalledTimes(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  src/jobs-robustness.test.tsx > invalid list is rejected before rendering and can be explicitly refreshed: 4
+TestingLibraryElementError: Unable to find role="alert"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"jobs-title"[39m
+      [33mclass[39m=[32m"panel"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"eyebrow"[39m
+          [36m>[39m
+            [0m02 / PROCESSING[0m
+          [36m</p>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"jobs-title"[39m
+          [36m>[39m
+            [0m最近任务[0m
+          [36m</h2>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-quiet"[39m
+        [36m>[39m
+          [0m刷新任务[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m等待或运行时每 2 秒查询；切到后台暂停。排队不代表 Worker 健康。[0m
+      [36m</p>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"job-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"jobs-title"[39m
+      [33mclass[39m=[32m"panel"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"eyebrow"[39m
+          [36m>[39m
+            [0m02 / PROCESSING[0m
+          [36m</p>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"jobs-title"[39m
+          [36m>[39m
+            [0m最近任务[0m
+          [36m</h2>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-quiet"[39m
+        [36m>[39m
+          [0m刷新任务[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m等待或运行时每 2 秒查询；切到后台暂停。排队不代表 Worker 健康。[0m
+      [36m</p>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"job-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"job-card"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"job-topline"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"state state-queued"[39m
+            [36m>[39m
+              [0m排队中[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"muted"[39m
+            [36m>[39m
+              [0m1[0m
+              [0m 个来源 · 尝试 [0m
+              [0m0[0m
+              [0m 次[0m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"job-id mono"[39m
+          [36m>[39m
+            [0m12345678-1234-1234-1234-123456789012[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help break-word"[39m
+          [36m>[39m
+            [0msource-one[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m取消任务[0m
+          [36m</button>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/jobs-robustness.test.tsx:40:24
+     38|   vi.stubGlobal('fetch', fetcher);
+     39|   render(<Jobs api={new Api('synthetic', () => {})} topicId="topic-a" …
+     40|   expect((await screen.findByRole('alert')).textContent).toContain('自动…
+       |                        ^
+     41|   await act(async () => { visible(false); visible(true); });
+     42|   expect(fetcher).toHaveBeenCalledTimes(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  src/jobs-robustness.test.tsx > invalid list is rejected before rendering and can be explicitly refreshed: 5
+ FAIL  src/jobs-robustness.test.tsx > invalid list is rejected before rendering and can be explicitly refreshed: 6
+TestingLibraryElementError: Unable to find role="alert"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"jobs-title"[39m
+      [33mclass[39m=[32m"panel"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"eyebrow"[39m
+          [36m>[39m
+            [0m02 / PROCESSING[0m
+          [36m</p>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"jobs-title"[39m
+          [36m>[39m
+            [0m最近任务[0m
+          [36m</h2>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-quiet"[39m
+        [36m>[39m
+          [0m刷新任务[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m等待或运行时每 2 秒查询；切到后台暂停。排队不代表 Worker 健康。[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"empty"[39m
+      [36m>[39m
+        [0m还没有导入任务。提交资料后，任务会出现在这里。[0m
+      [36m</div>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"job-list"[39m
+      [36m/>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m仅展示最近 20 个任务。更早的任务可使用原 key 找回。[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"jobs-title"[39m
+      [33mclass[39m=[32m"panel"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"eyebrow"[39m
+          [36m>[39m
+            [0m02 / PROCESSING[0m
+          [36m</p>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"jobs-title"[39m
+          [36m>[39m
+            [0m最近任务[0m
+          [36m</h2>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-quiet"[39m
+        [36m>[39m
+          [0m刷新任务[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m等待或运行时每 2 秒查询；切到后台暂停。排队不代表 Worker 健康。[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"empty"[39m
+      [36m>[39m
+        [0m还没有导入任务。提交资料后，任务会出现在这里。[0m
+      [36m</div>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"job-list"[39m
+      [36m/>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m仅展示最近 20 个任务。更早的任务可使用原 key 找回。[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/jobs-robustness.test.tsx:40:24
+     38|   vi.stubGlobal('fetch', fetcher);
+     39|   render(<Jobs api={new Api('synthetic', () => {})} topicId="topic-a" …
+     40|   expect((await screen.findByRole('alert')).textContent).toContain('自动…
+       |                        ^
+     41|   await act(async () => { visible(false); visible(true); });
+     42|   expect(fetcher).toHaveBeenCalledTimes(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  src/jobs-robustness.test.tsx > invalid list is rejected before rendering and can be explicitly refreshed: 7
+TestingLibraryElementError: Unable to find role="alert"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"jobs-title"[39m
+      [33mclass[39m=[32m"panel"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"eyebrow"[39m
+          [36m>[39m
+            [0m02 / PROCESSING[0m
+          [36m</p>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"jobs-title"[39m
+          [36m>[39m
+            [0m最近任务[0m
+          [36m</h2>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-quiet"[39m
+        [36m>[39m
+          [0m刷新任务[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m等待或运行时每 2 秒查询；切到后台暂停。排队不代表 Worker 健康。[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"empty"[39m
+      [36m>[39m
+        [0m还没有导入任务。提交资料后，任务会出现在这里。[0m
+      [36m</div>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"job-list"[39m
+      [36m/>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"jobs-title"[39m
+      [33mclass[39m=[32m"panel"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"eyebrow"[39m
+          [36m>[39m
+            [0m02 / PROCESSING[0m
+          [36m</p>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"jobs-title"[39m
+          [36m>[39m
+            [0m最近任务[0m
+          [36m</h2>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-quiet"[39m
+        [36m>[39m
+          [0m刷新任务[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m等待或运行时每 2 秒查询；切到后台暂停。排队不代表 Worker 健康。[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"empty"[39m
+      [36m>[39m
+        [0m还没有导入任务。提交资料后，任务会出现在这里。[0m
+      [36m</div>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"job-list"[39m
+      [36m/>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/jobs-robustness.test.tsx:40:24
+     38|   vi.stubGlobal('fetch', fetcher);
+     39|   render(<Jobs api={new Api('synthetic', () => {})} topicId="topic-a" …
+     40|   expect((await screen.findByRole('alert')).textContent).toContain('自动…
+       |                        ^
+     41|   await act(async () => { visible(false); visible(true); });
+     42|   expect(fetcher).toHaveBeenCalledTimes(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 2 unhandled errors during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of null (reading 'map')
+ ❯ Jobs src/Jobs.tsx:69:36
+
+ ❯ Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ❯ updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ❯ beginWork node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ❯ runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ❯ performUnitOfWork node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ❯ workLoopSync node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ❯ renderRootSync node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+ ❯ performWorkOnRoot node_modules/react-dom/cjs/react-dom-client.development.js:18094:35
+
+This error originated in "src/jobs-robustness.test.tsx" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "invalid list is rejected before rendering and can be explicitly refreshed: 0". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of null (reading 'state')
+ ❯ src/Jobs.tsx:69:155
+
+ ❯ Jobs src/Jobs.tsx:69:36
+ ❯ Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ❯ updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ❯ beginWork node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ❯ runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ❯ performUnitOfWork node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ❯ workLoopSync node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+
+This error originated in "src/jobs-robustness.test.tsx" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "invalid list is rejected before rendering and can be explicitly refreshed: 1". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  1 failed (1)
+      Tests  11 failed (11)
+     Errors  2 errors
+   Start at  06:49:17
+   Duration  8.42s (tests 97%, environment 3%)
+

@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "scope": "DEV032 synthetic recovery, original failures retained; no cache, symlink, database or runtime credentials",
+  "files": [
+    {
+      "path": "evals/recovery-bugs-v1/REPORT.md",
+      "bytes": 4412,
+      "sha256": "dcce1af7288c0aa2614e2286cda16c245bd822350d0a1a375837df38fc88899b"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/author-after.txt",
+      "bytes": 238,
+      "sha256": "e6057b49f56d41e258b16316df6c913b45dc130920abe130a3a0fc1934ef7229"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/author-before.txt",
+      "bytes": 87715,
+      "sha256": "cbe344366e08d1949d60a6a36ace0c6418e8f46b104e2c468e62d0e3e735af3b"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/author-receipt.txt",
+      "bytes": 1689,
+      "sha256": "e2a554e7c985d93358a8ae5a66d6e2801a6828be11322e3057b2c0b4db33297a"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/author-typecheck.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-browser-jobs.json",
+      "bytes": 394,
+      "sha256": "33127937d5aacf1b9255b1854f23a03761ec8b5798a4e5f9c0f4a527393c56eb"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-browser-memory-forget.json",
+      "bytes": 141,
+      "sha256": "115ac193ebf9c5e31eeddba9cb560ea07ccd47b428b04e8c3bd0fa272d01d6f6"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-browser-memory-save.json",
+      "bytes": 377,
+      "sha256": "4f7fa488f6489e7e2e13e38ce04f5aa14e01d981b595d75a9de273480b81def0"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-browser-scope-isolation.json",
+      "bytes": 598,
+      "sha256": "cade8b3bef81ad18c78cc228d9baebd548511c6079eed369c9ce8decc437514f"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-build-fix2.log",
+      "bytes": 476,
+      "sha256": "05a80e1dc32666a583117f20a2a896c6c3da770a850e6b7ffd7498765f813b74"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-build.log",
+      "bytes": 476,
+      "sha256": "469c199b80c26dac7bc9d530e03682b290d2d0095de13a6f3fc8581e605dc208"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-client-fixed.log",
+      "bytes": 589,
+      "sha256": "ee70f7eb1fa990bb4f80fc395191902c44de2112992a79e1cbca87e26d42d2cc"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-client.log",
+      "bytes": 16673,
+      "sha256": "cbb77b561dd573c6798873aad79ac6aa05be7fc0ad531620b185954246dabd8e"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-editable.log",
+      "bytes": 505,
+      "sha256": "d098c1aedd91a18d08540ca9e2ec30431a480cff7a6aad6c6b4694fcc5b8df74"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-lifecycle.json",
+      "bytes": 640,
+      "sha256": "4e06b5e83ba9c341d1ee88c726a31faf7726bf3605cd80a7b7975e9b4988f6ce"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-memory-before.log",
+      "bytes": 1558,
+      "sha256": "2a25eacabfc02d37236f11d5b35baf76ef4ec54f30392170be8796ad3cb5fb5d"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-memory-final.log",
+      "bytes": 341,
+      "sha256": "d6abcaaa2e90faa9f29ae19c72c6f180088c8af5e1cfca3149f8b28035b5e68e"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-memory-fix1.log",
+      "bytes": 338,
+      "sha256": "72ed92e6f6c7814b6116cc6af41ea9b0fbb87b874b0ad5845bd9cc06235643da"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-memory-fix2.log",
+      "bytes": 340,
+      "sha256": "a968e6d0037bf9a7b935775692db00f60a89b3e216cd710af9151049e7eff1c1"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-memory-scope-before.log",
+      "bytes": 9783,
+      "sha256": "d4a861245ea46ed24b4d4205b3ae68ca58a9670fd02ad5cc92fe416a07768cda"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-package.json",
+      "bytes": 153,
+      "sha256": "6a265499d4f5515397d1d59bffd62b88f3e459a62244da6b73806f9bcef41a75"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-typecheck-fixed.log",
+      "bytes": 55,
+      "sha256": "2efc1be8cb39e5e6a595d2538f1665cb68c750b52dca0fa98cdeae3f560d81c6"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-typecheck.log",
+      "bytes": 253,
+      "sha256": "da62817adeab43d73b4b134ea9645bd8362ba947825cc62dcf5024201a345430"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/main-wheel.log",
+      "bytes": 92,
+      "sha256": "47525b3a7cfb99185c1f3b6c716e638004b27a3f1b1fb80f8fde49ed41b98aba"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/REPORT-fix2.md",
+      "bytes": 2542,
+      "sha256": "538d73e8b9e3d9f479efba82515df29cf701c3388dcb15812ed25164da2d71ba"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/REPORT.md",
+      "bytes": 5193,
+      "sha256": "051272b7b72eab26f8983abe9f7533c0038cb8369d47b38215ac3a3b6ea05610"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/evidence-sha256.txt",
+      "bytes": 1154,
+      "sha256": "1e913635225ce3be33a06a5f3563a6c82952c4fa33b9868b3412b14747767cbd"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/fix2-sha256.txt",
+      "bytes": 1453,
+      "sha256": "5ff721b50f3112ec44868912ff43125ece0560e3582aedc48c64b6dc278630d9"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/jobs-final.log",
+      "bytes": 224,
+      "sha256": "8a9153c9fcc2afe35fef2cb9cf5c1cc0b8082e75e7334be00f96ecc9a465584c"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/jobs-independent.test.tsx",
+      "bytes": 7019,
+      "sha256": "e374ddcfeee200551d76a6cb008ce9c9abe27c1da8e1a62e335520e9ef68024e"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/memory-before.log",
+      "bytes": 2332,
+      "sha256": "3e8373eb9b469e68bd64ce164ff4e4ae264c5411e3ff7cccaeb70801609053f9"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/memory-fix2.log",
+      "bytes": 223,
+      "sha256": "2c7866aa439a3e3db3d2a8b3550a26f89992ee3d3859be92488cc943aff0b1fb"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/memory-independent.test.tsx",
+      "bytes": 7227,
+      "sha256": "4a0bd8289276d26374898ffba6d67717901634ba535a86e6eb535a666dd52111"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/memory-initial.log",
+      "bytes": 998,
+      "sha256": "5abc50c614baf9669fc33d08ae5445d21b00d67027d9952c422894f44b76fee1"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/package.json",
+      "bytes": 33,
+      "sha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/reviewed-sha256.txt",
+      "bytes": 783,
+      "sha256": "c52235dbefb899b09477a0ebde4a8f8f21216c60c1b141e2de054b8393e5766c"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/tsconfig.json",
+      "bytes": 176,
+      "sha256": "4ff26a4a11af28663d469a2db686023125fc8a4dd11c4cee3f10de08153523a8"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/typecheck-fix2.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/typecheck.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evals/recovery-bugs-v1/reviewer-independent/vitest.config.ts",
+      "bytes": 501,
+      "sha256": "76f82e409201b12bf3d0f6235c5b3618d9b9a9a7c049fa6ea723f078bf094eae"
+    }
+  ],
+  "product_sha256": {
+    "apps/client/src/MemoryPanel.tsx": "805d736e34402b144f08e32279b16514f74e71b1902e70b74dd6f5b3fd91c200",
+    "apps/client/src/Jobs.tsx": "5f1fb07be9be61995f3c12dee59aeab33eb936ff099b215e4f1ae698086a65d5",
+    "apps/client/src/memory-recovery.test.tsx": "76e9f0bd88540527f606f701f9ac4aaa3654368110e629750434c5bfc495bf31",
+    "apps/client/src/jobs-robustness.test.tsx": "6070839757ca2b133eb95a0fe08e5c127d74f468d1b93ef5f8956771b4e82f72"
+  }
+}

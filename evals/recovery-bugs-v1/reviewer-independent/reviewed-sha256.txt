@@ -1,0 +1,8 @@
+59723fd3b35d19900e71c6065ac14b040d087f5eb5f462c4c13b1ddecf45e7e3  apps/client/src/MemoryPanel.tsx
+5f1fb07be9be61995f3c12dee59aeab33eb936ff099b215e4f1ae698086a65d5  apps/client/src/Jobs.tsx
+a36361584fa313e62bbf5605a5453c85f53dffb76b592a12428be28cd74737cb  apps/client/src/api.ts
+5ffee5d79a39196b91fe88130475840043a5827c445b6fa23079aa67fc59fbbd  apps/client/src/source-contracts.ts
+cbb4d950945c74ec0a6c3db5f5e43258aa7cfa205c8724f12e2ae2b4094316cd  apps/client/src/chat-contracts.ts
+b12d605f26f1ca9abe382910d5969eec7e056b0a3ee8de8e8b23adb85233cbbd  apps/client/src/ui.tsx
+1e7f8c1120b5c394e7ee3630f361d31a4ea688e5145afdf3c66ab35a016b21f0  apps/client/src/memory-recovery.test.tsx
+6070839757ca2b133eb95a0fe08e5c127d74f468d1b93ef5f8956771b4e82f72  apps/client/src/jobs-robustness.test.tsx

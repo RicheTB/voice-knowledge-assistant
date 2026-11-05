@@ -1,0 +1,5 @@
+{
+  "extends": "../../../apps/client/tsconfig.json",
+  "compilerOptions": { "types": ["vite/client", "vitest/globals"], "incremental": false },
+  "include": ["./*.test.tsx"]
+}

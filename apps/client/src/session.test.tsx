@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { App } from './App';
-import { chooseTopic, connect, deferred, installFetch, response, topicA, topicB } from './test-utils';
+import { chooseTopic, connect, deferred, installFetch, job, response, topicA, topicB } from './test-utils';
 
 describe('session boundary', () => {
   test('uses masked memory credential in Authorization only; logout aborts and clears it', async () => {
@@ -101,7 +101,7 @@ test('a successful import refreshes topic counts and index status in the directo
       task_id: '12345678-1234-1234-1234-123456789012', state: 'succeeded', attempts: 1,
       scope_id: 'topic-a', owner_id: 'local', profile_id: 'test', base_data_revision: 0,
       base_index_revision: 0, result_generation_id: '12345678-1234-1234-1234-123456789012',
-      result_index_revision: 1, result_current: true, error_code: null, inputs: [],
+      result_index_revision: 1, result_current: true, error_code: null, inputs: job.inputs,
     }], has_more: false });
   });
   render(<App />); connect();

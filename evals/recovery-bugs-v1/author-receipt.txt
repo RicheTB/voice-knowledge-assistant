@@ -1,0 +1,14 @@
+DEV032 Jobs 实现回执（合成数据，Node v24.22.2；未运行 DEV015 异常探针）
+
+产品 SHA-256：5f1fb07be9be61995f3c12dee59aeab33eb936ff099b215e4f1ae698086a65d5  apps/client/src/Jobs.tsx
+测试 SHA-256：6070839757ca2b133eb95a0fe08e5c127d74f468d1b93ef5f8956771b4e82f72  apps/client/src/jobs-robustness.test.tsx
+
+以下命令的工作目录均为 apps/client：
+PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:$PATH ./node_modules/.bin/vitest run src/jobs-robustness.test.tsx > ../../evals/recovery-bugs-v1/author-before.txt 2>&1
+修复前 0 passed / 11 failed，另有 2 个未处理渲染异常；测试和完整输出保留。
+PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:$PATH ./node_modules/.bin/vitest run src/jobs-robustness.test.tsx src/jobs.test.tsx src/polling.test.tsx > ../../evals/recovery-bugs-v1/author-after.txt 2>&1
+修复后 18 passed / 0 failed / 0 skipped，3 个文件。
+PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:$PATH ./node_modules/.bin/tsc --noEmit > ../../evals/recovery-bugs-v1/author-typecheck.txt 2>&1
+最终退出 0；第一次尝试因并行的 memory-recovery.test.tsx 中 act、waitFor 未使用而退出 1，重跑已通过；未修改该文件。
+
+旧请求 abort 后仍等待 fetch/JSON 实际结束，再开始新列表读取；生命周期中止不触发过期成功回调。列表在写入状态前核验精确 envelope、最多 20 项、has_more 与满页、任务结构、scope 与重复 ID；切换主题不显示旧列表。取消期间不启动读取；取消响应未知时停止自动轮询，需显式刷新，且不重发 POST。具体细节和其他验收交主线程独立复核。

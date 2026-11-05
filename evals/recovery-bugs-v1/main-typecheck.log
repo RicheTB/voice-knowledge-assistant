@@ -1,0 +1,6 @@
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+src/memory-recovery.test.tsx(1,10): error TS6133: 'act' is declared but its value is never read.
+src/memory-recovery.test.tsx(1,42): error TS6133: 'waitFor' is declared but its value is never read.

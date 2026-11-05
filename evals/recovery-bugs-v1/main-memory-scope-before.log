@@ -1,0 +1,288 @@
+
+> vka-local-workspace@0.0.0 test
+> vitest run --run src/memory-recovery.test.tsx
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+ ❯ src/memory-recovery.test.tsx (3 tests | 3 failed) 1095ms
+   × successful correct with failed readback permits explicit read recovery without another write 76ms
+   × successful forget with failed readback permits explicit read recovery without another write 11ms
+   × a memory receipt for another topic is rejected before showing its content 1006ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/memory-recovery.test.tsx > successful correct with failed readback permits explicit read recovery without another write
+ FAIL  src/memory-recovery.test.tsx > successful forget with failed readback permits explicit read recovery without another write
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/memory-recovery.test.tsx:30:88
+     28|   }
+     29|   await screen.findByRole('alert');
+     30|   expect((screen.getByRole('button', { name: '刷新记忆' }) as HTMLButtonEl…
+       |                                                                                        ^
+     31|   expect((screen.getByRole('button', { name: '明确保存记忆' }) as HTMLButton…
+     32|   fireEvent.click(screen.getByRole('button', { name: '刷新记忆' }));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/memory-recovery.test.tsx > a memory receipt for another topic is rejected before showing its content
+TestingLibraryElementError: Unable to find role="alert"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"panel"[39m
+    [36m>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"eyebrow"[39m
+      [36m>[39m
+        [0mEXPLICIT MEMORY[0m
+      [36m</p>[39m
+      [36m<h2>[39m
+        [0m记忆管理[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m仅保存你明确录入的记忆。更正或忘记会使旧问答上下文失效；忘记不等于抹除历史审计。[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"记忆范围"[39m
+        [33mclass[39m=[32m"view-tabs"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33maria-pressed[39m=[32m"true"[39m
+        [36m>[39m
+          [0m主题记忆[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-pressed[39m=[32m"false"[39m
+        [36m>[39m
+          [0m个人记忆[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<h3>[39m
+          [0m当前主题范围[0m
+        [36m</h3>[39m
+        [36m<button>[39m
+          [0m刷新记忆[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"evidence-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"evidence-card"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mclass[39m=[32m"break-word"[39m
+          [36m>[39m
+            [0mlanguage[0m
+          [36m</strong>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"evidence-text"[39m
+          [36m>[39m
+            [0mOTHER_SCOPE_PRIVATE[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help"[39m
+          [36m>[39m
+            [0m版本 [0m
+            [0m1[0m
+          [36m</p>[39m
+          [36m<button>[39m
+            [0m更正 [0m
+            [0mlanguage[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m忘记 [0m
+            [0mlanguage[0m
+          [36m</button>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<form>[39m
+        [36m<label[39m
+          [33mfor[39m=[32m"memory-key"[39m
+        [36m>[39m
+          [0m记忆键[0m
+        [36m</label>[39m
+        [36m<input[39m
+          [33mid[39m=[32m"memory-key"[39m
+          [33mmaxlength[39m=[32m"128"[39m
+          [33mplaceholder[39m=[32m"例如：answer-language"[39m
+          [33mrequired[39m=[32m""[39m
+          [33mvalue[39m=[32m""[39m
+        [36m/>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"field-help"[39m
+        [36m>[39m
+          [0m键使用 1–128 位可打印 ASCII；内容可用中文，最多 2000 字。[0m
+        [36m</p>[39m
+        [36m<label[39m
+          [33mfor[39m=[32m"memory-value"[39m
+        [36m>[39m
+          [0m记忆内容[0m
+        [36m</label>[39m
+        [36m<textarea[39m
+          [33mid[39m=[32m"memory-value"[39m
+          [33mmaxlength[39m=[32m"2000"[39m
+          [33mrequired[39m=[32m""[39m
+        [36m/>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-primary"[39m
+          [33mdisabled[39m=[32m""[39m
+        [36m>[39m
+          [0m明确保存记忆[0m
+        [36m</button>[39m
+      [36m</form>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33mclass[39m=[32m"panel"[39m
+    [36m>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"eyebrow"[39m
+      [36m>[39m
+        [0mEXPLICIT MEMORY[0m
+      [36m</p>[39m
+      [36m<h2>[39m
+        [0m记忆管理[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m仅保存你明确录入的记忆。更正或忘记会使旧问答上下文失效；忘记不等于抹除历史审计。[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"记忆范围"[39m
+        [33mclass[39m=[32m"view-tabs"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33maria-pressed[39m=[32m"true"[39m
+        [36m>[39m
+          [0m主题记忆[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-pressed[39m=[32m"false"[39m
+        [36m>[39m
+          [0m个人记忆[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<h3>[39m
+          [0m当前主题范围[0m
+        [36m</h3>[39m
+        [36m<button>[39m
+          [0m刷新记忆[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"evidence-list"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"evidence-card"[39m
+        [36m>[39m
+          [36m<strong[39m
+            [33mclass[39m=[32m"break-word"[39m
+          [36m>[39m
+            [0mlanguage[0m
+          [36m</strong>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"evidence-text"[39m
+          [36m>[39m
+            [0mOTHER_SCOPE_PRIVATE[0m
+          [36m</p>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help"[39m
+          [36m>[39m
+            [0m版本 [0m
+            [0m1[0m
+          [36m</p>[39m
+          [36m<button>[39m
+            [0m更正 [0m
+            [0mlanguage[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-danger"[39m
+          [36m>[39m
+            [0m忘记 [0m
+            [0mlanguage[0m
+          [36m</button>[39m
+        [36m</li>[39m
+      [36m</ul>[39m
+      [36m<form>[39m
+        [36m<label[39m
+          [33mfor[39m=[32m"memory-key"[39m
+        [36m>[39m
+          [0m记忆键[0m
+        [36m</label>[39m
+        [36m<input[39m
+          [33mid[39m=[32m"memory-key"[39m
+          [33mmaxlength[39m=[32m"128"[39m
+          [33mplaceholder[39m=[32m"例如：answer-language"[39m
+          [33mrequired[39m=[32m""[39m
+          [33mvalue[39m=[32m""[39m
+        [36m/>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"field-help"[39m
+        [36m>[39m
+          [0m键使用 1–128 位可打印 ASCII；内容可用中文，最多 2000 字。[0m
+        [36m</p>[39m
+        [36m<label[39m
+          [33mfor[39m=[32m"memory-value"[39m
+        [36m>[39m
+          [0m记忆内容[0m
+        [36m</label>[39m
+        [36m<textarea[39m
+          [33mid[39m=[32m"memory-value"[39m
+          [33mmaxlength[39m=[32m"2000"[39m
+          [33mrequired[39m=[32m""[39m
+        [36m/>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-primary"[39m
+          [33mdisabled[39m=[32m""[39m
+        [36m>[39m
+          [0m明确保存记忆[0m
+        [36m</button>[39m
+      [36m</form>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/memory-recovery.test.tsx:41:16
+     39|   installFetch(() => response({ memories: [{ ...memory, topic_id: 'top…
+     40|   open();
+     41|   await screen.findByRole('alert');
+       |                ^
+     42|   expect(screen.queryByText('OTHER_SCOPE_PRIVATE')).toBe(null);
+     43|   expect((screen.getByLabelText('记忆内容') as HTMLTextAreaElement).disabl…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  06:49:45
+   Duration  1.69s (tests 68%, environment 27%, setup 4%, transform 1%)
+

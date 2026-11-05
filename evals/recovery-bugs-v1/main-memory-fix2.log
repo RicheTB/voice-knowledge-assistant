@@ -1,0 +1,13 @@
+
+> vka-local-workspace@0.0.0 test
+> vitest run --run src/memory.test.tsx src/memory-recovery.test.tsx
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  06:56:41
+   Duration  1.05s (environment 53%, tests 26%, setup 9%, transform 8%, import 3%)
+

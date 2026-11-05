@@ -1,0 +1,9 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  3 passed (3)
+      Tests  18 passed (18)
+   Start at  06:50:54
+   Duration  969ms (environment 71%, tests 17%, setup 10%, transform 1%, import 1%)
+

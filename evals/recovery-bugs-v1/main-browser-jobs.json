@@ -1,0 +1,12 @@
+{
+  "badJobs": {
+    "faults": 1,
+    "refreshDisabled": false,
+    "workspaceVisible": true,
+    "error": [
+      "服务端响应格式不可用；写入结果可能未知，请查询状态。 自动轮询已停止，请显式刷新。"
+    ]
+  },
+  "recovered": "real PG job list rendered after one explicit GET refresh",
+  "scope": "malformed browser-injected GET only; backend unchanged"
+}
