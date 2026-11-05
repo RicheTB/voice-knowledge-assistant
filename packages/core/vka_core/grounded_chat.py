@@ -83,6 +83,9 @@ class GroundedChatService:
         """Internal core injection; the public service overrides this with durable admission."""
         return await self.runtime.generate(bundle.payload)
 
+    async def _empty_search(self, owner, topic, context):
+        return None
+
     async def answer(self, owner, topic, conversation_id, key, question):
         question = question_text(question)
         # Recovering an existing key cannot dispatch a second model call.
@@ -107,19 +110,22 @@ class GroundedChatService:
                 "messages": [m for m in context["messages"] if m.get("response_id") != response_id],
             }
             query = retrieval_query(question, context["messages"])
-            found = await asyncio.to_thread(self.search.search, owner, topic, query, 5)
+            found = await self._empty_search(owner, topic, context)
+            if found is None:
+                found = await asyncio.to_thread(self.search.search, owner, topic, query, 5)
             # A source change between context read and retrieval must not carry
             # obsolete excerpts into an otherwise current evidence request.
-            if context["snapshot"] != {
-                k: found["snapshot"][k]
-                for k in ("generation_id", "index_revision", "data_revision")
-            }:
+            snapshot = (
+                {
+                    k: found["snapshot"][k]
+                    for k in ("generation_id", "index_revision", "data_revision")
+                }
+                if found["snapshot"] is not None
+                else None
+            )
+            if context["snapshot"] != snapshot:
                 raise AnswerError("evidence_changed")
             bundle = build_prompt(question, context, found["evidence"])
-            snapshot = {
-                k: found["snapshot"][k]
-                for k in ("generation_id", "index_revision", "data_revision")
-            }
             usage = {"input_tokens": 0, "output_tokens": 0}
             model_id = None
             if not bundle.evidence:

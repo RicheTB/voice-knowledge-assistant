@@ -1,0 +1,22 @@
+
+> vka-local-workspace@0.0.0 build
+> npm run typecheck && vite build --outDir /private/tmp/vka-dev023-reviewed-dist
+
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 40 modules transformed.
+
+(!) outDir /private/tmp/vka-dev023-reviewed-dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../../../../../../private/tmp/vka-dev023-reviewed-dist/index.html                   0.47 kB │ gzip:   0.33 kB
+../../../../../../../private/tmp/vka-dev023-reviewed-dist/assets/index-CHeVhgKr.css   17.77 kB │ gzip:   4.78 kB
+../../../../../../../private/tmp/vka-dev023-reviewed-dist/assets/index-Dw-ydzXr.js   362.31 kB │ gzip: 113.40 kB
+
+✓ built in 107ms

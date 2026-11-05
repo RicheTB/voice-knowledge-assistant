@@ -266,6 +266,12 @@ class PrivacyRepository(WorkspaceRepository):
             "AND (event ? 'reason' OR event ? 'actor')",
             (owner, topic),
         )
+        conn.execute(
+            "DELETE FROM vka_research.runs WHERE owner_id=%s AND scope_id=%s", (owner, topic)
+        )
+        conn.execute(
+            "DELETE FROM vka_research.policies WHERE owner_id=%s AND scope_id=%s", (owner, topic)
+        )
         for table in ("items", "requests", "runs"):
             condition = "task_id=ANY(%s)" if table == "requests" else "owner_id=%s AND scope_id=%s"
             args = ([t["id"] for t in tasks],) if table == "requests" else (owner, topic)

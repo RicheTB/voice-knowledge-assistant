@@ -13,7 +13,45 @@ from vka_core.provider_profiles import verify_policy_profile
 
 
 class AuthorizedChatRepository(BillingRepository):
+    auto_research_enabled = False
+
+    @staticmethod
+    def _empty_topic(conn, owner, topic):
+        return (
+            conn.execute(
+                "SELECT 1 FROM vka_vector.scopes s WHERE s.owner_id=%s AND s.scope_id=%s "
+                "AND s.active_generation_id IS NULL AND s.data_revision=0 AND s.index_revision=0 "
+                "AND NOT s.privacy_purged AND NOT EXISTS (SELECT 1 FROM vka_vector.sources d "
+                "WHERE d.owner_id=s.owner_id AND d.scope_id=s.scope_id) "
+                "AND NOT EXISTS (SELECT 1 FROM vka_source.artifacts a "
+                "WHERE a.owner_id=s.owner_id AND a.scope_id=s.scope_id) "
+                "AND NOT EXISTS (SELECT 1 FROM vka_queue.import_jobs j "
+                "WHERE j.owner_id=s.owner_id AND j.scope_id=s.scope_id AND j.payload IS NOT NULL)",
+                (owner, topic),
+            ).fetchone()
+            is not None
+        )
+
+    def empty_topic(self, owner, topic):
+        with self._transaction() as conn:
+            self._owner(conn, owner)
+            self._scope(conn, owner, topic)
+            return self._empty_topic(conn, owner, topic)
+
+    def _after_finish(self, conn, owner, topic, response_id):
+        if self.auto_research_enabled:
+            from vka_core.research import ResearchRepository
+
+            ResearchRepository(self._dsn).trigger_connected(conn, owner, topic, response_id)
+
     def _finish_guard(self, conn, owner, topic, response_id, result):
+        if (
+            self.auto_research_enabled
+            and result.get("snapshot") is None
+            and (result.get("evidence_assessment") or {}).get("outcome") == "no_candidates"
+            and not self._empty_topic(conn, owner, topic)
+        ):
+            return False
         operation = conn.execute(
             "SELECT 1 FROM vka_billing.operations "
             "WHERE owner_id=%s AND topic_id=%s AND response_id=%s",
@@ -40,6 +78,16 @@ def data_kinds(payload):
 
 class AuthorizedChatService(GroundedChatService):
     """Requires a billing repository whose finish guard executes in the chat transaction."""
+
+    async def _empty_search(self, owner, topic, context):
+        if (
+            context["snapshot"] is None
+            and isinstance(self.repository, AuthorizedChatRepository)
+            and self.repository.auto_research_enabled
+            and await self._db("empty_topic", owner, topic)
+        ):
+            return {"snapshot": None, "evidence": []}
+        return None
 
     async def _validated_response(self, owner, topic, response):
         checked = await super()._validated_response(owner, topic, response)

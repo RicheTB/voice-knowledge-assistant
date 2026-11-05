@@ -1,0 +1,9 @@
+
+> vka-local-workspace@0.0.0 build
+> npm run typecheck && vite build --outDir /private/tmp/vka-dev023-reviewed-dist
+
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+src/research.test.tsx(361,47): error TS2339: Property 'toBeInTheDocument' does not exist on type 'Assertion<void, HTMLElement | null>'.

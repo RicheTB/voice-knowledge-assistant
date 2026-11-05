@@ -1,0 +1,308 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 454 items / 449 deselected / 5 selected
+
+tests/integration/test_automatic_research_extended_pg.py FFFFF           [100%]
+
+=================================== FAILURES ===================================
+_____ test_automatic_research_extended_pg_duplicate_response_and_question ______
+
+env = ('user=vka_test connect_timeout=3 dbname=test_286eb43d8371442db756eaf9ee59f4bb host=/private/tmp/vka-pg-41mgotlu/socke...h.ResearchRepository object at 0x1106f3410>, <vka_core.authorized_chat.AuthorizedChatRepository object at 0x110a8e1d0>)
+
+    def test_automatic_research_extended_pg_duplicate_response_and_question(env):
+        dsn, _, research, chat = env
+>       started, revision, first = ask(env, "相同  问题")
+                                   ^^^^^^^^^^^^^^^^^^
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:92: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:85: in ask
+    assert finish(chat, started, revision, owner, topic)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:77: in finish
+    return chat.finish(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_store.py:482: in finish
+    result = _result(result, snapshot, context_revision)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = {'status': 'insufficient_evidence', 'answer': '没有候选资料', 'citations': [], 'snapshot': None, ...}
+snapshot = None, revision = 0
+
+    def _result(value, snapshot, revision):
+        if not isinstance(value, dict):
+            raise ChatError("invalid_request")
+        try:
+            encoded = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            if len(encoded.encode("utf-8")) > MAX_RESULT_BYTES or "\0" in encoded:
+                raise ChatError("invalid_request")
+            result = json.loads(encoded)
+        except (TypeError, ValueError, UnicodeError, RecursionError):
+            raise ChatError("invalid_request") from None
+        # Semantic citation/format validation belongs to the service. Bind its result
+        # to the exact version checked in this transaction, including null snapshots.
+        if (
+            result.get("status") not in ("answered", "insufficient_evidence")
+            or not isinstance(result.get("answer"), str)
+            or "\0" in result["answer"]
+            or result.get("snapshot") != snapshot
+            or type(result.get("context_revision")) is not int
+            or result["context_revision"] != revision
+            or (result["status"] == "answered" and snapshot is None)
+        ):
+            raise ChatError("invalid_request")
+        try:
+            validate_evidence_assessment(result)
+        except AnswerError:
+>           raise ChatError("invalid_request") from None
+E           vka_core.chat_store.ChatError: invalid_request
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_store.py:156: ChatError
+______ test_automatic_research_extended_pg_concurrent_budget_and_question ______
+
+env = ('user=vka_test connect_timeout=3 dbname=test_63c7c0a750f443828edde630c4226353 host=/private/tmp/vka-pg-41mgotlu/socke...h.ResearchRepository object at 0x1109e7990>, <vka_core.authorized_chat.AuthorizedChatRepository object at 0x1109e4f50>)
+
+    def test_automatic_research_extended_pg_concurrent_budget_and_question(env):
+        _, _, research, chat = env
+        pairs = [begin(chat, question) for question in ("相同问题", "相同问题", "另一问题", "第三问题")]
+        gate = Barrier(len(pairs))
+    
+        def worker(pair):
+            gate.wait(timeout=10)
+            started, revision = pair
+            assert finish(chat, started, revision)
+            return research.response_run(OWNER, TOPIC, started["response"]["response_id"])["run"]
+    
+        with ThreadPoolExecutor(max_workers=len(pairs)) as pool:
+>           runs = list(pool.map(worker, pairs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/concurrent/futures/_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/concurrent/futures/_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/concurrent/futures/thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:115: in worker
+    assert finish(chat, started, revision)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:77: in finish
+    return chat.finish(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_store.py:482: in finish
+    result = _result(result, snapshot, context_revision)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = {'status': 'insufficient_evidence', 'answer': '没有候选资料', 'citations': [], 'snapshot': None, ...}
+snapshot = None, revision = 0
+
+    def _result(value, snapshot, revision):
+        if not isinstance(value, dict):
+            raise ChatError("invalid_request")
+        try:
+            encoded = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            if len(encoded.encode("utf-8")) > MAX_RESULT_BYTES or "\0" in encoded:
+                raise ChatError("invalid_request")
+            result = json.loads(encoded)
+        except (TypeError, ValueError, UnicodeError, RecursionError):
+            raise ChatError("invalid_request") from None
+        # Semantic citation/format validation belongs to the service. Bind its result
+        # to the exact version checked in this transaction, including null snapshots.
+        if (
+            result.get("status") not in ("answered", "insufficient_evidence")
+            or not isinstance(result.get("answer"), str)
+            or "\0" in result["answer"]
+            or result.get("snapshot") != snapshot
+            or type(result.get("context_revision")) is not int
+            or result["context_revision"] != revision
+            or (result["status"] == "answered" and snapshot is None)
+        ):
+            raise ChatError("invalid_request")
+        try:
+            validate_evidence_assessment(result)
+        except AnswerError:
+>           raise ChatError("invalid_request") from None
+E           vka_core.chat_store.ChatError: invalid_request
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_store.py:156: ChatError
+___ test_automatic_research_extended_pg_reconfigure_cancels_only_bound_child ___
+
+env = ('user=vka_test connect_timeout=3 dbname=test_93c6784e2866466abe92db2825835658 host=/private/tmp/vka-pg-41mgotlu/socke...h.ResearchRepository object at 0x110985d50>, <vka_core.authorized_chat.AuthorizedChatRepository object at 0x110986a10>)
+
+    def test_automatic_research_extended_pg_reconfigure_cancels_only_bound_child(env):
+        dsn, _, research, _ = env
+>       _, _, run = ask(env, "自动索引")
+                    ^^^^^^^^^^^^^^^^
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:85: in ask
+    assert finish(chat, started, revision, owner, topic)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:77: in finish
+    return chat.finish(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_store.py:482: in finish
+    result = _result(result, snapshot, context_revision)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = {'status': 'insufficient_evidence', 'answer': '没有候选资料', 'citations': [], 'snapshot': None, ...}
+snapshot = None, revision = 0
+
+    def _result(value, snapshot, revision):
+        if not isinstance(value, dict):
+            raise ChatError("invalid_request")
+        try:
+            encoded = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            if len(encoded.encode("utf-8")) > MAX_RESULT_BYTES or "\0" in encoded:
+                raise ChatError("invalid_request")
+            result = json.loads(encoded)
+        except (TypeError, ValueError, UnicodeError, RecursionError):
+            raise ChatError("invalid_request") from None
+        # Semantic citation/format validation belongs to the service. Bind its result
+        # to the exact version checked in this transaction, including null snapshots.
+        if (
+            result.get("status") not in ("answered", "insufficient_evidence")
+            or not isinstance(result.get("answer"), str)
+            or "\0" in result["answer"]
+            or result.get("snapshot") != snapshot
+            or type(result.get("context_revision")) is not int
+            or result["context_revision"] != revision
+            or (result["status"] == "answered" and snapshot is None)
+        ):
+            raise ChatError("invalid_request")
+        try:
+            validate_evidence_assessment(result)
+        except AnswerError:
+>           raise ChatError("invalid_request") from None
+E           vka_core.chat_store.ChatError: invalid_request
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_store.py:156: ChatError
+_______ test_automatic_research_extended_pg_expiry_caps_queued_deadline ________
+
+env = ('user=vka_test connect_timeout=3 dbname=test_ed3a654ce6aa4006b9f4f51cbfd68720 host=/private/tmp/vka-pg-41mgotlu/socke...h.ResearchRepository object at 0x110b16cd0>, <vka_core.authorized_chat.AuthorizedChatRepository object at 0x110b167d0>)
+
+    def test_automatic_research_extended_pg_expiry_caps_queued_deadline(env):
+        dsn, _, research, _ = env
+        configure(research, revision=1, ttl_seconds=30, run_seconds=120)
+>       _, _, run = ask(env, "期限问题")
+                    ^^^^^^^^^^^^^^^^
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:177: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:85: in ask
+    assert finish(chat, started, revision, owner, topic)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:77: in finish
+    return chat.finish(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_store.py:482: in finish
+    result = _result(result, snapshot, context_revision)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = {'status': 'insufficient_evidence', 'answer': '没有候选资料', 'citations': [], 'snapshot': None, ...}
+snapshot = None, revision = 0
+
+    def _result(value, snapshot, revision):
+        if not isinstance(value, dict):
+            raise ChatError("invalid_request")
+        try:
+            encoded = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            if len(encoded.encode("utf-8")) > MAX_RESULT_BYTES or "\0" in encoded:
+                raise ChatError("invalid_request")
+            result = json.loads(encoded)
+        except (TypeError, ValueError, UnicodeError, RecursionError):
+            raise ChatError("invalid_request") from None
+        # Semantic citation/format validation belongs to the service. Bind its result
+        # to the exact version checked in this transaction, including null snapshots.
+        if (
+            result.get("status") not in ("answered", "insufficient_evidence")
+            or not isinstance(result.get("answer"), str)
+            or "\0" in result["answer"]
+            or result.get("snapshot") != snapshot
+            or type(result.get("context_revision")) is not int
+            or result["context_revision"] != revision
+            or (result["status"] == "answered" and snapshot is None)
+        ):
+            raise ChatError("invalid_request")
+        try:
+            validate_evidence_assessment(result)
+        except AnswerError:
+>           raise ChatError("invalid_request") from None
+E           vka_core.chat_store.ChatError: invalid_request
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_store.py:156: ChatError
+_____ test_automatic_research_extended_pg_owner_scope_isolation_and_purge ______
+
+env = ('user=vka_test connect_timeout=3 dbname=test_01d2fa28c07c42d48c217f412e7a2582 host=/private/tmp/vka-pg-41mgotlu/socke...h.ResearchRepository object at 0x1109b2850>, <vka_core.authorized_chat.AuthorizedChatRepository object at 0x1109b1d90>)
+
+    def test_automatic_research_extended_pg_owner_scope_isolation_and_purge(env):
+        dsn, privacy, research, chat = env
+>       started, revision, first = ask(env, "相同私有问题")
+                                   ^^^^^^^^^^^^^^^^^^
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:203: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:85: in ask
+    assert finish(chat, started, revision, owner, topic)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:77: in finish
+    return chat.finish(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_store.py:482: in finish
+    result = _result(result, snapshot, context_revision)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = {'status': 'insufficient_evidence', 'answer': '没有候选资料', 'citations': [], 'snapshot': None, ...}
+snapshot = None, revision = 0
+
+    def _result(value, snapshot, revision):
+        if not isinstance(value, dict):
+            raise ChatError("invalid_request")
+        try:
+            encoded = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            if len(encoded.encode("utf-8")) > MAX_RESULT_BYTES or "\0" in encoded:
+                raise ChatError("invalid_request")
+            result = json.loads(encoded)
+        except (TypeError, ValueError, UnicodeError, RecursionError):
+            raise ChatError("invalid_request") from None
+        # Semantic citation/format validation belongs to the service. Bind its result
+        # to the exact version checked in this transaction, including null snapshots.
+        if (
+            result.get("status") not in ("answered", "insufficient_evidence")
+            or not isinstance(result.get("answer"), str)
+            or "\0" in result["answer"]
+            or result.get("snapshot") != snapshot
+            or type(result.get("context_revision")) is not int
+            or result["context_revision"] != revision
+            or (result["status"] == "answered" and snapshot is None)
+        ):
+            raise ChatError("invalid_request")
+        try:
+            validate_evidence_assessment(result)
+        except AnswerError:
+>           raise ChatError("invalid_request") from None
+E           vka_core.chat_store.ChatError: invalid_request
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_store.py:156: ChatError
+=========================== short test summary info ============================
+FAILED tests/integration/test_automatic_research_extended_pg.py::test_automatic_research_extended_pg_duplicate_response_and_question
+FAILED tests/integration/test_automatic_research_extended_pg.py::test_automatic_research_extended_pg_concurrent_budget_and_question
+FAILED tests/integration/test_automatic_research_extended_pg.py::test_automatic_research_extended_pg_reconfigure_cancels_only_bound_child
+FAILED tests/integration/test_automatic_research_extended_pg.py::test_automatic_research_extended_pg_expiry_caps_queued_deadline
+FAILED tests/integration/test_automatic_research_extended_pg.py::test_automatic_research_extended_pg_owner_scope_isolation_and_purge
+====================== 5 failed, 449 deselected in 1.91s =======================

@@ -554,6 +554,7 @@ def test_migration_repeat_and_queue_resources_are_independent(repo, pg_dsn):
             ("003_source_collection.sql",),
             ("004_bounded_supplement.sql",),
             ("005_source_removals.sql",),
+            ("006_automatic_research.sql",),
         ]
 
 

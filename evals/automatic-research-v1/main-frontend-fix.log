@@ -1,0 +1,31 @@
+
+> vka-local-workspace@0.0.0 test
+> vitest run src/research.test.tsx
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+ ❯ src/research.test.tsx (104 tests | 1 failed) 449ms
+   ❯ DEV023 independent review regressions (2)
+     × rejects a child index belonging to another topic 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/research.test.tsx > DEV023 independent review regressions > rejects a child index belonging to another topic
+Error: Invalid Chai property: toBeInTheDocument
+ ❯ src/research.test.tsx:361:43
+    359|     render(<ResearchOutcome api={api()} topicId="topic-a" responseId={…
+    360|     await act(async () => {});
+    361|     expect(screen.queryByText('资料索引已可用')).not.toBeInTheDocument();
+       |                                           ^
+    362|   });
+    363| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 103 passed (104)
+   Start at  01:16:31
+   Duration  1.20s (environment 47%, tests 40%, setup 6%, transform 6%, import 2%)
+
