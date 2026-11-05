@@ -1,0 +1,25 @@
+....FF                                                                   [100%]
+=================================== FAILURES ===================================
+_____________ test_api_thread_failure_must_not_count_as_clean_stop _____________
+evals/persistent-trial-v1/reviewer-probes.py:158: in test_api_thread_failure_must_not_count_as_clean_stop
+    with pytest.raises((retained.local.LocalError, RuntimeError)):
+E   Failed: DID NOT RAISE any of (LocalError, RuntimeError)
+----------------------------- Captured stdout call -----------------------------
+{"control_file": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/persistent-trial-v1/reviewer-probes-final-tmp/test_api_thread_failure_must_n0/control.json"}
+{"mode": "synthetic_persistent", "url": "http://127.0.0.1:12345/app/", "token_file": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/persistent-trial-v1/reviewer-probes-final-tmp/test_api_thread_failure_must_n0/api-token", "commands": ["status", "stop"], "data_deleted_on_exit": false, "workspace": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/persistent-trial-v1/reviewer-probes-final-tmp/test_api_thread_failure_must_n0"}
+________ test_persistent_main_strips_libpq_environment_before_workspace ________
+evals/persistent-trial-v1/reviewer-probes.py:197: in test_persistent_main_strips_libpq_environment_before_workspace
+    fixture.main()
+scripts/chat_fixture.py:81: in main
+    with retained.workspace(
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+evals/persistent-trial-v1/reviewer-probes.py:177: in workspace
+    assert "PGHOSTADDR" not in os.environ and "PGPASSWORD" not in os.environ
+[environment mapping omitted; original assertion failure retained]
+[environment mapping omitted; original assertion failure retained]
+=========================== short test summary info ============================
+FAILED evals/persistent-trial-v1/reviewer-probes.py::test_api_thread_failure_must_not_count_as_clean_stop
+FAILED evals/persistent-trial-v1/reviewer-probes.py::test_persistent_main_strips_libpq_environment_before_workspace
+2 failed, 4 passed in 1.27s

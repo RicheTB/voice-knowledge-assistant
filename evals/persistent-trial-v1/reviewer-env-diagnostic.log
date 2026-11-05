@@ -1,0 +1,17 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_persistent_main_strips_libpq_environment_before_workspace ________
+evals/persistent-trial-v1/reviewer-probes.py:198: in test_persistent_main_strips_libpq_environment_before_workspace
+    fixture.main()
+scripts/chat_fixture.py:81: in main
+    with retained.workspace(
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+evals/persistent-trial-v1/reviewer-probes.py:178: in workspace
+    assert not has_ambient_pg, "ambient libpq variables reached workspace boundary"
+E   AssertionError: ambient libpq variables reached workspace boundary
+E   assert not True
+=========================== short test summary info ============================
+FAILED evals/persistent-trial-v1/reviewer-probes.py::test_persistent_main_strips_libpq_environment_before_workspace
+1 failed in 1.11s

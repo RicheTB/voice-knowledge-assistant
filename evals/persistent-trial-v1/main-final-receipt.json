@@ -1,0 +1,124 @@
+{
+  "task": "DEV-030",
+  "version": "0.28.0",
+  "status": "engineering_complete_limited",
+  "actors": [
+    {
+      "role": "integration_lifecycle_actual_pg",
+      "agent": "Codex",
+      "id": "01a0c21b-9bf6-70d3-9896-385321ddb39e",
+      "model": "gpt-6-astra"
+    },
+    {
+      "role": "entry_banner_author",
+      "agent": "Faraday",
+      "id": "01a1ad7e-a291-7760-be36-1e4564b41d9f",
+      "model": "gpt-6.1-terra",
+      "reasoning_effort": "high",
+      "closed": true
+    },
+    {
+      "role": "independent_review",
+      "agent": "Hume",
+      "id": "01a1ad83-8fbc-7043-be7e-9f8b1aedefa3",
+      "model": "gpt-6-astra (inherited)",
+      "reasoning_effort": "high",
+      "closed": true
+    }
+  ],
+  "main_final_tests": 76,
+  "independent_fix1_executions": 9,
+  "independent_fix1_breakdown": "2 original counterexamples + 7 additional targeted cases; 2 overlap main76",
+  "ruff": "six code/test files passed",
+  "actual_two_runs": {
+    "normal_exit_codes": [
+      0,
+      0
+    ],
+    "mock_calls": [
+      1,
+      0
+    ],
+    "states_preserved": [
+      "topics",
+      "sources",
+      "history",
+      "memories",
+      "answer",
+      "upload",
+      "policy",
+      "operations",
+      "facts"
+    ],
+    "token_rotated": true,
+    "old_token_rejected": true,
+    "unknown_reserved_microusd": 9,
+    "synthetic_spent_microusd": 78,
+    "external_business_calls": 0
+  },
+  "preflight": {
+    "ready": true,
+    "mode": "synthetic_ephemeral",
+    "checks": [
+      {
+        "id": "python",
+        "ok": true,
+        "detail": "需要 Python 3.11。"
+      },
+      {
+        "id": "venv",
+        "ok": true,
+        "detail": "请使用本仓库 .venv/bin/python。"
+      },
+      {
+        "id": "dependencies",
+        "ok": true,
+        "detail": "应用直接依赖须与 uv.lock 版本一致；本入口不会安装依赖。"
+      },
+      {
+        "id": "packages",
+        "ok": true,
+        "detail": "API/core 须以本仓库的可编辑包安装；请按本机手册准备环境。"
+      },
+      {
+        "id": "fixture",
+        "ok": true,
+        "detail": "需要仓库现有模拟试用脚本。"
+      },
+      {
+        "id": "web",
+        "ok": true,
+        "detail": "需要完整前端构建；在 apps/client 使用已安装的 Node24 运行 npm run build。"
+      },
+      {
+        "id": "postgres",
+        "ok": true,
+        "detail": "需要现有 Homebrew PostgreSQL17 工具与 pgvector 扩展；本入口不会安装或启动它来检查。"
+      }
+    ]
+  },
+  "editable": "0.28.0 repository core",
+  "external_installed_matching_lock": 66,
+  "wheel_sha256": "c2104e486dbe26d0cd947cb571fc83885bb93847d97b3b76eefccd95121899a9",
+  "source_sha256": {
+    "scripts/chat_fixture.py": "3bb148506b9a1899e47a7b82ccfae03c1bca361af6ab08caea9ed209b5460c5d",
+    "scripts/trial_workspace.py": "d5252104cb74012178eaad080f2d5c546a92ec4f1fe2cdb61017e31476224195",
+    "scripts/try_mvp.py": "d20433512d416466dc8a81251f93f591656f1f3df175a7d7e230510fb051e614",
+    "scripts/trial_support.py": "579867046895aa93d14963dc5ed759dcba0cd975988edd71e3f3713e924c3899"
+  },
+  "cleanup": "three marked synthetic roots only, after independent signoff; default user workspace untouched",
+  "limits": [
+    "normal synthetic stop/reopen only",
+    "no real model/provider quality or final user acceptance",
+    "no abnormal signal probe or crash-recovery claim",
+    "same runtime inputs only; no automatic persistent-trial migration",
+    "wheel plus repository launchers; no sdist/fresh-install claim"
+  ],
+  "release_checks": {
+    "allowlist_paths": 55,
+    "source_and_evidence_hashes_match": true,
+    "code_docs_diff_check": "passed",
+    "raw_original_logs": "initial pytest traceback has trailing spaces; preserved byte-exact as independent failure evidence, excluded only from whitespace lint",
+    "staging_name_probe": "first line-delimited git output quoted Chinese filename; corrected to NUL-delimited names without changing files or Git configuration"
+  }
+}

@@ -1,4 +1,4 @@
-"""Check local prerequisites, then start the existing temporary synthetic trial."""
+"""Start a synthetic trial: temporary by default, or retained in an explicit workspace."""
 
 import argparse
 import importlib.metadata
@@ -205,12 +205,22 @@ def main(argv=None) -> int:
     parser.add_argument("--check", action="store_true", help="只检查，不创建数据或启动服务")
     parser.add_argument("--json", action="store_true", help="配合 --check 输出 JSON")
     parser.add_argument("--web-dist", type=Path, default=ROOT / "apps/client/dist")
+    parser.add_argument("--workspace", type=Path, help="保留模拟工作区的绝对路径；仅用于合成资料")
+    parser.add_argument(
+        "--create-workspace", action="store_true", help="首次创建全新的保留模拟工作区"
+    )
     args = parser.parse_args(argv)
     if args.json and not args.check:
         parser.error("--json requires --check")
     if not args.web_dist.is_absolute():
         parser.error("--web-dist must be an absolute directory")
+    if args.create_workspace and args.workspace is None:
+        parser.error("--create-workspace requires --workspace")
+    if args.workspace is not None and not args.workspace.is_absolute():
+        parser.error("--workspace must be an absolute path")
     result = preflight(ROOT, args.web_dist)
+    if args.workspace is not None:
+        result["mode"] = "synthetic_persistent"
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
     else:
@@ -222,25 +232,34 @@ def main(argv=None) -> int:
         return 2
     if args.check:
         return 0
-    print(
-        "即将启动临时模拟工作区。无真实费用；仅用合成资料。输入 stop 正常退出后数据删除。",
-        flush=True,
-    )
+    if args.workspace is None:
+        print(
+            "即将启动临时模拟工作区。无真实费用；仅用合成资料。输入 stop 正常退出后数据删除。",
+            flush=True,
+        )
+    else:
+        print(
+            "即将启动本机保留模拟工作区。无真实费用；仅用合成资料。"
+            "输入 stop 正常退出后数据保留；删除主题不等于删除整个工作区。",
+            flush=True,
+        )
     print(
         "启动后打开输出的 url，从 token_file 文件读取登录令牌；不要将令牌发到聊天中。", flush=True
     )
     try:
-        os.execv(
+        command = [
             sys.executable,
-            [
-                sys.executable,
-                "-I",
-                str(ROOT / "scripts/chat_fixture.py"),
-                "--trial",
-                "--web-dist",
-                str(args.web_dist),
-            ],
-        )
+            "-I",
+            str(ROOT / "scripts/chat_fixture.py"),
+            "--trial",
+            "--web-dist",
+            str(args.web_dist),
+        ]
+        if args.workspace is not None:
+            command.extend(["--workspace", str(args.workspace)])
+            if args.create_workspace:
+                command.append("--create-workspace")
+        os.execv(sys.executable, command)
     except OSError:
         print("模拟试用进程未能启动；请核对本仓库 Python 与脚本权限。", file=sys.stderr)
         return 2

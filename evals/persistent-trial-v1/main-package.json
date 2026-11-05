@@ -1,0 +1,12 @@
+{
+  "wheel": "/private/tmp/vka-dev030-dist/voice_knowledge_assistant-0.28.0-py3-none-any.whl",
+  "sha256": "c2104e486dbe26d0cd947cb571fc83885bb93847d97b3b76eefccd95121899a9",
+  "external_lock_records_unchanged": 70,
+  "api_wheel_bytes_equal": true,
+  "offline_lock_and_wheel_build": "passed",
+  "editable_metadata": "0.28.0",
+  "new_dependencies": false,
+  "new_clean_install": false,
+  "failed_default_sdist": "main-package-failure.json; not delivered",
+  "scripts_shipped_by_repository": "fixture/helper and launchers are repository files, not imported wheel payload"
+}

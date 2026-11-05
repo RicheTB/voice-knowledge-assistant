@@ -1,0 +1,16 @@
+{
+  "scripts/trial_workspace.py": "d5252104cb74012178eaad080f2d5c546a92ec4f1fe2cdb61017e31476224195",
+  "scripts/chat_fixture.py": "3bb148506b9a1899e47a7b82ccfae03c1bca361af6ab08caea9ed209b5460c5d",
+  "scripts/try_mvp.py": "d20433512d416466dc8a81251f93f591656f1f3df175a7d7e230510fb051e614",
+  "scripts/trial_support.py": "579867046895aa93d14963dc5ed759dcba0cd975988edd71e3f3713e924c3899",
+  "tests/test_trial_workspace.py": "65cabbde57d5393ed8cefc010dc79fffd126b538b5682598917c8a57ee05e729",
+  "tests/test_persistent_trial_entry.py": "70bc34f6ece2c5550b80f72defe585c4975f9e230ae4b8201223d4bd3383f0b5",
+  "\u6253\u5f00\u4fdd\u7559\u6a21\u62df\u8bd5\u7528.command": "df117af8d1a9ac7653671007204dff79e260161d1231c7cfe29ecf5bc5b3fe86",
+  "scripts/local_mvp.py": "6c991311e79e56f150e3a9ca6e4609a9b67bfe05260e9c9255a8f8e3f9f627ff",
+  "apps/api/vka_api/main.py": "a486042f7826d7fd5f6f61a0c16ac44124634c3c790a061e3e22bc32669089e8",
+  "pyproject.toml": "a79a4f5509c0b503a82baa3eff512e89ee14e747330302d03c027ea8532ad847",
+  "uv.lock": "1c3f6f2ae526b0511c49b41bd33da90b0e5f6ae8362ed5a606b56f9d108a6e57",
+  "tests/test_trial_launcher.py": "f95a3e807ab13dd35114ec5f05999901e04086af9725e10c0b3b99a10b228df6",
+  "tests/test_trial_preflight.py": "655204ca5e7683b9ecf49c2a39ca0944ad3f3f665e7c680bc70a695cc1f26d97",
+  "tests/test_trial_support.py": "4d9cf1b3d0e218d054f557c6d65d4ec05f9165ae2c0c30e60547d78066b4af2a"
+}

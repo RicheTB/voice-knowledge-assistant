@@ -53,7 +53,18 @@ def main():
         action="store_true",
         help="Seed two synthetic sources and enable index command",
     )
+    parser.add_argument("--workspace", type=Path)
+    parser.add_argument("--create-workspace", action="store_true")
     args = parser.parse_args()
+    if args.workspace is not None and not args.trial:
+        parser.error("workspace requires explicit trial mode")
+    if args.create_workspace and args.workspace is None:
+        parser.error("create-workspace requires workspace")
+    # This fixture owns its DSN and supplier substitutes. libpq reads PGHOSTADDR,
+    # PGSERVICE and credentials independently of Settings, so isolate it too.
+    for key in list(os.environ):
+        if key.upper().startswith(("PG", "VKA_")):
+            os.environ.pop(key, None)
     if args.trial and (args.removals or args.supplements):
         parser.error("trial is a separate mode; do not combine fixture flags")
     trial = None
@@ -65,18 +76,50 @@ def main():
         args.supplements = True
     if not args.web_dist.is_absolute() or not (args.web_dist / "index.html").is_file():
         parser.error("explicit existing build required")
+    if args.workspace is not None:
+        helper = Path(__file__).with_name("trial_workspace.py")
+        spec = importlib.util.spec_from_file_location("vka_retained_trial", helper)
+        retained = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(retained)
+        os.umask(0o077)
+        try:
+            with retained.workspace(
+                args.workspace,
+                args.web_dist,
+                create=args.create_workspace,
+                prepare_web=trial.prepare_web,
+            ) as session:
+                run(args, trial, session=session, retained=retained)
+        except retained.local.LocalError as exc:
+            print(json.dumps({"error": str(exc), "workspace_preserved": True}), flush=True)
+            raise SystemExit(2) from None
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+            print(
+                '{"error":"retained_trial_failed_check_owned_workspace","workspace_preserved":true}',
+                flush=True,
+            )
+            raise SystemExit(2) from None
+        return
+    run(args, trial)
+
+
+def run(args, trial, *, session=None, retained=None):
     bin_dir = Path("/opt/homebrew/opt/postgresql@17/bin")
     if " 17." not in subprocess.check_output([bin_dir / "postgres", "--version"], text=True):
-        parser.error("existing PostgreSQL17 required")
-    root = Path(tempfile.mkdtemp(prefix="vka-pg-", dir="/private/tmp"))
+        raise RuntimeError("existing PostgreSQL17 required")
+    root = session.root if session else Path(tempfile.mkdtemp(prefix="vka-pg-", dir="/private/tmp"))
     root.chmod(0o700)
     data, pg_socket, log = root / "data", root / "socket", root / "pg.log"
-    pg_socket.mkdir(mode=0o700)
-    (root / "DEV002_TEST_CLUSTER").touch(mode=0o600)
+    if session is None:
+        pg_socket.mkdir(mode=0o700)
+        (root / "DEV002_TEST_CLUSTER").touch(mode=0o600)
     env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
     server = thread = None
     worker_thread = None
     worker_stop = threading.Event()
+    control_state = {}
+    api_failed = threading.Event()
+    api_stop_requested = threading.Event()
     listener = socket.socket()
 
     def pg(*arguments):
@@ -89,60 +132,66 @@ def main():
         )
 
     try:
-        subprocess.run(
-            [
-                bin_dir / "initdb",
-                "-D",
-                data,
-                "-U",
-                "vka_test",
-                "-A",
-                "trust",
-                "--no-locale",
-                "-E",
-                "UTF8",
-            ],
-            env=env,
-            check=True,
-            capture_output=True,
-            timeout=60,
-        )
-        with (data / "postgresql.conf").open("a") as file:
-            file.write(f"\nlisten_addresses=''\nunix_socket_directories='{pg_socket}'\n")
-            file.write("unix_socket_permissions=0700\nmax_connections=30\n")
-        pg("-l", str(log), "-w", "start")
-        dsn = f"host={pg_socket} user=vka_test dbname=postgres connect_timeout=3"
-        workspace = WorkspaceRepository(dsn)
-        workspace.migrate()
-        workspace.create_topic(
-            "fixture",
-            "synthetic-chat",
-            "青岚资料室 · 模拟试用" if trial else "合成问答验收（不计真实费用）",
-        )
-        entries = [
-            {
-                "source_id": "synthetic-pg",
-                "raw": (trial.SEED if trial else "PostgreSQL用于保存项目资料。").encode(),
-            }
-        ]
-        if args.removals:
-            entries.append(
-                {"source_id": "synthetic-redis", "raw": "Redis保存短期查询缓存。".encode()}
+        if session is None:
+            subprocess.run(
+                [
+                    bin_dir / "initdb",
+                    "-D",
+                    data,
+                    "-U",
+                    "vka_test",
+                    "-A",
+                    "trust",
+                    "--no-locale",
+                    "-E",
+                    "UTF8",
+                ],
+                env=env,
+                check=True,
+                capture_output=True,
+                timeout=60,
             )
-        workspace.submit(
-            "fixture",
-            "synthetic-chat",
-            documents_from_bytes(entries),
-            "fixture-import",
-        )
-        claim = workspace.claim_import("fixture-worker")
-        workspace.publish(claim["id"], claim["lease_token"], [[1.0] + [0.0] * 1023] * len(entries))
-        ChatRepository(dsn).migrate()
-        BillingRepository(dsn).migrate()
+            with (data / "postgresql.conf").open("a") as file:
+                file.write(f"\nlisten_addresses=''\nunix_socket_directories='{pg_socket}'\n")
+                file.write("unix_socket_permissions=0700\nmax_connections=30\n")
+            pg("-l", str(log), "-w", "start")
+            dsn = f"host={pg_socket} user=vka_test dbname=postgres connect_timeout=3"
+        else:
+            dsn = session.dsn
+        workspace = WorkspaceRepository(dsn)
+        if session is None or session.fresh:
+            workspace.migrate()
+            workspace.create_topic(
+                "fixture",
+                "synthetic-chat",
+                "青岚资料室 · 模拟试用" if trial else "合成问答验收（不计真实费用）",
+            )
+            entries = [
+                {
+                    "source_id": "synthetic-pg",
+                    "raw": (trial.SEED if trial else "PostgreSQL用于保存项目资料。").encode(),
+                }
+            ]
+            if args.removals:
+                entries.append(
+                    {"source_id": "synthetic-redis", "raw": "Redis保存短期查询缓存。".encode()}
+                )
+            workspace.submit(
+                "fixture",
+                "synthetic-chat",
+                documents_from_bytes(entries),
+                "fixture-import",
+            )
+            claim = workspace.claim_import("fixture-worker")
+            workspace.publish(
+                claim["id"], claim["lease_token"], [[1.0] + [0.0] * 1023] * len(entries)
+            )
+            ChatRepository(dsn).migrate()
+            BillingRepository(dsn).migrate()
         listener.bind(("127.0.0.1", 0))
         listener.listen(128)
         port = listener.getsockname()[1]
-        token = secrets.token_urlsafe(32)
+        token = session.token if session else secrets.token_urlsafe(32)
         settings_type = trial.TrialSettings if trial else Settings
         app = create_app(
             settings_type(
@@ -156,7 +205,13 @@ def main():
                 api_owner_id="fixture",
                 api_token=token,
                 api_port=port,
-                web_dist=trial.prepare_web(args.web_dist, root / "web") if trial else args.web_dist,
+                web_dist=(
+                    session.web_dist
+                    if session
+                    else trial.prepare_web(args.web_dist, root / "web")
+                    if trial
+                    else args.web_dist
+                ),
                 search_model_root=root,
                 search_assets=root / "synthetic-not-a-model",
                 text_model_id="deepseek-flash",
@@ -240,7 +295,19 @@ def main():
                 )
 
             source_worker.fetch_supervised = trial.fetch if trial else synthetic_fetch
-        server = uvicorn.Server(
+
+        class RetainedServer(uvicorn.Server):
+            def run(self, *args, **kwargs):
+                try:
+                    super().run(*args, **kwargs)
+                except BaseException:
+                    api_failed.set()
+                finally:
+                    if not api_stop_requested.is_set():
+                        api_failed.set()
+
+        server_type = RetainedServer if session else uvicorn.Server
+        server = server_type(
             uvicorn.Config(
                 app,
                 log_level="critical",
@@ -279,39 +346,46 @@ def main():
             worker_thread = threading.Thread(target=work, name="vka-trial-worker", daemon=True)
             worker_thread.start()
         control = root / "control.json"
-        with control.open("x") as file:
-            os.chmod(control, 0o600)
-            json.dump(
-                {
-                    "url": f"http://127.0.0.1:{port}/app/",
-                    "token": token,
-                    "dsn": dsn,
-                    "synthetic_only": True,
-                },
-                file,
-            )
+        control_value = {
+            "url": f"http://127.0.0.1:{port}/app/",
+            "token": token,
+            "dsn": dsn,
+            "synthetic_only": True,
+        }
+        if session:
+            retained.replace_private(root, "control.json", control_value)
+        else:
+            with control.open("x") as file:
+                os.chmod(control, 0o600)
+                json.dump(control_value, file)
         print(json.dumps({"control_file": str(control)}), flush=True)
         if trial:
             token_file = root / "api-token"
-            with token_file.open("x") as file:
-                os.chmod(token_file, 0o600)
-                file.write(token + "\n")
+            if session is None:
+                with token_file.open("x") as file:
+                    os.chmod(token_file, 0o600)
+                    file.write(token + "\n")
             print(
                 json.dumps(
                     {
-                        "mode": "synthetic_temporary",
+                        "mode": "synthetic_persistent" if session else "synthetic_temporary",
                         "url": f"http://127.0.0.1:{port}/app/",
                         "token_file": str(token_file),
                         "commands": ["status", "stop"],
-                        "data_deleted_on_exit": True,
+                        "data_deleted_on_exit": session is None,
+                        "workspace": str(root),
                     },
                     ensure_ascii=False,
                 ),
                 flush=True,
             )
+        normal_stop = False
         for line in sys.stdin:
+            if session and (api_failed.is_set() or not thread.is_alive()):
+                retained.local.fail("trial_api_failed_workspace_preserved")
             command = line.strip()
             if command == "stop":
+                normal_stop = True
                 break
             if trial and command not in {"status", "stop"}:
                 print('{"error":"trial_supports_status_or_stop_only"}', flush=True)
@@ -362,22 +436,34 @@ def main():
                 )
             else:
                 print('{"error":"unknown_command"}', flush=True)
+        if session and (not normal_stop or control_state.get("worker_failed")):
+            retained.local.fail("trial_not_cleanly_stopped")
     finally:
         worker_stop.set()
         if worker_thread is not None:
             worker_thread.join(90)
             if worker_thread.is_alive():
+                if session:
+                    retained.local.fail("shutdown_incomplete_preserve_dependencies")
                 raise RuntimeError("trial worker shutdown incomplete; preserving owned cluster")
         if server is not None:
+            api_stop_requested.set()
             server.should_exit = True
         if thread is not None:
             thread.join(145)
             if thread.is_alive():
+                if session:
+                    retained.local.fail("shutdown_incomplete_preserve_dependencies")
                 raise RuntimeError("fixture shutdown incomplete; preserving owned cluster")
         listener.close()
-        if (data / "postmaster.pid").exists():
-            pg("-m", "fast", "-w", "stop")
-        shutil.rmtree(root)
+        if session and api_failed.is_set():
+            retained.local.fail("trial_api_failed_workspace_preserved")
+        if session and control_state.get("worker_failed"):
+            retained.local.fail("trial_worker_failed_workspace_preserved")
+        if session is None:
+            if (data / "postmaster.pid").exists():
+                pg("-m", "fast", "-w", "stop")
+            shutil.rmtree(root)
 
 
 if __name__ == "__main__":

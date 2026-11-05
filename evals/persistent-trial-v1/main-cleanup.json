@@ -1,0 +1,26 @@
+{
+  "owned_synthetic_roots": [
+    {
+      "root": "/private/tmp/vka-dev030-ox4_pxjx",
+      "marker_checked": true,
+      "state_stopped": true,
+      "pid_and_socket_absent": true,
+      "removed_after_independent_review": true
+    },
+    {
+      "root": "/private/tmp/vka-dev030-fgj1slpx",
+      "marker_checked": true,
+      "state_stopped": true,
+      "pid_and_socket_absent": true,
+      "removed_after_independent_review": true
+    },
+    {
+      "root": "/private/tmp/vka-dev030-tclsew7g",
+      "marker_checked": true,
+      "state_stopped": true,
+      "pid_and_socket_absent": true,
+      "removed_after_independent_review": true
+    }
+  ],
+  "no_user_workspace_created_or_removed": true
+}

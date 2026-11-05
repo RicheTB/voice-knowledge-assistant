@@ -1,0 +1,53 @@
+{
+  "method": "read-only filesystem/JSON/hash and wheel zip reads; no service, database query, HTTP, signal, install or build",
+  "workspace": "/private/tmp/vka-dev030-tclsew7g/workspace",
+  "marker_present": true,
+  "state": "stopped",
+  "mode": "synthetic_persistent",
+  "root_identity_matches": true,
+  "root_mode": "0o700",
+  "pidfile_absent": true,
+  "runtime_modes": {
+    "trial.json": "0o600",
+    "control.json": "0o600",
+    "api-token": "0o600",
+    "lifecycle.lock": "0o600"
+  },
+  "current_token_hashes_match": true,
+  "bound_script_hashes_match": true,
+  "pg_configuration_hashes_match": true,
+  "actual_report_runtime_hashes_match": true,
+  "current_reviewed_code_hashes_match": true,
+  "main_report_status": "passed",
+  "cycle_exit_codes": [
+    0,
+    0
+  ],
+  "mock_call_counts": [
+    1,
+    0
+  ],
+  "cycle_ledgers_equal": true,
+  "preserved_fields": [
+    "topics",
+    "sources",
+    "history",
+    "memories",
+    "answer",
+    "upload",
+    "policy",
+    "operations",
+    "facts"
+  ],
+  "wheel_sha256_matches": true,
+  "wheel_api_bytes_match": true,
+  "evidence_sha256": {
+    "main-normal-reopen-fix1.json": "4756fd9319655b3f1a41da4e4bd89b8a21870127a7b9d14407b31690bf1d4a06",
+    "main-normal-reopen.py": "615c4a1064a1b113c1c027c9b627eeb5a902c5070abe9ad7d64039fb7d185975",
+    "main-fix1.json": "c07a8843e99cabf95be0b66c0aed09f53d20e072c384caeac1068d7ddf42b12d",
+    "main-package.json": "2ffbce1bd88960d7050cc13db75377b814c51d0f69c1673f2c0b141a081fe3a4",
+    "main-package-failure.json": "ab464d27dc4112931698f77411795af29c78c2ed981a49a7b2e076c8bcaa3b5e"
+  },
+  "wheel_sha256": "c2104e486dbe26d0cd947cb571fc83885bb93847d97b3b76eefccd95121899a9",
+  "original_review_artifacts_unchanged": true
+}

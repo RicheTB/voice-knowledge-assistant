@@ -1,0 +1,39 @@
+[
+  {
+    "label": "exact-counterexamples",
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "--tb=short",
+      "-p",
+      "no:cacheprovider",
+      "--basetemp",
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/persistent-trial-v1/reviewer-fix1-exact-tmp",
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/persistent-trial-v1/reviewer-probes.py::test_api_thread_failure_must_not_count_as_clean_stop",
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/persistent-trial-v1/reviewer-probes.py::test_persistent_main_strips_libpq_environment_before_workspace"
+    ],
+    "returncode": 0,
+    "output": "..                                                                       [100%]\n2 passed in 1.00s\n"
+  },
+  {
+    "label": "wrapper-probes",
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "--tb=short",
+      "-p",
+      "no:cacheprovider",
+      "--basetemp",
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/persistent-trial-v1/reviewer-fix1-wrapper-tmp",
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/persistent-trial-v1/reviewer-fix1-probes.py"
+    ],
+    "returncode": 0,
+    "output": ".......                                                                  [100%]\n7 passed in 0.75s\n"
+  }
+]

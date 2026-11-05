@@ -1,0 +1,131 @@
+{
+  "owned_base": "/private/tmp/vka-dev030-fgj1slpx",
+  "workspace": "/private/tmp/vka-dev030-fgj1slpx/workspace",
+  "external_business_calls": 0,
+  "cycles": [
+    {
+      "exit_code": 0,
+      "retained": true,
+      "pg_stopped": true,
+      "calls_this_run": 1,
+      "worker_failed": false,
+      "ledger": {
+        "month": "2026-11",
+        "owner_version": 1,
+        "monthly_limit_microusd": 2000000,
+        "spent": 78,
+        "reserved": 9,
+        "frozen": false,
+        "grant": {
+          "version": 1,
+          "active": true,
+          "spec": {
+            "endpoint": "https://api.deepseek.com",
+            "model_id": "deepseek-flash",
+            "provider": "deepseek",
+            "expires_at": "2026-11-06T21:04:25.728883+00:00",
+            "allowed_data": [
+              "evidence",
+              "history",
+              "profile_memory",
+              "question"
+            ],
+            "price_version": "deepseek-usd-2026-11-05-peak",
+            "input_token_limit": 1048576,
+            "output_token_limit": 1024,
+            "call_limit_microusd": 500000,
+            "topic_limit_microusd": 1000000,
+            "monthly_limit_microusd": 2000000,
+            "input_price_microusd_per_million": 300000,
+            "output_price_microusd_per_million": 1200000
+          }
+        },
+        "topic_spent": 78,
+        "topic_reserved": 9
+      }
+    },
+    {
+      "exit_code": 0,
+      "retained": true,
+      "pg_stopped": true,
+      "calls_this_run": 0,
+      "worker_failed": false,
+      "ledger": {
+        "month": "2026-11",
+        "owner_version": 1,
+        "monthly_limit_microusd": 2000000,
+        "spent": 78,
+        "reserved": 9,
+        "frozen": false,
+        "grant": {
+          "version": 1,
+          "active": true,
+          "spec": {
+            "endpoint": "https://api.deepseek.com",
+            "model_id": "deepseek-flash",
+            "provider": "deepseek",
+            "expires_at": "2026-11-06T21:04:25.728883+00:00",
+            "allowed_data": [
+              "evidence",
+              "history",
+              "profile_memory",
+              "question"
+            ],
+            "price_version": "deepseek-usd-2026-11-05-peak",
+            "input_token_limit": 1048576,
+            "output_token_limit": 1024,
+            "call_limit_microusd": 500000,
+            "topic_limit_microusd": 1000000,
+            "monthly_limit_microusd": 2000000,
+            "input_price_microusd_per_million": 300000,
+            "output_price_microusd_per_million": 1200000
+          }
+        },
+        "topic_spent": 78,
+        "topic_reserved": 9
+      }
+    }
+  ],
+  "status": "passed",
+  "preserved": [
+    "topics",
+    "sources",
+    "history",
+    "memories",
+    "answer",
+    "upload",
+    "policy",
+    "operations",
+    "facts"
+  ],
+  "facts": {
+    "raw": {
+      "rows": 1,
+      "sha256": "b7360120532532382783312e5a4847d18247d47174c97f53dad158331426476b"
+    },
+    "messages": {
+      "rows": 3,
+      "sha256": "4c12f9efcb9b8fdfd5ca7efa36fdee554ba9ab124bb887147cbb7ea4c25a60da"
+    },
+    "memories": {
+      "rows": 1,
+      "sha256": "e8152ea66d1fba5ed9388b773fa16234781119ff959dc698a2f91e7d7acdd66a"
+    },
+    "operations": {
+      "rows": 2,
+      "sha256": "19c88c5ebcdad588a70468dfb859ca089ec9855113c4ce88cc16f0c327483ff1"
+    }
+  },
+  "token_rotated": true,
+  "old_token_rejected": true,
+  "no_repeat_generation_on_resume": true,
+  "source_raw_sha256": "4d9496c318cd379f57b87f20a2c8c5fb08fd2b4910cf0181d7b0650ddbc7a2f6",
+  "source_raw_bytes": 72,
+  "runtime_sha256": {
+    "scripts/chat_fixture.py": "ace51f69895486516ba3509b8ec315933db240f5bc8f936f07a6f5186f6a5ff8",
+    "scripts/trial_workspace.py": "d5252104cb74012178eaad080f2d5c546a92ec4f1fe2cdb61017e31476224195",
+    "scripts/try_mvp.py": "d20433512d416466dc8a81251f93f591656f1f3df175a7d7e230510fb051e614",
+    "scripts/trial_support.py": "579867046895aa93d14963dc5ed759dcba0cd975988edd71e3f3713e924c3899"
+  },
+  "owned_pg_stopped": true
+}
