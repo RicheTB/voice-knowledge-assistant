@@ -1,0 +1,62 @@
+{"postgres": "postgres (PostgreSQL) 17.11 (Homebrew)", "command": ["/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python", "-m", "pytest", "-p", "no:cacheprovider", "-ra", "evals/material-removal-v1/reviewer/test_review_pg.py", "evals/material-removal-v1/reviewer/test_fix1_pg.py"], "tcp": false}
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 7 items
+
+evals/material-removal-v1/reviewer/test_review_pg.py ...                 [ 42%]
+evals/material-removal-v1/reviewer/test_fix1_pg.py ...F                  [100%]
+
+=================================== FAILURES ===================================
+______ test_running_conversation_delete_blocks_late_finish_retains_audit _______
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_81778946781b4c8793d5306bb3462bc3 host=/private/tmp/vka-pg-review019-xuitlfh0/socket'
+
+    def test_running_conversation_delete_blocks_late_finish_retains_audit(pg_dsn):
+        repo, _ = setup_repo(pg_dsn)
+        chat = ChatRepository(pg_dsn)
+        chat.migrate()
+        cid = str(uuid4())
+        chat.create_conversation('owner', 'topic', cid, 'synthetic')
+        context = chat.context('owner', 'topic', cid)
+        started = chat.begin('owner', 'topic', cid, 'key', 'synthetic question', str(uuid4()))
+        assert chat.delete_conversation('owner', 'topic', cid)
+        with pytest.raises(ChatError):
+            chat.history('owner', 'topic', cid)
+        with psycopg.connect(pg_dsn) as conn:
+            state, token, code = conn.execute('SELECT state, token, error_code FROM vka_chat.responses WHERE response_id=%s', (started['response']['response_id'],)).fetchone()
+            assert (state, token, code) == ('cancelled', None, 'conversation_deleted')
+            assert conn.execute('SELECT count(*) FROM vka_chat.messages WHERE conversation_id=%s', (cid,)).fetchone()[0] >= 1
+        result = dict(status='insufficient_evidence', answer='synthetic late answer', citations=[], snapshot=context['snapshot'], context_revision=context['revision'], context_limited=False, model_id=None, usage={'input_tokens': 0, 'output_tokens': 0})
+>       assert not chat.finish('owner', 'topic', started['response']['response_id'], started['token'], result, context['snapshot'], context['revision'])
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+evals/material-removal-v1/reviewer/test_fix1_pg.py:96: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+packages/core/vka_core/chat_store.py:486: in finish
+    row = self._response(conn, owner, topic, response_id)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <psycopg.Connection [BAD] at 0x10d4b4c90>, owner = 'owner'
+topic = 'topic', response_id = UUID('02e75bdc-3e55-471a-8d24-55b719e398d2')
+
+    @staticmethod
+    def _response(conn, owner, topic, response_id):
+        row = conn.execute(
+            "SELECT r.* FROM vka_chat.responses r "
+            "JOIN vka_chat.conversations c "
+            "USING(owner_id,topic_id,conversation_id) WHERE r.owner_id=%s "
+            "AND r.topic_id=%s AND response_id=%s AND NOT c.deleted FOR UPDATE OF r",
+            (owner, topic, response_id),
+        ).fetchone()
+        if row is None:
+>           raise ChatError("not_found")
+E           vka_core.chat_store.ChatError: not_found
+
+packages/core/vka_core/chat_store.py:310: ChatError
+=========================== short test summary info ============================
+FAILED evals/material-removal-v1/reviewer/test_fix1_pg.py::test_running_conversation_delete_blocks_late_finish_retains_audit
+========================= 1 failed, 6 passed in 1.70s ==========================

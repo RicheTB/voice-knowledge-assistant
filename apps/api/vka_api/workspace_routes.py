@@ -1,5 +1,7 @@
 """Owner-scoped workspace directory, backed by existing durable stores."""
 
+from typing import Literal
+
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
@@ -65,6 +67,28 @@ class Sources(Strict):
 class Jobs(Strict):
     jobs: list[ImportJobReceipt] = Field(max_length=20)
     has_more: bool
+
+
+class RemoveSource(Strict):
+    expected_version_sha256: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
+
+
+class SourceRemoval(Strict):
+    source_id: Identifier
+    version_sha256: Digest
+    removed: bool
+    retention: Literal["audit_retained"]
+    index_state: Literal[
+        "unchanged",
+        "empty",
+        "rebuilding",
+        "ready",
+        "failed",
+        "cancelled",
+        "stale",
+        "rebuild_required",
+    ]
+    index: ImportJobReceipt | None
 
 
 router = APIRouter(prefix="/v1/topics", tags=["workspace"], responses=_ERROR_RESPONSES)
@@ -150,3 +174,63 @@ async def sources(request: Request, topic_id: TopicPath):
 @router.get("/{topic_id}/jobs", response_model=Jobs)
 async def jobs(request: Request, topic_id: TopicPath):
     return await _listing(request, topic_id, "jobs", Jobs)
+
+
+@router.post(
+    "/{topic_id}/sources/{source_id}/remove",
+    response_model=SourceRemoval,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {"schema": _inline_schema(RemoveSource)},
+            },
+        }
+    },
+)
+async def remove_source(request: Request, topic_id: TopicPath, source_id: TopicPath):
+    if request.scope.get("query_string"):
+        return problem(400, "invalid_query")
+    try:
+        _identifier(topic_id)
+        _identifier(source_id)
+    except ValueError:
+        return problem(422, "invalid_identifier")
+    try:
+        value = _parse_json(await request.body())
+    except (ValueError, UnicodeError, RecursionError):
+        return problem(400, "invalid_json")
+    try:
+        body = RemoveSource.model_validate(value)
+    except ValidationError:
+        return problem(422, "invalid_body")
+    return await _call(
+        request,
+        "remove_source",
+        SourceRemoval,
+        topic_id,
+        source_id,
+        body.expected_version_sha256,
+        mutation=True,
+    )
+
+
+@router.get("/{topic_id}/sources/{source_id}/removal", response_model=SourceRemoval)
+async def source_removal(request: Request, topic_id: TopicPath, source_id: TopicPath):
+    if await request.body():
+        return problem(400, "unexpected_body")
+    try:
+        _identifier(topic_id)
+        _identifier(source_id)
+    except ValueError:
+        return problem(422, "invalid_identifier")
+    try:
+        pairs = _query_pairs(request)
+        if len(pairs) != 1 or pairs[0][0] != "version_sha256":
+            raise ValueError
+        body = RemoveSource.model_validate({"expected_version_sha256": pairs[0][1]})
+    except (ValueError, UnicodeError):
+        return problem(400, "invalid_query")
+    return await _call(
+        request, "source_removal", SourceRemoval, topic_id, source_id, body.expected_version_sha256
+    )

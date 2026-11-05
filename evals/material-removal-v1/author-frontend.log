@@ -1,0 +1,181 @@
+
+DEV021 FRONTEND AUTHOR RECEIPTS — 2026-11-05 Asia/Shanghai
+Repository /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+Branch task/DEV-021-material-removal; initial HEAD/base 79078dbed83528acedffea5310a00e4f0c54ad3c.
+Node v24.22.2; npm 11.19.1. No install/download/package changes/commit/branch switch.
+
+Earlier targeted run: npm test -- src/removal.test.tsx, 2026-11-05 23:03:54 +08:00, exit=1.
+22 passed, 6 failed (28 total). All six failures were an ambiguous /原索引任务/ test query
+matching both the receipt and helper text. Replaced query with exact task ID.
+23:04:33: 29/29 targeted passed; 23:04:45: 270/270 full suite passed.
+After adding conflict/fresh-confirmation and history404-key tests:
+23:10:42: npm test -- src/removal.test.tsx, exit=0, 32 passed (32), 1 test file passed.
+
+Build command (cwd apps/client):
+PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:$PATH npm run build
+exit=0; runs tsc --noEmit then vite build.
+vite v8.3.5; 36 modules transformed; built in 105ms.
+dist/index.html 0.47 kB (gzip 0.33 kB)
+dist/assets/index-Dexts3hb.css 16.77 kB (gzip 4.52 kB)
+dist/assets/index-_VbSTUxc.js 332.21 kB (gzip 103.95 kB)
+Only test cases were added after this build; production source is unchanged.
+
+Final checks (verbatim stdout):
+npm test (cwd apps/client; PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:$PATH)
+exit=0
+
+> vka-local-workspace@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  14 passed (14)
+      Tests  273 passed (273)
+   Start at  23:11:12
+   Duration  3.78s (tests 60%, environment 32%, setup 5%, transform 2%, import 1%)
+
+Environment  jsdom was created 14 times · 9.62s total, 32% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+npm run typecheck (cwd apps/client; PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:$PATH)
+exit=0
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+
+
+git diff --check on the allowed tracked frontend files: exit=0, no output.
+
+Browser setup/recovery:
+PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:$PATH npm run dev -- --port 5178 --strictPort
+Default sandbox: exit=1, listen EPERM 127.0.0.1:5178. Approved escalation: Vite ready 196ms.
+ego-browser nodejs first sandbox attempt: exit=4, macOS XPC connection invalid; approved escalation succeeded.
+TaskSpace 13, DEV021 frontend verification; URL http://127.0.0.1:5178/app/.
+Synthetic fetch replaced only in this test browser page before connecting; no live backend/model/real credentials.
+Initial history wait timed out (exit=1, 10000ms) because it required visible text inside default-collapsed details.
+Snapshot and request record showed the expected history already returned; continued using visible controls.
+No write was retried. Final receipt asserts exactly one source remove POST and one conversation delete POST.
+Source confirmation focus: 暂不移除来源. Conversation confirmation focus: 暂不移除会话.
+Desktop width/scrollWidth 1334/1334; emulated 390px round width/scrollWidth 390/390.
+390px full-page semantic snapshot included confirmation and retention/fees copy; screenshot showed top viewport.
+CDP emulation was round-local; the later confirmation screenshot and final receipt were desktop (1334px).
+Inspected images: /private/tmp/dev021-source-confirm.png, /private/tmp/dev021-conversation-mobile.png,
+/private/tmp/dev021-conversation-mobile-confirm.png (last filename is historical; actual image is desktop).
+Finished TaskSpace with keep:[] successfully. Stopped own Vite session with Ctrl-C, exit=130 as expected.
+Ego Lite 0.6.2.5 reported an available update; not upgraded (user prohibits installs/downloads).
+
+BROWSER EVIDENCE 2026-11-05 +08:00
+{
+  "apiMode": "browser fetch synthetic mock; no live backend or model",
+  "requests": [
+    {
+      "path": "/v1/topics",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics/topic-a/collection-policy",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics/topic-a/jobs",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics/topic-a/sources",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics/topic-a/sources/source-one/remove",
+      "method": "POST",
+      "body": "{\"expected_version_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+    },
+    {
+      "path": "/v1/topics/topic-a/sources",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics/topic-a/jobs",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics/topic-a/sources/source-one/removal?version_sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics/topic-a/sources",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics/topic-a/jobs",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics/topic-a/conversations",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/chat/config",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics/topic-a/conversations/12345678-1234-4234-8234-123456789012/history",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics/topic-a/conversations/12345678-1234-4234-8234-123456789012/delete",
+      "method": "POST",
+      "body": "{}"
+    },
+    {
+      "path": "/v1/topics/topic-a/conversations",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "path": "/v1/topics/topic-a/conversations/12345678-1234-4234-8234-123456789012/history",
+      "method": "GET",
+      "body": null
+    }
+  ],
+  "originalId404Shown": true,
+  "responseRecoveryInputCleared": true,
+  "width": 1334,
+  "scrollWidth": 1334
+}
+
+IMPLEMENTATION FROZEN — 2026-11-05 +08:00; no commit or branch switch.
+Final scoped git diff --check: exit=0. No package/lockfile modifications.
+SHA256 of frontend implementation/tests at handoff:
+ded87d0fc3b32c4915cf3cb7d04df320cd662e7078141f4baba34c9ea43b3137  apps/client/src/Workspace.tsx
+c46a5b018e037d41b771391f554a4c90727b4cc3d8ad419316a67f9bd918a90e  apps/client/src/ChatPanel.tsx
+d72acf3703ab582356e037cb2198380276fbf7f6df0a88de8b438b5dbd6aef5d  apps/client/src/MaterialRemoval.tsx
+3037d0d0b08867798dce850ab90689eba3902bb2a63debb28173f22efcc61169  apps/client/src/removal-contracts.ts
+3e8184cfbe1269a40967ab2f1ab2655a9730f533c5e343dbb32ec2db9d5720bf  apps/client/src/removal.test.tsx
+6c1b22952c2816e2be24e6f7aeaf8d08ffafbd8af0973ba991622f3d38f5ed9d  apps/client/src/styles.css

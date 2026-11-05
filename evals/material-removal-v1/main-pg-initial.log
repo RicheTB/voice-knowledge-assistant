@@ -1,0 +1,261 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+EEEEEEEE                                                                 [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_remove_rebuild_remaining_then_remove_last_retains_audit _
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_357a6f971a2d438a8308926e1d5c3951 host=/private/tmp/vka-pg-udb6bj6r/socket'
+
+    @pytest.fixture
+    def state(pg_dsn):
+        repo = WorkspaceRepository(pg_dsn)
+        repo.migrate()
+        repo.create_topic("owner", "topic", "移除合成资料")
+        docs = documents_from_bytes(
+            [
+                {"source_id": "a", "raw": "资料甲计划移除。".encode()},
+                {"source_id": "b", "raw": "资料乙需要保留。".encode()},
+            ]
+        )
+        repo.submit("owner", "topic", docs, "first")
+>       publish(repo)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repo = <vka_core.workspace.WorkspaceRepository object at 0x10e5ced90>
+
+    def publish(repo):
+        claim = repo.claim_import("worker")
+        assert claim
+>       prepared = repo.prepare_encoding(claim["id"], claim["lease_token"])
+                   ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'WorkspaceRepository' object has no attribute 'prepare_encoding'
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:32: AttributeError
+_ ERROR at setup of test_replay_and_concurrent_removal_do_not_cancel_or_duplicate_rebuild _
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_435a03551a554db1a5fdcf3fbc1fd81f host=/private/tmp/vka-pg-udb6bj6r/socket'
+
+    @pytest.fixture
+    def state(pg_dsn):
+        repo = WorkspaceRepository(pg_dsn)
+        repo.migrate()
+        repo.create_topic("owner", "topic", "移除合成资料")
+        docs = documents_from_bytes(
+            [
+                {"source_id": "a", "raw": "资料甲计划移除。".encode()},
+                {"source_id": "b", "raw": "资料乙需要保留。".encode()},
+            ]
+        )
+        repo.submit("owner", "topic", docs, "first")
+>       publish(repo)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repo = <vka_core.workspace.WorkspaceRepository object at 0x10e5abc50>
+
+    def publish(repo):
+        claim = repo.claim_import("worker")
+        assert claim
+>       prepared = repo.prepare_encoding(claim["id"], claim["lease_token"])
+                   ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'WorkspaceRepository' object has no attribute 'prepare_encoding'
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:32: AttributeError
+_ ERROR at setup of test_mismatch_is_atomic_and_read_only_recovery_does_not_remove[other-topic-a-None-not_found] _
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_7124bcfb5fbe4cdeb0f667df7a1d851d host=/private/tmp/vka-pg-udb6bj6r/socket'
+
+    @pytest.fixture
+    def state(pg_dsn):
+        repo = WorkspaceRepository(pg_dsn)
+        repo.migrate()
+        repo.create_topic("owner", "topic", "移除合成资料")
+        docs = documents_from_bytes(
+            [
+                {"source_id": "a", "raw": "资料甲计划移除。".encode()},
+                {"source_id": "b", "raw": "资料乙需要保留。".encode()},
+            ]
+        )
+        repo.submit("owner", "topic", docs, "first")
+>       publish(repo)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repo = <vka_core.workspace.WorkspaceRepository object at 0x10e5c0890>
+
+    def publish(repo):
+        claim = repo.claim_import("worker")
+        assert claim
+>       prepared = repo.prepare_encoding(claim["id"], claim["lease_token"])
+                   ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'WorkspaceRepository' object has no attribute 'prepare_encoding'
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:32: AttributeError
+_ ERROR at setup of test_mismatch_is_atomic_and_read_only_recovery_does_not_remove[owner-other-a-None-not_found] _
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_fa18b72c547544039cd48bb36faa96c4 host=/private/tmp/vka-pg-udb6bj6r/socket'
+
+    @pytest.fixture
+    def state(pg_dsn):
+        repo = WorkspaceRepository(pg_dsn)
+        repo.migrate()
+        repo.create_topic("owner", "topic", "移除合成资料")
+        docs = documents_from_bytes(
+            [
+                {"source_id": "a", "raw": "资料甲计划移除。".encode()},
+                {"source_id": "b", "raw": "资料乙需要保留。".encode()},
+            ]
+        )
+        repo.submit("owner", "topic", docs, "first")
+>       publish(repo)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repo = <vka_core.workspace.WorkspaceRepository object at 0x10e5df4d0>
+
+    def publish(repo):
+        claim = repo.claim_import("worker")
+        assert claim
+>       prepared = repo.prepare_encoding(claim["id"], claim["lease_token"])
+                   ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'WorkspaceRepository' object has no attribute 'prepare_encoding'
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:32: AttributeError
+_ ERROR at setup of test_mismatch_is_atomic_and_read_only_recovery_does_not_remove[owner-topic-missing-None-not_found] _
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_cb6ed92d766c42e2a590091a82b96382 host=/private/tmp/vka-pg-udb6bj6r/socket'
+
+    @pytest.fixture
+    def state(pg_dsn):
+        repo = WorkspaceRepository(pg_dsn)
+        repo.migrate()
+        repo.create_topic("owner", "topic", "移除合成资料")
+        docs = documents_from_bytes(
+            [
+                {"source_id": "a", "raw": "资料甲计划移除。".encode()},
+                {"source_id": "b", "raw": "资料乙需要保留。".encode()},
+            ]
+        )
+        repo.submit("owner", "topic", docs, "first")
+>       publish(repo)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repo = <vka_core.workspace.WorkspaceRepository object at 0x10e665650>
+
+    def publish(repo):
+        claim = repo.claim_import("worker")
+        assert claim
+>       prepared = repo.prepare_encoding(claim["id"], claim["lease_token"])
+                   ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'WorkspaceRepository' object has no attribute 'prepare_encoding'
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:32: AttributeError
+_ ERROR at setup of test_mismatch_is_atomic_and_read_only_recovery_does_not_remove[owner-topic-a-ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff-version_conflict] _
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_1ceef61708bc4e018720b520024a0f9f host=/private/tmp/vka-pg-udb6bj6r/socket'
+
+    @pytest.fixture
+    def state(pg_dsn):
+        repo = WorkspaceRepository(pg_dsn)
+        repo.migrate()
+        repo.create_topic("owner", "topic", "移除合成资料")
+        docs = documents_from_bytes(
+            [
+                {"source_id": "a", "raw": "资料甲计划移除。".encode()},
+                {"source_id": "b", "raw": "资料乙需要保留。".encode()},
+            ]
+        )
+        repo.submit("owner", "topic", docs, "first")
+>       publish(repo)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repo = <vka_core.workspace.WorkspaceRepository object at 0x10e688ad0>
+
+    def publish(repo):
+        claim = repo.claim_import("worker")
+        assert claim
+>       prepared = repo.prepare_encoding(claim["id"], claim["lease_token"])
+                   ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'WorkspaceRepository' object has no attribute 'prepare_encoding'
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:32: AttributeError
+_ ERROR at setup of test_old_import_and_collection_are_cancelled_and_cannot_commit_late _
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_e76db61ba61b4373a769a8fba1b93a9c host=/private/tmp/vka-pg-udb6bj6r/socket'
+
+    @pytest.fixture
+    def state(pg_dsn):
+        repo = WorkspaceRepository(pg_dsn)
+        repo.migrate()
+        repo.create_topic("owner", "topic", "移除合成资料")
+        docs = documents_from_bytes(
+            [
+                {"source_id": "a", "raw": "资料甲计划移除。".encode()},
+                {"source_id": "b", "raw": "资料乙需要保留。".encode()},
+            ]
+        )
+        repo.submit("owner", "topic", docs, "first")
+>       publish(repo)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repo = <vka_core.workspace.WorkspaceRepository object at 0x10e5cc090>
+
+    def publish(repo):
+        claim = repo.claim_import("worker")
+        assert claim
+>       prepared = repo.prepare_encoding(claim["id"], claim["lease_token"])
+                   ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'WorkspaceRepository' object has no attribute 'prepare_encoding'
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:32: AttributeError
+_ ERROR at setup of test_legacy_oversized_remaining_text_does_not_undo_valid_removal _
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_ef3cc5393bab40db9064fc05f657ca8c host=/private/tmp/vka-pg-udb6bj6r/socket'
+
+    @pytest.fixture
+    def state(pg_dsn):
+        repo = WorkspaceRepository(pg_dsn)
+        repo.migrate()
+        repo.create_topic("owner", "topic", "移除合成资料")
+        docs = documents_from_bytes(
+            [
+                {"source_id": "a", "raw": "资料甲计划移除。".encode()},
+                {"source_id": "b", "raw": "资料乙需要保留。".encode()},
+            ]
+        )
+        repo.submit("owner", "topic", docs, "first")
+>       publish(repo)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repo = <vka_core.workspace.WorkspaceRepository object at 0x10e5c1ad0>
+
+    def publish(repo):
+        claim = repo.claim_import("worker")
+        assert claim
+>       prepared = repo.prepare_encoding(claim["id"], claim["lease_token"])
+                   ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'WorkspaceRepository' object has no attribute 'prepare_encoding'
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_material_removal_pg.py:32: AttributeError
+=========================== short test summary info ============================
+ERROR tests/integration/test_material_removal_pg.py::test_remove_rebuild_remaining_then_remove_last_retains_audit
+ERROR tests/integration/test_material_removal_pg.py::test_replay_and_concurrent_removal_do_not_cancel_or_duplicate_rebuild
+ERROR tests/integration/test_material_removal_pg.py::test_mismatch_is_atomic_and_read_only_recovery_does_not_remove[other-topic-a-None-not_found]
+ERROR tests/integration/test_material_removal_pg.py::test_mismatch_is_atomic_and_read_only_recovery_does_not_remove[owner-other-a-None-not_found]
+ERROR tests/integration/test_material_removal_pg.py::test_mismatch_is_atomic_and_read_only_recovery_does_not_remove[owner-topic-missing-None-not_found]
+ERROR tests/integration/test_material_removal_pg.py::test_mismatch_is_atomic_and_read_only_recovery_does_not_remove[owner-topic-a-ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff-version_conflict]
+ERROR tests/integration/test_material_removal_pg.py::test_old_import_and_collection_are_cancelled_and_cannot_commit_late
+ERROR tests/integration/test_material_removal_pg.py::test_legacy_oversized_remaining_text_does_not_undo_valid_removal
+430 deselected, 8 errors in 1.62s

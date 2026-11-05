@@ -1,0 +1,4 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+.                                                                        [100%]
+1 passed, 439 deselected in 1.24s
+PASS: restart retained queued task and stable event IDs

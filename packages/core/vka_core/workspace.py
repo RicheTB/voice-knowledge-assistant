@@ -1,11 +1,22 @@
 """Bounded workspace metadata, never a second source of task or index truth."""
 
 import unicodedata
+from contextlib import contextmanager
 
-from vka_core.import_jobs import ImportRepository
+from vka_core.import_jobs import MAX_IMPORT_BYTES, ImportRepository, _hash, documents_from_bytes
 from vka_core.index_lifecycle import IndexRepository
 from vka_core.queue import QueueError
-from vka_core.vector_store import _identifier
+from vka_core.vector_store import _digest, _identifier
+
+
+class _ConnectedImports(ImportRepository):
+    def __init__(self, dsn, connection):
+        super().__init__(dsn)
+        self.connection = connection
+
+    @contextmanager
+    def _transaction(self):
+        yield self.connection
 
 
 class WorkspaceError(QueueError):
@@ -45,6 +56,147 @@ ORDER BY p.scope_id COLLATE "C"
 
 
 class WorkspaceRepository(ImportRepository):
+    @staticmethod
+    def _removal_key(owner, scope, source, version):
+        return "remove-" + _hash([owner, scope, source, version])
+
+    @staticmethod
+    def _removal_source(conn, owner, scope, source, version):
+        row = conn.execute(
+            "SELECT s.deleted,v.version_sha256 FROM vka_vector.sources s "
+            "JOIN vka_vector.versions v ON v.version_id=s.current_version_id "
+            "WHERE s.owner_id=%s AND s.scope_id=%s AND s.source_id=%s",
+            (owner, scope, source),
+        ).fetchone()
+        if row is None:
+            raise WorkspaceError("not_found")
+        if row["version_sha256"] != version:
+            raise WorkspaceError("version_conflict")
+        return row
+
+    @staticmethod
+    def _remaining(conn, owner, scope):
+        return conn.execute(
+            "SELECT count(*) AS n,COALESCE(sum(octet_length(v.normalized_text)),0) AS bytes "
+            "FROM vka_vector.sources s JOIN vka_vector.versions v "
+            "ON v.version_id=s.current_version_id "
+            "WHERE s.owner_id=%s AND s.scope_id=%s AND NOT s.deleted",
+            (owner, scope),
+        ).fetchone()
+
+    def _removal_receipt(self, conn, owner, scope, source, version, row):
+        index = None
+        state = "unchanged"
+        if row["deleted"]:
+            removal = conn.execute(
+                "SELECT task_id FROM vka_queue.source_removals "
+                "WHERE owner_id=%s AND scope_id=%s AND source_id=%s AND version_sha256=%s",
+                (owner, scope, source, version),
+            ).fetchone()
+            if removal and removal["task_id"]:
+                index = _ConnectedImports(self._dsn, conn).get_import(
+                    owner, scope, str(removal["task_id"])
+                )
+            if self._remaining(conn, owner, scope)["n"] == 0:
+                state = "empty"
+            elif index is None:
+                state = "rebuild_required"
+            elif index["state"] in {"queued", "running"}:
+                state = "rebuilding"
+            elif index["state"] == "succeeded":
+                state = "ready" if index["result_current"] else "stale"
+            else:
+                state = index["state"]
+        return dict(
+            source_id=source,
+            version_sha256=version,
+            removed=row["deleted"],
+            retention="audit_retained",
+            index_state=state,
+            index=index,
+        )
+
+    def source_removal(self, owner_id, scope_id, source_id, version_sha256):
+        owner, scope, source = map(_identifier, (owner_id, scope_id, source_id))
+        version = _digest(version_sha256)
+        with self._transaction() as conn:
+            IndexRepository._lock_scope(conn, owner, scope)
+            row = self._removal_source(conn, owner, scope, source, version)
+            return self._removal_receipt(conn, owner, scope, source, version, row)
+
+    def remove_source(self, owner_id, scope_id, source_id, expected_version_sha256):
+        """Logical removal plus bounded remaining-snapshot rebuild, one transaction.
+
+        This preserves audit/backup content. It is not the privacy purge API.
+        Replaying the exact source/version never cancels or enqueues work again.
+        """
+        owner, scope, source = map(_identifier, (owner_id, scope_id, source_id))
+        version = _digest(expected_version_sha256)
+        with self._transaction() as conn:
+            IndexRepository._lock_scope(conn, owner, scope)
+            row = self._removal_source(conn, owner, scope, source, version)
+            if row["deleted"]:
+                return self._removal_receipt(conn, owner, scope, source, version, row)
+            conn.execute(
+                "UPDATE vka_vector.sources SET deleted=true "
+                "WHERE owner_id=%s AND scope_id=%s AND source_id=%s",
+                (owner, scope, source),
+            )
+            conn.execute(
+                "INSERT INTO vka_queue.source_removals "
+                "(owner_id,scope_id,source_id,version_sha256) VALUES (%s,%s,%s,%s)",
+                (owner, scope, source, version),
+            )
+            # Every pending snapshot of this scope is now obsolete. Cancel under
+            # the same scope lock, with the existing terminal cleanup/outbox path.
+            pending = conn.execute(
+                "SELECT t.* FROM vka_queue.tasks t WHERE t.state IN ('queued','running') "
+                "AND t.id IN (SELECT task_id FROM vka_queue.import_jobs "
+                "WHERE owner_id=%s AND scope_id=%s UNION SELECT task_id FROM vka_source.runs "
+                "WHERE owner_id=%s AND scope_id=%s) ORDER BY t.id FOR UPDATE OF t",
+                (owner, scope, owner, scope),
+            ).fetchall()
+            for task in pending:
+                self._terminal(conn, task, "cancelled")
+            remaining = self._remaining(conn, owner, scope)
+            if 0 < remaining["n"] <= 16 and remaining["bytes"] <= MAX_IMPORT_BYTES:
+                rows = conn.execute(
+                    "SELECT s.source_id,v.normalized_text FROM vka_vector.sources s "
+                    "JOIN vka_vector.versions v ON v.version_id=s.current_version_id "
+                    "WHERE s.owner_id=%s AND s.scope_id=%s AND NOT s.deleted "
+                    "ORDER BY s.source_id LIMIT 16",
+                    (owner, scope),
+                ).fetchall()
+                try:
+                    documents = documents_from_bytes(
+                        [
+                            {
+                                "source_id": r["source_id"],
+                                "raw": r["normalized_text"].encode("utf-8"),
+                            }
+                            for r in rows
+                        ]
+                    )
+                except ValueError:
+                    # Removal is valid even when legacy facts exceed current
+                    # chunking limits. Surface rebuild_required, never undo it.
+                    documents = None
+                if documents:
+                    imports = _ConnectedImports(self._dsn, conn)
+                    key = self._removal_key(owner, scope, source, version)
+                    # Older clients/CLI may use any key. Never adopt their job,
+                    # or let a fingerprint collision roll back this removal.
+                    # Scope locking makes this lookup + submit atomic.
+                    if imports.get_import_by_key(owner, scope, key) is None:
+                        job = imports.submit(owner, scope, documents, key)
+                        conn.execute(
+                            "UPDATE vka_queue.source_removals SET task_id=%s "
+                            "WHERE owner_id=%s AND scope_id=%s AND source_id=%s "
+                            "AND version_sha256=%s",
+                            (job["task_id"], owner, scope, source, version),
+                        )
+            return self._removal_receipt(conn, owner, scope, source, version, {"deleted": True})
+
     @staticmethod
     def _exists(conn, owner, scope):
         if not conn.execute(

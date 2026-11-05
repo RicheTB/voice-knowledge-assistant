@@ -1,0 +1,29 @@
+{
+  "description": "Observed working-tree files after independent PG run; not final acceptance",
+  "base": "79078dbed83528acedffea5310a00e4f0c54ad3c",
+  "head": "79078dbed83528acedffea5310a00e4f0c54ad3c",
+  "observed_at": "2026-11-05T23:04:02.523310+08:00",
+  "sha256": {
+    "AGENTS.md": "566c10526c3e8d26d15f8f361548d59ab60cba5f217b5c496a6c72a9bd9928c1",
+    "CONTRIBUTING.md": "dbed0958cdeb0e9902f4252f6a4d61956c2cf3a669747d9ed5f87d86c784913b",
+    "docs/tasks/DEV-021.md": "699622cfd516fe2e3ab11fff937c6fccf12da85d1e69b6726344aaa19bcdd0b3",
+    "packages/core/vka_core/workspace.py": "c4a65d273c4e7b4f630e50cc41dda648d3e140eaed2eb97da66baa2ca79b25b5",
+    "packages/core/vka_core/import_jobs.py": "bb92423f510b59b37e91ea081397ab9e6e25eb6f94152abc7481dc7cb9942c95",
+    "packages/core/vka_core/source_jobs.py": "a02c3ce96d4aed95bac2ec6e1d4cdb32bc7076f9905e08c306b891fad5c40c0c",
+    "apps/api/vka_api/workspace_routes.py": "bc747961e19a4cf6c1c627d6b27ed5629b06bcfdbd0efca74bcc0a3d1541a58f",
+    "tests/test_material_removal.py": "22a6fc7150df202ae8cd19daa31b57d32be37b605da23a92d3589d33087e2904",
+    "tests/integration/test_material_removal_pg.py": "bb662ded645b441f08035fc76e3426b210b0a15d40ec3ad937c1ef6fbc439a4a",
+    "apps/client/src/Workspace.tsx": "ded87d0fc3b32c4915cf3cb7d04df320cd662e7078141f4baba34c9ea43b3137",
+    "apps/client/src/ChatPanel.tsx": "c46a5b018e037d41b771391f554a4c90727b4cc3d8ad419316a67f9bd918a90e",
+    "apps/client/src/MaterialRemoval.tsx": "d72acf3703ab582356e037cb2198380276fbf7f6df0a88de8b438b5dbd6aef5d",
+    "apps/client/src/removal-contracts.ts": "3037d0d0b08867798dce850ab90689eba3902bb2a63debb28173f22efcc61169",
+    "apps/client/src/styles.css": "6c1b22952c2816e2be24e6f7aeaf8d08ffafbd8af0973ba991622f3d38f5ed9d",
+    "evals/bounded-supplement-v1/reviewer/run_pg.py": "07fd88841bf27bfb8e1111b0e0c169011d5ebaed3849a6b77384111a414ddab6",
+    "evals/material-removal-v1/reviewer/conftest.py": "957ba44b44c2affee87c1536d90f00a8805fe807f07e8c961205265f66ed0dd6",
+    "evals/material-removal-v1/reviewer/test_review_pg.py": "ef0422e9e404785dabe520fc87b41e5440289fba680cd78f08ca72e0debea826",
+    "evals/material-removal-v1/reviewer/pg-sandbox.log": "1923cf2e16d21b39a7c7d97f80eec80c85c0df51f62d39da3a1cf02871c982fd",
+    "evals/material-removal-v1/reviewer/pg-independent.log": "c6d2521aaa94356e226d846d0119d63dc7f0657c3565f66c3990eecf89e674b6",
+    "evals/material-removal-v1/reviewer/pg-direct.log": "5b771bfb6181e7f8a74c242a77fa76b92f2b1a4e5ec0031de6e27d1beaee38cf",
+    "evals/material-removal-v1/reviewer/report.md": "e2c76818b919578621884d44a7df4daa41cd25807d05cf2150a7606a402c6a0d"
+  }
+}

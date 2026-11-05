@@ -201,6 +201,29 @@ button.button-primary:not(:disabled):hover,
   background:#fcefe8;
 }
 
+.removal-confirm {
+  margin:16px 0;
+  padding:16px;
+  border:1px solid #e7ccc1;
+  border-radius:8px;
+  background:#fffaf5;
+}
+
+.removal-confirm p {
+  margin:10px 0;
+  font-size:13px;
+}
+
+.removal-sources code {
+  font-size:11px;
+  overflow-wrap:anywhere;
+}
+
+.removal-sources button {
+  align-self:flex-start;
+  margin-top:6px;
+}
+
 .panel {
   background:#fff;
   border:1px solid var(--line);

@@ -40,6 +40,11 @@ def main():
     parser.add_argument(
         "--supplements", action="store_true", help="Enable synthetic source fixture"
     )
+    parser.add_argument(
+        "--removals",
+        action="store_true",
+        help="Seed two synthetic sources and enable index command",
+    )
     args = parser.parse_args()
     if not args.web_dist.is_absolute() or not (args.web_dist / "index.html").is_file():
         parser.error("explicit existing build required")
@@ -91,16 +96,19 @@ def main():
         workspace = WorkspaceRepository(dsn)
         workspace.migrate()
         workspace.create_topic("fixture", "synthetic-chat", "合成问答验收（不计真实费用）")
+        entries = [{"source_id": "synthetic-pg", "raw": "PostgreSQL用于保存项目资料。".encode()}]
+        if args.removals:
+            entries.append(
+                {"source_id": "synthetic-redis", "raw": "Redis保存短期查询缓存。".encode()}
+            )
         workspace.submit(
             "fixture",
             "synthetic-chat",
-            documents_from_bytes(
-                [{"source_id": "synthetic-pg", "raw": "PostgreSQL用于保存项目资料。".encode()}]
-            ),
+            documents_from_bytes(entries),
             "fixture-import",
         )
         claim = workspace.claim_import("fixture-worker")
-        workspace.publish(claim["id"], claim["lease_token"], [[1.0] + [0.0] * 1023])
+        workspace.publish(claim["id"], claim["lease_token"], [[1.0] + [0.0] * 1023] * len(entries))
         ChatRepository(dsn).migrate()
         BillingRepository(dsn).migrate()
         listener.bind(("127.0.0.1", 0))
@@ -254,6 +262,15 @@ def main():
                     ),
                     flush=True,
                 )
+            elif command == "index" and args.removals:
+                claim = workspace.claim_import("fixture-removal-index")
+                if claim:
+                    payload = workspace.payload(claim["id"], claim["lease_token"])
+                    vectors = [
+                        [1.0] + [0.0] * 1023 for doc in payload["documents"] for _ in doc["chunks"]
+                    ]
+                    workspace.publish(claim["id"], claim["lease_token"], vectors)
+                print(json.dumps({"synthetic_index_published": claim is not None}), flush=True)
             elif command in ("normal", "slow", "timeout", "abstained", "empty"):
                 control_state["mode"] = command
             elif command == "status":

@@ -1,0 +1,10 @@
+{
+  "wheel": "voice_knowledge_assistant-0.19.0-py3-none-any.whl",
+  "sha256": "1586f0e146b98652987ab3f983f446978ff4589dd27dbd93993ace08380912eb",
+  "source_bytes_matched": [
+    "packages/core/vka_core/workspace.py",
+    "packages/core/vka_core/sql/005_source_removals.sql",
+    "apps/api/vka_api/workspace_routes.py"
+  ],
+  "scope": "resource inclusion, not fresh installation"
+}
