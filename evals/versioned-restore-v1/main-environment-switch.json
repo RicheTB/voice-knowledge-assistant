@@ -1,0 +1,8 @@
+{
+  "baseline_package": "0.26.0",
+  "target_package": "0.27.0",
+  "external_distributions_unchanged": 66,
+  "import_from_wheel": true,
+  "target_core_origin": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/lib/python3.11/site-packages/vka_core/__init__.py",
+  "target_policy_sha256": "1a517b00e03abd20d14dc2187f955fe92f7936a94a6a46961ef4781f2b37bdb6"
+}

@@ -1,6 +1,6 @@
 # 本机启动、停机与备份恢复
 
-版本v1.1.0；2026-11-06；DEV024当前版本操作手册，验收边界见[DEV024任务](tasks/DEV-024.md)。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，不代表完整MVP或真实DeepSeek质量已验收。
+版本v1.2.0；2026-11-06；DEV024当前版本操作手册，DEV029同schema跨版恢复的限定验收证据见[DEV029任务](tasks/DEV-029.md)。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，不代表完整MVP或真实DeepSeek质量已验收。
 
 ## 准备固定依赖与私有目录
 
@@ -122,7 +122,27 @@ npm run build
 
 ## 升级、回退与问题定位
 
-本版FORMAT3不接纳旧草稿FORMAT2，不能手工改数字或hash。跨版本升级自动工具尚未提供；先保留可运行的旧版代码/依赖/Web，停写并完成旧版可验证备份，再按单独审查的新版本显式迁移方案升级；run只读校验迁移，遇版本差异直接拒绝。恢复需要匹配备份的代码/依赖版本；保留对应Git提交、lockfile和前端构建。源码回退不能自动回退数据库，禁止DROP新表/清账本实现“降级”。本地任务分支支持审核后的revert/前向修复，GitHub同步故障不改变备份点。
+普通restore仍要求同版代码/依赖/Web；FORMAT3不接纳旧草稿FORMAT2，不能手工改数字或hash。保留原Git提交、wheel/lockfile、Web、原工作区和停写备份。SQL结构、外部依赖、Python、模型或快照helper变化需要单独迁移方案，不能使用下面的有限入口。run只读校验迁移，不自动升级；源码回退不自动回退数据库，禁止DROP表/清账本实现“降级”。
+
+### 同schema版本转移（DEV029）
+
+当只有本项目Python实现/版本、启动器/lock/pyproject或Web构建变化时，使用显式upgrade-restore恢复到**全新目录**。仅接纳FORMAT3的源发行版本0.22.0、0.23.0、0.24.0、0.25.0、0.26.0，目标必须是更高的当前0.x正式版本。SQL资源/迁移/完整事实catalog不变，Python版本、除本项目外的全部安装包、模型资产和snapshot helper必须相同。条件不满足会拒绝，不放宽普通restore或原地改配置。
+
+在仍可运行的旧环境正常停写并创建备份，保留原环境。准备新版环境时只采用已审核的版本及锁定依赖；不能为通过检查改manifest或移除安装包记录。确认是自己创建的私有备份，并核对manifest的SHA-256：
+
+```sh
+shasum -a 256 /absolute/private/backup/manifest.json
+# 在新版环境执行，将下面值替换为已核对的64位小写摘要：
+.venv/bin/python -I scripts/local_mvp.py upgrade-restore \
+  --backup /absolute/private/backup --root /absolute/private/new-version-root \
+  --expected-manifest-sha256 VERIFIED_64_HEX_DIGEST \
+  --acknowledge-version-change \
+  --web-dist /absolute/new-version/client/dist
+```
+
+摘要绑定同一份读取的manifest字节，防止误选或内容变化，不认证备份来源。--web-dist可省略，此时沿用备份里的路径并检查该处当前构建。新根不允许在备份目录内；输入和原库不改写。导入成功必须逐项验证完整原事实/迁移/catalog，且实际目标资源仍等于事先批准的资源，之后才标ready。私有upgrade-receipt.json记录事实核验、源/目标版本、允许的变化种类和摘要；ready仍以local.json为准，单独回执不代表启动成功。
+
+结果upgraded_stopped_hold表示已停机的受限新根，不等于可正常外发。unknown继续占额，旧备份缺失的后续删除/费用仍按上文显式重放/只读核对；没有解除hold入口。失败时新根可能保留未完成导入现场，不覆盖它重试，不启业务；确认原实例和备份保持完整后另选新目录。回退使用保留的原环境及原备份，不能把新库直接交给旧程序。
 
 静态错误码不打印配置/正文；启动子进程日志在数据根/runs/<随机ID>/，PG日志在根/postgres.log。日志仍可能含本机运行信息，应按私有数据管理，不为了排障上传整目录。恢复/启动失败保存的新根先确认已停止，再选择新的全新目录重试；不自动清理失败现场。
 
@@ -135,3 +155,4 @@ npm run build
 |v0.5.0|2026-11-05|Codex|最终85项与第七轮/BGE通过，A/helper独立签收；保留新版异常信号/用户验收范围|
 |v1.0.0|2026-11-06|Codex|整合当前迁移/七schema FORMAT3备份、hold删除清单重放与原key恢复，更新自动补采及旧格式升级限制|
 |v1.1.0|2026-11-06|Codex|新增停机受限财务/删除投影导出与纯文件差异核对；等值不授权上线、unknown不清零|
+|v1.2.0|2026-11-06|Codex|显式同schema跨版新根恢复、原manifest摘要确认及私有回执；保留同版入口和hold，验证范围见DEV029|

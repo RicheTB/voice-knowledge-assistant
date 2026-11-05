@@ -1,0 +1,12 @@
+{
+  "stage": "baseline",
+  "package_version": "0.26.0",
+  "operator_sha256": "be89bef925f53dd94ba13cca06486af6fb054837212db7d0748d52b929c4b5f1",
+  "external_calls": 0,
+  "owned_root": "/private/tmp/vka-dev029-zmuhapbc",
+  "status": "failed",
+  "error_type": "UndefinedTable",
+  "diagnostic": "test probe referenced nonexistent vka_billing.reservations; actual table is operations",
+  "all_owned_pg_stopped_after_failure": true,
+  "fixture_script_sha256": "0782745b10a77869daac00d7f285b3bcdd75ef0f8da19bee880c63b0e289ca45"
+}

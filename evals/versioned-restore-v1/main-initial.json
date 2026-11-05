@@ -1,0 +1,18 @@
+{
+  "stage": "initial_offline_waiting_independent",
+  "joint_tests": 170,
+  "author_policy_tests": 58,
+  "main_cli_tests": 13,
+  "safe_existing_tests": 99,
+  "not_additive_to_other_runs": true,
+  "ruff": "4 files passed",
+  "command": ".venv/bin/pytest -q tests/test_versioned_restore.py tests/test_upgrade_policy.py tests/test_local_delivery_integration.py tests/test_local_recovery_audit.py",
+  "source_sha256": {
+    "scripts/local_mvp.py": "6c991311e79e56f150e3a9ca6e4609a9b67bfe05260e9c9255a8f8e3f9f627ff",
+    "packages/core/vka_core/upgrade_policy.py": "1a517b00e03abd20d14dc2187f955fe92f7936a94a6a46961ef4781f2b37bdb6",
+    "tests/test_versioned_restore.py": "6024d34502f8117dfd222ef1e6a34bd37fbeef66ec47e47798ae42adb2f10f2d",
+    "tests/test_upgrade_policy.py": "6353933f372f4d2770fbf19929c2673232a192b6e4fa43576ad53d2948025322"
+  },
+  "real_pg_not_started": true,
+  "venv_not_switched": true
+}

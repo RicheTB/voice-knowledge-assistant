@@ -1,0 +1,73 @@
+{
+  "format": "vka-recovery-state-v1",
+  "owner_id": "local",
+  "instance_id": "0cebb3f6-dd20-4954-b8cb-de2fde31488c",
+  "captured_at": "2026-11-05T20:40:08.499744+00:00",
+  "tables": {
+    "accounts": [
+      {
+        "version": 1,
+        "monthly_limit_microusd": 1000,
+        "frozen": false
+      }
+    ],
+    "months": [
+      {
+        "month": "2026-11",
+        "spent": 0,
+        "reserved": 20
+      }
+    ],
+    "grants": [
+      {
+        "topic_id": "upgrade-kept",
+        "version": 1,
+        "active": true,
+        "expires_at": "2026-11-06T20:38:00.213566+00:00",
+        "spent": 0,
+        "reserved": 20,
+        "spec_sha256": "e65ecad6c05e7343537be628f028a3b1336e3a4538bd14d3b2177b8471a4117d"
+      }
+    ],
+    "operations": [
+      {
+        "operation_id": "c854f3e9-6d13-459a-91e3-30160052196c",
+        "topic_id": "upgrade-kept",
+        "response_id": "4473b2d2-7b34-4197-b68d-626dfd6a3a41",
+        "month": "2026-11",
+        "grant_version": 1,
+        "spec_sha256": "e65ecad6c05e7343537be628f028a3b1336e3a4538bd14d3b2177b8471a4117d",
+        "input_tokens_bound": 10,
+        "output_tokens_bound": 5,
+        "reserved_microusd": 20,
+        "state": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "actual_microusd": null,
+        "overrun": false,
+        "created_at": "2026-11-05T20:38:00.226716+00:00",
+        "updated_at": "2026-11-05T20:38:00.229757+00:00",
+        "deadline_at": "2026-11-05T20:43:00.220475+00:00"
+      }
+    ],
+    "receipts": [],
+    "deletions": [
+      {
+        "topic_id": "upgrade-deleted",
+        "request_key": "b16639f9-79c9-4788-ac79-bf1cf07c782d",
+        "purged_at": "2026-11-05T20:38:00.238859+00:00"
+      }
+    ],
+    "topics": [
+      {
+        "topic_id": "upgrade-deleted",
+        "privacy_purged": true
+      },
+      {
+        "topic_id": "upgrade-kept",
+        "privacy_purged": false
+      }
+    ]
+  },
+  "sha256": "9295e467ca290df4094a0e06626aaa132a13af2f9a0e0507237ae9f18dc1e135"
+}

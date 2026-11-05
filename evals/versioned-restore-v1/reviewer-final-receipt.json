@@ -1,0 +1,112 @@
+{
+  "task": "DEV-029",
+  "status": "passed_limited_independent_signoff",
+  "signed_at_utc": "2026-11-05T20:49:12.542816+00:00",
+  "base": "8970afd31a2b1ed7fbbd7bd5222443f2ac458403",
+  "branch": "task/DEV-029-versioned-restore",
+  "conclusion": "独立限定签收通过：同schema、同SQL/迁移、固定外部分发/Python/模型manifest/helper条件下，真实0.26 wheel备份到0.27 wheel的新根恢复及既有删除回执查询证据一致。未发现需阻断本票的源码或证据问题。",
+  "scope": [
+    "离线策略、接线、manifest同字节摘要/解析与输入拒绝",
+    "旧restore门禁、AST抽取等价及七路径差分",
+    "主真实正常PG验证的只读证据复核；没有独立启动PG",
+    "源备份及原配置hash、新根绑定、恢复hold、unknown费用、只读投影和既有deletion-receipt get",
+    "恢复editable0.27的磁盘metadata/direct_url、外部分发不变及主记录的启动预检"
+  ],
+  "verification": {
+    "offline_distinct_cases": 200,
+    "offline_breakdown": "170既有 + 26独立新增 + 4 hold/unknown投影；早期25项重复执行不另累计",
+    "readonly_file_cross_checks": {
+      "passed": 84,
+      "total": 84,
+      "source_resources": 71,
+      "target_resources": 72,
+      "SQL_resources": 14,
+      "manifest_inventory_entries": 38
+    },
+    "readonly_check_result": "84/84 passed；这些是文件交叉断言，不是84项额外产品测试",
+    "independent_final_execution": "仅系统Python标准库读取文件、wheel zip和安装元数据；不导入产品，不执行.venv、不运行服务/网络/信号或广测",
+    "evidence_checks": "reviewer-evidence-checks.json",
+    "evidence_checks_sha256": "619a85ce4527a12ccfee457f913db05b0d1a67a9af5f3ecaa501b1d7791ea4ee",
+    "evidence_checker": "reviewer-evidence-check.py",
+    "evidence_checker_sha256": "c29955a9b1a2956967b9d40720e452474698fbc104addc0139e9f2ecb31f5eaf",
+    "offline_report": "reviewer-offline-report.json",
+    "frozen_source_list": "reviewer-source-sha256.txt"
+  },
+  "observed_outcome": {
+    "source_version": "0.26.0",
+    "target_version": "0.27.0",
+    "baseline_wheel_sha256": "160fc6193bf921549d189d8db0d4a4ccf70545b868e90c17ceb1f28d50a17b30",
+    "target_wheel_sha256": "4970e69a212e10f32fdba0131224852d6cb84b70f4b783a8ff65d2c4f898e9b9",
+    "manifest_sha256": "72c81ec3e349d451d594bc3e9d6fafa79ec3a5d6b130303149c2e85e1296c13c",
+    "dump_sha256": "d3bc00b19e996fcd708d4b3a09ae9a8f38c0c10b7497712a9e4403daee8993be",
+    "external_installed_distributions_unchanged": 66,
+    "lock_external_entries_distinction": "主初包报告70是lock集合，实际安装并比较的外部分发为66，不混用两者。",
+    "source_target_resources": "旧wheel71项与manifest逐项一致；新wheel72项与当前源码/回执摘要逐项一致；全部14个SQL资源相同；迁移map相同。",
+    "original_config_and_backup_unchanged": true,
+    "separate_system_id_for_new_root": true,
+    "restored_ready": true,
+    "restore_hold": true,
+    "unknown_operations": 1,
+    "unknown_reserved_microusd": 20,
+    "projection_equal": true,
+    "safe_to_resume": false,
+    "synthetic_fact_counts": {
+      "raw": 1,
+      "messages": 3,
+      "memory": 1,
+      "fees": 1,
+      "deletions": 1,
+      "sealed_scopes": 2
+    },
+    "deletion_receipt": "真实existing-key get结果purged；磁盘回执等于主归档，key和purged_at与两投影一致；非新删除/非replay验证。",
+    "deletion_receipt_sha256": "0b05698e261383cd8b98d8b3ba17c71fe534d247bd62dce7e16dfb52ea03cdc6",
+    "pidfiles_absent_at_final_read": true,
+    "environment_restored": "磁盘METADATA=0.27.0，direct_url指向本仓库editable，实际元数据66外部映射不变；主记录preflight ready。"
+  },
+  "retained_failures_and_corrections": [
+    {
+      "evidence": "main-baseline-failure.json / main-normal-upgrade-initial.py",
+      "failure": "首次facts测试探针误用vka_billing.reservations，UndefinedTable；实际表为operations。",
+      "correction": "仅修验证脚本并增加显式--resume-seeded-baseline；审阅分支确认跳过initialize和seed，主fixed报告明确resumed=true。失败后正常停PG记录保留；未把首次失败算作通过。"
+    },
+    {
+      "evidence": "main-deletion-receipt.json.archival_probe_correction",
+      "failure": "归档内存查询误用ref[deletions]，KeyError发生在写归档文件之前。",
+      "correction": "改为ref[tables][deletions]后落盘；实际PG deletion-receipt命令此前已成功，主明确未重复执行。独立复核先观察到归档不存在，再核对现有归档与实际私有回执一致。"
+    }
+  ],
+  "limitations_and_unchanged_gates": [
+    "本票只实测0.26.0→0.27.0；其它精确源集合的准入由离线策略覆盖，不宣称逐版本真实PG验证。",
+    "仅正常串行PG生命周期；没有异常信号、断电或DEV015异常恢复签收，相关旧缺口保持。",
+    "数据库行/catalog/内部trigger全量等价依赖已审launcher的verify_restored成功和主真实报告；本复核未查询运行中数据库。manifest包含38个inventory项且绑定helper/SQL，投影由独立文件比较佐证，但不是重新执行PG校验。",
+    "模型manifest/helper当前字节摘要和版本约束核对通过；大模型权重未由复核者再次全量读取，真实资产验证来自主运行validate_inputs。",
+    "SHA用于绑定字节和防误选，不是来源认证；固定外部包是名称/版本映射，不是所有第三方安装文件的内容证明。",
+    "恢复hold不解除；unknown不退款。投影相同不证明恢复点后的外部费用/删除尾账齐全，不授予safe_to_resume或真实供应商外发。",
+    "已有deletion-receipt查询已实测；未新增删除或执行replay，不扩大为本次验证了破坏性重放。",
+    "pidfile缺失是只读文件观察，不冒充独立进程扫描；主已记录正常停机。",
+    "共享文档与发布整理由主完成；本签收不代表完整MVP、模型质量或用户最终产品验收。"
+  ],
+  "source_sha256": {
+    "scripts/local_mvp.py": "6c991311e79e56f150e3a9ca6e4609a9b67bfe05260e9c9255a8f8e3f9f627ff",
+    "packages/core/vka_core/upgrade_policy.py": "1a517b00e03abd20d14dc2187f955fe92f7936a94a6a46961ef4781f2b37bdb6",
+    "scripts/pg_snapshot.py": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5",
+    "apps/api/vka_api/main.py": "896e06f3e43fafbb34415ee055e55879b7948bf5d4839facc84207fbecddd050",
+    "pyproject.toml": "c9b6ab2b865bf3b27920262964c3e21af7a37492fe28d3ac06ac06e01ed197bc",
+    "uv.lock": "f98e2e607f15248cc16549c691441475cc4ca0c38268fec9150d057a8933e514"
+  },
+  "findings": [],
+  "remaining_independent_review_items": [],
+  "write_boundary": "仅evals/versioned-restore-v1/reviewer-*；无产品/共享文档/Git/BM修改。",
+  "venv_boundary": "离线冻结后未再调用或修改.venv；最终核对仅将其METADATA和direct_url作为数据读取。",
+  "private_data_boundary": "未读取api-token/text-model秘密文件、未打印完整配置或正文；共享证据只含摘要、计数和必要合成事实状态。",
+  "archived_synthetic_projections": {
+    "status": "four_files_byte_exact_verified",
+    "sha256": {
+      "evals/versioned-restore-v1/synthetic-projections/reference.json": "75fe3cfedabeb7bc22fc559f63914a142883aec14d3dd3b444809e5fecdc1e98",
+      "evals/versioned-restore-v1/synthetic-projections/restored.json": "52ee7e86818cfca40e5b82de5850e482baaefa754c112ebbcf1b13285058fde9",
+      "evals/versioned-restore-v1/synthetic-projections/comparison.json": "85261e20670ea736070e33580e0360b2ccf9cc906d2d467bd7a5f85c558987e9",
+      "evals/versioned-restore-v1/synthetic-projections/upgraded-deletion-receipt.json": "0b05698e261383cd8b98d8b3ba17c71fe534d247bd62dce7e16dfb52ea03cdc6"
+    },
+    "boundary": "仅核对已归档四份合成JSON与此前私有文件摘要；无新增动态测试。"
+  }
+}

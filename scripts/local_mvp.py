@@ -9,6 +9,7 @@ import fcntl
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import re
 import secrets
@@ -64,6 +65,21 @@ CONFIG_KEYS = {
     "prerequisites",
 }
 DUMP_LIMIT = 8 * 1024**3
+BACKUP_KEYS = {
+    "format",
+    "package_version",
+    "created_at",
+    "snapshot_at",
+    "dump",
+    "migrations",
+    "inventory",
+    "resources",
+    "artifacts",
+    "elapsed_seconds",
+    "settings",
+    "external_reconciliation_required",
+    "credentials_included",
+}
 
 
 class LocalError(RuntimeError):
@@ -110,7 +126,7 @@ def read_private(path, limit=2 * 1024**2):
     return raw
 
 
-def read_json(path):
+def parse_json(raw):
     def pairs(values):
         result = {}
         for k, v in values:
@@ -119,7 +135,11 @@ def read_json(path):
             result[k] = v
         return result
 
-    return json.loads(read_private(path), object_pairs_hook=pairs)
+    return json.loads(raw, object_pairs_hook=pairs)
+
+
+def read_json(path):
+    return parse_json(read_private(path))
 
 
 def write_new(path, value):
@@ -961,24 +981,9 @@ def restore(args):
     source, root = absolute(args.backup), absolute(args.root)
     private(source, directory=True)
     meta = read_json(source / "manifest.json")
-    required = {
-        "format",
-        "package_version",
-        "created_at",
-        "snapshot_at",
-        "dump",
-        "migrations",
-        "inventory",
-        "resources",
-        "artifacts",
-        "elapsed_seconds",
-        "settings",
-        "external_reconciliation_required",
-        "credentials_included",
-    }
     if (
         not isinstance(meta, dict)
-        or set(meta) != required
+        or set(meta) != BACKUP_KEYS
         or meta["format"] != FORMAT
         or meta["package_version"] != version("voice-knowledge-assistant")
         or meta["resources"] != resources()
@@ -999,8 +1004,124 @@ def restore(args):
     validate_inputs(c, model=True)
     if artifact_state(c) != meta["artifacts"]:
         fail("restore_artifacts_changed")
+    return restore_verified(source, root, meta, c)
+
+
+def upgrade_restore(args):
+    """Explicit same-schema transition into a new, held root; never alters input."""
+    from vka_core.upgrade_policy import validate_upgrade
+
+    if not args.acknowledge_version_change:
+        fail("version_change_confirmation_required")
+    expected_hash = args.expected_manifest_sha256
+    if not isinstance(expected_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
+        fail("manifest_digest_required")
+    source, root = absolute(args.backup), absolute(args.root)
+    if root == source or source in root.parents:
+        fail("new_separate_restore_directory_required")
+    private(source, directory=True)
+    raw = read_private(source / "manifest.json")
+    if hashlib.sha256(raw).hexdigest() != expected_hash:
+        fail("backup_manifest_changed")
+    meta = parse_json(raw)
+    if (
+        not isinstance(meta, dict)
+        or set(meta) != BACKUP_KEYS
+        or type(meta["format"]) is not int
+        or meta["format"] != FORMAT
+        or meta["credentials_included"] is not False
+        or meta["external_reconciliation_required"] is not True
+    ):
+        fail("backup_version_mismatch")
+    try:
+        for key in ("created_at", "snapshot_at"):
+            if not isinstance(meta[key], str) or datetime.fromisoformat(meta[key]).tzinfo is None:
+                fail("backup_metadata_invalid")
+        if (
+            type(meta["elapsed_seconds"]) not in (int, float)
+            or not math.isfinite(meta["elapsed_seconds"])
+            or meta["elapsed_seconds"] < 0
+            or not isinstance(meta["inventory"], dict)
+        ):
+            fail("backup_metadata_invalid")
+    except (ValueError, OverflowError):
+        fail("backup_metadata_invalid")
+    expected_migrations = {
+        schema: {
+            path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in files("vka_core").joinpath(folder).iterdir()
+            if path.name.endswith(".sql")
+        }
+        for schema, folder in MIGRATIONS.items()
+    }
+    if meta["migrations"] != expected_migrations:
+        fail("migration_version_mismatch")
+    if sha_file(source / "database.dump") != meta["dump"]:
+        fail("backup_hash_mismatch")
+    expected = {"pg_bin", "redis_bin", "web_dist", "model_root", "assets", "api_port"}
+    if not isinstance(meta["settings"], dict) or set(meta["settings"]) != expected:
+        fail("backup_settings_invalid")
+    c = dict(meta["settings"], restore_hold=True)
+    if args.web_dist is not None:
+        c["web_dist"] = str(absolute(args.web_dist))
+    if type(c["api_port"]) is not int or not 1024 <= c["api_port"] <= 65535:
+        fail("invalid_port")
+    for key in expected - {"api_port"}:
+        absolute(c[key])
+    validate_inputs(c, model=True)
+    current_resources = resources()
+    current_artifacts = artifact_state(c)
+    try:
+        policy = validate_upgrade(
+            meta["package_version"],
+            version("voice-knowledge-assistant"),
+            meta["artifacts"],
+            current_artifacts,
+            meta["resources"],
+            current_resources,
+        )
+    except ValueError:
+        fail("upgrade_policy_rejected")
+    receipt = {
+        "status": "facts_verified",
+        "backup_manifest_sha256": expected_hash,
+        "policy": policy,
+        "source_snapshot_at": meta["snapshot_at"],
+        "source_resources_sha256": hashlib.sha256(
+            json.dumps(meta["resources"], sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest(),
+        "target_resources_sha256": hashlib.sha256(
+            json.dumps(current_resources, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest(),
+    }
+    return restore_verified(
+        source,
+        root,
+        meta,
+        c,
+        upgrade_receipt=receipt,
+        approved_artifacts=current_artifacts,
+        approved_resources=current_resources,
+    )
+
+
+def restore_verified(
+    source,
+    root,
+    meta,
+    c,
+    *,
+    upgrade_receipt=None,
+    approved_artifacts=None,
+    approved_resources=None,
+):
+    """Shared import and exact facts check after the caller's distinct version gate."""
     started = time.monotonic()
     c = create_root(root, c)
+    if approved_artifacts is not None and (
+        c["prerequisites"] != approved_artifacts or resources() != approved_resources
+    ):
+        fail("upgrade_runtime_changed")
     copied = root / "restore-input.dump"
     inp = os.open(source / "database.dump", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     out = os.open(copied, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
@@ -1039,11 +1160,17 @@ def restore(args):
         )
         with connect(root) as conn:
             verify_restored(conn, meta)
+        if upgrade_receipt is not None:
+            if artifact_state(c) != approved_artifacts or resources() != approved_resources:
+                fail("upgrade_runtime_changed")
+            write_new(root / "upgrade-receipt.json", upgrade_receipt)
         c.update(system_id=system_id, ready=True)
         update_config(root, c)
     copied.unlink()
     return {
-        "status": "restored_stopped_hold",
+        "status": "upgraded_stopped_hold"
+        if upgrade_receipt is not None
+        else "restored_stopped_hold",
         "root": str(root),
         "snapshot_at": meta["snapshot_at"],
         "elapsed_seconds": time.monotonic() - started,
@@ -1165,6 +1292,12 @@ def main(argv=None):
     load = commands.add_parser("restore")
     load.add_argument("--root", type=Path, required=True)
     load.add_argument("--backup", type=Path, required=True)
+    upgrade = commands.add_parser("upgrade-restore", allow_abbrev=False)
+    upgrade.add_argument("--root", type=Path, required=True)
+    upgrade.add_argument("--backup", type=Path, required=True)
+    upgrade.add_argument("--expected-manifest-sha256", required=True)
+    upgrade.add_argument("--acknowledge-version-change", action="store_true")
+    upgrade.add_argument("--web-dist", type=Path)
     export_audit = commands.add_parser("export-recovery-state", allow_abbrev=False)
     export_audit.add_argument("--root", type=Path, required=True)
     export_audit.add_argument("--output", type=Path, required=True)
@@ -1201,6 +1334,7 @@ def main(argv=None):
                 "run": serve,
                 "backup": backup,
                 "restore": restore,
+                "upgrade-restore": upgrade_restore,
                 "export-recovery-state": export_recovery_state,
                 "compare-recovery-state": compare_recovery_state,
                 "replay-deletion": privacy_operation,

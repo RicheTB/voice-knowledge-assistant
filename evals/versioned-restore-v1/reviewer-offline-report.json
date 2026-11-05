@@ -1,0 +1,70 @@
+{
+  "task": "DEV-029",
+  "phase": "offline_independent_review",
+  "recorded_at_utc": "2026-11-05T20:35:47Z",
+  "base_and_head": "8970afd31a2b1ed7fbbd7bd5222443f2ac458403",
+  "branch": "task/DEV-029-versioned-restore",
+  "task_contract": "docs/tasks/DEV-029.md v0.2.0",
+  "conclusion": "离线初审未发现阻断问题；尚未最终签收，等待主提供真实0.26 wheel到0.27 wheel及PG证据。",
+  "venv_dynamic_tests": "已完成并冻结；允许主切换本仓库venv。复核者此后不再调用该venv，除非重新协调。",
+  "identity_registration": "实际gpt-6-astra inherited high由主登记；本复核未修改BM或任务票。",
+  "environment": {
+    "python": "3.11.16",
+    "project_metadata_version_before_main_switch": "0.22.0",
+    "core_source": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/__init__.py",
+    "limitation": "现有editable元数据版本陈旧；接线测试明确stub source=0.26.0 / target=0.27.0，不将此离线结果称为真实wheel升级。"
+  },
+  "verification": {
+    "existing_suites": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -m pytest -p no:cacheprovider --basetemp=evals/versioned-restore-v1/reviewer-existing-tmp -q tests/test_upgrade_policy.py tests/test_versioned_restore.py tests/test_local_delivery_integration.py tests/test_local_recovery_audit.py",
+      "result": "170 passed in 0.52s",
+      "log": "reviewer-existing-tests.log"
+    },
+    "independent_and_hold_unknown": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -m pytest -p no:cacheprovider --basetemp=evals/versioned-restore-v1/reviewer-final-tmp -q evals/versioned-restore-v1/reviewer-extra-tests.py tests/test_recovery_audit.py::test_equal_projection_never_permits_resume_and_preserves_unresolved",
+      "result": "30 passed in 0.44s (26 independent + 4 existing projection cases)",
+      "log": "reviewer-final-tests.log"
+    },
+    "earlier_independent_run": "25 passed in 0.71s; followed by adding one dump-change case and rerunning. This earlier run is not added to unique coverage.",
+    "distinct_cases_passed": 200,
+    "new_tests": "reviewer-extra-tests.py",
+    "lint": "未独立重跑Ruff；用户提供四实现/测试文件已通过的作者结果，不将其计作本复核执行。"
+  },
+  "findings": [],
+  "checked_contracts": [
+    "纯策略无文件/PG/网络/环境依赖；精确源集合0.22.0/0.23.0/0.24.0/0.25.0/0.26.0，目标更高0.x正式三段版本，项目installed版本与参数一致。",
+    "artifact八键闭集、hash结构及非bool非负字节数、Web路径/index/数量/总量、resources规范路径/包根/扩展和摘要校验；非空SQL子集严格相同，Python变化有序记入回执。",
+    "外部发行包名称/版本映射、Python版本、模型manifest、snapshot helper保持相同；新旧运行器/项目元数据/lock/Web变化仅在显式upgrade入口允许。依赖固定是当前契约的版本映射，不宣称所有第三方包字节哈希相等。",
+    "显式ack和SHA门禁；manifest仅read_private一次，摘要计算和parse_json消费同一raw；顶层和嵌套重复键均拒绝。摘要不是来源签名。",
+    "migrations在创建根前与当前SQL逐项核对；完整resources SQL子集由纯策略核对。导入后verify_restored仍先建立REPEATABLE READ，再核对迁移和inventory。",
+    "inventory仍遍历全部七schema表行、序列状态与pg_snapshot完整catalog；内部trigger逻辑沿用未改动helper。当前与基线helper文件SHA相同，未执行真实数据库catalog验证。",
+    "新根通过create_root的mkdir排他创建；upgrade拒绝backup自身或其子目录，absolute沿用拒绝symlink/上跳；不写原backup或配置。独立成功/失败stub均断言原manifest和dump字节未变。",
+    "初始批准artifact/resources与create_root绑定结果重验；事实核验后再次重验artifact/resources，随后私有0600回执写入成功才发布ready。",
+    "反例尝试覆盖未发布源版本、JSON重复键、CLI确认/摘要缩写、初始artifact漂移、导入后artifact/源码漂移、导入失败、事实不符、回执写失败，以及初次校验后dump被合成并发修改；均拒绝且不ready。没有对正常停机以外的生命周期异常作新保证。",
+    "普通restore差分执行成功、版本不符、资源不符、artifact不符、dump不符、导入失败、事实不符七路径，与base结果/配置/事件顺序一致。",
+    "AST验证将当前restore的门禁和restore_verified按upgrade_receipt=None/approved_artifacts=None展开，仅将旧局部required等价替换为BACKUP_KEYS，所得旧restore主体与base完全相同。read_json抽取、create_root、artifact_state、verify_restored、verify_migrations、inventory也核对AST等价。",
+    "restore_hold始终true；恢复导入不启动业务、不清算unknown。既有恢复只读比较在unknown/dispatching/settled/released四状态均不授予safe_to_resume，不修改hold或输入事实。"
+  ],
+  "remaining_for_main_real_evidence": [
+    "旧0.26和新0.27固定wheel实际安装、import来源及版本；外部安装包/Python一致，模型真实资产核验，helper相同。",
+    "原版0.26生成的FORMAT3 manifest实际字节hash、dump及原根配置在升级前后保持不变；合成原件/已保存会话偏好/unknown费用数据确实存在。",
+    "0.27 upgrade-restore到独立全新根成功，完整迁移/行/序列/catalog/内部trigger事实核对通过；私有回执字段与实际源/目标绑定一致。",
+    "恢复后ready=true但hold=true，unknown占额保留，业务和供应商未启动；只读投影及既有删除恢复入口可用。",
+    "正常串行PG停机回执，一SHM槽约束未突破；最后恢复本仓库editable，核对最终版本元数据及源码hash。",
+    "仅主执行PG；本复核只读其证据后再给最终结论，不以离线stub代替这些结果。"
+  ],
+  "scope": {
+    "written": "仅evals/versioned-restore-v1/reviewer-*（报告、测试、基线源码快照、日志、测试临时目录及hash）",
+    "read_only_git": "branch/status/diff/show/rev-parse；未修改Git状态或对象",
+    "not_performed": ["实现或共享文档修改", "Git写入", "BM访问或写入", "test_local_mvp全套或任意其中的DEV015异常探针", "PG/initdb", "浏览器", "网络", "新依赖", "信号安装或发送", "子Agent", "venv安装或切换"]
+  },
+  "source_hash_file": "reviewer-source-sha256.txt",
+  "critical_sha256": {
+    "scripts/local_mvp.py": "6c991311e79e56f150e3a9ca6e4609a9b67bfe05260e9c9255a8f8e3f9f627ff",
+    "packages/core/vka_core/upgrade_policy.py": "1a517b00e03abd20d14dc2187f955fe92f7936a94a6a46961ef4781f2b37bdb6",
+    "scripts/pg_snapshot.py": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5",
+    "apps/api/vka_api/main.py": "896e06f3e43fafbb34415ee055e55879b7948bf5d4839facc84207fbecddd050",
+    "pyproject.toml": "c9b6ab2b865bf3b27920262964c3e21af7a37492fe28d3ac06ac06e01ed197bc",
+    "uv.lock": "f98e2e607f15248cc16549c691441475cc4ca0c38268fec9150d057a8933e514"
+  }
+}

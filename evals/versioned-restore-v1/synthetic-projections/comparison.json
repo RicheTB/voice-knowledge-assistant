@@ -1,0 +1,71 @@
+{
+  "format": "vka-recovery-comparison-v1",
+  "owner_id": "local",
+  "instance_id": "0cebb3f6-dd20-4954-b8cb-de2fde31488c",
+  "reference_sha256": "e7e05f7aba92e91b5faefb7bfc2b099764fa22ce53f9d5ff1454fccbba95b5ba",
+  "restored_sha256": "9295e467ca290df4094a0e06626aaa132a13af2f9a0e0507237ae9f18dc1e135",
+  "equal_projection": true,
+  "differences": {
+    "accounts": {
+      "missing_in_restored": [],
+      "extra_in_restored": [],
+      "changed": []
+    },
+    "months": {
+      "missing_in_restored": [],
+      "extra_in_restored": [],
+      "changed": []
+    },
+    "grants": {
+      "missing_in_restored": [],
+      "extra_in_restored": [],
+      "changed": []
+    },
+    "operations": {
+      "missing_in_restored": [],
+      "extra_in_restored": [],
+      "changed": []
+    },
+    "receipts": {
+      "missing_in_restored": [],
+      "extra_in_restored": [],
+      "changed": []
+    },
+    "deletions": {
+      "missing_in_restored": [],
+      "extra_in_restored": [],
+      "changed": []
+    },
+    "topics": {
+      "missing_in_restored": [],
+      "extra_in_restored": [],
+      "changed": []
+    }
+  },
+  "unresolved": {
+    "reference": [
+      {
+        "operation_id": "c854f3e9-6d13-459a-91e3-30160052196c",
+        "topic_id": "upgrade-kept",
+        "state": "unknown",
+        "reserved_microusd": 20
+      }
+    ],
+    "restored": [
+      {
+        "operation_id": "c854f3e9-6d13-459a-91e3-30160052196c",
+        "topic_id": "upgrade-kept",
+        "state": "unknown",
+        "reserved_microusd": 20
+      }
+    ]
+  },
+  "consistency_issues": {
+    "reference": [],
+    "restored": []
+  },
+  "external_verification_required": true,
+  "safe_to_resume": false,
+  "modifies_restore_hold": false,
+  "coverage": "bounded_owner_financial_and_topic_deletion_projection_only"
+}

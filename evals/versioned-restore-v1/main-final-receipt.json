@@ -1,0 +1,63 @@
+{
+  "task": "DEV-029",
+  "status": "engineering_complete_limited",
+  "version": "0.27.0",
+  "actors": [
+    {
+      "role": "integration_cli_actual_pg",
+      "agent": "Codex",
+      "id": "01a0c21b-9bf6-70d3-9896-385321ddb39e",
+      "model": "gpt-6-astra"
+    },
+    {
+      "role": "pure_policy_author",
+      "agent": "Nash",
+      "id": "01a1ad62-0e00-7a21-87f6-1b138b2506ee",
+      "model": "gpt-6.1-terra",
+      "reasoning_effort": "high",
+      "closed": true
+    },
+    {
+      "role": "independent_reviewer",
+      "agent": "Pascal",
+      "id": "01a1ad68-de28-7e51-9dbe-f161c3c21152",
+      "model": "gpt-6-astra (inherited)",
+      "reasoning_effort": "high",
+      "closed": true
+    }
+  ],
+  "main_tests": 170,
+  "independent_distinct_cases": 200,
+  "independent_file_cross_assertions": 84,
+  "do_not_add_overlapping_test_counts": true,
+  "ruff": "four implementation/test files passed",
+  "actual_pg": "0.26 wheel original backup -> 0.27 wheel new held root; complete verify_restored passed",
+  "deletion_receipt": "existing-key get only; purged; no destructive replay",
+  "editable_restored": "0.27.0; preflight ready",
+  "external_installed_unchanged": 66,
+  "external_lock_records_unchanged": 70,
+  "source_sha256": {
+    "scripts/local_mvp.py": "6c991311e79e56f150e3a9ca6e4609a9b67bfe05260e9c9255a8f8e3f9f627ff",
+    "packages/core/vka_core/upgrade_policy.py": "1a517b00e03abd20d14dc2187f955fe92f7936a94a6a46961ef4781f2b37bdb6",
+    "scripts/pg_snapshot.py": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5",
+    "apps/api/vka_api/main.py": "896e06f3e43fafbb34415ee055e55879b7948bf5d4839facc84207fbecddd050",
+    "pyproject.toml": "c9b6ab2b865bf3b27920262964c3e21af7a37492fe28d3ac06ac06e01ed197bc",
+    "uv.lock": "f98e2e607f15248cc16549c691441475cc4ca0c38268fec9150d057a8933e514",
+    "tests/test_versioned_restore.py": "6024d34502f8117dfd222ef1e6a34bd37fbeef66ec47e47798ae42adb2f10f2d",
+    "tests/test_upgrade_policy.py": "6353933f372f4d2770fbf19929c2673232a192b6e4fa43576ad53d2948025322"
+  },
+  "external_business_calls": 0,
+  "wheel_sha256": "4970e69a212e10f32fdba0131224852d6cb84b70f4b783a8ff65d2c4f898e9b9",
+  "owned_root_cleanup": "main-cleanup.json",
+  "limits": [
+    "本票只实测0.26.0→0.27.0；其它精确源集合的准入由离线策略覆盖，不宣称逐版本真实PG验证。",
+    "仅正常串行PG生命周期；没有异常信号、断电或DEV015异常恢复签收，相关旧缺口保持。",
+    "数据库行/catalog/内部trigger全量等价依赖已审launcher的verify_restored成功和主真实报告；本复核未查询运行中数据库。manifest包含38个inventory项且绑定helper/SQL，投影由独立文件比较佐证，但不是重新执行PG校验。",
+    "模型manifest/helper当前字节摘要和版本约束核对通过；大模型权重未由复核者再次全量读取，真实资产验证来自主运行validate_inputs。",
+    "SHA用于绑定字节和防误选，不是来源认证；固定外部包是名称/版本映射，不是所有第三方安装文件的内容证明。",
+    "恢复hold不解除；unknown不退款。投影相同不证明恢复点后的外部费用/删除尾账齐全，不授予safe_to_resume或真实供应商外发。",
+    "已有deletion-receipt查询已实测；未新增删除或执行replay，不扩大为本次验证了破坏性重放。",
+    "pidfile缺失是只读文件观察，不冒充独立进程扫描；主已记录正常停机。",
+    "共享文档与发布整理由主完成；本签收不代表完整MVP、模型质量或用户最终产品验收。"
+  ]
+}
