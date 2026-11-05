@@ -1,0 +1,50 @@
+--- before/api.ts
++++ after/api.ts
+@@ -3,6 +3,7 @@
+ }
+ export const aborted = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
+ const abortError = () => new DOMException('Request superseded', 'AbortError');
++type CollectionTask = { id: string; cancelRequested: boolean };
+ 
+ /** One session, memory only. Disposal aborts every request and erases the credential. */
+ export class Api {
+@@ -11,11 +12,39 @@
+   private uploading = false;
+   /** Pending collection keys only; never persisted, shared across topic/view switches. */
+   readonly collectionKeys = new Map<string, string>();
++  /** Known identities outlive the panel and terminal replies, until session disposal. */
++  private collectionTasks = new Map<string, Map<string, CollectionTask>>();
+   constructor(private token: string, private unauthorized: () => void) {}
++  collectionTask(topic: string, key: string): Readonly<CollectionTask> | undefined {
++    return this.collectionTasks.get(topic)?.get(key);
++  }
++  rememberCollectionTask(topic: string, key: string, id: string) {
++    if (this.closed) throw abortError();
++    const known = this.collectionTask(topic, key);
++    if (known && known.id !== id) throw new ApiError(502, 'invalid_response');
++    if (!known) {
++      let tasks = this.collectionTasks.get(topic);
++      if (!tasks) { tasks = new Map(); this.collectionTasks.set(topic, tasks); }
++      tasks.set(key, { id, cancelRequested: false });
++    }
++  }
++  beginCollectionCancel(topic: string, key: string, id: string) {
++    this.rememberCollectionTask(topic, key, id);
++    const task = this.collectionTasks.get(topic)!.get(key)!;
++    if (task.cancelRequested) return false;
++    // Mark before sending: true, false, invalid and lost replies all require GET recovery.
++    task.cancelRequested = true;
++    return true;
++  }
++  finishCollectionTask(topic: string, key: string, id: string) {
++    this.rememberCollectionTask(topic, key, id);
++    this.collectionTasks.get(topic)!.get(key)!.cancelRequested = false;
++  }
+   dispose() {
+     this.closed = true;
+     this.token = '';
+     this.collectionKeys.clear();
++    this.collectionTasks.clear();
+     for (const controller of this.controllers) controller.abort();
+     this.controllers.clear();
+   }

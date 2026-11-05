@@ -3,20 +3,62 @@ export class ApiError extends Error {
 }
 export const aborted = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
 const abortError = () => new DOMException('Request superseded', 'AbortError');
+type CollectionTask = { id: string; cancelRequested: boolean };
 
 /** One session, memory only. Disposal aborts every request and erases the credential. */
 export class Api {
   private controllers = new Set<AbortController>();
   private closed = false;
+  private uploading = false;
+  /** Pending collection keys only; never persisted, shared across topic/view switches. */
+  readonly collectionKeys = new Map<string, string>();
+  /** Known identities outlive the panel and terminal replies, until session disposal. */
+  private collectionTasks = new Map<string, Map<string, CollectionTask>>();
   constructor(private token: string, private unauthorized: () => void) {}
+  collectionTask(topic: string, key: string): Readonly<CollectionTask> | undefined {
+    return this.collectionTasks.get(topic)?.get(key);
+  }
+  rememberCollectionTask(topic: string, key: string, id: string) {
+    if (this.closed) throw abortError();
+    const known = this.collectionTask(topic, key);
+    if (known && known.id !== id) throw new ApiError(502, 'invalid_response');
+    if (!known) {
+      let tasks = this.collectionTasks.get(topic);
+      if (!tasks) { tasks = new Map(); this.collectionTasks.set(topic, tasks); }
+      tasks.set(key, { id, cancelRequested: false });
+    }
+  }
+  beginCollectionCancel(topic: string, key: string, id: string) {
+    this.rememberCollectionTask(topic, key, id);
+    const task = this.collectionTasks.get(topic)!.get(key)!;
+    if (task.cancelRequested) return false;
+    // Mark before sending: true, false, invalid and lost replies all require GET recovery.
+    task.cancelRequested = true;
+    return true;
+  }
+  finishCollectionTask(topic: string, key: string, id: string) {
+    this.rememberCollectionTask(topic, key, id);
+    this.collectionTasks.get(topic)!.get(key)!.cancelRequested = false;
+  }
   dispose() {
     this.closed = true;
     this.token = '';
+    this.collectionKeys.clear();
+    this.collectionTasks.clear();
     for (const controller of this.controllers) controller.abort();
     this.controllers.clear();
   }
   async request<T>(path: string, signal: AbortSignal, body?: unknown, method = body === undefined ? 'GET' : 'POST', timeoutMs = 45_000): Promise<T> {
     return this.transport(path, signal, body, method, response => response.json() as Promise<T>, timeoutMs);
+  }
+  async upload<T>(path: string, signal: AbortSignal, body: Blob, mediaType: string): Promise<T> {
+    if (this.closed || signal.aborted) throw abortError();
+    if (!['text/plain', 'text/markdown', 'text/html', 'application/pdf'].includes(mediaType) || body.size < 1 || body.size > 20 * 1024 * 1024) throw new ApiError(422, 'invalid_source');
+    if (this.uploading) throw new ApiError(429, 'upload_busy');
+    this.uploading = true;
+    try {
+      return await this.transport(path, signal, body, 'POST', response => response.json() as Promise<T>, 35_000, 'application/json', mediaType);
+    } finally { this.uploading = false; }
   }
   async stream(path: string, signal: AbortSignal, consume: (body: ReadableStream<Uint8Array>, signal: AbortSignal) => Promise<void>) {
     return this.transport(path, signal, undefined, 'GET', async (response, live) => {
@@ -24,7 +66,7 @@ export class Api {
       await consume(response.body, live);
     }, 45_000, 'text/event-stream');
   }
-  private async transport<T>(path: string, signal: AbortSignal, body: unknown, method: string, decode: (response: Response, live: AbortSignal) => Promise<T>, timeoutMs: number, accept = 'application/json'): Promise<T> {
+  private async transport<T>(path: string, signal: AbortSignal, body: unknown, method: string, decode: (response: Response, live: AbortSignal) => Promise<T>, timeoutMs: number, accept = 'application/json', binaryType?: string): Promise<T> {
     if (this.closed || signal.aborted) throw abortError();
     const controller = new AbortController();
     const cancel = () => controller.abort();
@@ -35,8 +77,8 @@ export class Api {
     try {
       const response = await fetch(path, {
         method,
-        headers: { Authorization: `Bearer ${this.token}`, ...(accept === 'text/event-stream' ? { Accept: accept } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        headers: { Authorization: `Bearer ${this.token}`, ...(accept === 'text/event-stream' ? { Accept: accept } : {}), ...(body === undefined ? {} : { 'Content-Type': binaryType ?? 'application/json' }) },
+        body: body === undefined ? undefined : binaryType ? body as Blob : JSON.stringify(body),
         signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error',
       });
       if (this.closed || signal.aborted) throw abortError();
@@ -99,6 +141,16 @@ export class Requests {
     this.controllers.add(controller);
     try { await this.api.stream(path, controller.signal, consume); }
     finally { this.controllers.delete(controller); }
+  }
+  async upload<T>(path: string, body: Blob, mediaType: string): Promise<T> {
+    const controller = new AbortController();
+    const version = this.version;
+    this.controllers.add(controller);
+    try {
+      const value = await this.api.upload<T>(path, controller.signal, body, mediaType);
+      if (version !== this.version) throw abortError();
+      return value;
+    } finally { this.controllers.delete(controller); }
   }
 }
 

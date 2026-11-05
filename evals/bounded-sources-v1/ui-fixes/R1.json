@@ -1,0 +1,12 @@
+{
+  "cancelRequests": [
+    {
+      "path": "/v1/topics/topic-a/collections/11111111-1111-1111-1111-111111111111/cancel",
+      "method": "POST",
+      "emptyBody": true
+    }
+  ],
+  "pendingKey": "source-f5419c9b-0e91-4296-aa16-8902ea573f25",
+  "buttonEnabled": false,
+  "feedback": "无法连接本机服务，请检查 API 后显式重试。 取消结果未知，未自动重发，请仅查询原任务。"
+}

@@ -1,0 +1,63 @@
+{
+  "environment": {
+    "platform": "macOS-26.1-arm64-arm-64bit",
+    "python": "3.11.16 (main, Sep  1 2026, 14:08:22) [Clang 22.1.3 ]",
+    "openssl": "OpenSSL 3.5.8 25 Aug 2026",
+    "pypdf": "6.21.4",
+    "pytest": "9.2.0"
+  },
+  "files": {
+    "REVIEW.md": {
+      "bytes": 16931,
+      "sha256": "380ebbc20e7d66a38b918aebc3b8b1086a344eaf41cf8532e2aed49c5281a327"
+    },
+    "BRIEF.md": {
+      "bytes": 2186,
+      "sha256": "684574c23be178a3f389a69d9034941d1fc2f4937c96a3b06c9398ed3b24ad9b"
+    },
+    "probes.py": {
+      "bytes": 25967,
+      "sha256": "0a258cde319b9edece96ae7cca52d813704a27fe9566d2542664f53dbb93313a"
+    },
+    "run_existing.py": {
+      "bytes": 1740,
+      "sha256": "324a800acb2387f4ba3b0c19ba646825dcbfc7ab52f3feb76097b33da78b38b2"
+    },
+    "verify_hashes.py": {
+      "bytes": 1695,
+      "sha256": "0f25645e873c483749b008d8689441e24c1c1bdeb7b7507121df2d1f9e2a8b88"
+    },
+    "results-final.json": {
+      "bytes": 47862,
+      "sha256": "8c546f8ce8dcad505f3c55f7b3a63a62ed9c1933d6205e1fd8dfa37e2bc0da61"
+    },
+    "probes-final.log": {
+      "bytes": 35742,
+      "sha256": "953179078ad566db0f9eb5945fbfb5b110f026c75ac233e021294b113ad7d931"
+    },
+    "existing-final.log": {
+      "bytes": 500,
+      "sha256": "dc31d63e64f0bc795322efb66029c7f9481e68410fd904d3041f51736105b85c"
+    },
+    "frozen-hashes.json": {
+      "bytes": 1495,
+      "sha256": "83a7ba3d66936f0ce8bc3ad2fd3a1f0b9e4554326b3a17427f6daede2498341a"
+    },
+    "fixture-field_aa.pdf": {
+      "bytes": 982,
+      "sha256": "6d2fe92921d1a5ba84d19f52afe2180b1ea096489f75c6da7bd8906f1e7ad81e"
+    },
+    "fixture-outline_js.pdf": {
+      "bytes": 909,
+      "sha256": "3f7cefabbc9a28233a8f813c1f03cff9191d6a94664ba195e9a33f9859bc1b16"
+    },
+    "tls.cnf": {
+      "bytes": 308,
+      "sha256": "4bdf92618197b349cf1dab0aed3d59ff4ac7061457680cf8acc84613bfb635b6"
+    },
+    "fixture.crt": {
+      "bytes": 1159,
+      "sha256": "f4a868bdacec378640e940252c8f58ba05eaf4344115d066ac22f6b7a3460bab"
+    }
+  }
+}

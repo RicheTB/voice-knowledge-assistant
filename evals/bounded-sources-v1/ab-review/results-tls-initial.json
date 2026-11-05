@@ -1,0 +1,1270 @@
+{
+  "summary": {
+    "total": 63,
+    "passed": 47,
+    "failed": [
+      "chunk_te_trailing_space",
+      "chunk_bad_data_separator",
+      "chunk_missing_final_blank",
+      "chunk_nonhex_plus",
+      "pdf_field_aa",
+      "pdf_outline_js",
+      "html_selfclose_script",
+      "html_selfclose_style",
+      "html_selfclose_iframe",
+      "html_selfclose_object",
+      "html_selfclose_template",
+      "html_selfclose_svg",
+      "html_selfclose_noscript",
+      "html_malformed_comment",
+      "cli_bad_html",
+      "cli_pdf_field_aa"
+    ]
+  },
+  "results": [
+    {
+      "name": "tls_real_pin_sni_single_dns_anonymous",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 5,
+          "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          "raw_prefix": "b'hello'",
+          "attempts": 1,
+          "redirects": 0,
+          "fetch_elapsed_s": 0.0053
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.01
+    },
+    {
+      "name": "tls_untrusted",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0016
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0022
+    },
+    {
+      "name": "tls_wrong_hostname",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0021
+        },
+        "events": [
+          [
+            "dns",
+            "wrong.fixture.test"
+          ],
+          [
+            "admit",
+            "https://wrong.fixture.test/"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "wrong.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0027
+    },
+    {
+      "name": "redirect_allowed",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 5,
+          "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          "raw_prefix": "b'hello'",
+          "attempts": 2,
+          "redirects": 1,
+          "fetch_elapsed_s": 0.0028
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ],
+          [
+            "dns",
+            "next.fixture.test"
+          ],
+          [
+            "admit",
+            "https://next.fixture.test/target"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "next.fixture.test"
+          ],
+          [
+            "request",
+            "GET /target HTTP/1.1"
+          ]
+        ],
+        "requests": 2
+      },
+      "elapsed_s": 0.0033
+    },
+    {
+      "name": "redirect_denied_host",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "host_denied",
+          "fetch_elapsed_s": 0.0015
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.1028
+    },
+    {
+      "name": "redirect_denied_second_admission",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "host_denied",
+          "fetch_elapsed_s": 0.0022
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ],
+          [
+            "dns",
+            "next.fixture.test"
+          ],
+          [
+            "admit",
+            "https://next.fixture.test/target"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.1031
+    },
+    {
+      "name": "redirect_same_host_private",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0041
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ],
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.1057
+    },
+    {
+      "name": "dns_mixed_127.0.0.1",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0001
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.001
+    },
+    {
+      "name": "dns_mixed_10.0.0.1",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0002
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0009
+    },
+    {
+      "name": "dns_mixed_169.254.169.254",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0001
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0009
+    },
+    {
+      "name": "dns_mixed_::1",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0002
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0011
+    },
+    {
+      "name": "dns_mixed_::ffff:93.184.216.34",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0002
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0011
+    },
+    {
+      "name": "dns_mixed_2002:0808:0808::1",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0002
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0011
+    },
+    {
+      "name": "dns_mixed_ff02::1",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0002
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0014
+    },
+    {
+      "name": "deadline_real_headers",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "timeout",
+          "fetch_elapsed_s": 0.2219
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.2228
+    },
+    {
+      "name": "deadline_real_body",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "timeout",
+          "fetch_elapsed_s": 0.2213
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.2226
+    },
+    {
+      "name": "deadline_real_chunks",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "timeout",
+          "fetch_elapsed_s": 0.2212
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.2222
+    },
+    {
+      "name": "cancel_real_body",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "cancelled",
+          "fetch_elapsed_s": 0.0023
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0031
+    },
+    {
+      "name": "chunk_valid",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 5,
+          "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          "raw_prefix": "b'hello'",
+          "attempts": 1,
+          "redirects": 0,
+          "fetch_elapsed_s": 0.0021
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0025
+    },
+    {
+      "name": "chunk_te_trailing_space",
+      "passed": false,
+      "error": "{'outcome': {'code': 'success', 'length': 15, 'sha256': '1d776e2fe456054d29a304ac4fdc70ecf6dd085237a7f0dff8bdeababec372fd', 'raw_prefix': \"b'5\\\\r\\\\nhello\\\\r\\\\n0\\\\r\\\\n\\\\r\\\\n'\", 'attempts': 1, 'redirects': 0, 'fetch_elapsed_s': 0.0016}, 'events': [['dns', 'source.fixture.test'], ['admit', 'https://source.fixture.test/article?synthetic=yes'], ['pin', ['93.184.216.34', 443]], ['sni', 'source.fixture.test'], ['request', 'GET /article?synthetic=yes HTTP/1.1']], 'requests': 1}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 387, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 205, in http_case\n    assert f.result['raw'] == expected_body, evidence\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'outcome': {'code': 'success', 'length': 15, 'sha256': '1d776e2fe456054d29a304ac4fdc70ecf6dd085237a7f0dff8bdeababec372fd', 'raw_prefix': \"b'5\\\\r\\\\nhello\\\\r\\\\n0\\\\r\\\\n\\\\r\\\\n'\", 'attempts': 1, 'redirects': 0, 'fetch_elapsed_s': 0.0016}, 'events': [['dns', 'source.fixture.test'], ['admit', 'https://source.fixture.test/article?synthetic=yes'], ['pin', ['93.184.216.34', 443]], ['sni', 'source.fixture.test'], ['request', 'GET /article?synthetic=yes HTTP/1.1']], 'requests': 1}\n",
+      "elapsed_s": 0.0024
+    },
+    {
+      "name": "chunk_bad_data_separator",
+      "passed": false,
+      "error": "{'outcome': {'code': 'success', 'length': 5, 'sha256': '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824', 'raw_prefix': \"b'hello'\", 'attempts': 1, 'redirects': 0, 'fetch_elapsed_s': 0.0014}, 'events': [['dns', 'source.fixture.test'], ['admit', 'https://source.fixture.test/article?synthetic=yes'], ['pin', ['93.184.216.34', 443]], ['sni', 'source.fixture.test'], ['request', 'GET /article?synthetic=yes HTTP/1.1']], 'requests': 1}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 387, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 203, in http_case\n    assert outcome['code'] == expected, evidence\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'outcome': {'code': 'success', 'length': 5, 'sha256': '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824', 'raw_prefix': \"b'hello'\", 'attempts': 1, 'redirects': 0, 'fetch_elapsed_s': 0.0014}, 'events': [['dns', 'source.fixture.test'], ['admit', 'https://source.fixture.test/article?synthetic=yes'], ['pin', ['93.184.216.34', 443]], ['sni', 'source.fixture.test'], ['request', 'GET /article?synthetic=yes HTTP/1.1']], 'requests': 1}\n",
+      "elapsed_s": 0.0019
+    },
+    {
+      "name": "chunk_missing_final_blank",
+      "passed": false,
+      "error": "{'outcome': {'code': 'success', 'length': 5, 'sha256': '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824', 'raw_prefix': \"b'hello'\", 'attempts': 1, 'redirects': 0, 'fetch_elapsed_s': 0.0017}, 'events': [['dns', 'source.fixture.test'], ['admit', 'https://source.fixture.test/article?synthetic=yes'], ['pin', ['93.184.216.34', 443]], ['sni', 'source.fixture.test'], ['request', 'GET /article?synthetic=yes HTTP/1.1']], 'requests': 1}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 387, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 203, in http_case\n    assert outcome['code'] == expected, evidence\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'outcome': {'code': 'success', 'length': 5, 'sha256': '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824', 'raw_prefix': \"b'hello'\", 'attempts': 1, 'redirects': 0, 'fetch_elapsed_s': 0.0017}, 'events': [['dns', 'source.fixture.test'], ['admit', 'https://source.fixture.test/article?synthetic=yes'], ['pin', ['93.184.216.34', 443]], ['sni', 'source.fixture.test'], ['request', 'GET /article?synthetic=yes HTTP/1.1']], 'requests': 1}\n",
+      "elapsed_s": 0.0022
+    },
+    {
+      "name": "chunk_truncated_payload",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.002
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0025
+    },
+    {
+      "name": "chunk_nonhex_plus",
+      "passed": false,
+      "error": "{'outcome': {'code': 'success', 'length': 5, 'sha256': '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824', 'raw_prefix': \"b'hello'\", 'attempts': 1, 'redirects': 0, 'fetch_elapsed_s': 0.0018}, 'events': [['dns', 'source.fixture.test'], ['admit', 'https://source.fixture.test/article?synthetic=yes'], ['pin', ['93.184.216.34', 443]], ['sni', 'source.fixture.test'], ['request', 'GET /article?synthetic=yes HTTP/1.1']], 'requests': 1}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 387, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 203, in http_case\n    assert outcome['code'] == expected, evidence\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'outcome': {'code': 'success', 'length': 5, 'sha256': '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824', 'raw_prefix': \"b'hello'\", 'attempts': 1, 'redirects': 0, 'fetch_elapsed_s': 0.0018}, 'events': [['dns', 'source.fixture.test'], ['admit', 'https://source.fixture.test/article?synthetic=yes'], ['pin', ['93.184.216.34', 443]], ['sni', 'source.fixture.test'], ['request', 'GET /article?synthetic=yes HTTP/1.1']], 'requests': 1}\n",
+      "elapsed_s": 0.0025
+    },
+    {
+      "name": "cl_understated",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0015
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0018
+    },
+    {
+      "name": "cl_truncated",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0014
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0017
+    },
+    {
+      "name": "cl_duplicate",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0015
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0017
+    },
+    {
+      "name": "te_cl_conflict",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0017
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0023
+    },
+    {
+      "name": "gzip_reject",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "unsupported_media",
+          "fetch_elapsed_s": 0.0018
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0023
+    },
+    {
+      "name": "chunk_oversize",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "byte_limit",
+          "fetch_elapsed_s": 0.0026
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0031
+    },
+    {
+      "name": "real_20mib_0",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 20971520,
+          "sha256": "6adfa0775cbd16a3f50d1fda1d7bd7f375dd1f9af5e6dfb751a87d3dff68699c",
+          "raw_prefix": "b'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'",
+          "attempts": 1,
+          "redirects": 0,
+          "fetch_elapsed_s": 0.036
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.045
+    },
+    {
+      "name": "real_20mib_1",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "byte_limit",
+          "fetch_elapsed_s": 0.0161
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0201
+    },
+    {
+      "name": "pdf_None",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "--- Page 1 ---\nfixture body",
+        "text_bytes": 27,
+        "page_count": 1
+      },
+      "elapsed_s": 0.0008
+    },
+    {
+      "name": "pdf_open_action",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "pdf_encrypted",
+      "passed": true,
+      "detail": {
+        "code": "encrypted_pdf"
+      },
+      "elapsed_s": 0.0004
+    },
+    {
+      "name": "pdf_attachment",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "pdf_field_aa",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': '--- Page 1 ---\\nfixture body', 'text_bytes': 27, 'page_count': 1}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 394, in <lambda>\n    record('pdf_' + str(feature), lambda raw=raw,code=code: extract_case(raw, 'application/pdf', code))\n                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 336, in extract_case\n    assert actual == expected, detail\n           ^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': '--- Page 1 ---\\nfixture body', 'text_bytes': 27, 'page_count': 1}\n",
+      "elapsed_s": 0.0006
+    },
+    {
+      "name": "pdf_outline_js",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': '--- Page 1 ---\\nfixture body', 'text_bytes': 27, 'page_count': 1}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 394, in <lambda>\n    record('pdf_' + str(feature), lambda raw=raw,code=code: extract_case(raw, 'application/pdf', code))\n                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 336, in extract_case\n    assert actual == expected, detail\n           ^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': '--- Page 1 ---\\nfixture body', 'text_bytes': 27, 'page_count': 1}\n",
+      "elapsed_s": 0.0006
+    },
+    {
+      "name": "pdf_pages_200",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "--- Page 1 ---\nfixture body\n\n--- Page 2 ---\nfixture body\n\n--- Page 3 ---\nfixture body\n\n--- Page 4 --",
+        "text_bytes": 6090,
+        "page_count": 200
+      },
+      "elapsed_s": 0.0427
+    },
+    {
+      "name": "pdf_pages_201",
+      "passed": true,
+      "detail": {
+        "code": "page_limit"
+      },
+      "elapsed_s": 0.011
+    },
+    {
+      "name": "utf8_limit_exact",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中",
+        "text_bytes": 65536,
+        "page_count": null
+      },
+      "elapsed_s": 0.0018
+    },
+    {
+      "name": "utf8_limit_over",
+      "passed": true,
+      "detail": {
+        "code": "content_limit"
+      },
+      "elapsed_s": 0.001
+    },
+    {
+      "name": "nfc_shrink_exact",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "text_bytes": 65536,
+        "page_count": null
+      },
+      "elapsed_s": 0.0024
+    },
+    {
+      "name": "nfc_expand_over",
+      "passed": true,
+      "detail": {
+        "code": "content_limit"
+      },
+      "elapsed_s": 0.0021
+    },
+    {
+      "name": "surrogate_utf8",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "control_nul",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "control_c1",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "normalization",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "é\nx\ny",
+        "text_bytes": 6,
+        "page_count": null
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "html_selfclose_script",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 411, in <lambda>\n    record('html_selfclose_' + tag, lambda raw=raw: extract_case(raw, 'text/html', text='before\\nafter'))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 338, in extract_case\n    assert result['text'] == text, detail\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}\n",
+      "elapsed_s": 0.0003
+    },
+    {
+      "name": "html_selfclose_style",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 411, in <lambda>\n    record('html_selfclose_' + tag, lambda raw=raw: extract_case(raw, 'text/html', text='before\\nafter'))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 338, in extract_case\n    assert result['text'] == text, detail\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "html_selfclose_iframe",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 411, in <lambda>\n    record('html_selfclose_' + tag, lambda raw=raw: extract_case(raw, 'text/html', text='before\\nafter'))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 338, in extract_case\n    assert result['text'] == text, detail\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "html_selfclose_object",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 411, in <lambda>\n    record('html_selfclose_' + tag, lambda raw=raw: extract_case(raw, 'text/html', text='before\\nafter'))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 338, in extract_case\n    assert result['text'] == text, detail\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "html_selfclose_template",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 411, in <lambda>\n    record('html_selfclose_' + tag, lambda raw=raw: extract_case(raw, 'text/html', text='before\\nafter'))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 338, in extract_case\n    assert result['text'] == text, detail\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "html_selfclose_svg",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 411, in <lambda>\n    record('html_selfclose_' + tag, lambda raw=raw: extract_case(raw, 'text/html', text='before\\nafter'))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 338, in extract_case\n    assert result['text'] == text, detail\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "html_selfclose_noscript",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 411, in <lambda>\n    record('html_selfclose_' + tag, lambda raw=raw: extract_case(raw, 'text/html', text='before\\nafter'))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 338, in extract_case\n    assert result['text'] == text, detail\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "html_malformed_comment",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'body', 'text_bytes': 4, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 412, in <lambda>\n    record('html_malformed_comment', lambda: extract_case(b'<![SYNTHETIC_SECRET]><p>body</p>', 'text/html', 'parse_failed'))\n                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 336, in extract_case\n    assert actual == expected, detail\n           ^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'body', 'text_bytes': 4, 'page_count': None}\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "cli_malformed_pdf",
+      "passed": true,
+      "detail": {
+        "code": "parse_failed",
+        "exit": 2,
+        "stdout_bytes": 34,
+        "stderr": "parse_failed\n"
+      },
+      "elapsed_s": 0.0943
+    },
+    {
+      "name": "cli_active_pdf",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source",
+        "exit": 2,
+        "stdout_bytes": 36,
+        "stderr": "invalid_source\n"
+      },
+      "elapsed_s": 0.0859
+    },
+    {
+      "name": "cli_bad_html",
+      "passed": false,
+      "error": "{'code': 'success', 'stdout': 'b\\'{\"text\":\"body\",\"title\":\"\",\"page_count\":null,\"media_type\":\"text/html\",\"parser_version\":\"vka-source-v1/pypdf-6.21.4\"}\\\\n\\'', 'stderr': \"b''\"}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 422, in <lambda>\n    record(name, lambda raw=raw,media=media,code=code,extra=extra: cli_case(raw,media,code,extra))\n                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 352, in cli_case\n    assert code == expected, dict(code=code, stdout=repr(p.stdout[:300]), stderr=repr(p.stderr))\n           ^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'stdout': 'b\\'{\"text\":\"body\",\"title\":\"\",\"page_count\":null,\"media_type\":\"text/html\",\"parser_version\":\"vka-source-v1/pypdf-6.21.4\"}\\\\n\\'', 'stderr': \"b''\"}\n",
+      "elapsed_s": 0.0311
+    },
+    {
+      "name": "cli_invalid_arg",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source",
+        "exit": 2,
+        "stdout_bytes": 36,
+        "stderr": "invalid_source\n"
+      },
+      "elapsed_s": 0.029
+    },
+    {
+      "name": "cli_bad_utf8",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source",
+        "exit": 2,
+        "stdout_bytes": 36,
+        "stderr": "invalid_source\n"
+      },
+      "elapsed_s": 0.0292
+    },
+    {
+      "name": "cli_unicode_success",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "exit": 0,
+        "stdout_bytes": 196721,
+        "stderr": ""
+      },
+      "elapsed_s": 0.0313
+    },
+    {
+      "name": "cli_pdf_field_aa",
+      "passed": false,
+      "error": "{'code': 'success', 'stdout': 'b\\'{\"text\":\"--- Page 1 ---\\\\\\\\nfixture body\",\"title\":\"\",\"page_count\":1,\"media_type\":\"application/pdf\",\"parser_version\":\"vka-source-v1/pypdf-6.21.4\"}\\\\n\\'', 'stderr': \"b''\"}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 56, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 422, in <lambda>\n    record(name, lambda raw=raw,media=media,code=code,extra=extra: cli_case(raw,media,code,extra))\n                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-ab/probes.py\", line 352, in cli_case\n    assert code == expected, dict(code=code, stdout=repr(p.stdout[:300]), stderr=repr(p.stderr))\n           ^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'stdout': 'b\\'{\"text\":\"--- Page 1 ---\\\\\\\\nfixture body\",\"title\":\"\",\"page_count\":1,\"media_type\":\"application/pdf\",\"parser_version\":\"vka-source-v1/pypdf-6.21.4\"}\\\\n\\'', 'stderr': \"b''\"}\n",
+      "elapsed_s": 0.0851
+    }
+  ]
+}

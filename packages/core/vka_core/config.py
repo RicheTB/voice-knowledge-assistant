@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     api_search_enabled: bool = False
     api_workspace_enabled: bool = False
     api_chat_enabled: bool = False
+    api_sources_enabled: bool = False
     text_model_id: str | None = None
     text_api_key: SecretStr | None = None
     text_base_url: str = "https://api.deepseek.com"
@@ -41,6 +42,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_import_api(self):
+        if self.api_sources_enabled and not self.api_imports_enabled:
+            raise ValueError("source collection requires import API")
         if self.api_chat_enabled:
             if not self.api_search_enabled:
                 raise ValueError("chat requires search API")

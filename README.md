@@ -2,7 +2,7 @@
 
 个人本机优先的知识助手。首版完成有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：已实现本机TXT导入、PG持久队列、真实BGE-M3评测、pgvector及原子索引切换、HTTP上传/任务管理、候选检索/证据重验与可选混合检索/Redis；DEV011新增本机Web工作区，各票验收状态与证据见docs/tasks。** DEV012工程签收已完成、GitHub发布待恢复；DEV013已实现网页聊天/显式记忆/授权费用/持久事件，正在独立与浏览器验收，见[授权对话说明](docs/authorized-chat.md)。网页/PDF采集继续按[连续交付计划](docs/OVERNIGHT-MVP.md)推进。
+**当前状态：DEV001～011已发布；DEV012/013/014已完成本地工程签收，GitHub引用更新故障仍待恢复。** 已有本机Web、PG持久导入/pgvector、混合检索/Redis，以及[授权文本对话、历史和显式记忆](docs/authorized-chat.md)。DEV014已通过有界网页/PDF/上传、原文溯源与持久采集工程验收；准确测试与未完成项读[任务票](docs/tasks/DEV-014.md)。本地工程通过不代表真实供应商、完整质量或MVP最终验收通过。
 
 ## 仓库划分
 
@@ -13,7 +13,7 @@
 | `apps/client/` | React / TypeScript / Vite Web客户端 |
 | `apps/api/` | Python / FastAPI实时API、文本对话和SSE |
 | `apps/worker/` | Python后台采集、整理、索引和恢复 |
-| `packages/` | agents、tools、workflows、contracts、domain、retrieval、storage、evals等共享模块；实际Python包结构待骨架任务落实 |
+| `packages/` | agents、tools、workflows、contracts、domain、retrieval、storage、evals等共享模块；共享vka_core及受控工具/领域模块 |
 | `infra/` | 项目专用环境、迁移与运维脚本；不覆盖已有服务 |
 | `tests/` | 契约、集成、故障恢复和端到端测试 |
 
@@ -22,7 +22,7 @@ Python三个包以一个发行包安装：`vka_api`、`vka_worker`、`vka_core`�
 ## 技术与边界
 
 - 产品Agent使用Agents SDK：API中的Conversation；Worker中的Planner、Quality、Knowledge Organizer。
-- PostgreSQL保存事实、授权、任务和预算；pgvector + 中文词法检索；Redis只做缓存；S3兼容对象存储保存原始资料。
+- PostgreSQL保存事实、授权、任务和预算；pgvector + 中文词法检索；Redis只做缓存。个人本机MVP先用PG有界原文适配器，S3兼容对象存储留作后续适配器，详见DEV014取舍。
 - 任务队列采用PG持久化表 + Python Worker；首版不引入RabbitMQ、Celery、LangGraph、Neo4j或Milvus。
 - 文本供应商暂选DeepSeek，DEV013要求显式选择已审核模型profile、canonical端点与数值预算；默认不选择模型、不授予外发。BGE-M3 FP32基线已完成合成题集实测，无答案门禁仍未通过；small/reranker/INT8候选及生产选型待验证，不自动切换供应商。
 - HTTP/SSE用于文本与业务事件，不承担未来双向音频。文本保留完整记录；语音仅持久化总结，不存录音或逐字稿。
@@ -91,7 +91,7 @@ uv run --locked vka-import-text --input /absolute/document.txt --source-id local
 uv run --locked vka-eval --dataset evals/chinese-smoke-v3/dataset.json --baseline --output /absolute/new-report.json
 ```
 
-TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符offset、原始与归一化hash；相同文本来自不同source_id保持不同身份。结果只是本地JSON，未写PG、未建向量索引；PDF尚未实现。不要将含私人正文的输出提交Git。
+TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符offset、原始与归一化hash；相同文本来自不同source_id保持不同身份。此CLI结果只是本地JSON；DEV014另提供PDF/网页来源的持久上传与入库入口。不要将含私人正文的输出提交Git。
 
 评测题集/使用协议/真实词法结果见 [评测说明](evals/chinese-smoke-v3/README.md)。Recall/MRR只统计有答案题，无答案单独统计空结果率。合成词法结果只验证工具，不能选择embedding模型或批准生产；未来candidate与reranked使用同一题集hash分别评分。
 
@@ -101,7 +101,7 @@ TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符of
 
 ## 当前任务与下一步
 
-任务真源为[docs/tasks](docs/tasks/)；DEV001～011已合并PR1～9。DEV012实现Agents SDK证据问答/持久对话核心；随后接网页聊天、可执行授权和预算、响应恢复、有界网页/PDF采集。无答案评测、研究队列权限/预算、收费研究恢复、真实采集与用户端到端验收仍需完成。
+任务真源为[docs/tasks](docs/tasks/)；DEV001～011已合并PR1～9，DEV012/013/014本地签收而发布待办。DEV015继续无答案/真实主题质量、备份恢复、一致启动停机和M1–M9端到端验收；搜索供应商与真实文本模型调用须有明确配置/授权。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -118,7 +118,7 @@ uv run --locked vka-vectors ingest --input evals/pgvector-smoke-v1/encoded-corpu
 
 输入使用版本化 `EncodedCorpus`：source正文/hash、分块/span、profile和真实向量。命令只保存完整新文件，不覆盖输出；输出写失败时数据库可能已经提交，使用相同key/相同输入重试获取原generation。收到generation后，`search`必须提供同一owner/scope/profile、generation、查询向量JSON和新输出路径；`resolve`在引用交付前再次过滤失效块。`delete-source`持久化tombstone，旧代与迟到入库不能恢复来源。
 
-这是受信本机CLI，owner/scope隔离不替代API鉴权。新代初始ready；`vka-vectors search/resolve`只读ready，active/retired需使用下述租约接口。DEV010中文FTS/Redis适用于业务search入口，后台采集和问答尚未接入；同scope最多8代，无自动回收或隐私彻底删除承诺。来源更新使用expected_current_sha256比较并交换，避免旧批次覆盖新版本。
+这是受信本机CLI，owner/scope隔离不替代API鉴权。新代初始ready；`vka-vectors search/resolve`只读ready，active/retired需使用下述租约接口。DEV010中文FTS/Redis适用于业务search入口，DEV013问答复用此入口；同scope最多8代，无自动回收或隐私彻底删除承诺。来源更新使用expected_current_sha256比较并交换，避免旧批次覆盖新版本。
 
 向量CLI返回码：0为回执已记录；2为输入/执行失败（不能据此断言数据库一定未提交）；3为数据库已提交但回执文件不可用。对3使用相同输入/key与新输出路径恢复，不换key盲重试。
 
@@ -192,3 +192,13 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 先构建apps/client，再用既有强token、数据库和本地模型配置显式开启workspace；浏览器打开同源/app/。操作与启动见[API工作区指南](apps/api/README.md#本机web工作区dev011)和[前端说明](apps/client/README.md)。主题元数据与任务历史存PG，凭据只在页面内存。支持TXT完整批次、未知提交按key恢复、取消、候选检索与引用前重验；没有生成回答或自动外呼。
 
 真实浏览器验证使用自有临时PG/API与合成TXT，命令与已执行结果见[DEV011](docs/tasks/DEV-011.md)及[验证证据](evals/workspace-v1/README.md)。独立安装的Python wheel不包含前端dist，必须另行构建并配置绝对路径。
+
+
+## 网页与PDF来源（DEV014）
+
+[API来源说明](apps/api/README.md#有界来源采集dev014--v0150)包含政策、二进制上传、进度、溯源与回滚。默认仅本地，用户可上传TXT/Markdown/静态HTML/文本PDF；指定HTTPS需显式精确主机和有效期授权。分别启动`vka-worker --sources`与`vka-worker --imports`，采集完成不等于索引发布。页面和任务都保留原key用于未知结果恢复。
+
+|版本|日期|作者|内容|
+|---|---|---|---|
+|v0.15.0|2026-11-05|Codex|补来源模块和运行入口、PG原文取舍；区分工程签收、发布待办与MVP最终验收|
+|v0.15.1-doc|2026-11-05|Codex|更新DEV014工程签收与最终证据入口，保留发布和完整MVP未完成边界|

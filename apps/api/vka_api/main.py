@@ -27,7 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 app.state.search_service.close()
             app.state.started = False
 
-    app = FastAPI(title="Voice Knowledge Assistant", version="0.14.0", lifespan=lifespan)
+    app = FastAPI(title="Voice Knowledge Assistant", version="0.15.0", lifespan=lifespan)
     app.state.settings = config
     app.state.started = False
 
@@ -38,6 +38,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         app.state.import_repository = ImportRepository(config.database_url.get_secret_value())
         app.include_router(router)
+
+    if config.api_sources_enabled:
+        from vka_core.source_jobs import SourceRepository
+
+        from vka_api.source_routes import router as source_router
+
+        app.state.source_repository = SourceRepository(config.database_url.get_secret_value())
+        app.include_router(source_router)
 
     if config.api_search_enabled:
         from vka_core.index_lifecycle import IndexRepository

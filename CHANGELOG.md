@@ -1,10 +1,19 @@
 # 版本记录
 
-## v0.14.0 — 2026-11-05 — DEV013授权对话（验收中，未发布）
+## v0.15.0 — 2026-11-05 — DEV014有界来源（本地工程签收，发布待办）
+
+- 静态HTML、UTF8 TXT/Markdown与文本PDF统一提取；pypdf固定6.21.4。HTTPS指定URL逐跳host/DNS/固定IP与TLS验证，严格HTTP framing，无脚本/OCR/视频或自动搜索供应商。
+- 解析和抓取采用最小环境独立进程、私有文件、墙钟/租约/采样RSS监督；每个HTTP发送前父PG准入与计数完成后ACK。首版原件PG有界存储、source_collect持久队列、同事务来源溯源和txt_import交接，子索引持续受原授权约束。
+- 干净wheel发现历史运行依赖httpx仅列dev，显式固定现有httpx0.28.1到runtime，含聊天的隔离app factory复跑通过；不靠开发依赖掩盖缺包。
+- 增加source_*、fetch_supervisor、queue003、API来源路由与严格二进制上传例外、Web来源页面和原key恢复；修改Worker/config/import guard、测试与真实来源smoke脚本、依赖/文档。精确写集、实际开发者/复核者和验证结果见DEV014任务票；未宣告全MVP或真实供应商质量通过。
+
+- 最终签收：主3393离线、306PG/4专用Redis另通过，独立修复原反例通过；真实本机BGE、最终浏览器与隔离wheel通过。原失败、参与归属和源/证据hash见evals/bounded-sources-v1。完整MVP与发布仍未完成。
+
+## v0.14.0 — 2026-11-05 — DEV013授权对话（本地工程签收，发布待办）
 
 - 增加显式PG账本与授权/三层预算原子准入，冻结模型/价格/月，unknown保留预留、原token迟到usage与人工核账幂等；不自动重发或切换供应商。
 - 网页中文聊天、PG会话历史/记忆更正忘记、原key恢复/取消、模型配置/授权/用量；chat002迁移将输出/消息/事件同事务保存，SSE只交付持久验证结果。
-- 修复SDK内容拒绝丢失已知usage（Hegel）、外层重复取消提前释放槽（主Codex）；独立Meitner复验进行中。账本Peirce，网页Tesla，Hegel另独立复核网页。真实调用ID及边界见DEV013任务和共享参与记录。
+- 修复SDK错误路径丢已知usage、重复取消提前释放槽、SSE背压撤权后旧正文交付和历史误解锁unknown请求；后端Meitner、前端Hegel已独立复验，主浏览器/隔离包通过。账本Peirce、SDK Hegel、网页Tesla；精确证据见DEV013任务和共享参与记录。
 - 新增authorized_chat/provider_profiles/chat_stream/billing/billing_cli、SQL、APIchat_models/routes、对应测试、scripts/chat_fixture；更新config/runtime/core hook、API接线、client、pyproject/uv.lock/.env.example、包验证脚本和相关README/ARCHITECTURE/任务/本说明。细分验证见evals/authorized-chat-v1；不冒称真实模型质量或已推送。
 
 ## v0.13.0 — 2026-11-05 — DEV012证据问答与持久对话核心

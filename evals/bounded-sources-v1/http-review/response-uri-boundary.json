@@ -1,0 +1,22 @@
+[
+  {
+    "uri": "javascript:alert(1)",
+    "status": 200
+  },
+  {
+    "uri": "file:///synthetic/private",
+    "status": 200
+  },
+  {
+    "uri": "https://user:pass@example.org/a",
+    "status": 200
+  },
+  {
+    "uri": "upload:other-source",
+    "status": 200
+  },
+  {
+    "uri": "https://example.org/a\n",
+    "status": 200
+  }
+]

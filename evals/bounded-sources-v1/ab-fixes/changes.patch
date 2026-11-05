@@ -1,0 +1,625 @@
+--- baseline/packages/core/vka_core/source_fetch.py
++++ frozen/packages/core/vka_core/source_fetch.py
+@@ -44,6 +44,20 @@
+ )
+ _LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z")
+ _BAD_ESCAPE = re.compile(r"%(?![0-9a-fA-F]{2})")
++_TOKEN = rb"[!#$%&'*+.^_`|~0-9A-Za-z-]+"
++_QUOTED = rb'"(?:[\t !\x23-\x5b\x5d-\x7e\x80-\xff]|\\[\t \x21-\x7e\x80-\xff])*"'
++_CHUNK_LINE = re.compile(
++    rb"([0-9A-Fa-f]+)(?:[ \t]*;[ \t]*"
++    + _TOKEN
++    + rb"(?:[ \t]*=[ \t]*(?:"
++    + _TOKEN
++    + rb"|"
++    + _QUOTED
++    + rb"))?)*\r\n"
++)
++_TRAILER = re.compile(_TOKEN + rb":[\t\x20-\x7e\x80-\xff]*\r\n")
++_MAX_FRAME_LINE = 8192
++_MAX_TRAILERS = 65536
+ # Conservatively exclude special-use/transition blocks whose classification
+ # differs across stdlib versions (the project runs Python 3.11).
+ _SPECIAL_V4 = tuple(map(ipaddress.ip_network, ("192.0.0.0/24", "192.88.99.0/24")))
+@@ -262,16 +276,75 @@
+ _connection_factory = _PinnedHTTPSConnection
+ 
+ 
+-def _header(response, name: str, code: str = "fetch_failed") -> str | None:
++def _header(response, name: str, code: str = "fetch_failed", *, ows=False) -> str | None:
+     values = response.headers.get_all(name, [])
+     if len(values) > 1:
+         raise FetchError(code)
+     if not values:
+         return None
+     value = values[0]
++    if ows:
++        value = value.strip(" \t")
+     if any(ord(c) < 32 or ord(c) == 127 for c in value):
+         raise FetchError(code)
+     return value.strip()
++
++
++def _frame_line(reader, budget: _Budget) -> bytes:
++    budget.remaining()
++    line = reader.readline(_MAX_FRAME_LINE + 1)
++    budget.remaining()
++    if len(line) > _MAX_FRAME_LINE or not line.endswith(b"\r\n"):
++        raise FetchError()
++    return line
++
++
++def _chunked_body(response, max_bytes: int, budget: _Budget):
++    """Decode validated TE ourselves, independent of HTTPResponse.chunked.
++
++    The stdlib decoder accepts signed sizes, arbitrary data separators and EOF
++    in trailers. Read its buffered wire stream instead; every underlying IO
++    still passes through _Reader and refreshes cancellation/remaining deadline.
++    """
++    reader = response.fp
++    size = 0
++    while True:
++        match = _CHUNK_LINE.fullmatch(_frame_line(reader, budget))
++        if match is None:
++            raise FetchError()
++        left = int(match[1], 16)
++        if left == 0:
++            trailer_size = 0
++            while True:
++                line = _frame_line(reader, budget)
++                trailer_size += len(line)
++                if trailer_size > _MAX_TRAILERS:
++                    raise FetchError()
++                if line == b"\r\n":
++                    return
++                if _TRAILER.fullmatch(line) is None or line.split(b":", 1)[0].lower() in {
++                    b"content-length",
++                    b"transfer-encoding",
++                    b"content-encoding",
++                    b"content-type",
++                }:
++                    raise FetchError()
++        while left:
++            budget.remaining()
++            chunk = reader.read1(min(left, 65536, max_bytes - size + 1))
++            budget.remaining()
++            if not chunk:
++                raise FetchError()
++            size += len(chunk)
++            if size > max_bytes:
++                raise FetchError("byte_limit")
++            left -= len(chunk)
++            yield chunk
++        budget.remaining()
++        separator = reader.read(2)
++        budget.remaining()
++        if separator != b"\r\n":
++            raise FetchError()
+ 
+ 
+ def _body(response, max_bytes: int, budget: _Budget) -> tuple[bytes, str]:
+@@ -291,9 +364,11 @@
+         if len(digits) > len(str(max_bytes)) or int(digits) > max_bytes:
+             raise FetchError("byte_limit")
+         expected = int(digits)
+-    transfer = _header(response, "Transfer-Encoding")
++    transfer = _header(response, "Transfer-Encoding", ows=True)
+     if transfer is not None and (transfer.lower() != "chunked" or expected is not None):
+         raise FetchError()
++    if transfer is not None:
++        return b"".join(_chunked_body(response, max_bytes, budget)), media
+     if transfer is None:
+         # Connection: close lets us check actual bytes even if CL understates
+         # them. stdlib normally hides those extra bytes using response.length.
+--- baseline/packages/core/vka_core/source_extract.py
++++ frozen/packages/core/vka_core/source_extract.py
+@@ -58,6 +58,24 @@
+ 
+ 
+ _HIDDEN = frozenset({"script", "style", "noscript", "template", "iframe", "object", "svg"})
++_VOID = frozenset(
++    {
++        "area",
++        "base",
++        "br",
++        "col",
++        "embed",
++        "hr",
++        "img",
++        "input",
++        "link",
++        "meta",
++        "param",
++        "source",
++        "track",
++        "wbr",
++    }
++)
+ _BLOCKS = frozenset(
+     {
+         "address",
+@@ -146,8 +164,14 @@
+             self._newline()
+ 
+     def handle_startendtag(self, tag, attrs):
++        foreign = tag == "svg" or "svg" in self.hidden
+         self.handle_starttag(tag, attrs)
+-        self.handle_endtag(tag)
++        if foreign or tag in _VOID:
++            self.handle_endtag(tag)
++        elif tag in self.CDATA_CONTENT_ELEMENTS:
++            # HTML ignores the slash on non-void elements. HTMLParser normally
++            # enters raw-text mode only on its handle_starttag dispatch path.
++            self.set_cdata_mode(tag)
+ 
+     def handle_data(self, data):
+         if self.hidden:
+@@ -167,12 +191,80 @@
+     return _body("".join(parser.parts).strip()), _title("".join(parser.title_parts))
+ 
+ 
++_MAX_PDF_ACTIVITY_NODES = 10000
++
++
++class _PDFActivityGuard:
++    """Walk only field/widget and outline edges, with a shared finite budget.
++
++    Parent/Kids and outline sibling/parent back-references normally form cycles.
++    Resolve each dictionary once per graph kind; never follow URI destinations,
++    execute actions, or traverse content/font streams as activity graphs.
++    """
++
++    def __init__(self):
++        self.seen = set()
++        self.remaining = _MAX_PDF_ACTIVITY_NODES
++
++    def dictionary(self, reference):
++        from pypdf.generic import DictionaryObject, StreamObject
++
++        self.remaining -= 1
++        if self.remaining < 0:
++            raise SourceExtractionError("invalid_source")
++        obj = reference.get_object()
++        if not isinstance(obj, DictionaryObject) or isinstance(obj, StreamObject):
++            raise SourceExtractionError("invalid_source")
++        return obj
++
++    def array(self, reference):
++        from pypdf.generic import ArrayObject
++
++        obj = reference.get_object()
++        if not isinstance(obj, ArrayObject) or len(obj) > self.remaining:
++            raise SourceExtractionError("invalid_source")
++        return obj
++
++    def check(self, obj):
++        if obj.get("/Subtype") == "/FileAttachment" or any(
++            key in obj for key in ("/AA", "/AF", "/FS", "/OpenAction")
++        ):
++            raise SourceExtractionError("invalid_source")
++        action = obj.get("/A")
++        if action is not None:
++            action = self.dictionary(action)
++            # Ordinary URI/GoTo actions remain inert. Chained actions and every
++            # other action type are refused, including on fields and outlines.
++            if action.get("/S") not in {"/URI", "/GoTo"} or "/Next" in action:
++                raise SourceExtractionError("invalid_source")
++
++    def walk(self, references, kind):
++        pending = list(references)
++        while pending:
++            obj = self.dictionary(pending.pop())
++            identity = (kind, id(obj))
++            if identity in self.seen:
++                continue
++            self.seen.add(identity)
++            self.check(obj)
++            links = (
++                ("/Parent",)
++                if kind == "field"
++                else ("/First", "/Last", "/Next", "/Prev", "/Parent")
++            )
++            for key in links:
++                child = obj.get(key)
++                if child is not None:
++                    pending.append(child)
++            if kind == "field" and "/Kids" in obj:
++                pending.extend(self.array(obj["/Kids"]))
++            if len(pending) > self.remaining:
++                raise SourceExtractionError("invalid_source")
++
++
+ def _reject_active_pdf(reader):
+-    """Reject active catalog features; never enumerate/extract attachments.
+-
+-    Ordinary link annotations are inert: we do not resolve or follow them.
+-    Page-level active features are checked separately before extracting text.
+-    """
++    """Reject supported active paths; this is not a PDF sanitizer/sandbox."""
++    guard = _PDFActivityGuard()
+     root = reader.trailer["/Root"]
+     if any(key in root for key in ("/OpenAction", "/AA", "/AF")):
+         raise SourceExtractionError("invalid_source")
+@@ -181,27 +273,31 @@
+         names = names.get_object()
+         if any(key in names for key in ("/EmbeddedFiles", "/JavaScript")):
+             raise SourceExtractionError("invalid_source")
+-
+-
+-def _reject_active_page(page):
++    form = root.get("/AcroForm")
++    if form is not None:
++        form = guard.dictionary(form)
++        guard.check(form)
++        # XFA can carry scripts outside the field dictionary graph. Unsupported
++        # XML forms cannot be certified by this bounded dictionary inspection.
++        if "/XFA" in form:
++            raise SourceExtractionError("invalid_source")
++        if "/Fields" in form:
++            guard.walk(guard.array(form["/Fields"]), "field")
++    outline = root.get("/Outlines")
++    if outline is not None:
++        guard.walk([outline], "outline")
++    return guard
++
++
++def _reject_active_page(page, guard):
+     if any(key in page for key in ("/AA", "/AF")):
+         raise SourceExtractionError("invalid_source")
+     annotations = page.get("/Annots")
+     if annotations is None:
+         return
+-    for reference in annotations.get_object():
+-        annotation = reference.get_object()
+-        if annotation.get("/Subtype") == "/FileAttachment" or any(
+-            key in annotation for key in ("/AA", "/AF", "/FS")
+-        ):
+-            raise SourceExtractionError("invalid_source")
+-        action = annotation.get("/A")
+-        if action is not None:
+-            action = action.get_object()
+-            # Retain ordinary inert hyperlinks/internal destinations. All other
+-            # action types and chained actions are conservatively refused.
+-            if action.get("/S") not in {"/URI", "/GoTo"} or "/Next" in action:
+-                raise SourceExtractionError("invalid_source")
++    # A widget can inherit actions from a parent field even when that parent is
++    # omitted from AcroForm/Fields. Inspect both directions with cycle protection.
++    guard.walk(guard.array(annotations), "field")
+ 
+ 
+ def _extract_pdf(raw: bytes) -> tuple[str, str, int]:
+@@ -214,7 +310,7 @@
+     # Even an empty password must not silently permit an encrypted document.
+     if reader.is_encrypted:
+         raise SourceExtractionError("encrypted_pdf")
+-    _reject_active_pdf(reader)
++    guard = _reject_active_pdf(reader)
+     count = len(reader.pages)
+     if count > MAX_PAGES:
+         raise SourceExtractionError("page_limit")
+@@ -222,7 +318,7 @@
+     size = 0
+     has_text = False
+     for number, page in enumerate(reader.pages, 1):
+-        _reject_active_page(page)
++        _reject_active_page(page, guard)
+         text = _normalize(page.extract_text() or "")
+         has_text = has_text or bool(text.strip())
+         # Stable visible separators preserve page positions, including blank pages.
+--- baseline/tests/test_source_fetch.py
++++ frozen/tests/test_source_fetch.py
+@@ -559,6 +559,75 @@
+ 
+ 
+ @pytest.mark.parametrize(
++    "transfer", ["chunked", "chunked ", "CHUNKED  ", "chunked\t", " chunked \t"]
++)
++@pytest.mark.parametrize("quantum", [1, 1 << 20])
++def test_chunked_header_ows_decodes_wire_not_transfer_frames(net, transfer, quantum):
++    net.read_quantum = quantum
++    net.wires = [wire(b"5\r\nhello\r\n0\r\n\r\n", headers=[("Transfer-Encoding", transfer)])]
++    assert net.fetch(max_bytes=5)["raw"] == b"hello"
++    assert all(sock.closed for sock in net.sockets)
++
++
++@pytest.mark.parametrize(
++    "body",
++    [
++        b"5\r\nhelloXX0\r\n\r\n",  # never discard unverified separators
++        b"5\r\nhello\r\n0\r\n",  # EOF does not terminate trailers
++        b"+5\r\nhello\r\n0\r\n\r\n",
++        b"-5\r\nhello\r\n0\r\n\r\n",
++        b"0x5\r\nhello\r\n0\r\n\r\n",
++        b"5_0\r\nhello\r\n0\r\n\r\n",
++        b" 5\r\nhello\r\n0\r\n\r\n",
++        b"5\nhello\r\n0\r\n\r\n",
++        b"5\r\nhello\r\n",  # no terminal zero chunk
++        b"5\r\nhello\r\n0\r\nX-Fixture: yes\r\n",
++        b"5\r\nhello\r\n0\r\ninvalid-trailer\r\n\r\n",
++        b"5\r\nhello\r\n0\r\nX-Fixture: bad\x00value\r\n\r\n",
++        b"5\r\nhello\r\n0\r\nContent-Length: 5\r\n\r\n",
++        b'5;ext="unclosed\r\nhello\r\n0\r\n\r\n',
++        b"5;=bad\r\nhello\r\n0\r\n\r\n",
++        b"5;ext=bad\x01\r\nhello\r\n0\r\n\r\n",
++        b"1;ext=" + b"a" * 8192 + b"\r\nx\r\n0\r\n\r\n",
++        b"0\r\n" + (b"X-Fixture: " + b"a" * 8000 + b"\r\n") * 9 + b"\r\n",
++    ],
++)
++@pytest.mark.parametrize("quantum", [1, 1 << 20])
++def test_chunked_rejects_incomplete_or_invalid_wire(net, body, quantum):
++    net.read_quantum = quantum
++    net.wires = [wire(body, headers=[("Transfer-Encoding", "chunked")])]
++    fails(net, "fetch_failed", max_bytes=100)
++
++
++@pytest.mark.parametrize("quantum", [1, 1 << 20])
++def test_chunked_extensions_trailers_and_exact_bound(net, quantum):
++    net.read_quantum = quantum
++    body = b'0002 ; fixture="a;\\"b"\r\nhe\r\n3;flag\r\nllo\r\n0\r\nX-Fixture: yes\r\n\r\n'
++    net.wires = [wire(body, headers=[("Transfer-Encoding", "chunked ")])]
++    assert net.fetch(max_bytes=5)["raw"] == b"hello"
++
++
++def test_chunked_zero_body_at_zero_bound(net):
++    net.wires = [wire(b"0\r\n\r\n", headers=[("Transfer-Encoding", "chunked ")])]
++    assert net.fetch(max_bytes=0)["raw"] == b""
++
++
++def test_chunked_overflow_reads_at_most_limit_plus_one_body_bytes(net, monkeypatch):
++    amounts = []
++    original = sf.io.BufferedReader.read1
++
++    class ObservedReader(sf.io.BufferedReader):
++        def read1(self, amount):
++            amounts.append(amount)
++            return original(self, amount)
++
++    monkeypatch.setattr(sf.io, "BufferedReader", ObservedReader)
++    net.wires = [wire(b"100000\r\n" + b"x" * 1000, headers=[("Transfer-Encoding", "chunked")])]
++    fails(net, "byte_limit", max_bytes=17)
++    assert amounts == [18]
++
++
++@pytest.mark.parametrize(
+     "headers",
+     [
+         [("Content-Length", "5"), ("Content-Length", "5")],
+--- baseline/tests/test_source_extract.py
++++ frozen/tests/test_source_extract.py
+@@ -1,11 +1,15 @@
+ """Frozen DEV014-A extraction contract; all source data are synthetic bytes."""
+ 
+ import builtins
++import io
++import json
+ import socket
++import subprocess
++import sys
+ import unicodedata
+ 
+ import pytest
+-from helpers.dev014_pdf import synthetic_pdf
++from helpers.dev014_pdf import synthetic_graph_pdf, synthetic_pdf
+ from vka_core import source_extract as se
+ 
+ 
+@@ -169,6 +173,38 @@
+     assert se.extract_source(f"<p>{text}</p>".encode(), "text/html")["text"] == text
+ 
+ 
++@pytest.mark.parametrize("tag", ["script", "style", "iframe", "object", "template", "noscript"])
++@pytest.mark.parametrize("slash", ["/>", " />"])
++def test_html_nonvoid_hidden_selfclose_keeps_body_hidden(tag, slash):
++    raw = f"<p>before</p><{tag.upper()}{slash}SYNTHETIC_HIDDEN</{tag}><p>after</p>".encode()
++    result = se.extract_source(raw, "text/html")
++    assert result["text"] == "before\nafter"
++    assert "SYNTHETIC_HIDDEN" not in result["text"]
++
++
++@pytest.mark.parametrize("tag", ["script", "style"])
++def test_html_selfclosed_raw_text_cannot_close_other_hidden_ancestors(tag):
++    raw = (
++        f"<p>before</p><template><{tag}/>one</template>two</{tag}>three</template><p>after</p>"
++    ).encode()
++    assert se.extract_source(raw, "text/html")["text"] == "before\nafter"
++
++
++@pytest.mark.parametrize(
++    "markup,expected",
++    [
++        ("<svg/>outside</svg>", "before\noutside\nafter"),
++        ("<svg><script/>hidden</svg>", "before\nafter"),
++        ("<template><svg/>hidden</template>", "before\nafter"),
++        ("<br/>outside<hr/>", "before\noutside\nafter"),
++        ("<object/><img/>hidden</object>", "before\nafter"),
++    ],
++)
++def test_html_foreign_selfclose_and_void_controls(markup, expected):
++    raw = f"<p>before</p>{markup}<p>after</p>".encode()
++    assert se.extract_source(raw, "text/html")["text"] == expected
++
++
+ def test_pdf_actual_unicode_text_title_and_all_page_positions():
+     raw = synthetic_pdf(["中文合成é😀", None, "第二页内容"], title=" 合成\r\n标题 ")
+     result = se.extract_source(raw, "application/pdf")
+@@ -256,6 +292,89 @@
+     assert se.extract_source(raw, "application/pdf")["text"] == "--- Page 1 ---\n中文"
+ 
+ 
++@pytest.mark.parametrize("graph", ["field", "orphan", "outline", "outline-child"])
++@pytest.mark.parametrize("additional", [False, True])
++@pytest.mark.parametrize("cycle", [False, True])
++def test_pdf_field_parent_and_outline_graph_actions_rejected(graph, additional, cycle):
++    raw = synthetic_graph_pdf(graph, additional=additional, cycle=cycle)
++    assert_error(raw, "application/pdf", "invalid_source")
++
++
++@pytest.mark.parametrize("graph", ["field", "orphan", "outline", "outline-child"])
++@pytest.mark.parametrize("action", [None, "/URI", "/GoTo"])
++def test_pdf_inert_graphs_and_cycles_keep_text_without_external_io(graph, action, monkeypatch):
++    raw = synthetic_graph_pdf(graph, action=action, cycle=True)
++
++    def forbidden(*args, **kwargs):
++        pytest.fail("PDF graph inspection must not execute actions or access external IO")
++
++    monkeypatch.setattr(builtins, "open", forbidden)
++    monkeypatch.setattr(socket, "socket", forbidden)
++    assert se.extract_source(raw, "application/pdf")["text"] == "--- Page 1 ---\n合成正文"
++
++
++@pytest.mark.parametrize("graph", ["field", "orphan", "outline", "outline-child"])
++@pytest.mark.parametrize("action", ["/Launch", "/SubmitForm", "/GoToR", "/URI"])
++def test_pdf_graph_rejects_other_action_types_and_chains(graph, action):
++    raw = synthetic_graph_pdf(graph, action=action, chained=(action == "/URI"))
++    assert_error(raw, "application/pdf", "invalid_source")
++
++
++@pytest.mark.parametrize("graph", ["field", "outline"])
++def test_pdf_activity_graph_budget_refuses_excessive_objects(graph):
++    raw = synthetic_graph_pdf(graph, action=None, count=10001)
++    assert len(raw) < se.MAX_INPUT_BYTES
++    assert_error(raw, "application/pdf", "invalid_source")
++
++
++@pytest.mark.parametrize("shape", ["fields", "kids", "outline", "action", "xfa"])
++def test_pdf_uninspectable_activity_graph_fails_closed(shape):
++    from pypdf import PdfWriter
++    from pypdf.generic import DictionaryObject, NameObject, TextStringObject
++
++    writer = PdfWriter(clone_from=io.BytesIO(synthetic_graph_pdf("field", action=None)))
++    root = writer._root_object
++    form = root["/AcroForm"]
++    if shape == "fields":
++        form[NameObject("/Fields")] = TextStringObject("SYNTHETIC_BAD_FIELDS")
++    elif shape == "kids":
++        form["/Fields"][0].get_object()[NameObject("/Kids")] = DictionaryObject()
++    elif shape == "outline":
++        root[NameObject("/Outlines")] = TextStringObject("SYNTHETIC_BAD_OUTLINE")
++    elif shape == "action":
++        form["/Fields"][0].get_object()[NameObject("/A")] = TextStringObject("SYNTHETIC_BAD_ACTION")
++    else:
++        form[NameObject("/XFA")] = TextStringObject("SYNTHETIC_UNSUPPORTED_SCRIPTABLE_XML")
++    output = io.BytesIO()
++    writer.write(output)
++    assert_error(output.getvalue(), "application/pdf", "invalid_source")
++
++
++@pytest.mark.parametrize("graph", ["field", "orphan", "outline", "outline-child"])
++def test_real_cli_rejects_field_and_outline_scripts_with_static_protocol(graph, tmp_path):
++    raw = synthetic_graph_pdf(graph, additional=(graph in {"field", "orphan"}))
++    result = subprocess.run(
++        [
++            sys.executable,
++            "-B",
++            "-I",
++            "-m",
++            "vka_core.source_parser",
++            "--media-type",
++            "application/pdf",
++        ],
++        input=raw,
++        capture_output=True,
++        cwd=tmp_path,
++        env={},
++        timeout=10,
++    )
++    assert result.returncode == 2
++    assert json.loads(result.stdout) == {"error": {"code": "invalid_source"}}
++    assert result.stderr == b"invalid_source\n"
++    assert b"SYNTHETIC" not in result.stdout + result.stderr
++
++
+ def test_no_source_files_or_network_are_opened(monkeypatch):
+     raw = synthetic_pdf(["中文"])
+     # Import dependencies before prohibiting filesystem access.
+--- baseline/tests/helpers/dev014_pdf.py
++++ frozen/tests/helpers/dev014_pdf.py
+@@ -148,3 +148,88 @@
+     result = io.BytesIO()
+     writer.write(result)
+     return result.getvalue()
++
++
++def synthetic_graph_pdf(
++    graph: str,
++    *,
++    action: str | None = "/JavaScript",
++    additional: bool = False,
++    chained: bool = False,
++    cycle: bool = False,
++    count: int = 3,
++) -> bytes:
++    """Actual field/widget or outline objects, never executing their actions.
++
++    `orphan` omits the AcroForm root to require following the widget's Parent.
++    `outline-child` places the final item under First rather than Next.
++    All identities/back-references survive serialization and strict rereading.
++    """
++    writer = PdfWriter(clone_from=io.BytesIO(synthetic_pdf(["合成正文"])))
++    nodes = [DictionaryObject() for _ in range(count)]
++    refs = [writer._add_object(node) for node in nodes]
++    if graph in {"field", "orphan"}:
++        for index, node in enumerate(nodes):
++            node[NameObject("/FT")] = NameObject("/Tx")
++            node[NameObject("/T")] = TextStringObject(f"fixture-{index}")
++            if index:
++                node[NameObject("/Parent")] = refs[index - 1]
++                nodes[index - 1][NameObject("/Kids")] = ArrayObject([refs[index]])
++        widget = DictionaryObject(
++            {
++                NameObject("/Subtype"): NameObject("/Widget"),
++                NameObject("/Parent"): refs[-1],
++                NameObject("/Rect"): ArrayObject([NumberObject(0)] * 4),
++            }
++        )
++        widget_ref = writer._add_object(widget)
++        nodes[-1][NameObject("/Kids")] = ArrayObject([widget_ref] + ([refs[0]] if cycle else []))
++        writer.pages[0][NameObject("/Annots")] = ArrayObject([widget_ref])
++        if graph == "field":
++            writer._root_object[NameObject("/AcroForm")] = DictionaryObject(
++                {NameObject("/Fields"): ArrayObject([refs[0]])}
++            )
++    elif graph in {"outline", "outline-child"}:
++        root = DictionaryObject({NameObject("/Type"): NameObject("/Outlines")})
++        root_ref = writer._add_object(root)
++        root[NameObject("/First")] = refs[0]
++        root[NameObject("/Last")] = refs[-1] if graph == "outline" else refs[0]
++        for index, node in enumerate(nodes):
++            node[NameObject("/Title")] = TextStringObject(f"fixture-{index}")
++            node[NameObject("/Parent")] = root_ref
++            if index:
++                key = "/Next" if graph == "outline" else "/First"
++                nodes[index - 1][NameObject(key)] = refs[index]
++                if graph == "outline":
++                    node[NameObject("/Prev")] = refs[index - 1]
++                else:
++                    node[NameObject("/Parent")] = refs[index - 1]
++        if cycle:
++            nodes[-1][NameObject("/Next")] = refs[0]
++        writer._root_object[NameObject("/Outlines")] = root_ref
++    else:
++        raise ValueError("unknown synthetic graph")
++    if action:
++        activity = DictionaryObject({NameObject("/S"): NameObject(action)})
++        if action == "/JavaScript":
++            activity[NameObject("/JS")] = TextStringObject("SYNTHETIC_SECRET_JS")
++        elif action == "/URI":
++            activity[NameObject("/URI")] = TextStringObject("https://synthetic.invalid/")
++        elif action == "/GoTo":
++            activity[NameObject("/D")] = ArrayObject(
++                [writer.pages[0].indirect_reference, NameObject("/Fit")]
++            )
++        if chained:
++            activity[NameObject("/Next")] = DictionaryObject(
++                {
++                    NameObject("/S"): NameObject("/JavaScript"),
++                    NameObject("/JS"): TextStringObject("SYNTHETIC_SECRET_JS"),
++                }
++            )
++        if additional:
++            nodes[-1][NameObject("/AA")] = DictionaryObject({NameObject("/K"): activity})
++        else:
++            nodes[-1][NameObject("/A")] = activity
++    output = io.BytesIO()
++    writer.write(output)
++    return output.getvalue()

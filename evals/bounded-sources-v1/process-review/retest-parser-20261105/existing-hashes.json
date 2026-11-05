@@ -1,0 +1,27 @@
+{
+  "before": {
+    "packages/core/vka_core/source_supervisor.py": "8cdfe86327b5803de0b8124a1fc9c5601caccc3377e116471211e57e21273945",
+    "packages/core/vka_core/source_downloader.py": "ee1b53b7557b8ab8c2aaa82c85336b7a453de5275fc49389caf9e5055807a697",
+    "packages/core/vka_core/fetch_supervisor.py": "a50f8cf8b2ef7df1300c7fcfbf0e63e83060f0dcea02322eeee5322edb8b2bb4",
+    "packages/core/vka_core/source_extract.py": "2990a37445a8e28b6a35d913129b92cff4674f3acf2ea604d3dd32d02f57af65",
+    "packages/core/vka_core/source_parser.py": "73e514008d7b75dc23f251ec23484367ffdd3a6e55c80ee77496c6e0ea325752",
+    "packages/core/vka_core/source_fetch.py": "82bb9e6d8cec9d3060410d6c9e1dc6638ef809b76ade9dc6089c5ef3c83cae71",
+    "packages/core/vka_core/local_encoding.py": "4afb309713fea838f27317121724b37eea30efd3e5bca05eb6973f08cdb0870d",
+    "tests/test_source_supervisor.py": "2f87fee0adad2304998889b429dcae3c6e08b8a694346bbd78d3e5ac10797eb8",
+    "tests/test_source_downloader.py": "229bb3483720c8227ed79e083e96c6562ca96abd19c93c547fe5bae62702db3c",
+    "tests/test_fetch_supervisor.py": "c27f0df405751b4c34068b6704755146387bf6617ed864e53ebf3550d7ee4030"
+  },
+  "after": {
+    "packages/core/vka_core/source_supervisor.py": "8cdfe86327b5803de0b8124a1fc9c5601caccc3377e116471211e57e21273945",
+    "packages/core/vka_core/source_downloader.py": "ee1b53b7557b8ab8c2aaa82c85336b7a453de5275fc49389caf9e5055807a697",
+    "packages/core/vka_core/fetch_supervisor.py": "a50f8cf8b2ef7df1300c7fcfbf0e63e83060f0dcea02322eeee5322edb8b2bb4",
+    "packages/core/vka_core/source_extract.py": "2990a37445a8e28b6a35d913129b92cff4674f3acf2ea604d3dd32d02f57af65",
+    "packages/core/vka_core/source_parser.py": "73e514008d7b75dc23f251ec23484367ffdd3a6e55c80ee77496c6e0ea325752",
+    "packages/core/vka_core/source_fetch.py": "82bb9e6d8cec9d3060410d6c9e1dc6638ef809b76ade9dc6089c5ef3c83cae71",
+    "packages/core/vka_core/local_encoding.py": "4afb309713fea838f27317121724b37eea30efd3e5bca05eb6973f08cdb0870d",
+    "tests/test_source_supervisor.py": "2f87fee0adad2304998889b429dcae3c6e08b8a694346bbd78d3e5ac10797eb8",
+    "tests/test_source_downloader.py": "229bb3483720c8227ed79e083e96c6562ca96abd19c93c547fe5bae62702db3c",
+    "tests/test_fetch_supervisor.py": "c27f0df405751b4c34068b6704755146387bf6617ed864e53ebf3550d7ee4030"
+  },
+  "exit": 0
+}

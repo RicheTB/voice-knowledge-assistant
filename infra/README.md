@@ -1,6 +1,6 @@
 # PostgreSQL本地环境与迁移
 
-v0.3.0，2026-11-04，Codex。DEV-002只接入noop队列，不改变已有PostgreSQL服务或数据库。
+v0.15.0，2026-11-05，Codex。当前来源、索引、对话和账本均有显式迁移；下文DEV002段落保留noop说明，当前应用操作另见API/Worker文档。不会改变用户已有PostgreSQL服务或数据库。
 
 ## 自动隔离验收
 
@@ -62,3 +62,12 @@ DEV-005向量迁移独立使用`vka-vectors migrate`，schema为vka_vector，SQL
 
 
 DEV007追加queue `sql/002_import_jobs.sql`，独立的vector002不改。先停止旧Worker，再显式`vka-import-jobs migrate --output 新回执`：先迁移vector再queue，跨schema不是一个整体事务，失败后可安全重试。任务kind不可变；DB触发器阻止无匹配active结果的import假成功，并在终态清任务payload。无混版本运行承诺。停imports后可用新版noop模式；回退只保留新schema兼容层或前向修复，不能删迁移记录降级。真实验证仅脚本自建集群，用户持久业务实例尚未部署。
+
+
+## DEV014来源原文迁移
+
+queue003在既有显式`vka-import-jobs migrate`内创建vka_source政策/Run/HTTP准入/原件/来源版本表，并增加source_collect kind。原文bytea和元数据/索引交接位于同一PG库，无外部S3快照。每个迁移版本仍以资源hash核对；不得改已应用001/002或删除历史以降级。先停旧API/Worker、备份，再向前迁移；程序关闭sources不删除数据。真实备份/隔离恢复演练由DEV015补齐，当前重启持久性证据不能替代备份恢复。
+
+|版本|日期|作者|内容|
+|---|---|---|---|
+|v0.15.0|2026-11-05|Codex|说明queue003/vka_source与PG原文一致边界，保留无损迁移和恢复待验证状态|

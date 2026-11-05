@@ -1,0 +1,17 @@
+{
+  "adversarial.test.tsx": "210b3aaf5afcb84c00fb0da93eaea24b9ae0fabf43a08670c34c8312a8eefc00",
+  "vitest.config.ts": "56541503de5438561503000a86ecd70aeea3d5541fe711c21f606f2d0bca7f42",
+  "adversarial-first.log": "235647fa4c5626b95c3161d30e14bc1e1d0c06094bde8e6ec72af6d809eb15e9",
+  "adversarial-second.log": "b4dde0c83fa25d900850da17b166af2365c771078eb944b8bf52ef5a00a63cea",
+  "adversarial-third.log": "bedb8ff0a21a6a2d5b1a0aeabad84076d1ddc3bb896bad6ea45fdead106e6b79",
+  "adversarial-final.log": "e4e755d685484bc8d61f7416048adbe92f59c95ba26d39262cd5e9495dcf3f11",
+  "npm-test.log": "bf62a259ca85c310bee6ec6cf092199eda0e07e00e66c561d8a62843a781f872",
+  "npm-build.log": "a08f37db73110810e8c8a17b0520acada7f20292285d9fb2a1ab52a03ff1906a",
+  "R1.json": "2909be0fdec675f330f7406f6ae5d297ff6ee35d2abd9bc5c47e84ff471d30e7",
+  "R2.json": "9aba48a23bb416d24b42ed82ed2f35b68b8a620155c5914aa1a66862311be9f6",
+  "R3.json": "ca74ce930cede9edcdd8546b8684f35580dfd28229f2092bf98f633b907f8380",
+  "FIRST-FINDINGS.md": "6ea1c0d06847b1462e67ae9df86513d48aba3b5257f2c40674bd75af224e20c4",
+  "REVIEW.md": "911fe02176c1f097215ce35ee42792e02bf6bc984d2dc306ad0e7304888b71d2",
+  "source-sha256-before.json": "5403b259369f6335632591fdcc6c18e972aae8d40f1a779e07dc175f4bb4a34c",
+  "source-sha256-after.json": "1331f78f0106db1fd143319c1363dd5386fa8e1c96a842d8178b840852adf3fe"
+}

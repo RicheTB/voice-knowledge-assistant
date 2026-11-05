@@ -80,6 +80,9 @@ def main(argv: list[str] | None = None) -> int:
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--queue", action="store_true", help="Process only PostgreSQL noop tasks")
     modes.add_argument("--imports", action="store_true", help="Process local TXT import tasks")
+    modes.add_argument(
+        "--sources", action="store_true", help="Collect bounded uploaded/URL sources"
+    )
     parser.add_argument("--model-root", type=Path, help="Explicit local BGE-M3 asset directory")
     parser.add_argument("--assets", type=Path, help="Explicit pinned BGE-M3 asset manifest")
     args = parser.parse_args(argv)
@@ -125,9 +128,9 @@ def main(argv: list[str] | None = None) -> int:
     repo = None
     import_errors = ()
     worker_id = str(uuid4())
-    if args.queue or args.imports:
+    if args.queue or args.imports or args.sources:
         if settings.database_url is None:
-            mode = "import" if args.imports else "queue"
+            mode = "source" if args.sources else "import" if args.imports else "queue"
             print(f"VKA_DATABASE_URL is required for {mode} mode.", file=sys.stderr)
             logger.removeHandler(handler)
             handler.close()
@@ -135,7 +138,11 @@ def main(argv: list[str] | None = None) -> int:
             logger.propagate = previous_propagate
             return 2
         try:
-            if args.imports:
+            if args.sources:
+                from vka_core.source_jobs import SourceRepository
+
+                repo = SourceRepository(settings.database_url.get_secret_value())
+            elif args.imports:
                 from vka_core.import_jobs import ImportJobError, ImportRepository
 
                 import_errors = (ImportJobError,)
@@ -157,12 +164,23 @@ def main(argv: list[str] | None = None) -> int:
         for signum in (signal.SIGINT, signal.SIGTERM):
             previous_handlers[signum] = signal.signal(signum, request_stop)
         mode = (
-            "imports" if args.imports else "noop_queue" if repo else "offline queue=not_configured"
+            "sources"
+            if args.sources
+            else "imports"
+            if args.imports
+            else "noop_queue"
+            if repo
+            else "offline queue=not_configured"
         )
         logger.info("started mode=%s", mode)
         while not stop.is_set():
             if repo is None:
                 logger.info("idle: empty poll; queue=not_configured; no tasks processed")
+            elif args.sources:
+                from vka_core.source_worker import poll_sources
+
+                if poll_sources(repo, worker_id, stop, logger) != 0:
+                    return 2
             elif args.imports:
                 if _poll_imports(repo, args, worker_id, stop, logger) != 0:
                     return 2

@@ -1,0 +1,4 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+SKIP: PG regression; explicit real import smoke only
+PASS: restart retained queued task and stable event IDs
+PASS: durable import, supervised CPU encoding, two PG restarts and search

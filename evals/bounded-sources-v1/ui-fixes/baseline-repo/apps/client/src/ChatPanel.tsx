@@ -1,0 +1,203 @@
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Api, ApiError, aborted, errorMessage } from './api';
+import { topicPath } from './contracts';
+import type { ChatRecovery, ChatResponse, Conversation, Message, ModelConfig, StreamSnapshot } from './chat-contracts';
+import { isChatResponse, normalizedText, running, validText } from './chat-contracts';
+import { appendEvent, position, readEvents } from './chat-stream';
+import { Notice, useRequests } from './ui';
+import { ChatResult } from './ChatResult';
+
+export function ChatPanel({ api, topicId, recovery, remember }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void }) {
+  const requests = useRequests(api);
+  const configuration = useRequests(api);
+  const [config, setConfig] = useState<ModelConfig | null>(null);
+  const [configNotice, setConfigNotice] = useState('正在核对模型配置，尚不能发送。');
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [after, setAfter] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Conversation | null>(null);
+  const [title, setTitle] = useState('');
+  const [createId, setCreateId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const path = `${topicPath(topicId)}/conversations`;
+  async function load(cursor?: string) {
+    requests.cancel(); setBusy(true); setError('');
+    try {
+      const result = await requests.get<{ conversations: Conversation[]; next_after: string | null }>(`${path}${cursor ? `?after=${encodeURIComponent(cursor)}` : ''}`);
+      setConversations(previous => cursor ? [...previous.filter(item => !result.conversations.some(next => next.conversation_id === item.conversation_id)), ...result.conversations] : result.conversations); setAfter(result.next_after);
+      const created = result.conversations.find(item => item.conversation_id === createId);
+      if (created) { setSelected(created); setCreateId(''); setTitle(''); }
+    } catch (cause) { if (!aborted(cause)) setError(errorMessage(cause)); }
+    finally { setBusy(false); }
+  }
+  async function loadConfig() {
+    configuration.cancel(); setConfig(null); setConfigNotice('正在核对模型配置，尚不能发送。');
+    try {
+      const value = await configuration.get<ModelConfig>('/v1/chat/config');
+      setConfig(value); setConfigNotice(!value.enabled ? '聊天服务尚未启用，请检查服务端配置。' : !value.configured ? '模型未配置，历史与记忆仍可查看；请在“模型与授权”检查服务端配置。' : '');
+    } catch (cause) {
+      if (!aborted(cause)) setConfigNotice(cause instanceof ApiError && cause.status === 404 ? '聊天接口尚未启用（404）。整个聊天路由未注册，请在服务端启用后刷新；资料与检索仍可用。' : `模型配置读取失败：${errorMessage(cause)}`);
+    }
+  }
+  useEffect(() => { void load(); void loadConfig(); }, []);
+  async function create(event: FormEvent) {
+    event.preventDefault(); if (!config?.enabled || !validText(title, 128) || createId || busy) return;
+    const id = crypto.randomUUID(); setCreateId(id); setBusy(true); setError('');
+    try {
+      const result = await requests.get<{ conversation: Conversation }>(path, { conversation_id: id, title: title.trim().normalize('NFC') });
+      setSelected(result.conversation); setConversations(previous => [result.conversation, ...previous]); setCreateId(''); setTitle('');
+    } catch (cause) { if (!aborted(cause)) setError(`${errorMessage(cause)} 请刷新会话目录核对原 ID，不自动再次创建。`); }
+    finally { setBusy(false); }
+  }
+  return <section className="panel"><div className="section-heading"><div><p className="eyebrow">GROUNDED CONVERSATION</p><h2>中文会话</h2></div><button disabled={busy} onClick={() => { void load(); void loadConfig(); }}>刷新会话</button></div>
+    {error && <Notice error>{error}</Notice>}
+    {configNotice && <Notice>{configNotice}</Notice>}
+    <form onSubmit={create} className="conversation-create"><label htmlFor="conversation-title">新会话标题</label><div className="inline-controls"><input id="conversation-title" maxLength={128} value={title} disabled={busy || !!createId} onChange={event => setTitle(event.target.value)} placeholder="例如：中文资料问答" /><button disabled={!config?.enabled || busy || !!createId || !validText(title, 128)} className="button-outline">创建会话</button></div></form>
+    {createId && <Notice>待核对的会话 ID：<code>{createId}</code>。刷新目录确认，未找到仍不重复创建。</Notice>}
+    <div className="view-tabs conversation-list" aria-label="会话列表">{conversations.map(conversation => <button key={conversation.conversation_id} aria-pressed={selected?.conversation_id === conversation.conversation_id} onClick={() => setSelected(conversation)}>{conversation.title || '未命名会话'}</button>)}</div>
+    {after && <button disabled={busy} onClick={() => void load(after)}>加载更多会话</button>}
+    {!selected && <p className="field-help">选择或创建会话开始。响应和凭据仅留在当前页面内存，刷新后从服务端会话历史定位。</p>}
+    {selected && <ChatConversation key={selected.conversation_id} api={api} topicId={topicId} conversation={selected} canSend={!!config?.enabled && config.configured} recovery={recovery[selected.conversation_id]} remember={(key, pending) => remember(selected.conversation_id, key, pending)} />}
+  </section>;
+}
+
+function ChatConversation({ api, topicId, conversation, canSend, recovery, remember }: { api: Api; topicId: string; conversation: Conversation; canSend: boolean; recovery?: { key: string; pending: boolean }; remember: (key: string, pending: boolean) => void }) {
+  const historyRequests = useRequests(api);
+  const control = useRequests(api);
+  const sending = useRequests(api);
+  const stream = useRequests(api);
+  const [history, setHistory] = useState<Message[]>([]);
+  const [after, setAfter] = useState<number | null>(null);
+  const [historyReady, setHistoryReady] = useState(false);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [question, setQuestion] = useState('');
+  const [key, setKey] = useState(recovery?.key ?? '');
+  const [locked, setLocked] = useState(recovery?.pending ?? false);
+  const originalKey = useRef(recovery?.key ?? '');
+  const linkedResponse = useRef<{ key: string; responseId: string } | null>(null);
+  const [posting, setPosting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [response, setResponse] = useState<ChatResponse | null>(null);
+  const current = useRef<ChatResponse | null>(null);
+  const [error, setError] = useState('');
+  const [streamStatus, setStreamStatus] = useState('');
+  const path = `${topicPath(topicId)}/conversations/${encodeURIComponent(conversation.conversation_id)}`;
+  const responsePath = (id: string) => `${topicPath(topicId)}/responses/${encodeURIComponent(id)}`;
+  function beginPendingKey(value: string) {
+    linkedResponse.current = null; originalKey.current = value;
+    setKey(value); remember(value, true); setLocked(true);
+  }
+  function receive(value: ChatResponse, responseKey?: string) {
+    if (!isChatResponse(value) || value.topic_id !== topicId || value.conversation_id !== conversation.conversation_id) throw new ApiError(502, 'invalid_response');
+    if (responseKey !== undefined && responseKey !== originalKey.current) throw new DOMException('Response key superseded', 'AbortError');
+    current.current = value; setResponse(value);
+    if (responseKey !== undefined) linkedResponse.current = { key: responseKey, responseId: value.response_id };
+    const association = linkedResponse.current;
+    if (association && association.key === originalKey.current && association.responseId === value.response_id) {
+      setLocked(running(value));
+      remember(association.key, running(value));
+    }
+  }
+  function clear() { current.current = null; setResponse(null); }
+  function failure(cause: unknown) {
+    if (aborted(cause)) return;
+    if (cause instanceof ApiError && cause.status === 409) {
+      historyRequests.cancel();
+      clear(); setHistory([]); setHistoryReady(false); setStreamStatus('当前资料、记忆或授权已变化，旧回答与引用已清除；请重新核对当前上下文。');
+    }
+    setError(errorMessage(cause));
+  }
+  async function loadHistory(cursor?: number) {
+    historyRequests.cancel(); setHistoryBusy(true); setError('');
+    if (cursor === undefined) { setHistory([]); setHistoryReady(false); }
+    try {
+      const result = await historyRequests.get<{ messages: Message[]; next_after: number | null }>(`${path}/history${cursor === undefined ? '' : `?after=${cursor}`}`);
+      setHistory(previous => cursor === undefined ? result.messages : [...previous.filter(item => !result.messages.some(next => next.seq === item.seq)), ...result.messages]); setAfter(result.next_after); setHistoryReady(true);
+    } catch (cause) { failure(cause); }
+    finally { setHistoryBusy(false); }
+  }
+  useEffect(() => {
+    void loadHistory();
+    const hide = () => {
+      if (!document.hidden) return;
+      control.cancel(); stream.cancel(); sending.cancel(); clear(); setPosting(false); setBusy(false);
+      setStreamStatus('页面已暂停并清除当前回答；返回后请显式查询或重取快照，重新核验资料。');
+    };
+    document.addEventListener('visibilitychange', hide);
+    return () => document.removeEventListener('visibilitychange', hide);
+  }, []);
+  async function send(event: FormEvent) {
+    event.preventDefault(); if (locked || posting || busy || (response && running(response)) || !canSend || !historyReady || !validText(question)) return;
+    control.cancel(); stream.cancel(); clear(); setError(''); setStreamStatus('尚无已保存输出。模型完成全文验证并持久化后才会交付；中止等待不等于取消。');
+    const original = crypto.randomUUID(); beginPendingKey(original); setPosting(true);
+    try {
+      const result = await sending.get<{ response: ChatResponse }>(`${path}/responses`, { key: original, question: normalizedText(question) }, 'POST', 130_000);
+      receive(result.response, original); setPosting(false); setStreamStatus(running(result.response) ? '尚无已保存输出，请查询状态或连接持久事件。' : '响应已持久保存；引用仅在此次查询时点有效。');
+      void loadHistory();
+    } catch (cause) { if (!aborted(cause)) { failure(cause); setPosting(false); setStreamStatus('提交结果待核对，请使用原 key 查询；404 也不证明未提交。不会自动重发。'); } }
+  }
+  async function lookup(id?: string) {
+    const recoveryKey = id ? undefined : key.trim();
+    if (recoveryKey !== undefined) beginPendingKey(recoveryKey);
+    control.cancel(); stream.cancel(); sending.cancel(); setPosting(false); setBusy(true); setError(''); clear();
+    try {
+      const result = await control.get<{ response: ChatResponse }>(id ? responsePath(id) : `${path}/responses/by-key?key=${encodeURIComponent(recoveryKey!)}`);
+      receive(result.response, recoveryKey); setStreamStatus(running(result.response) ? '响应仍在运行，尚无已保存输出。可取消或读取持久快照。' : '已按当前资料与授权重新核验响应。');
+    } catch (cause) { failure(cause); if (!aborted(cause) && !(cause instanceof ApiError && cause.status === 409)) setStreamStatus('查询未确认提交结果，保留原 key，稍后显式再查；不自动重新 POST。'); }
+    finally { setBusy(false); }
+  }
+  async function cancel() {
+    const value = current.current; if (!value || !running(value)) return;
+    control.cancel(); stream.cancel(); sending.cancel(); setPosting(false); setBusy(true); setError('');
+    try {
+      const result = await control.get<{ response: ChatResponse }>(`${responsePath(value.response_id)}/cancel`, {});
+      receive(result.response); setStreamStatus('已收到取消回执。已派发调用仍可能收费，请到费用列表核对。');
+    } catch (cause) { failure(cause); if (!aborted(cause)) setStreamStatus('取消结果未知，请查询响应状态，不自动重发取消。'); }
+    finally { setBusy(false); }
+  }
+  async function reconnect() {
+    const value = current.current; if (!value) return;
+    stream.cancel(); control.cancel(); setBusy(true); setError(''); clear(); setStreamStatus('正在重取持久快照并核对当前资料…');
+    try {
+      const snapshot = await stream.get<StreamSnapshot>(`${responsePath(value.response_id)}/snapshot`);
+      let cursor = position(value.response_id, snapshot.cursor, snapshot.batch_seq, snapshot.text);
+      receive(snapshot.response); setBusy(false);
+      if (!running(snapshot.response)) { setStreamStatus('已读取持久快照并核验；未模拟 token 生成。'); return; }
+      setStreamStatus('已连接持久事件。尚无已保存输出，等待全文验证与落库；这不是逐 token 推理。');
+      await stream.stream(`${responsePath(value.response_id)}/events?after=${encodeURIComponent(snapshot.cursor)}`, async (body, signal) => {
+        await readEvents(body, signal, (id, event) => { cursor = appendEvent(cursor, id, event); return cursor.terminal; });
+      });
+      // Revalidate terminal output before exposing text/citations. SSE text alone is never a current citation.
+      if (cursor.terminal) {
+        const result = await stream.get<{ response: ChatResponse }>(responsePath(value.response_id));
+        receive(result.response); setStreamStatus('持久事件已交付，全文与引用已按当前资料核验。');
+      } else setStreamStatus('事件连接已结束（最长 30 秒，也可能需要重验授权或资料），未确认终态；请显式重连 / 重取快照。不会重新发送问题。');
+    } catch (cause) {
+      if (!aborted(cause)) {
+        failure(cause); setStreamStatus('事件中断、游标失效或序列有缺口。请显式重取快照恢复，旧正文已清除。'); clear();
+        // Preserve the identifier for an explicit recovery after stream transport errors.
+        current.current = { ...value, result: null }; setResponse({ ...value, result: null });
+      }
+    } finally { setBusy(false); }
+  }
+  return <div className="chat-conversation"><div className="section-heading"><h3>{conversation.title}</h3><button disabled={historyBusy} onClick={() => void loadHistory()}>刷新历史</button></div>
+    <p className="field-help mono break-word">会话 {conversation.conversation_id}</p>
+    {error && <Notice error>{error}</Notice>}
+    <details className="chat-history"><summary>会话历史（审计记录，引用未作当前核验）</summary>
+      {historyBusy && <p>正在读取历史…</p>}{historyReady && history.length === 0 && <p>还没有历史消息。</p>}
+      <ol>{history.map(message => <li key={message.seq}><strong>{message.role === 'user' ? '你' : '助手'} · #{message.seq}</strong><p className="evidence-text">{message.text}</p><button disabled={busy} onClick={() => void lookup(message.response_id)}>核验响应 {message.response_id}</button></li>)}</ol>
+      {after !== null && <button disabled={historyBusy} onClick={() => void loadHistory(after)}>加载更多历史</button>}
+    </details>
+    <form onSubmit={send}><label htmlFor="chat-question">你的问题</label><textarea id="chat-question" value={question} onChange={event => setQuestion(event.target.value)} maxLength={2000} disabled={locked || posting || busy} placeholder="基于当前主题资料提问…" /><p className="field-help">问题最多 2000 字；可用中文、换行和制表，不接受隐形控制字符。</p>
+      <button className="button-primary" disabled={!canSend || !historyReady || locked || posting || busy || !!(response && running(response)) || !validText(question)}>发送问题</button></form>
+    <div className="recovery-details"><label htmlFor="chat-key">原响应恢复 key</label><input id="chat-key" maxLength={128} autoComplete="off" value={key} readOnly={locked && !!key} onChange={event => { linkedResponse.current = null; originalKey.current = event.target.value.trim(); setKey(event.target.value); }} placeholder="刷新前请自行记下原 key" /><button disabled={busy || !key.trim()} onClick={() => void lookup()}>按原 key 查询响应</button><p className="field-help">提交前生成 key，仅在内存保留。超时、404 或断开后继续查原 key；刷新后也可从历史找到响应。没有自动 POST 重试。</p></div>
+    {streamStatus && <Notice>{streamStatus}</Notice>}
+    {response && <div className="chat-response"><p className="field-help">响应 <code>{response.response_id}</code> · 状态 {response.state === 'succeeded' && !response.result ? '待重新核验' : response.state}</p>
+      <div className="inline-controls"><button disabled={busy} onClick={() => void lookup(response.response_id)}>核验当前响应</button><button disabled={busy} onClick={() => void reconnect()}>重连 / 重取快照</button>{running(response) && <button disabled={busy} className="button-danger" onClick={() => void cancel()}>取消响应</button>}</div>
+      {response.state === 'cancelled' && <Notice>响应已取消；取消不代表免收费。</Notice>}
+      {response.state === 'failed' && <Notice error>响应失败，请核对当前资料、授权和费用状态。</Notice>}
+      {response.state === 'succeeded' && response.result && <ChatResult response={response} />}
+    </div>}
+  </div>;
+}

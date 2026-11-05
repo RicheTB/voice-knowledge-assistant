@@ -1,0 +1,22 @@
+--- original/test_review_independent.py
++++ retest/test_review_independent.py
+@@ -126,7 +126,7 @@
+     def delayed_final_sql(conn,row,token):
+         nonlocal checks
+         checks+=1
+-        if checks==3:
++        if checks==2:
+             conn.execute('SELECT pg_sleep(0.5)')
+         return original_live(conn,row,token)
+     monkeypatch.setattr(imports,'_public',start_natural_expiry)
+--- original/test_review_additional.py
++++ retest/test_review_additional.py
+@@ -24,7 +24,7 @@
+     def slow(conn,row,token):
+         nonlocal checks
+         checks+=1
+-        return original(SlowLastSQL(conn) if checks==3 else conn,row,token)
++        return original(SlowLastSQL(conn) if checks==2 else conn,row,token)
+     monkeypatch.setattr(imports,'_live',slow)
+     sql(pg_dsn,"UPDATE vka_source.policies SET expires_at=clock_timestamp()+interval '0.5 second' RETURNING revision")
+     error=None

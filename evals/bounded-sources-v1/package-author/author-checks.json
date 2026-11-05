@@ -1,0 +1,63 @@
+{
+  "embedded_programs_compile": true,
+  "report_path_rejections": [
+    {
+      "argv": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-I",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/verify_source_package.py",
+        "--report",
+        "relative.json"
+      ],
+      "returncode": 2,
+      "stderr": "usage: verify_source_package.py [-h] --report REPORT [--uv UV]\nverify_source_package.py: error: report must be a new absolute path with an existing parent\n"
+    },
+    {
+      "argv": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-I",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/verify_source_package.py",
+        "--report",
+        "/private/tmp/vka-dev014-package-author/guards-ibuactfv/existing.json"
+      ],
+      "returncode": 2,
+      "stderr": "usage: verify_source_package.py [-h] --report REPORT [--uv UV]\nverify_source_package.py: error: report must be a new absolute path with an existing parent\n"
+    },
+    {
+      "argv": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-I",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/verify_source_package.py",
+        "--report",
+        "/private/tmp/vka-dev014-package-author/guards-ibuactfv/dangling.json"
+      ],
+      "returncode": 2,
+      "stderr": "usage: verify_source_package.py [-h] --report REPORT [--uv UV]\nverify_source_package.py: error: report must be a new absolute path with an existing parent\n"
+    },
+    {
+      "argv": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-I",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/verify_source_package.py",
+        "--report",
+        "/private/tmp/vka-dev014-package-author/guards-ibuactfv/absent/new.json"
+      ],
+      "returncode": 2,
+      "stderr": "usage: verify_source_package.py [-h] --report REPORT [--uv UV]\nverify_source_package.py: error: report must be a new absolute path with an existing parent\n"
+    }
+  ],
+  "owned_timeout_reaped": {
+    "label": "owned-timeout",
+    "argv": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-I",
+      "-c",
+      "import os,time; print(os.getpid(), flush=True); time.sleep(20)"
+    ],
+    "cwd": "/private/tmp/vka-dev014-package-author/guards-ibuactfv",
+    "timed_out": true,
+    "returncode": -15,
+    "stdout": "54100\n",
+    "stderr": ""
+  }
+}

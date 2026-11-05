@@ -1,10 +1,10 @@
 # 实时 API
 
-版本v0.12.0（2026-11-04，Codex）。默认只有离线健康端点；显式开关启用本机TXT上传、持久任务管理、候选检索/证据重验、可选混合检索/Redis，以及DEV011同源Web工作区。Conversation Agent、PDF/网页解析、生成回答或SSE尚未实现。
+版本v0.15.0（2026-11-05，Codex）。默认只有离线健康端点；显式开关启用TXT导入、检索/Redis、同源Web及DEV013授权对话/持久SSE。DEV014新增原始文件/指定URL来源接线，仍在独立与端到端验收；准确状态读任务票。
 
 ## 启用与恢复
 
-1. 从仓库根使用项目专用`VKA_DATABASE_URL`，运行`vka-import-jobs migrate`；迁移与Worker均不由API自动执行。已有queue002无需新迁移。
+1. 从仓库根使用项目专用`VKA_DATABASE_URL`，停止旧API/Worker后运行`vka-import-jobs migrate`；迁移与Worker均不由API自动执行。DEV014需要新增queue003及vka_source结构，不能与只认识queue002的旧进程混跑。
 2. 私下生成token：`python -c 'import secrets; print(secrets.token_urlsafe(32))'`。在不入Git的.env配置`VKA_API_IMPORTS_ENABLED=true`、`VKA_API_TOKEN`、`VKA_API_OWNER_ID=local`及该DB连接。token只能是32–128字符ASCII字母数字/下划线/短横线，不要写在URL或上传到版本库。
 3. `uv run --locked vka-api`，默认`http://127.0.0.1:8000`。所有/v1请求带`Authorization: Bearer <token>`。必须使用配置的精确host/port；默认localhost别名不接受。若浏览器有Origin，也必须是相同HTTP origin；不开放跨域CORS。
 4. 另行运行`vka-worker --imports --model-root /absolute/local/model --assets /absolute/assets.json`；已有固定资产和受控CPU监督保持原规则，上传API不加载模型。
@@ -196,3 +196,35 @@ TXT导入仍须一次携带主题全部当前未删来源，最多16文件/64KiB
 |版本|日期|作者|内容|
 |---|---|---|---|
 |v0.14.0|2026-11-05|Codex|增加授权聊天/会话/记忆/费用核账与持久SSE；精确验收见DEV013任务票|
+
+
+## 有界来源采集（DEV014 / v0.15.0）
+
+先停旧API/Worker，以项目专用DSN显式运行`vka-import-jobs migrate`（包含queue003来源迁移）。设置`VKA_API_IMPORTS_ENABLED=true`、`VKA_API_SOURCES_ENABLED=true`；页面还需workspace/search及可信已构建web_dist。新开关默认false，不自动迁移、联网或调用模型。既有TXT完整快照入口继续保留。
+
+|接口（前缀/v1/topics/{topic_id}）|请求与结果|
+|---|---|
+|GET /collection-policy|返回持久政策；首次建立local_only，network_authorized=false、search_provider=not_configured|
+|POST /collection-policy|严格JSON mode、allowed_hosts、ttl_seconds；progressive需1–20精确IDNA主机和1–86400秒；local_only只能[]/0。每次修改增加revision并使旧Run失效|
+|POST /source-uploads/{source_id}/{key}|原始二进制body，四种媒体text/plain、text/markdown、text/html、application/pdf；不接受query/filename/base64。202返回job|
+|POST /collections|JSON key及sources数组，每项source_id/url，1–5不重复来源；只允许用户明确给定HTTPS，202返回job；无搜索服务自动补采|
+|GET /collections/by-key/{key}|原幂等key恢复同一任务，404不证明未知提交从未成功|
+|GET /collections/{task_id}|公开采集与子索引回执，无正文、token或DSN|
+|POST /collections/{task_id}/cancel|空body，级联取消仍未完成的索引；取消结果未知时用GET确认，不自动重发|
+|GET /sources/{source_id}/provenance?version_sha256=HASH|当前未删版本且对应索引成功时返回原文hash、字节数、原始/最终URI、媒体、抓取时间、解析器、页数；不返回原文blob|
+
+二进制上传是精确POST路由的唯一大正文例外：20MiB、30秒、最多一个上传在途；鉴权/Host/Origin/重复头检查均先于body。其他JSON继续128KiB/5秒，所有请求共享8槽；客户端断连不释放尚在执行的同步DB任务占槽，也不取消已持久任务。错路径、关闭开关或其他方法没有大正文例外。
+
+采集Run上限5来源、20次实际HTTP准入、600秒、串行执行；首版零自动网络重试。每次HTTP/TLS连接前先提交PG授权/计数，已准入但结果未知也保守计数；DNS可在ACK前验证允许host，由独立监督器限时。只取公开HTTPS443、精确host，逐跳验证全DNS地址并固定IP+原host TLS；拒绝私网/IP字面量/显式端口/登录cookie/代理/压缩响应。每URL抓取与每份解析最多60秒、512MiB采样RSS；这不是解析库本身的安全沙箱或分配时硬内存限制。
+
+原文PG不可变hash存储，单件20MiB/单主题累计200MiB；不自动删除以腾空间。PDF最多200页，不OCR/附件/脚本；提取文本不得静默截断。合并主题完整索引仍限16来源/64KiB/64块，超限整批失败，不误报部分成功。原文hash和索引规范化正文hash分别保存。
+
+启动两个独立Worker：`vka-worker --sources`下载/解析并准备持久索引任务，`vka-worker --imports --model-root /absolute/model --assets /absolute/assets.json`计算/发布。采集succeeded+index_queued只是排队；phase complete且index.result_current=true才可检索。任务original key在请求前显示，未知结果、取消未知、切主题和刷新恢复必须使用原key；不要换key重发。来源政策失效/撤权、删除、版本变化或截止超时拒绝迟到索引发布。完整过期/cancelled/lease_expired状态均可读取。
+
+退出页面只清会话内凭据并停止页面轮询，后台任务是否取消以PG回执为准。逻辑删除只停止当前引用，原文及数据库历史/备份物理擦除未承诺；容量与备份运维在DEV015完成。
+
+回滚：先停sources/imports Worker与API，关闭sources开关并移除旧包不认识的环境键，再降级程序；保留新增表/原文/任务，不DROP。source_collect不可交给旧noop worker；不要混版本写入。任务证据读docs/tasks/DEV-014.md，真实供应商质量未获批准。
+
+|版本|日期|作者|内容|
+|---|---|---|---|
+|v0.15.0|2026-11-05|Codex及DEV014作者|补来源政策/URL/原始上传/回执/溯源、限额与分阶段状态、运行及无损回滚|

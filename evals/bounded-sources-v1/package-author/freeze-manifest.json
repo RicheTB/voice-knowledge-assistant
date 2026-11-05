@@ -1,0 +1,16 @@
+{
+  "repository_write_set": [
+    "scripts/verify_source_package.py"
+  ],
+  "allowed_build_artifact": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/dist/voice_knowledge_assistant-0.15.0-py3-none-any.whl",
+  "verifier_sha256": "605aedb6ef0409d61413fcba53d84706bd4a860374f076a5c2ddac1575d57793",
+  "wheel_sha256": "cea6437524927c6d2dd19c4f916cad26df817fd73c8132da7732e31bf23aeb76",
+  "historical_DEV013_sha256": "792422ca13304374c5ade11f13ee58792d1adddcb6dd9c15a827e19a1c108cc9",
+  "author_run": "run-sixth.json",
+  "author_run_status": "failed",
+  "author_run_report_sha256": "e5f4e445bc67db70ccd7d6c06f67df30e5be463655335add4bcd5f566ad402a8",
+  "pyproject_sha256": "f461381943aff82cae2f2bed2cbbae321420dfa7f60b688bfbbfc5d02026f431",
+  "uv_lock_sha256": "59d06c78c81b83f13899528356c346699b11218fc57ee2d6540ea83a71b5b346",
+  "resource_count": 60,
+  "compiled_final_probe_programs": true
+}

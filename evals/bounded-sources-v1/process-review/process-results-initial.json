@@ -1,0 +1,2130 @@
+{
+  "summary": {
+    "total": 61,
+    "passed": 60,
+    "failed": [
+      "parse_bytecode_setting_effective"
+    ]
+  },
+  "results": [
+    {
+      "name": "fetch_blocked_DNS_no_HTTP_attempt",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "resource_limit",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.3606
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130076.798972375,
+            "pid": 36086
+          },
+          {
+            "event": "dns",
+            "time": 130076.802850083,
+            "pid": 36086,
+            "host": "source.fixture.test"
+          }
+        ],
+        "children": [
+          {
+            "pid": 36086,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.3612
+    },
+    {
+      "name": "fetch_ack_each_redirect",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 5,
+          "call_elapsed_s": 0.1848
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130077.160723833,
+            "pid": 36094
+          },
+          {
+            "event": "dns",
+            "time": 130077.164858541,
+            "pid": 36094,
+            "host": "source.fixture.test"
+          },
+          {
+            "event": "connect",
+            "time": 130077.192140125,
+            "pid": 36094
+          },
+          {
+            "event": "GET",
+            "time": 130077.192245,
+            "pid": 36094,
+            "target": "/"
+          },
+          {
+            "event": "connection_closed",
+            "time": 130077.192370166,
+            "pid": 36094
+          },
+          {
+            "event": "dns",
+            "time": 130077.192405333,
+            "pid": 36094,
+            "host": "source.fixture.test"
+          },
+          {
+            "event": "connect",
+            "time": 130077.251474083,
+            "pid": 36094
+          },
+          {
+            "event": "GET",
+            "time": 130077.251622916,
+            "pid": 36094,
+            "target": "/next"
+          },
+          {
+            "event": "connection_closed",
+            "time": 130077.251985833,
+            "pid": 36094
+          }
+        ],
+        "children": [
+          {
+            "pid": 36094,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true,
+        "admitted": [
+          "https://source.fixture.test/",
+          "https://source.fixture.test/next"
+        ]
+      },
+      "elapsed_s": 0.1854
+    },
+    {
+      "name": "fetch_second_ack_refused",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "attempt_limit",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1075
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130077.342520416,
+            "pid": 36098
+          },
+          {
+            "event": "dns",
+            "time": 130077.346958541,
+            "pid": 36098,
+            "host": "source.fixture.test"
+          },
+          {
+            "event": "connect",
+            "time": 130077.365634083,
+            "pid": 36098
+          },
+          {
+            "event": "GET",
+            "time": 130077.365739166,
+            "pid": 36098,
+            "target": "/"
+          },
+          {
+            "event": "connection_closed",
+            "time": 130077.365884916,
+            "pid": 36098
+          },
+          {
+            "event": "dns",
+            "time": 130077.365923458,
+            "pid": 36098,
+            "host": "source.fixture.test"
+          }
+        ],
+        "children": [
+          {
+            "pid": 36098,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true,
+        "admitted": [
+          "https://source.fixture.test/",
+          "https://source.fixture.test/next"
+        ]
+      },
+      "elapsed_s": 0.1079
+    },
+    {
+      "name": "parse_blocked_heartbeat_wall",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "resource_limit",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.4156
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130077.450815125,
+            "pid": 36101
+          }
+        ],
+        "children": [
+          {
+            "pid": 36101,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": -9
+        }
+      },
+      "elapsed_s": 0.4164
+    },
+    {
+      "name": "parse_final_heartbeat_wall",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "resource_limit",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.5102
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130077.875784666,
+            "pid": 36108
+          }
+        ],
+        "children": [
+          {
+            "pid": 36108,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": 0
+        }
+      },
+      "elapsed_s": 0.5113
+    },
+    {
+      "name": "parse_blocked_heartbeat_lease",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "lease_lost",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.4108
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130078.387709875,
+            "pid": 36110
+          }
+        ],
+        "children": [
+          {
+            "pid": 36110,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": -9
+        }
+      },
+      "elapsed_s": 0.4116
+    },
+    {
+      "name": "parse_final_heartbeat_lease",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "lease_lost",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.5105
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130078.800301166,
+            "pid": 36121
+          }
+        ],
+        "children": [
+          {
+            "pid": 36121,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": 0
+        }
+      },
+      "elapsed_s": 0.5111
+    },
+    {
+      "name": "parse_blocked_heartbeat_stop",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "stopped",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.0689
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130079.303958333,
+            "pid": 36123
+          }
+        ],
+        "children": [
+          {
+            "pid": 36123,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": -9
+        }
+      },
+      "elapsed_s": 0.0695
+    },
+    {
+      "name": "parse_final_heartbeat_stop",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "stopped",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.5208
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130079.371143333,
+            "pid": 36125
+          }
+        ],
+        "children": [
+          {
+            "pid": 36125,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": 0
+        }
+      },
+      "elapsed_s": 0.5217
+    },
+    {
+      "name": "parse_final_false",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "lease_lost",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.0573
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130079.898694625,
+            "pid": 36127
+          }
+        ],
+        "children": [
+          {
+            "pid": 36127,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.0577
+    },
+    {
+      "name": "parse_final_stop",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "stopped",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.0638
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130079.951305333,
+            "pid": 36129
+          }
+        ],
+        "children": [
+          {
+            "pid": 36129,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.0641
+    },
+    {
+      "name": "parse_final_exception",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "monitor_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.055
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130080.018202166,
+            "pid": 36131
+          }
+        ],
+        "children": [
+          {
+            "pid": 36131,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.0553
+    },
+    {
+      "name": "parse_RSS_real_sampling",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "resource_limit",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.0633
+        },
+        "events": [],
+        "children": [
+          {
+            "pid": 36134,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.0636
+    },
+    {
+      "name": "parse_killpg_error_direct_fallback",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "monitor_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.2612
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130080.143249916,
+            "pid": 36136
+          }
+        ],
+        "children": [
+          {
+            "pid": 36136,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true,
+        "captured_stderr": "Encoding child cleanup failed.\n",
+        "group_kill_failures": 1
+      },
+      "elapsed_s": 0.2618
+    },
+    {
+      "name": "parse_cleanup_remove_error",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "monitor_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.0635
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130080.39731625,
+            "pid": 36142
+          }
+        ],
+        "children": [
+          {
+            "pid": 36142,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.0641
+    },
+    {
+      "name": "parse_startup_minimal_env_I_closefds",
+      "passed": true,
+      "detail": {
+        "isolated": 1,
+        "dont_write_bytecode": false,
+        "env_keys": [
+          "LANG",
+          "PATH",
+          "PYTHONDONTWRITEBYTECODE",
+          "__CF_USER_TEXT_ENCODING"
+        ],
+        "secret_in_env": false,
+        "extra_fd_open": false,
+        "bytecode_created": true,
+        "production_args": [
+          "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+          "-I",
+          "-m",
+          "vka_core.source_parser",
+          "--media-type",
+          "text/plain"
+        ]
+      },
+      "elapsed_s": 0.041
+    },
+    {
+      "name": "fetch_blocked_heartbeat_wall",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "resource_limit",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.3627
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130080.50405725,
+            "pid": 36145
+          },
+          {
+            "event": "dns",
+            "time": 130080.509007458,
+            "pid": 36145,
+            "host": "source.fixture.test"
+          }
+        ],
+        "children": [
+          {
+            "pid": 36145,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": -9
+        }
+      },
+      "elapsed_s": 0.3636
+    },
+    {
+      "name": "fetch_final_heartbeat_wall",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "resource_limit",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.5771
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130080.876999791,
+            "pid": 36152
+          },
+          {
+            "event": "config",
+            "time": 130080.877248958,
+            "pid": 36152
+          },
+          {
+            "event": "ack",
+            "time": 130080.891769541,
+            "pid": 36152,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130080.89224675,
+            "pid": 36152
+          }
+        ],
+        "children": [
+          {
+            "pid": 36152,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": 0
+        }
+      },
+      "elapsed_s": 0.578
+    },
+    {
+      "name": "fetch_blocked_heartbeat_lease",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "lease_lost",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.4144
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130081.449484875,
+            "pid": 36155
+          },
+          {
+            "event": "dns",
+            "time": 130081.454690833,
+            "pid": 36155,
+            "host": "source.fixture.test"
+          }
+        ],
+        "children": [
+          {
+            "pid": 36155,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": -9
+        }
+      },
+      "elapsed_s": 0.4151
+    },
+    {
+      "name": "fetch_final_heartbeat_lease",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "lease_lost",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.58
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130081.867699916,
+            "pid": 36162
+          },
+          {
+            "event": "config",
+            "time": 130081.867910166,
+            "pid": 36162
+          },
+          {
+            "event": "ack",
+            "time": 130081.892631833,
+            "pid": 36162,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130081.892848083,
+            "pid": 36162
+          }
+        ],
+        "children": [
+          {
+            "pid": 36162,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": 0
+        }
+      },
+      "elapsed_s": 0.5811
+    },
+    {
+      "name": "fetch_blocked_heartbeat_stop",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "stopped",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.0737
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130082.450944583,
+            "pid": 36166
+          },
+          {
+            "event": "dns",
+            "time": 130082.455798125,
+            "pid": 36166,
+            "host": "source.fixture.test"
+          }
+        ],
+        "children": [
+          {
+            "pid": 36166,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": -9
+        }
+      },
+      "elapsed_s": 0.0744
+    },
+    {
+      "name": "fetch_final_heartbeat_stop",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "stopped",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.5735
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130082.51395975,
+            "pid": 36168
+          },
+          {
+            "event": "config",
+            "time": 130082.514079541,
+            "pid": 36168
+          },
+          {
+            "event": "ack",
+            "time": 130082.538377333,
+            "pid": 36168,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130082.53865525,
+            "pid": 36168
+          }
+        ],
+        "children": [
+          {
+            "pid": 36168,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": 0
+        }
+      },
+      "elapsed_s": 0.5744
+    },
+    {
+      "name": "fetch_final_false",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "lease_lost",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1172
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130083.092775708,
+            "pid": 36172
+          },
+          {
+            "event": "config",
+            "time": 130083.092926791,
+            "pid": 36172
+          },
+          {
+            "event": "ack",
+            "time": 130083.117645333,
+            "pid": 36172,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130083.117896,
+            "pid": 36172
+          }
+        ],
+        "children": [
+          {
+            "pid": 36172,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1179
+    },
+    {
+      "name": "fetch_final_stop",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "stopped",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1049
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130083.207174416,
+            "pid": 36175
+          },
+          {
+            "event": "config",
+            "time": 130083.207381541,
+            "pid": 36175
+          },
+          {
+            "event": "ack",
+            "time": 130083.228736583,
+            "pid": 36175,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130083.228991791,
+            "pid": 36175
+          }
+        ],
+        "children": [
+          {
+            "pid": 36175,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1052
+    },
+    {
+      "name": "fetch_final_exception",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "monitor_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1233
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130083.312370875,
+            "pid": 36177
+          },
+          {
+            "event": "config",
+            "time": 130083.312521166,
+            "pid": 36177
+          },
+          {
+            "event": "ack",
+            "time": 130083.339832125,
+            "pid": 36177,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130083.340136791,
+            "pid": 36177
+          }
+        ],
+        "children": [
+          {
+            "pid": 36177,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1237
+    },
+    {
+      "name": "fetch_RSS_real_sampling",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "resource_limit",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.0613
+        },
+        "events": [],
+        "children": [
+          {
+            "pid": 36181,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.0616
+    },
+    {
+      "name": "fetch_killpg_error_direct_fallback",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "monitor_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.2609
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130083.497142041,
+            "pid": 36183
+          },
+          {
+            "event": "dns",
+            "time": 130083.501483333,
+            "pid": 36183,
+            "host": "source.fixture.test"
+          }
+        ],
+        "children": [
+          {
+            "pid": 36183,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true,
+        "captured_stderr": "Encoding child cleanup failed.\n",
+        "group_kill_failures": 1
+      },
+      "elapsed_s": 0.2614
+    },
+    {
+      "name": "fetch_cleanup_remove_error",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "monitor_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1216
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130083.765774875,
+            "pid": 36189
+          },
+          {
+            "event": "config",
+            "time": 130083.765925208,
+            "pid": 36189
+          },
+          {
+            "event": "ack",
+            "time": 130083.788481958,
+            "pid": 36189,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130083.788706625,
+            "pid": 36189
+          }
+        ],
+        "children": [
+          {
+            "pid": 36189,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1222
+    },
+    {
+      "name": "fetch_startup_minimal_env_I_closefds",
+      "passed": true,
+      "detail": {
+        "isolated": 1,
+        "dont_write_bytecode": true,
+        "env_keys": [
+          "LANG",
+          "PATH",
+          "PYTHONDONTWRITEBYTECODE",
+          "__CF_USER_TEXT_ENCODING"
+        ],
+        "secret_in_env": false,
+        "extra_fd_open": false,
+        "bytecode_created": false,
+        "production_args": [
+          "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+          "-I",
+          "-B",
+          "-m",
+          "vka_core.source_downloader",
+          "--raw-fd",
+          "7"
+        ]
+      },
+      "elapsed_s": 0.026
+    },
+    {
+      "name": "fetch_blocked_admission_wall",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "resource_limit",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.3753
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130083.908137041,
+            "pid": 36192
+          },
+          {
+            "event": "dns",
+            "time": 130083.91198925,
+            "pid": 36192,
+            "host": "source.fixture.test"
+          }
+        ],
+        "children": [
+          {
+            "pid": 36192,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": -9
+        }
+      },
+      "elapsed_s": 0.3761
+    },
+    {
+      "name": "fetch_blocked_admission_lease",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "lease_lost",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.3657
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130084.29513075,
+            "pid": 36210
+          },
+          {
+            "event": "dns",
+            "time": 130084.299997875,
+            "pid": 36210,
+            "host": "source.fixture.test"
+          }
+        ],
+        "children": [
+          {
+            "pid": 36210,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": -9
+        }
+      },
+      "elapsed_s": 0.3665
+    },
+    {
+      "name": "fetch_blocked_admission_stop",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "stopped",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.066
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130084.659777625,
+            "pid": 36217
+          },
+          {
+            "event": "dns",
+            "time": 130084.665088583,
+            "pid": 36217,
+            "host": "source.fixture.test"
+          }
+        ],
+        "children": [
+          {
+            "pid": 36217,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true,
+        "observed": {
+          "parent_still_blocked": true,
+          "child_code": -9
+        }
+      },
+      "elapsed_s": 0.067
+    },
+    {
+      "name": "fetch_protocol_control_over",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "resource_limit",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.0573
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130084.720986041,
+            "pid": 36221
+          },
+          {
+            "event": "config",
+            "time": 130084.721128125,
+            "pid": 36221
+          }
+        ],
+        "children": [
+          {
+            "pid": 36221,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.0577
+    },
+    {
+      "name": "fetch_protocol_raw_over",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "resource_limit",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.0591
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130084.776030458,
+            "pid": 36223
+          },
+          {
+            "event": "config",
+            "time": 130084.776247,
+            "pid": 36223
+          }
+        ],
+        "children": [
+          {
+            "pid": 36223,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.0594
+    },
+    {
+      "name": "fetch_protocol_pipeline",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.0646
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130084.8382765,
+            "pid": 36225
+          },
+          {
+            "event": "config",
+            "time": 130084.838467375,
+            "pid": 36225
+          }
+        ],
+        "children": [
+          {
+            "pid": 36225,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.0649
+    },
+    {
+      "name": "fetch_protocol_wrong_sequence",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.064
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130084.901857,
+            "pid": 36227
+          },
+          {
+            "event": "config",
+            "time": 130084.901990833,
+            "pid": 36227
+          }
+        ],
+        "children": [
+          {
+            "pid": 36227,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.0644
+    },
+    {
+      "name": "fetch_protocol_wrong_attempt_url",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.0601
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130084.966574458,
+            "pid": 36229
+          },
+          {
+            "event": "config",
+            "time": 130084.966693416,
+            "pid": 36229
+          }
+        ],
+        "children": [
+          {
+            "pid": 36229,
+            "returncode": -9
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.0605
+    },
+    {
+      "name": "fetch_protocol_partial_attempt",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 5,
+          "call_elapsed_s": 0.2845
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130085.028267833,
+            "pid": 36231
+          },
+          {
+            "event": "config",
+            "time": 130085.028450791,
+            "pid": 36231
+          },
+          {
+            "event": "partial_written",
+            "time": 130085.028544125,
+            "pid": 36231
+          },
+          {
+            "event": "complete_written",
+            "time": 130085.184738875,
+            "pid": 36231
+          },
+          {
+            "event": "ack",
+            "time": 130085.21871325,
+            "pid": 36231,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130085.218939791,
+            "pid": 36231
+          }
+        ],
+        "children": [
+          {
+            "pid": 36231,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.285
+    },
+    {
+      "name": "fetch_protocol_duplicate_done_key",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1192
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130085.3131195,
+            "pid": 36236
+          },
+          {
+            "event": "config",
+            "time": 130085.313263708,
+            "pid": 36236
+          },
+          {
+            "event": "ack",
+            "time": 130085.337101291,
+            "pid": 36236,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130085.337384458,
+            "pid": 36236
+          }
+        ],
+        "children": [
+          {
+            "pid": 36236,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1197
+    },
+    {
+      "name": "fetch_protocol_tamper_after_done",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1205
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130085.43226325,
+            "pid": 36240
+          },
+          {
+            "event": "config",
+            "time": 130085.432433291,
+            "pid": 36240
+          },
+          {
+            "event": "ack",
+            "time": 130085.459395291,
+            "pid": 36240,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130085.460008458,
+            "pid": 36240
+          }
+        ],
+        "children": [
+          {
+            "pid": 36240,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1208
+    },
+    {
+      "name": "fetch_protocol_trailing_record",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1132
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130085.55289,
+            "pid": 36243
+          },
+          {
+            "event": "config",
+            "time": 130085.553062083,
+            "pid": 36243
+          },
+          {
+            "event": "ack",
+            "time": 130085.580735,
+            "pid": 36243,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130085.5809685,
+            "pid": 36243
+          }
+        ],
+        "children": [
+          {
+            "pid": 36243,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1137
+    },
+    {
+      "name": "fetch_protocol_child_stderr",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 5,
+          "call_elapsed_s": 0.118
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130085.670604375,
+            "pid": 36250
+          },
+          {
+            "event": "config",
+            "time": 130085.670716625,
+            "pid": 36250
+          },
+          {
+            "event": "ack",
+            "time": 130085.696673208,
+            "pid": 36250,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130085.696829583,
+            "pid": 36250
+          }
+        ],
+        "children": [
+          {
+            "pid": 36250,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1186
+    },
+    {
+      "name": "fetch_done_raw_size",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1169
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130085.792436125,
+            "pid": 36253
+          },
+          {
+            "event": "config",
+            "time": 130085.792635708,
+            "pid": 36253
+          },
+          {
+            "event": "ack",
+            "time": 130085.808045375,
+            "pid": 36253,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130085.808345625,
+            "pid": 36253
+          }
+        ],
+        "children": [
+          {
+            "pid": 36253,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1172
+    },
+    {
+      "name": "fetch_done_raw_sha256",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1211
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130085.904888208,
+            "pid": 36256
+          },
+          {
+            "event": "config",
+            "time": 130085.905025416,
+            "pid": 36256
+          },
+          {
+            "event": "ack",
+            "time": 130085.930404375,
+            "pid": 36256,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130085.930821041,
+            "pid": 36256
+          }
+        ],
+        "children": [
+          {
+            "pid": 36256,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1215
+    },
+    {
+      "name": "fetch_done_resolved_uri",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1167
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130086.03411775,
+            "pid": 36259
+          },
+          {
+            "event": "config",
+            "time": 130086.034256166,
+            "pid": 36259
+          },
+          {
+            "event": "ack",
+            "time": 130086.048341333,
+            "pid": 36259,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130086.04871775,
+            "pid": 36259
+          }
+        ],
+        "children": [
+          {
+            "pid": 36259,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1172
+    },
+    {
+      "name": "fetch_done_attempts",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1183
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130086.152324166,
+            "pid": 36287
+          },
+          {
+            "event": "config",
+            "time": 130086.152526666,
+            "pid": 36287
+          },
+          {
+            "event": "ack",
+            "time": 130086.168216375,
+            "pid": 36287,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130086.16847575,
+            "pid": 36287
+          }
+        ],
+        "children": [
+          {
+            "pid": 36287,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1186
+    },
+    {
+      "name": "fetch_done_redirects",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.114
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130086.264652416,
+            "pid": 36311
+          },
+          {
+            "event": "config",
+            "time": 130086.264758083,
+            "pid": 36311
+          },
+          {
+            "event": "ack",
+            "time": 130086.280486666,
+            "pid": 36311,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130086.280676625,
+            "pid": 36311
+          }
+        ],
+        "children": [
+          {
+            "pid": 36311,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1143
+    },
+    {
+      "name": "fetch_done_media_type",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.179
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130086.431991333,
+            "pid": 36313
+          },
+          {
+            "event": "config",
+            "time": 130086.432098083,
+            "pid": 36313
+          },
+          {
+            "event": "ack",
+            "time": 130086.459772,
+            "pid": 36313,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130086.459993333,
+            "pid": 36313
+          }
+        ],
+        "children": [
+          {
+            "pid": 36313,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1796
+    },
+    {
+      "name": "fetch_done_fetched_at",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1646
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130086.595978666,
+            "pid": 36326
+          },
+          {
+            "event": "config",
+            "time": 130086.596081708,
+            "pid": 36326
+          },
+          {
+            "event": "ack",
+            "time": 130086.633483041,
+            "pid": 36326,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130086.633831583,
+            "pid": 36326
+          }
+        ],
+        "children": [
+          {
+            "pid": 36326,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1652
+    },
+    {
+      "name": "parse_over",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "resource_limit",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1415
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130086.81011825,
+            "pid": 36329
+          }
+        ],
+        "children": [
+          {
+            "pid": 36329,
+            "returncode": -15
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1423
+    },
+    {
+      "name": "parse_duplicate",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "parse_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1351
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130086.910362,
+            "pid": 36332
+          }
+        ],
+        "children": [
+          {
+            "pid": 36332,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1416
+    },
+    {
+      "name": "parse_trailer",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "parse_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1831
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130087.111181416,
+            "pid": 36336
+          }
+        ],
+        "children": [
+          {
+            "pid": 36336,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1847
+    },
+    {
+      "name": "parse_stderr",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 14,
+          "call_elapsed_s": 0.2141
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130087.288348666,
+            "pid": 36339
+          }
+        ],
+        "children": [
+          {
+            "pid": 36339,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.2147
+    },
+    {
+      "name": "parse_done_text",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "parse_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.14
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130087.454258958,
+            "pid": 36357
+          }
+        ],
+        "children": [
+          {
+            "pid": 36357,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1408
+    },
+    {
+      "name": "parse_done_title",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "parse_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1352
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130087.626125708,
+            "pid": 36360
+          }
+        ],
+        "children": [
+          {
+            "pid": 36360,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.136
+    },
+    {
+      "name": "parse_done_page_count",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "parse_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1246
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130087.726109541,
+            "pid": 36363
+          }
+        ],
+        "children": [
+          {
+            "pid": 36363,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1251
+    },
+    {
+      "name": "parse_done_media_type",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "parse_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1317
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130087.878783333,
+            "pid": 36366
+          }
+        ],
+        "children": [
+          {
+            "pid": 36366,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1321
+    },
+    {
+      "name": "parse_done_parser_version",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "parse_failed",
+          "traceback_has_secret": false,
+          "call_elapsed_s": 0.1839
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130088.017387125,
+            "pid": 36369
+          }
+        ],
+        "children": [
+          {
+            "pid": 36369,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1845
+    },
+    {
+      "name": "fetch_raw_exact_0",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 0,
+          "call_elapsed_s": 0.182
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130088.196304208,
+            "pid": 36373
+          },
+          {
+            "event": "config",
+            "time": 130088.196443583,
+            "pid": 36373
+          },
+          {
+            "event": "ack",
+            "time": 130088.213893333,
+            "pid": 36373,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130088.214353375,
+            "pid": 36373
+          }
+        ],
+        "children": [
+          {
+            "pid": 36373,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.1827
+    },
+    {
+      "name": "fetch_raw_exact_20971520",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 20971520,
+          "call_elapsed_s": 0.2474
+        },
+        "events": [
+          {
+            "event": "started",
+            "time": 130088.348379625,
+            "pid": 36377
+          },
+          {
+            "event": "config",
+            "time": 130088.348791625,
+            "pid": 36377
+          },
+          {
+            "event": "ack",
+            "time": 130088.393515125,
+            "pid": 36377,
+            "value": "{\"type\":\"go\",\"sequence\":1}\n"
+          },
+          {
+            "event": "finished",
+            "time": 130088.44003425,
+            "pid": 36377
+          }
+        ],
+        "children": [
+          {
+            "pid": 36377,
+            "returncode": 0
+          }
+        ],
+        "directories_removed": true
+      },
+      "elapsed_s": 0.2478
+    },
+    {
+      "name": "parse_bytecode_setting_effective",
+      "passed": false,
+      "error": "{'isolated': 1, 'dont_write_bytecode': False, 'env_keys': ['LANG', 'PATH', 'PYTHONDONTWRITEBYTECODE', '__CF_USER_TEXT_ENCODING'], 'secret_in_env': False, 'extra_fd_open': False, 'bytecode_created': True, 'production_args': ['/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python', '-I', '-m', 'vka_core.source_parser', '--media-type', 'text/plain']}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-review-process/probes.py\", line 44, in record\n    detail=fn()\n           ^^^^\n  File \"/private/tmp/vka-dev014-review-process/probes.py\", line 270, in bytecode_flag\n    assert result['dont_write_bytecode'] and not result['bytecode_created'],result\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'isolated': 1, 'dont_write_bytecode': False, 'env_keys': ['LANG', 'PATH', 'PYTHONDONTWRITEBYTECODE', '__CF_USER_TEXT_ENCODING'], 'secret_in_env': False, 'extra_fd_open': False, 'bytecode_created': True, 'production_args': ['/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python', '-I', '-m', 'vka_core.source_parser', '--media-type', 'text/plain']}\n",
+      "elapsed_s": 0.0827
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # 架构与设计入口
 
-版本v0.14.1，2026-11-05由Codex更新开发入口。本页是带来源的简要入口，不替代完整开发准备契约。
+版本v0.15.0，2026-11-05由Codex更新开发入口。本页是带来源的简要入口，不替代完整开发准备契约。
 
 ## 已确认架构
 
@@ -24,8 +24,8 @@ API和Worker复用领域规则。未来语音媒体与控制分离；SSE不传�
 
 | 文档 | 本次核对基线 | 稳定permalink |
 |---|---|---|
-| MVP 开发准备：目标与技术架构 | v4.1.13 | `basic-book/项目/语音知识助手-mvp/开发准备/mvp-开发准备目标与技术架构` |
-| MVP 开发准备：流程、契约与验收 | v4.3.13 | `basic-book/项目/语音知识助手-mvp/开发准备/mvp-开发准备流程、契约与验收` |
+| MVP 开发准备：目标与技术架构 | v4.1.15 | `basic-book/项目/语音知识助手-mvp/开发准备/mvp-开发准备目标与技术架构` |
+| MVP 开发准备：流程、契约与验收 | v4.3.15 | `basic-book/项目/语音知识助手-mvp/开发准备/mvp-开发准备流程、契约与验收` |
 | MVP 技术栈与服务划分 | v1.2.1 | `basic-book/项目/语音知识助手-mvp/开发准备/mvp-技术栈与服务划分` |
 
 开始任务前读取实际版本/status；上表是初始化基线，不保证以后仍最新。协作交接见流程§1.1–1.3，任务队列见§5.2，任务依赖见§10，门禁见§12；请求/补采/故障图见技术栈§5。basic-book不是产品运行依赖。
@@ -56,13 +56,13 @@ API和Worker复用领域规则。未来语音媒体与控制分离；SSE不传�
 
 ## 本机HTTP接入（DEV008）
 
-上传内容→loopback/Host/Origin/token校验→128KiB/5秒/8在途限额→严格JSON与归一化→线程池PG submit→202任务回执。已有独立Worker消费持久任务；断开不代表取消，按原key恢复。服务端配置owner，API默认关闭且不自动迁移/启动模型。详见apps/api/README.md；DEV009/010追加候选检索与缓存，DEV011接本机Web，问答仍待接线。
+上传内容→loopback/Host/Origin/token校验→128KiB/5秒/8在途限额→严格JSON与归一化→线程池PG submit→202任务回执。已有独立Worker消费持久任务；断开不代表取消，按原key恢复。服务端配置owner，API默认关闭且不自动迁移/启动模型。详见apps/api/README.md；DEV009/010追加候选检索与缓存，DEV011接本机Web，DEV013已接通授权问答。
 
 ## 本机文本检索（DEV009）
 
 独立search开关→同一本机HTTP安全边界→唯一完整search名额→active/profile预检→事务外监督query编码→当前active短租约→dense候选→同scope锁校验active/index/data及resolve→finally释放→白名单证据。新增evidence/resolve在引用使用前按snapshot重新检查；版本变化409，不自动重试、不把旧reader租约当当前交付许可。历史resolve_leased继续支持retired reader，返回结构不变。固定BGE-M3、本机30秒模型墙钟/4GiB采样RSS，无自动下载；查询冷加载成本明确留待warm模型/Redis优化。详细时序与配置见apps/api/README.md。
 
-这两个确定性工具没有运行时Agent推理；未来Conversation Agent通过Agents SDK调用它们并接授权文本模型。当前只给候选，未实现回答或无答案判定，不能称完整RAG。中文词法/Redis增量见下节。
+这两个确定性工具没有运行时Agent推理；DEV013的Conversation通过Agents SDK调用它们并接授权文本模型；检索接口自身只返回候选，生成和无答案质量另行验收。中文词法/Redis增量见下节。
 
 ## 混合检索与缓存（DEV010）
 
@@ -148,3 +148,41 @@ GroundedChatService以注入依赖运行本地检索、实际Agents SDK和引用
 
 
 DEV013实现入口：[授权对话与恢复](docs/authorized-chat.md)。PG事实/账本先提交再向浏览器交付；当前SDK非流式，SSE只重放已验证持久事件。usage先结算、内容拒绝不免单；unknown保留原月预留，显式核账。模型/key/config与业务外发许可分开，所有授权/费用和任务恢复由本机PG决定。网页/API工程验收不替代真实DeepSeek或最小MVP整体验收。
+
+
+## 来源、授权与索引交接（DEV014）
+
+个人本机第一版原文适配器使用PG bytea（每件20MiB、每主题200MiB），与任务/元数据同事务；S3为未来替换方向，当前不新增存储服务。原件hash和规范化正文版本分离。不同来源共享相同字节也保留各自URI/版本；逻辑删除不承诺历史字节或备份擦除。
+
+```mermaid
+sequenceDiagram
+    participant U as Web用户
+    participant A as FastAPI
+    participant P as PostgreSQL
+    participant S as Sources Worker
+    participant X as 抓取/解析子进程
+    participant I as Imports Worker
+    U->>A: 明确上传或指定URL + 原key
+    A->>P: 校验政策/快照，持久source_collect
+    A-->>U: 202采集回执
+    S->>P: 领取原租约及授权快照
+    S->>X: 有界下载/提取（事务外）
+    X->>S: 每次HTTP准入请求
+    S->>P: 重验授权/期限，提交请求计数
+    S-->>X: ACK后才能HTTP/TLS连接
+    X-->>S: 原字节及纯文本/元数据
+    S->>P: 保存原件与版本；完整快照提交txt_import
+    P-->>U: 采集完成，索引排队（尚不可检索）
+    I->>P: 领取子索引，重验原Run授权
+    I->>I: 本地BGE编码（事务外）
+    I->>P: 同事务核对版本/授权/最终时钟并发布
+    P-->>U: complete + result_current
+    U->>A: 检索、resolve、当前版本溯源
+```
+
+默认local_only；渐进政策本版仅允许用户给定精确HTTPS主机/期限，自动搜索与问题驱动补采没有已选供应商。DNS验证可在HTTP ACK前发生，父watchdog限时。无自动网络重试，最多5来源/20请求/600秒；Redis不承担采集计数、任务或原文。大正文只对精确二进制上传路由放宽，旧TXT完整快照入口保留。操作、容量与回滚见API/Worker说明；来源独立复核/最终签收见DEV014票。
+
+|版本|日期|作者|内容|
+|---|---|---|---|
+|v0.15.0|2026-11-05|Codex|同步4.1.14/4.3.14、PG原文适配器和来源授权/队列/索引时序，修正历史问答未接线文案|
+|v0.15.1-doc|2026-11-05|Codex|同步两主稿最终DEV014工程签收入口，保留DEV015恢复与真实质量门禁|

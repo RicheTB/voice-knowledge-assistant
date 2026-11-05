@@ -1,0 +1,2 @@
+import base from '/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/vite.config';
+export default { ...base, root:'/private/tmp/vka-dev014-ui-fixes',server:{fs:{allow:['/Users/zyb/Desktop/mcp/voice-knowledge-assistant','/private/tmp/vka-dev014-ui-fixes']}},cacheDir:'/private/tmp/vka-dev014-ui-fixes/.vite', test:{...base.test, include:['*.test.tsx'],setupFiles:['/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/src/test-setup.ts']} };

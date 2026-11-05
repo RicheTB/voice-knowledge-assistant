@@ -1,0 +1,12 @@
+{
+  "exact_copies": 409,
+  "excluded_private_key_artifacts": [],
+  "not_copied": [
+    "dependencies",
+    "wheel/dist builds",
+    "temporary PG/raw/process sandboxes",
+    "private TLS keys",
+    "browser control/credentials"
+  ],
+  "root": "evals/bounded-sources-v1"
+}

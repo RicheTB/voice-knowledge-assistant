@@ -1,0 +1,47 @@
+[
+  {
+    "log": "adversarial-before.log",
+    "exit_code": 1,
+    "result": "31 passed / 3 failed plus 1 unrelated backup-file import suite error"
+  },
+  {
+    "log": "adversarial-original-baseline.log",
+    "exit_code": 1,
+    "result": "original source snapshot: 31 passed / 3 failed (R1/R2/R3), no harness errors"
+  },
+  {
+    "log": "regressions-original-baseline.log",
+    "exit_code": 1,
+    "result": "6 selected new behavior regressions fail on original source; 37 unselected"
+  },
+  {
+    "log": "source-api-first.log",
+    "exit_code": 0,
+    "result": "58/58 passed"
+  },
+  {
+    "log": "typecheck-first.log",
+    "exit_code": 1,
+    "result": "3 new test path typing errors; corrected with String(path)"
+  },
+  {
+    "log": "adversarial-first-after.log",
+    "exit_code": 0,
+    "result": "34/34 passed after source fix"
+  },
+  {
+    "log": "npm-test-final.log",
+    "exit_code": 0,
+    "result": "11 files / 125 tests passed"
+  },
+  {
+    "log": "npm-build-final.log",
+    "exit_code": 0,
+    "result": "tsc --noEmit and Vite build passed, 34 modules"
+  },
+  {
+    "log": "adversarial-final.log",
+    "exit_code": 0,
+    "result": "34/34 passed, author replay of unchanged independent assertions"
+  }
+]

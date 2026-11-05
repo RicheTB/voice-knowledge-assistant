@@ -354,12 +354,18 @@ class ImportRepository(QueueRepository):
 
     @staticmethod
     def _live(conn, row, token):
+        # _collection_guard captures this immutable deadline under the same scope
+        # lock. Natural grant expiry must be part of the *last* lease SQL too;
+        # checking it in a previous SQL leaves a clock gap before commit.
+        expires = row["lease_expires_at"]
+        if row.get("_source_authorization_expires_at") is not None:
+            expires = min(expires, row["_source_authorization_expires_at"])
         return (
             row["state"] == "running"
             and row["lease_token"] == token
             and conn.execute(
                 "SELECT clock_timestamp()<%s AND clock_timestamp()<%s AS live",
-                (row["lease_expires_at"], row["deadline_at"]),
+                (expires, row["deadline_at"]),
             ).fetchone()["live"]
         )
 
@@ -382,6 +388,27 @@ class ImportRepository(QueueRepository):
             row["base_index_revision"],
         ):
             raise ImportJobError("snapshot_stale")
+        self._collection_guard(conn, row)
+
+    @staticmethod
+    def _collection_guard(conn, row):
+        # A prepared source batch remains subject to the same collection grant.
+        # This is checked before encoding, at heartbeats and again inside publication.
+        grant = conn.execute(
+            "SELECT p.expires_at,r.network,(t.state<>'succeeded' "
+            "OR p.revision<>r.policy_revision OR (r.network AND "
+            "(p.mode<>'progressive' OR p.expires_at<=clock_timestamp()))) AS invalid "
+            "FROM vka_source.runs r "
+            "JOIN vka_source.policies p USING(owner_id,scope_id) "
+            "JOIN vka_queue.tasks t ON t.id=r.task_id "
+            "WHERE r.result_import_id=%s",
+            (row["id"],),
+        ).fetchone()
+        if grant and grant["invalid"]:
+            raise ImportJobError("snapshot_stale")
+        row["_source_authorization_expires_at"] = (
+            grant["expires_at"] if grant and grant["network"] else None
+        )
 
     def payload(self, task_id, token):
         with self._transaction() as conn:
@@ -499,6 +526,7 @@ class ImportRepository(QueueRepository):
             if stop is not None and stop.is_set():
                 raise ImportJobError("stopped")
             # row retains the original token/deadlines even after terminal UPDATE clears them.
+            self._collection_guard(conn, row)
             if not self._live(conn, row, _generation_id(token)):
                 raise ImportJobError("lease_lost")
             if stop is not None and stop.is_set():

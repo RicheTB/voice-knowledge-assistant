@@ -1,0 +1,8 @@
+
+==================================== ERRORS ====================================
+______________ ERROR collecting tests/test_source_http_limits.py _______________
+tests/test_source_http_limits.py::test_rejected_large_upload_never_reads_body: 'request' is a reserved name and cannot be used in @pytest.mark.parametrize
+=========================== short test summary info ============================
+ERROR tests/test_source_http_limits.py - Failed: tests/test_source_http_limit...
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.48s

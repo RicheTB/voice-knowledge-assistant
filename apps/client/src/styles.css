@@ -1141,3 +1141,24 @@ details p {
   }
 }
 
+/* Bounded source collection panel. */
+.source-panel fieldset { min-width:0; margin:14px 0; padding:12px; border:1px solid var(--line); border-radius:7px; }
+.source-panel legend { font-size:12px; color:#506953; }
+.source-panel select,.source-panel textarea { width:100%; max-width:100%; font:inherit; color:inherit; background:#fcfdf9; border:1px solid #cbd7c6; border-radius:6px; padding:9px; }
+.source-panel textarea { min-height:115px; resize:vertical; overflow-wrap:anywhere; }
+.source-panel input[type=file] { font-size:12px; }
+.source-panel .source-consent { display:flex; align-items:flex-start; gap:8px; font-size:12px; }
+.source-panel .source-consent input { width:18px; min-height:18px; flex-shrink:0; margin-top:3px; }
+.source-panel .source-policy { margin:18px 0; border-block:1px solid var(--line); padding:8px 0; }
+.source-panel .source-kind { display:flex; flex-wrap:wrap; gap:8px; }
+.source-panel .source-kind [aria-pressed=true] { background:#e8f0e6; border-color:#9cb593; }
+.source-panel .source-result { margin-top:20px; padding-top:16px; border-top:1px solid var(--line); }
+.source-panel .source-provenance { margin-top:16px; font-size:12px; }
+.source-panel .source-provenance ul { padding:0; list-style:none; }
+.source-panel .source-provenance li { margin:10px 0; }
+.source-panel .source-provenance code { display:block; margin-top:5px; overflow-wrap:anywhere; font-size:10px; }
+.source-panel .source-provenance dl { display:grid; grid-template-columns:minmax(65px,.3fr) minmax(0,1fr); gap:7px 10px; }
+.source-panel .source-provenance dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.source-panel .notice,.source-panel .field-help,.source-panel h3 { overflow-wrap:anywhere; }
+.source-panel .notice p { margin:4px 0; }
+

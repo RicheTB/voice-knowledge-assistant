@@ -20,7 +20,7 @@ def _integer(value, name, minimum=1, maximum=2_147_483_647):
 
 
 def _kind(value):
-    if value not in ("noop", "txt_import"):
+    if value not in ("noop", "txt_import", "source_collect"):
         raise ValueError("invalid task kind")
     return value
 
@@ -97,7 +97,11 @@ class QueueRepository:
         )
 
     def enqueue(self, key: str, max_attempts: int = 3, deadline_seconds: int = 300) -> dict:
-        if not isinstance(key, str) or not 1 <= len(key) <= 128 or key.startswith("txt:"):
+        if (
+            not isinstance(key, str)
+            or not 1 <= len(key) <= 128
+            or key.startswith(("txt:", "source:"))
+        ):
             raise ValueError("invalid key")
         _integer(max_attempts, "max_attempts", maximum=10)
         _integer(deadline_seconds, "deadline_seconds", maximum=86400)

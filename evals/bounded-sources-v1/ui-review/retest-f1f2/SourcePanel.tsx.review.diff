@@ -1,0 +1,38 @@
+--- old/SourcePanel.tsx
++++ frozen/SourcePanel.tsx
+@@ -112,8 +112,11 @@
+     if ((expectedId && value.task_id !== expectedId) || (value.index && value.index.scope_id !== topicId)) throw new ApiError(502, 'invalid_response');
+     // A historical response can never release a different unresolved key.
+     if (pendingRef.current && pendingRef.current !== key) return;
++    // Recovery clears the displayed job; the session remains the identity authority.
++    api.rememberCollectionTask(topicId, key, value.task_id);
+     setJob(value);
+     if (collectionTerminal(value)) {
++      api.finishCollectionTask(topicId, key, value.task_id);
+       if (pendingRef.current === key && api.collectionKeys.get(topicId) === key) remember('');
+       setWatch(null);
+       if (value.phase === 'complete' && !notified.current.has(value.task_id)) {
+@@ -197,11 +200,13 @@
+   }
+   async function cancel() {
+     if (!job || collectionTerminal(job) || inFlight.current) return;
++    const key = pendingRef.current || lastKey;
++    if (!api.beginCollectionCancel(topicId, key, job.task_id)) return;
+     pausePolling(); inFlight.current = true; setBusy(true); setError(''); setMessage('');
+     try {
+       const cancelled = cancelledResponse(await actions.get<unknown>(`${path}/collections/${encodeURIComponent(job.task_id)}/cancel`, undefined, 'POST'));
+       setMessage(cancelled ? '已请求取消采集及未完成的子索引；请以查询到的终态为准。' : '取消未生效，任务可能已结束；正在查询状态。');
+-      setWatch({ key: pendingRef.current || lastKey, id: job.task_id });
++      setWatch({ key, id: job.task_id });
+     } catch (cause) {
+       if (aborted(cause)) return;
+       setError(`${sourceError(cause)} 取消结果未知，未自动重发，请仅查询原任务。`);
+@@ -239,7 +244,7 @@
+     {error && <Notice error>{error}</Notice>}{message && <Notice>{message}</Notice>}
+     {job && <div className="source-result"><h3>{phases[job.phase]}</h3><p className="field-help mono">任务 {job.task_id} · 已发出 {job.request_count} / 20 次网页请求</p><p className="field-help">来源：{job.source_ids.join(' / ')}</p>
+       {(job.error_code || job.index?.error_code) && <Notice error>{sourceError(new ApiError(422, job.error_code || job.index!.error_code!))}</Notice>}
+-      {!collectionTerminal(job) && <button className="button-danger" disabled={busy} onClick={() => void cancel()}>取消采集及未完成索引</button>}
++      {!collectionTerminal(job) && <button className="button-danger" disabled={busy || !!api.collectionTask(topicId, pendingKey || lastKey)?.cancelRequested} onClick={() => void cancel()}>取消采集及未完成索引</button>}
+       {job.index && <SourceProvenance key={job.task_id} api={api} topicId={topicId} inputs={job.index.inputs} />}
+     </div>}
+     <details className="recovery-details" open={!!pendingKey}><summary>按恢复 key 查询采集</summary><p className="field-help">只查询原任务，不会重复提交。刷新或重新登录后可粘贴此前记下的 key；404 不会解除未知提交锁。</p><form onSubmit={recover}>

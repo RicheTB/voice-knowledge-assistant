@@ -1,0 +1,1687 @@
+{
+  "summary": {
+    "total": 85,
+    "passed": 85,
+    "failed": []
+  },
+  "results": [
+    {
+      "name": "production_tls_context_no_keylog",
+      "passed": true,
+      "detail": {
+        "check_hostname": true,
+        "verify_mode": 2,
+        "keylog": null
+      },
+      "elapsed_s": 0.0123
+    },
+    {
+      "name": "fetch_static_exception_no_output",
+      "passed": true,
+      "detail": {
+        "code": "fetch_failed",
+        "stdout": "",
+        "stderr": "",
+        "no_exception_chain": true,
+        "zero_connect": true
+      },
+      "elapsed_s": 0.0022
+    },
+    {
+      "name": "pdf_field_graph_validated",
+      "passed": true,
+      "detail": {
+        "field_type": "/Tx",
+        "action": "/JavaScript",
+        "widget_parent_verified": true
+      },
+      "elapsed_s": 0.0007
+    },
+    {
+      "name": "tls_real_pin_sni_single_dns_anonymous",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 5,
+          "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          "raw_prefix": "b'hello'",
+          "attempts": 1,
+          "redirects": 0,
+          "fetch_elapsed_s": 0.0034
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0038
+    },
+    {
+      "name": "tls_untrusted",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0016
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0022
+    },
+    {
+      "name": "tls_wrong_hostname",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0025
+        },
+        "events": [
+          [
+            "dns",
+            "wrong.fixture.test"
+          ],
+          [
+            "admit",
+            "https://wrong.fixture.test/"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "wrong.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0032
+    },
+    {
+      "name": "redirect_allowed",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 5,
+          "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          "raw_prefix": "b'hello'",
+          "attempts": 2,
+          "redirects": 1,
+          "fetch_elapsed_s": 0.0029
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ],
+          [
+            "dns",
+            "next.fixture.test"
+          ],
+          [
+            "admit",
+            "https://next.fixture.test/target"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "next.fixture.test"
+          ],
+          [
+            "request",
+            "GET /target HTTP/1.1"
+          ]
+        ],
+        "requests": 2
+      },
+      "elapsed_s": 0.0036
+    },
+    {
+      "name": "redirect_denied_host",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "host_denied",
+          "fetch_elapsed_s": 0.0013
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.1036
+    },
+    {
+      "name": "redirect_denied_second_admission",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "host_denied",
+          "fetch_elapsed_s": 0.0023
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ],
+          [
+            "dns",
+            "next.fixture.test"
+          ],
+          [
+            "admit",
+            "https://next.fixture.test/target"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.105
+    },
+    {
+      "name": "redirect_same_host_private",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0046
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ],
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.1074
+    },
+    {
+      "name": "dns_mixed_127.0.0.1",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0002
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0016
+    },
+    {
+      "name": "dns_mixed_10.0.0.1",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0002
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0014
+    },
+    {
+      "name": "dns_mixed_169.254.169.254",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0002
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0014
+    },
+    {
+      "name": "dns_mixed_::1",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0002
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0016
+    },
+    {
+      "name": "dns_mixed_::ffff:93.184.216.34",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0002
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.001
+    },
+    {
+      "name": "dns_mixed_2002:0808:0808::1",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0001
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0008
+    },
+    {
+      "name": "dns_mixed_ff02::1",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "address_denied",
+          "fetch_elapsed_s": 0.0001
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ]
+        ],
+        "requests": 0
+      },
+      "elapsed_s": 0.0004
+    },
+    {
+      "name": "deadline_real_headers",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "timeout",
+          "fetch_elapsed_s": 0.2226
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.223
+    },
+    {
+      "name": "deadline_real_body",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "timeout",
+          "fetch_elapsed_s": 0.2225
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.2235
+    },
+    {
+      "name": "deadline_real_chunks",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "timeout",
+          "fetch_elapsed_s": 0.223
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.2242
+    },
+    {
+      "name": "cancel_real_body",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "cancelled",
+          "fetch_elapsed_s": 0.0028
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0037
+    },
+    {
+      "name": "attempt_one_no_second_get",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "attempt_limit",
+          "fetch_elapsed_s": 0.0017
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0022
+    },
+    {
+      "name": "url_explicit_port",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "invalid_url",
+          "fetch_elapsed_s": 0.0
+        },
+        "events": [],
+        "requests": 0
+      },
+      "elapsed_s": 0.0003
+    },
+    {
+      "name": "url_userinfo",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "invalid_url",
+          "fetch_elapsed_s": 0.0
+        },
+        "events": [],
+        "requests": 0
+      },
+      "elapsed_s": 0.0003
+    },
+    {
+      "name": "url_literal",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "invalid_url",
+          "fetch_elapsed_s": 0.0
+        },
+        "events": [],
+        "requests": 0
+      },
+      "elapsed_s": 0.0003
+    },
+    {
+      "name": "url_control",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "invalid_url",
+          "fetch_elapsed_s": 0.0
+        },
+        "events": [],
+        "requests": 0
+      },
+      "elapsed_s": 0.0004
+    },
+    {
+      "name": "url_backslash",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "invalid_url",
+          "fetch_elapsed_s": 0.0
+        },
+        "events": [],
+        "requests": 0
+      },
+      "elapsed_s": 0.0002
+    },
+    {
+      "name": "url_subdomain",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "host_denied",
+          "fetch_elapsed_s": 0.0
+        },
+        "events": [],
+        "requests": 0
+      },
+      "elapsed_s": 0.0002
+    },
+    {
+      "name": "chunk_valid",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 5,
+          "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          "raw_prefix": "b'hello'",
+          "attempts": 1,
+          "redirects": 0,
+          "fetch_elapsed_s": 0.0016
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0019
+    },
+    {
+      "name": "chunk_te_trailing_space",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 5,
+          "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          "raw_prefix": "b'hello'",
+          "attempts": 1,
+          "redirects": 0,
+          "fetch_elapsed_s": 0.0022
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0027
+    },
+    {
+      "name": "chunk_bad_data_separator",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.002
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0025
+    },
+    {
+      "name": "chunk_missing_final_blank",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0015
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0018
+    },
+    {
+      "name": "chunk_truncated_payload",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0014
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0016
+    },
+    {
+      "name": "chunk_nonhex_plus",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0014
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0016
+    },
+    {
+      "name": "cl_understated",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0016
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0019
+    },
+    {
+      "name": "cl_truncated",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0015
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0018
+    },
+    {
+      "name": "cl_duplicate",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0017
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0021
+    },
+    {
+      "name": "te_cl_conflict",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "fetch_failed",
+          "fetch_elapsed_s": 0.0022
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0027
+    },
+    {
+      "name": "gzip_reject",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "unsupported_media",
+          "fetch_elapsed_s": 0.0013
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0016
+    },
+    {
+      "name": "chunk_oversize",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "byte_limit",
+          "fetch_elapsed_s": 0.0013
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0016
+    },
+    {
+      "name": "real_20mib_0",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "success",
+          "length": 20971520,
+          "sha256": "6adfa0775cbd16a3f50d1fda1d7bd7f375dd1f9af5e6dfb751a87d3dff68699c",
+          "raw_prefix": "b'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'",
+          "attempts": 1,
+          "redirects": 0,
+          "fetch_elapsed_s": 0.0295
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0369
+    },
+    {
+      "name": "real_20mib_1",
+      "passed": true,
+      "detail": {
+        "outcome": {
+          "code": "byte_limit",
+          "fetch_elapsed_s": 0.013
+        },
+        "events": [
+          [
+            "dns",
+            "source.fixture.test"
+          ],
+          [
+            "admit",
+            "https://source.fixture.test/article?synthetic=yes"
+          ],
+          [
+            "pin",
+            [
+              "93.184.216.34",
+              443
+            ]
+          ],
+          [
+            "sni",
+            "source.fixture.test"
+          ],
+          [
+            "request",
+            "GET /article?synthetic=yes HTTP/1.1"
+          ]
+        ],
+        "requests": 1
+      },
+      "elapsed_s": 0.0167
+    },
+    {
+      "name": "pdf_None",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "--- Page 1 ---\nfixture body",
+        "text_bytes": 27,
+        "page_count": 1
+      },
+      "elapsed_s": 0.0007
+    },
+    {
+      "name": "pdf_open_action",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "pdf_encrypted",
+      "passed": true,
+      "detail": {
+        "code": "encrypted_pdf"
+      },
+      "elapsed_s": 0.0004
+    },
+    {
+      "name": "pdf_attachment",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "pdf_field_aa",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "pdf_outline_js",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "pdf_pages_200",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "--- Page 1 ---\nfixture body\n\n--- Page 2 ---\nfixture body\n\n--- Page 3 ---\nfixture body\n\n--- Page 4 --",
+        "text_bytes": 6090,
+        "page_count": 200
+      },
+      "elapsed_s": 0.0415
+    },
+    {
+      "name": "pdf_pages_201",
+      "passed": true,
+      "detail": {
+        "code": "page_limit"
+      },
+      "elapsed_s": 0.0111
+    },
+    {
+      "name": "pdf_compressed_text_0",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "--- Page 1 ---\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "text_bytes": 65536,
+        "page_count": 1
+      },
+      "elapsed_s": 0.0164
+    },
+    {
+      "name": "html_raw_20mib_0",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "ok",
+        "text_bytes": 2,
+        "page_count": null
+      },
+      "elapsed_s": 0.0125
+    },
+    {
+      "name": "html_entities_text_0",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "text_bytes": 65536,
+        "page_count": null
+      },
+      "elapsed_s": 0.0055
+    },
+    {
+      "name": "pdf_compressed_text_1",
+      "passed": true,
+      "detail": {
+        "code": "content_limit"
+      },
+      "elapsed_s": 0.0144
+    },
+    {
+      "name": "html_raw_20mib_1",
+      "passed": true,
+      "detail": {
+        "code": "content_limit"
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "html_entities_text_1",
+      "passed": true,
+      "detail": {
+        "code": "content_limit"
+      },
+      "elapsed_s": 0.0052
+    },
+    {
+      "name": "utf8_limit_exact",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中",
+        "text_bytes": 65536,
+        "page_count": null
+      },
+      "elapsed_s": 0.0011
+    },
+    {
+      "name": "utf8_limit_over",
+      "passed": true,
+      "detail": {
+        "code": "content_limit"
+      },
+      "elapsed_s": 0.001
+    },
+    {
+      "name": "nfc_shrink_exact",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "text_bytes": 65536,
+        "page_count": null
+      },
+      "elapsed_s": 0.002
+    },
+    {
+      "name": "nfc_expand_over",
+      "passed": true,
+      "detail": {
+        "code": "content_limit"
+      },
+      "elapsed_s": 0.0021
+    },
+    {
+      "name": "surrogate_utf8",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "control_nul",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "control_c1",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "normalization",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "é\nx\ny",
+        "text_bytes": 6,
+        "page_count": null
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "html_selfclose_script",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "before\nafter",
+        "text_bytes": 12,
+        "page_count": null
+      },
+      "elapsed_s": 0.0002
+    },
+    {
+      "name": "html_selfclose_style",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "before\nafter",
+        "text_bytes": 12,
+        "page_count": null
+      },
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "html_selfclose_iframe",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "before\nafter",
+        "text_bytes": 12,
+        "page_count": null
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "html_selfclose_object",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "before\nafter",
+        "text_bytes": 12,
+        "page_count": null
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "html_selfclose_template",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "before\nafter",
+        "text_bytes": 12,
+        "page_count": null
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "html_selfclose_noscript",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "before\nafter",
+        "text_bytes": 12,
+        "page_count": null
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "html_svg_selfclose_is_outside",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "before\nSYNTHETIC_VISIBLE\nafter",
+        "text_bytes": 30,
+        "page_count": null
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "html_bogus_declaration_ignored",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "body",
+        "text_bytes": 4,
+        "page_count": null
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "html_illegal_output_control",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "cli_malformed_pdf",
+      "passed": true,
+      "detail": {
+        "code": "parse_failed",
+        "exit": 2,
+        "stdout_bytes": 34,
+        "stderr": "parse_failed\n"
+      },
+      "elapsed_s": 0.0844
+    },
+    {
+      "name": "cli_active_pdf",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source",
+        "exit": 2,
+        "stdout_bytes": 36,
+        "stderr": "invalid_source\n"
+      },
+      "elapsed_s": 0.0808
+    },
+    {
+      "name": "cli_bogus_declaration",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "exit": 0,
+        "stdout_bytes": 116,
+        "stderr": ""
+      },
+      "elapsed_s": 0.028
+    },
+    {
+      "name": "cli_control_html",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source",
+        "exit": 2,
+        "stdout_bytes": 36,
+        "stderr": "invalid_source\n"
+      },
+      "elapsed_s": 0.0312
+    },
+    {
+      "name": "cli_encrypted_pdf",
+      "passed": true,
+      "detail": {
+        "code": "encrypted_pdf",
+        "exit": 2,
+        "stdout_bytes": 35,
+        "stderr": "encrypted_pdf\n"
+      },
+      "elapsed_s": 0.094
+    },
+    {
+      "name": "cli_empty",
+      "passed": true,
+      "detail": {
+        "code": "no_text",
+        "exit": 2,
+        "stdout_bytes": 29,
+        "stderr": "no_text\n"
+      },
+      "elapsed_s": 0.0313
+    },
+    {
+      "name": "cli_pages_over",
+      "passed": true,
+      "detail": {
+        "code": "page_limit",
+        "exit": 2,
+        "stdout_bytes": 32,
+        "stderr": "page_limit\n"
+      },
+      "elapsed_s": 0.0921
+    },
+    {
+      "name": "cli_content_over",
+      "passed": true,
+      "detail": {
+        "code": "content_limit",
+        "exit": 2,
+        "stdout_bytes": 35,
+        "stderr": "content_limit\n"
+      },
+      "elapsed_s": 0.0356
+    },
+    {
+      "name": "cli_invalid_arg",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source",
+        "exit": 2,
+        "stdout_bytes": 36,
+        "stderr": "invalid_source\n"
+      },
+      "elapsed_s": 0.0286
+    },
+    {
+      "name": "cli_bad_utf8",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source",
+        "exit": 2,
+        "stdout_bytes": 36,
+        "stderr": "invalid_source\n"
+      },
+      "elapsed_s": 0.0316
+    },
+    {
+      "name": "cli_unicode_success",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "exit": 0,
+        "stdout_bytes": 196721,
+        "stderr": ""
+      },
+      "elapsed_s": 0.0351
+    },
+    {
+      "name": "cli_pdf_field_aa",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source",
+        "exit": 2,
+        "stdout_bytes": 36,
+        "stderr": "invalid_source\n"
+      },
+      "elapsed_s": 0.091
+    }
+  ]
+}

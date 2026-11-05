@@ -1,0 +1,56 @@
+--- before/api.test.ts
++++ after/api.test.ts
+@@ -147,3 +147,53 @@
+   }
+   expect(fetcher).not.toHaveBeenCalled(); api.dispose();
+ });
++
++test('collection identities and one-shot cancellation are scoped by topic and key', () => {
++  const api = new Api('synthetic', vi.fn());
++  api.rememberCollectionTask('topic-a', 'same-key', 'task-a');
++  api.rememberCollectionTask('topic-b', 'same-key', 'task-b');
++  api.rememberCollectionTask('topic-a', 'another-key', 'task-b');
++  expect(api.beginCollectionCancel('topic-a', 'same-key', 'task-a')).toBe(true);
++  expect(api.beginCollectionCancel('topic-a', 'same-key', 'task-a')).toBe(false);
++  expect(api.beginCollectionCancel('topic-b', 'same-key', 'task-b')).toBe(true);
++  expect(api.beginCollectionCancel('topic-a', 'another-key', 'task-b')).toBe(true);
++  expect(() => api.rememberCollectionTask('topic-a', 'same-key', 'task-b')).toThrow('invalid_response');
++  expect(() => api.finishCollectionTask('topic-a', 'same-key', 'task-b')).toThrow('invalid_response');
++  expect(api.collectionTask('topic-a', 'same-key')).toEqual({ id: 'task-a', cancelRequested: true });
++  api.finishCollectionTask('topic-a', 'same-key', 'task-a');
++  expect(api.collectionTask('topic-a', 'same-key')).toEqual({ id: 'task-a', cancelRequested: false });
++  expect(() => api.rememberCollectionTask('topic-a', 'same-key', 'task-b')).toThrow('invalid_response');
++  expect(api.collectionTask('topic-b', 'same-key')).toEqual({ id: 'task-b', cancelRequested: true });
++  expect(api.collectionTask('topic-a', 'another-key')).toEqual({ id: 'task-b', cancelRequested: true });
++  api.dispose();
++});
++
++test.each(['dispose', '401'] as const)('%s erases collection identity and cancellation state, and late replies cannot restore it', async reason => {
++  const late = deferred<Response>();
++  const fetcher = vi.fn().mockImplementation((path: string) => path === '/late' ? late.promise : Promise.resolve(new Response('{}', { status: 401 })));
++  vi.stubGlobal('fetch', fetcher);
++  const unauthorized = vi.fn(); const api = new Api('synthetic', unauthorized);
++  api.collectionKeys.set('topic-a', 'same-key');
++  api.rememberCollectionTask('topic-a', 'same-key', 'task-a');
++  api.beginCollectionCancel('topic-a', 'same-key', 'task-a');
++  api.rememberCollectionTask('topic-b', 'same-key', 'task-b');
++  const pending = new Requests(api).get('/late').then(() => api.rememberCollectionTask('topic-a', 'same-key', 'late-task')).catch(error => error);
++  if (reason === '401') expect(aborted(await new Requests(api).get('/unauthorized').catch(error => error))).toBe(true);
++  else api.dispose();
++  expect(fetcher.mock.calls[0][1].signal.aborted).toBe(true);
++  expect(api.collectionKeys.size).toBe(0);
++  expect(api.collectionTask('topic-a', 'same-key')).toBeUndefined();
++  expect(api.collectionTask('topic-b', 'same-key')).toBeUndefined();
++  late.resolve(new Response('{}'));
++  expect(aborted(await pending)).toBe(true);
++  expect(api.collectionTask('topic-a', 'same-key')).toBeUndefined();
++  for (const mutate of [() => api.rememberCollectionTask('topic-a', 'same-key', 'new-task'), () => api.beginCollectionCancel('topic-a', 'same-key', 'new-task'), () => api.finishCollectionTask('topic-a', 'same-key', 'new-task')]) {
++    expect(mutate).toThrowError(expect.objectContaining({ name: 'AbortError' }));
++  }
++  expect(unauthorized).toHaveBeenCalledTimes(reason === '401' ? 1 : 0);
++  const next = new Api('new-session', vi.fn());
++  expect(next.collectionTask('topic-a', 'same-key')).toBeUndefined();
++  expect(next.beginCollectionCancel('topic-a', 'same-key', 'new-task')).toBe(true);
++  expect(next.collectionTask('topic-a', 'same-key')).toEqual({ id: 'new-task', cancelRequested: true });
++  next.dispose();
++});

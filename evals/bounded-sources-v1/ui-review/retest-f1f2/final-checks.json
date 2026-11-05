@@ -1,0 +1,24 @@
+{
+  "completed_utc": "2026-11-05T05:59:33.551706+00:00",
+  "eight_source_SHA_stable": true,
+  "original_16_evidence_files_unchanged": true,
+  "original_probe_only_output_directory_changed": true,
+  "diff_checks": {
+    "SourcePanel.tsx": {
+      "old_copy_matches_original_review_SHA": true,
+      "old_test_prefix_intact": null
+    },
+    "api.ts": {
+      "old_copy_matches_original_review_SHA": true,
+      "old_test_prefix_intact": null
+    },
+    "source.test.tsx": {
+      "old_copy_matches_original_review_SHA": true,
+      "old_test_prefix_intact": true
+    },
+    "api.test.ts": {
+      "old_copy_matches_original_review_SHA": true,
+      "old_test_prefix_intact": true
+    }
+  }
+}

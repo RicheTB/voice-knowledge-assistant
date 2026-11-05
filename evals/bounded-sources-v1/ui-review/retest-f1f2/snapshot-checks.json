@@ -1,0 +1,9 @@
+{
+  "utc": "2026-11-05T05:58:06.829135+00:00",
+  "original_evidence_15_unchanged": true,
+  "author_eight_SHA_match": true,
+  "author_four_frozen_bytes_match": true,
+  "probe_only_output_path_changed": true,
+  "original_probe_SHA": "210b3aaf5afcb84c00fb0da93eaea24b9ae0fabf43a08670c34c8312a8eefc00",
+  "replay_probe_SHA": "e5404ca8c9c21d958dc55112e17ccb52b24b286bb9aca0b9613a100c0d4ac835"
+}

@@ -1,0 +1,137 @@
+--- before/source.test.tsx
++++ after/source.test.tsx
+@@ -432,3 +432,134 @@
+   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+   expect(fetcher.mock.calls.some(([path, init]) => path === `/v1/topics/topic-a/collections/by-key/${key}` && init.method === 'GET')).toBe(true);
+ });
++
++test.each(['true', 'false', 'unknown'] as const)('cancel %s stays query-only through recovery, topic switches and remount until the matching terminal', async outcome => {
++  let terminal = false;
++  const cancelled: CollectionJob = { ...queued, state: 'cancelled', phase: 'cancelled', error_code: 'cancelled' };
++  const { api, fetcher, changed, rerender, unmount } = await mount(path => {
++    if (path.endsWith('/cancel')) return outcome === 'unknown' ? Promise.reject(new TypeError('lost cancellation reply')) : response({ cancelled: outcome === 'true' });
++    if (path.includes('/source-uploads/')) return response({ job: queued }, 202);
++    if (path.includes('/by-key/')) return response({ job: terminal ? cancelled : queued });
++  });
++  vi.useFakeTimers();
++  uploadFile(); fireEvent.click(button('提交采集资料')); await act(async () => {});
++  const original = api.collectionKeys.get('topic-a')!;
++  fireEvent.click(button('取消采集及未完成索引')); await act(async () => {});
++  if (outcome === 'unknown') expect(screen.getByRole('alert').textContent).toContain('取消结果未知');
++  else expect(screen.getByText(outcome === 'true' ? /已请求取消采集及未完成的子索引/ : /取消未生效/)).toBeTruthy();
++  const assertQueryOnly = () => {
++    expect(button('取消采集及未完成索引').disabled).toBe(true);
++    fireEvent.click(button('取消采集及未完成索引'));
++    expect(api.collectionKeys.get('topic-a')).toBe(original);
++    expect(button('提交采集资料').disabled).toBe(true);
++    expect(fetcher.mock.calls.filter(([path]) => path === `/v1/topics/topic-a/collections/${taskId}/cancel`)).toHaveLength(1);
++  };
++  assertQueryOnly();
++  fireEvent.click(button('仅查询原采集任务')); await act(async () => {}); assertQueryOnly();
++  // The same UUID in another topic is independent; cancelling it must still work.
++  rerender(<SourcePanel api={api} topicId="topic-b" onFactsChanged={changed} />); await act(async () => {});
++  uploadFile(); fireEvent.click(button('提交采集资料')); await act(async () => {});
++  expect(button('取消采集及未完成索引').disabled).toBe(false);
++  fireEvent.click(button('取消采集及未完成索引')); await act(async () => {});
++  const otherKey = api.collectionKeys.get('topic-b')!;
++  expect(fetcher.mock.calls.filter(([path]) => path === `/v1/topics/topic-b/collections/${taskId}/cancel`)).toHaveLength(1);
++  rerender(<SourcePanel api={api} topicId="topic-a" onFactsChanged={changed} />); await act(async () => {});
++  expect(screen.queryByRole('button', { name: '取消采集及未完成索引' })).toBe(null);
++  fireEvent.click(button('仅查询原采集任务')); await act(async () => {}); assertQueryOnly();
++  unmount();
++  render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={changed} />); await act(async () => {});
++  fireEvent.click(button('仅查询原采集任务')); await act(async () => {}); assertQueryOnly();
++  expect(fetcher.mock.calls.filter(([path]) => path === `/v1/topics/topic-a/collections/by-key/${original}`)).toHaveLength(3);
++  terminal = true;
++  fireEvent.click(button('仅查询原采集任务')); await act(async () => {});
++  expect(screen.getByRole('heading', { name: '采集已取消' })).toBeTruthy();
++  expect(api.collectionKeys.has('topic-a')).toBe(false);
++  expect(api.collectionTask('topic-a', original)).toEqual({ id: taskId, cancelRequested: false });
++  expect(api.collectionKeys.get('topic-b')).toBe(otherKey);
++  expect(api.collectionTask('topic-b', otherKey)?.cancelRequested).toBe(true);
++  expect(changed).not.toHaveBeenCalled();
++  uploadFile(); expect(button('提交采集资料').disabled).toBe(false);
++  fireEvent.click(button('提交采集资料')); await act(async () => {});
++  expect(button('取消采集及未完成索引').disabled).toBe(false);
++  fireEvent.click(button('取消采集及未完成索引')); await act(async () => {});
++  expect(fetcher.mock.calls.filter(([path]) => path === `/v1/topics/topic-a/collections/${taskId}/cancel`)).toHaveLength(2);
++  api.dispose();
++});
++
++test('an in-flight cancellation retains its marker across unmount and rejects a late reply', async () => {
++  const late = deferred<Response>(); let signal!: AbortSignal;
++  const { api, fetcher, changed, unmount } = await mount((path, init) => {
++    if (path.includes('/source-uploads/') || path.includes('/by-key/')) return response({ job: queued });
++    if (path.endsWith('/cancel')) { signal = init.signal!; return late.promise; }
++  });
++  uploadFile(); fireEvent.click(button('提交采集资料')); await act(async () => {});
++  const key = api.collectionKeys.get('topic-a')!;
++  fireEvent.click(button('取消采集及未完成索引')); unmount();
++  expect(signal.aborted).toBe(true);
++  render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={changed} />); await act(async () => {});
++  fireEvent.click(button('仅查询原采集任务')); await act(async () => {});
++  await act(async () => late.resolve(response({ cancelled: false })));
++  expect(button('取消采集及未完成索引').disabled).toBe(true);
++  fireEvent.click(button('取消采集及未完成索引'));
++  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/cancel'))).toHaveLength(1);
++  expect(api.collectionKeys.get('topic-a')).toBe(key); expect(changed).not.toHaveBeenCalled();
++  api.dispose();
++});
++
++test.each(['mounted', 'topic-switch', 'remount'] as const)('known UUID rejects repeated wrong historical terminals after %s, then accepts its own terminal', async lifetime => {
++  let recovery: CollectionJob = { ...complete, task_id: otherId };
++  const { api, changed, fetcher, rerender, unmount } = await mount(path => {
++    if (path.includes('/source-uploads/')) return response({ job: queued }, 202);
++    if (path.includes('/by-key/')) return response({ job: recovery });
++    if (path.endsWith('/cancel')) return response({ cancelled: true });
++  });
++  uploadFile(); fireEvent.click(button('提交采集资料')); await act(async () => {});
++  const original = api.collectionKeys.get('topic-a')!;
++  fireEvent.click(button('取消采集及未完成索引')); await act(async () => {});
++  if (lifetime === 'topic-switch') {
++    rerender(<SourcePanel api={api} topicId="topic-b" onFactsChanged={changed} />); await act(async () => {});
++    rerender(<SourcePanel api={api} topicId="topic-a" onFactsChanged={changed} />); await act(async () => {});
++  } else if (lifetime === 'remount') {
++    unmount(); render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={changed} />); await act(async () => {});
++  }
++  for (let attempt = 0; attempt < 2; attempt++) {
++    fireEvent.click(button('仅查询原采集任务')); await act(async () => {});
++    expect(screen.getByRole('alert').textContent).toContain('响应格式不可用');
++    expect(screen.queryByRole('heading', { name: '索引已完成，可检索本次资料' })).toBe(null);
++    expect(api.collectionKeys.get('topic-a')).toBe(original);
++    expect(api.collectionTask('topic-a', original)).toEqual({ id: taskId, cancelRequested: true });
++    expect(changed).not.toHaveBeenCalled();
++    uploadFile(); expect(button('提交采集资料').disabled).toBe(true);
++  }
++  recovery = complete;
++  fireEvent.click(button('仅查询原采集任务')); await act(async () => {});
++  expect(screen.getByRole('heading', { name: '索引已完成，可检索本次资料' })).toBeTruthy();
++  expect(api.collectionKeys.has('topic-a')).toBe(false); expect(changed).toHaveBeenCalledTimes(1);
++  expect(api.collectionTask('topic-a', original)).toEqual({ id: taskId, cancelRequested: false });
++  // A finished key still has a known identity even though its pending lock was released.
++  recovery = { ...complete, task_id: otherId };
++  recover(original); await act(async () => {});
++  expect(screen.getByRole('alert').textContent).toContain('响应格式不可用');
++  expect(api.collectionKeys.get('topic-a')).toBe(original); expect(changed).toHaveBeenCalledTimes(1);
++  expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/source-uploads/'))).toHaveLength(1);
++  api.dispose();
++});
++
++test('unknown initial submission learns its UUID from the original key and rejects a later mismatched poll', async () => {
++  const { api, changed, fetcher } = await mount(path => {
++    if (path.includes('/source-uploads/')) return Promise.reject(new TypeError('lost initial reply'));
++    if (path.includes('/by-key/')) return response({ job: queued });
++    if (path.endsWith(`/collections/${taskId}`)) return response({ job: { ...complete, task_id: otherId } });
++  });
++  vi.useFakeTimers(); uploadFile(); fireEvent.click(button('提交采集资料')); await act(async () => {});
++  const original = api.collectionKeys.get('topic-a')!;
++  expect(api.collectionTask('topic-a', original)).toBeUndefined();
++  fireEvent.click(button('仅查询原采集任务')); await act(async () => {});
++  expect(screen.getByRole('heading', { name: '采集排队中' })).toBeTruthy();
++  expect(api.collectionTask('topic-a', original)?.id).toBe(taskId);
++  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
++  expect(screen.getByRole('alert').textContent).toContain('自动查询已停止');
++  expect(api.collectionKeys.get('topic-a')).toBe(original); expect(changed).not.toHaveBeenCalled();
++  expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/source-uploads/'))).toHaveLength(1);
++  api.dispose();
++});

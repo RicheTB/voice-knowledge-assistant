@@ -1,0 +1,7 @@
+{
+  "packages/core/vka_core/source_jobs.py": "f520cf47340210aea61c67abc64d279e3e2161d65a55c060ed1ba3bc382d4d38",
+  "packages/core/vka_core/sql/003_source_collection.sql": "16c5a255fe88ec95d36e07ca2d0bc0247cff21cef55a59505388db3558dc6ed2",
+  "packages/core/vka_core/queue.py": "a6891c1db5d0d245423b32644f2fe17efaaac21b04c62c893877c8a283c7c235",
+  "packages/core/vka_core/import_jobs.py": "2b196e40ddb048a718456322ca9bc7071c988a4732ad4a14c61cef29337bd4fd",
+  "tests/integration/test_source_jobs_pg.py": "8bdb82e559bc246cf78636bd039bb0a837bdf35fb295551d221925cab57c9504"
+}

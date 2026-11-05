@@ -1,6 +1,6 @@
 # 持久对话、记忆与证据问答核心
 
-版本v1.1.0，2026-11-05，Codex。DEV012提供内部核心与本机管理CLI；当前网页仍是DEV011证据工作区。下一票才开放聊天API/页面，并先接授权与费用账本。验收真源docs/tasks/DEV-012.md；夜间整体目标不因本票完成而缩小。
+版本v1.2.0，2026-11-05，Codex。DEV012提供内部核心与本机管理CLI；网页接线、授权与费用账本已在DEV013本地工程签收，运行说明见authorized-chat.md。验收真源docs/tasks/DEV-012.md；夜间整体目标不因本票完成而缩小。
 
 ## 数据与运行路径
 
@@ -30,11 +30,11 @@ vka-chat recover --owner-id local --output /private/tmp/recover-new.json
 
 title.json恰为`{"title":"本次对话"}`；memory.json恰为`{"key":"style","value":"简洁中文","expected_version":0}`。省略memory命令的topic-id代表显式操作跨主题profile；更新使用已读版本。memory-delete输入只含key/expected_version。history最多50条并返回next_after；list最多50会话。取消/get通过response-id，删除会话通过conversation-id。CLI没有模型调用命令。
 
-退出0表示回执已写；2表示输入/配置/操作失败（DB提交结果可能未知）；3表示写入已提交但回执失败。收到2/3先读取当前状态，不盲改key或expected_version。与真实收费有关的unknown结算由下一票账本负责；取消不等于供应商未收费。
+退出0表示回执已写；2表示输入/配置/操作失败（DB提交结果可能未知）；3表示写入已提交但回执失败。收到2/3先读取当前状态，不盲改key或expected_version。与真实收费有关的unknown结算由DEV013账本负责；取消不等于供应商未收费。
 
 ## 启用与回退
 
-现有HTTP/Web行为不自动启用chat，也不会读取模型凭据或运行SDK。适配器细节及实际版本见[agents-runtime.md](agents-runtime.md)。关停后续chat入口即可回到原workspace，保留chat表/历史，不DROP、不清库。
+现有HTTP/Web行为不自动启用chat，也不会读取模型凭据或运行SDK。适配器细节及实际版本见[agents-runtime.md](agents-runtime.md)。关闭chat配置入口即可回到原workspace，保留chat表/历史，不DROP、不清库。
 
 ## 版本记录
 
@@ -42,12 +42,13 @@ title.json恰为`{"title":"本次对话"}`；memory.json恰为`{"key":"style","v
 |---|---|---|---|
 |v1.0.0|2026-11-05|Codex|记录对话/记忆核心、CLI操作、证据与隐私边界及后续接线|
 |v1.1.0|2026-11-05|Codex|补调用前撤销、begin取消收束和旧key重放重验语义，以及正式回归/包验证入口|
+|v1.2.0|2026-11-05|Codex|纠正DEV013已接线后的过时下一票说明，保留DEV012历史验证版本|
 
 ## 并发与复现
 
 调用前resolve返回后再次核对response状态及context revision/snapshot；旧key重放也在引用resolve返回后复验，避免等待期间忘记/取消已提交却继续外发或交付旧正文。begin在独立线程事务中执行：协程取消后等待本次begin完成，仅清理本次created=true的response/token；重复取消也保持本地slot直到清理结束，不改其他写者的幂等response。
 
-这些检查关闭已确认的等待窗口，不能代替下一票同owner/scope锁内的持久外发准入。完整回归见evals/chat-core-v1/README.md；独立探针已纳入tests/test_chat_independent_core.py、test_chat_cancel_settle.py和integration/test_chat_independent_pg.py。模型为实际SDK加明确MockTransport，PG是真实自建隔离集群。
+这些检查关闭已确认的等待窗口，持久外发准入已在DEV013按同owner/scope锁补齐，见对应任务票。完整回归见evals/chat-core-v1/README.md；独立探针已纳入tests/test_chat_independent_core.py、test_chat_cancel_settle.py和integration/test_chat_independent_pg.py。模型为实际SDK加明确MockTransport，PG是真实自建隔离集群。
 
 ```sh
 .venv/bin/python -m pytest tests --ignore=tests/integration -q
