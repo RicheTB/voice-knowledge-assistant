@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { Api } from './api';
 import { App } from './App';
 import { SourcePanel } from './SourcePanel';
@@ -16,8 +16,30 @@ const indexing: CollectionJob = { ...queued, state: 'succeeded', phase: 'index_q
 const complete: CollectionJob = { ...indexing, phase: 'complete', index: { ...importJob, state: 'succeeded', result_generation_id: otherId, result_index_revision: 1, result_current: true } };
 const provenance: Provenance = { raw_sha256: digest, raw_size: 12, media_type: 'text/html', original_uri: 'https://docs.example.org/page', resolved_uri: 'https://cdn.example.org/page', fetched_at: '2026-11-05T00:00:00Z', title: '<img src=x onerror="alert(1)"><script>unsafe()</script>', page_count: null, parser_version: 'fixture-v1', version_sha256: digest };
 const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
+const binaryBytes = new Uint8Array([0, 255, 37, 80, 68, 70, 13, 10]);
+const fixtureBytes = new WeakMap<Blob, ArrayBuffer>();
+const nativeRead = FileReader.prototype.readAsArrayBuffer;
+// Keep the existing polling fake-clock tests independent of jsdom's filesystem task queue.
+// The readiness suite separately exercises real jsdom reads and delayed/failing readers.
+beforeEach(() => {
+  vi.spyOn(FileReader.prototype, 'readAsArrayBuffer').mockImplementation(function (this: FileReader, blob: Blob) {
+    const bytes = fixtureBytes.get(blob);
+    if (!bytes) throw new Error('Unexpected file fixture');
+    Object.defineProperty(this, 'result', { configurable: true, value: bytes.slice(0) });
+    this.onload?.call(this, new ProgressEvent('load') as ProgressEvent<FileReader>);
+  });
+});
+function readBytes(blob: Blob): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = reject;
+    nativeRead.call(reader, blob);
+  });
+}
 function uploadFile(name = 'private-filename.pdf', size?: number) {
-  const file = new File([new Uint8Array([0, 255, 37, 80, 68, 70, 13, 10])], name, { type: 'application/octet-stream' });
+  const file = new File([binaryBytes], name, { type: 'application/octet-stream' });
+  fixtureBytes.set(file, binaryBytes.buffer);
   if (size !== undefined) Object.defineProperty(file, 'size', { value: size });
   fireEvent.change(screen.getByLabelText('选择采集文件'), { target: { files: [file] } });
   fireEvent.change(screen.getByLabelText('文件来源 ID'), { target: { value: 'source-one' } });
@@ -50,7 +72,7 @@ test('default is local only; policy route 404 stays unconfigured and performs no
   expect(document.body.textContent).not.toMatch(/bytea|IPC|base64/);
 });
 
-test.each([['f.txt', 'text/plain'], ['f.md', 'text/markdown'], ['f.html', 'text/html'], ['f.pdf', 'application/pdf']])('file %s reaches fetch as the original File with exact media %s', async (name, media) => {
+test.each([['f.txt', 'text/plain'], ['f.md', 'text/markdown'], ['f.html', 'text/html'], ['f.pdf', 'application/pdf']])('file %s reaches fetch as a prepared Blob with exact bytes and media %s', async (name, media) => {
   const { fetcher, changed } = await mount((path, init) => path.includes('/source-uploads/') && init.method === 'POST' ? response({ job: queued }, 202) : undefined);
   const file = uploadFile(name); fireEvent.click(button('提交采集资料'));
   await screen.findByRole('heading', { name: '采集排队中' });
@@ -59,7 +81,10 @@ test.each([['f.txt', 'text/plain'], ['f.md', 'text/markdown'], ['f.html', 'text/
   const [path, init] = posts[0];
   expect(path).toMatch(/^\/v1\/topics\/topic-a\/source-uploads\/source-one\/source-[\da-f-]{36}$/);
   expect(path).not.toContain('?'); expect(path).not.toContain(name);
-  expect(init.body).toBe(file); expect(init.headers).toEqual({ Authorization: 'Bearer synthetic-source-token', 'Content-Type': media });
+  expect(init.body).toBeInstanceOf(Blob); expect(init.body).not.toBe(file);
+  expect(init.body).not.toBeInstanceOf(File); expect((init.body as Blob).type).toBe(media);
+  expect(new Uint8Array(await readBytes(init.body as Blob))).toEqual(binaryBytes);
+  expect(init.headers).toEqual({ Authorization: 'Bearer synthetic-source-token', 'Content-Type': media });
   expect(init).toMatchObject({ credentials: 'omit', cache: 'no-store', redirect: 'error' });
   expect(button('提交采集资料').disabled).toBe(true); expect(changed).not.toHaveBeenCalled();
 });
@@ -129,6 +154,7 @@ test('switching topics aborts a pending upload, retains its original key, ignore
   });
   render(<App />); connect(); await chooseTopic(); await screen.findByText('精确主机：无');
   uploadFile(); fireEvent.click(button('提交采集资料'));
+  await act(async () => {});
   expect(original).toMatch(/^source-/);
   await chooseTopic('主题乙'); expect(signal.aborted).toBe(true);
   await act(async () => late.resolve(response({ job: complete }, 202)));

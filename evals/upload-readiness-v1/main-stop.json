@@ -1,0 +1,12 @@
+{
+  "root": "/private/tmp/vka-pg-rnu2nw47",
+  "normal_stdin_stop_exit": 0,
+  "root_absent": true,
+  "ego_space": 19,
+  "ego_finished": true,
+  "calls": 0,
+  "worker_failed": false,
+  "spent": 0,
+  "reserved": 0,
+  "signals_tested": false
+}

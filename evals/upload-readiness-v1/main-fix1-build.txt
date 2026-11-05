@@ -1,0 +1,22 @@
+
+> vka-local-workspace@0.0.0 build
+> npm run typecheck && vite build --outDir ../../evals/upload-readiness-v1/frontend-build-fix1
+
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 42 modules transformed.
+
+(!) outDir /Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/upload-readiness-v1/frontend-build-fix1 is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../evals/upload-readiness-v1/frontend-build-fix1/index.html                   0.47 kB │ gzip:   0.33 kB
+../../evals/upload-readiness-v1/frontend-build-fix1/assets/index-Dl8qItXv.css   19.21 kB │ gzip:   5.06 kB
+../../evals/upload-readiness-v1/frontend-build-fix1/assets/index-Dii15MO3.js   369.00 kB │ gzip: 115.80 kB
+
+✓ built in 147ms

@@ -1,0 +1,297 @@
+
+> vka-local-workspace@0.0.0 test
+> vitest run src/source.test.tsx src/upload-readiness.test.tsx src/supplement.test.tsx src/api.test.ts
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+ ❯ src/upload-readiness.test.tsx (16 tests | 1 failed) 375ms
+   × preparation keeps the last known job and source inputs; a read failure creates no phantom key and allows retry 33ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/upload-readiness.test.tsx > preparation keeps the last known job and source inputs; a read failure creates no phantom key and allows retry
+TestingLibraryElementError: Found multiple elements with the role "alert"
+
+Here are the matching elements:
+
+Ignored nodes: comments, script, style
+[36m<p[39m
+  [33mclass[39m=[32m"notice notice-error"[39m
+  [33mrole[39m=[32m"alert"[39m
+[36m>[39m
+  [0m无法读取本机文件，尚未发送，未创建恢复 key。请重新选择文件后提交。[0m
+[36m</p>[39m
+
+Ignored nodes: comments, script, style
+[36m<p[39m
+  [33mclass[39m=[32m"notice notice-error"[39m
+  [33mrole[39m=[32m"alert"[39m
+[36m>[39m
+  [0m任务已取消，未完成的子索引也会停止。[0m
+[36m</p>[39m
+
+(If this is intentional, then use the `*AllBy*` variant of the query (like `queryAllByText`, `getAllByText`, or `findAllByText`)).
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-labelledby[39m=[32m"collection-title"[39m
+      [33mclass[39m=[32m"panel source-panel"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"eyebrow"[39m
+          [36m>[39m
+            [0mCOLLECT / SOURCES[0m
+          [36m</p>[39m
+          [36m<h2[39m
+            [33mid[39m=[32m"collection-title"[39m
+          [36m>[39m
+            [0m采集资料[0m
+          [36m</h2>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m添加或更新指定来源。TXT / Markdown 须为 UTF-8；HTML 只提取静态内容，不执行脚本；PDF 仅提取文字，无 OCR（最多 200 页）。单文件最多 20 MiB。[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"notice "[39m
+        [33mrole[39m=[32m"status"[39m
+      [36m>[39m
+        [0m整个主题索引仍限 64 KiB / 64 块，合并已有资料后可能被拒绝；不会截断后报成功。搜索服务未配置，不自动搜索、授权或切换供应商。[0m
+      [36m</p>[39m
+      [36m<details[39m
+        [33mclass[39m=[32m"source-policy"[39m
+      [36m>[39m
+        [36m<summary>[39m
+          [0m网页采集授权（默认仅本地）[0m
+        [36m</summary>[39m
+        [36m<button[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0m读取当前采集授权[0m
+        [36m</button>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"notice"[39m
+        [36m>[39m
+          [36m<p>[39m
+            [0m当前仅本地或网页授权已到期[0m
+            [0m · 授权版本 [0m
+            [0m1[0m
+          [36m</p>[39m
+          [36m<p>[39m
+            [0m精确主机：[0m
+            [0m无[0m
+          [36m</p>[39m
+          [36m<p>[39m
+            [0m到期：[0m
+            [0m无网页授权[0m
+            [0m；每次最多 5 个来源 / 20 次请求（含重定向）/ 10 分钟。[0m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<form>[39m
+          [36m<fieldset>[39m
+            [36m<legend>[39m
+              [0m明确设置采集范围[0m
+            [36m</legend>[39m
+            [36m<label[39m
+              [33mfor[39m=[32m"collection-mode"[39m
+            [36m>[39m
+              [0m采集模式[0m
+            [36m</label>[39m
+            [36m<select[39m
+              [33mid[39m=[32m"collection-mode"[39m
+            [36m>[39m
+              [36m<option[39m
+                [33mvalue[39m=[32m"local_only"[39m
+              [36m>[39m
+                [0m仅本地文件[0m
+              [36m</option>[39m
+              [36m<option[39m
+                [33mvalue[39m=[32m"progressive"[39m
+              [36m>[39m
+                [0m允许指定 HTTPS 主机[0m
+              [36m</option>[39m
+            [36m</select>[39m
+          [36m</fieldset>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-outline"[39m
+          [36m>[39m
+            [0m保存仅本地（撤销网页授权）[0m
+          [36m</button>[39m
+        [36m</form>[39m
+      [36m</details>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"采集来源类型"[39m
+        [33mclass[39m=[32m"source-kind"[39m
+        [33mrole[39m=[32m"group"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33maria-pressed[39m=[32m"true"[39m
+        [36m>[39m
+          [0m本地文件[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-pressed[39m=[32m"false"[39m
+        [36m>[39m
+          [0m指定 HTTPS 网址[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33maria-pressed[39m=[32m"false"[39m
+        [36m>[39m
+          [0m围绕问题补采[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<form>[39m
+        [36m<fieldset>[39m
+          [36m<label[39m
+            [33mfor[39m=[32m"source-file"[39m
+          [36m>[39m
+            [0m选择采集文件[0m
+          [36m</label>[39m
+          [36m<input[39m
+            [33maccept[39m=[32m".txt,.md,.markdown,.html,.htm,.pdf,text/plain,text/markdown,text/html,application/pdf"[39m
+            [33mid[39m=[32m"source-file"[39m
+            [33mtype[39m=[32m"file"[39m
+          [36m/>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help"[39m
+          [36m>[39m
+            [0mPRIVATE_FILE.pdf[0m
+            [0m · [0m
+            [0m10[0m
+            [0m 字节[0m
+          [36m</p>[39m
+          [36m<label[39m
+            [33mfor[39m=[32m"collection-source-id"[39m
+          [36m>[39m
+            [0m文件来源 ID[0m
+          [36m</label>[39m
+          [36m<input[39m
+            [33mautocapitalize[39m=[32m"off"[39m
+            [33mid[39m=[32m"collection-source-id"[39m
+            [33mmaxlength[39m=[32m"128"[39m
+            [33mplaceholder[39m=[32m"my-source-01"[39m
+            [33mspellcheck[39m=[32m"false"[39m
+            [33mvalue[39m=[32m"source-one"[39m
+          [36m/>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help"[39m
+          [36m>[39m
+            [0m来源 ID 用于识别资料；替换同一来源请保留原 ID。允许字母、数字、点、下划线、短横线，须以字母或数字开头。[0m
+          [36m</p>[39m
+        [36m</fieldset>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-primary full"[39m
+        [36m>[39m
+          [0m提交采集资料[0m
+        [36m</button>[39m
+      [36m</form>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"notice notice-error"[39m
+        [33mrole[39m=[32m"alert"[39m
+      [36m>[39m
+        [0m无法读取本机文件，尚未发送，未创建恢复 key。请重新选择文件后提交。[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"source-result"[39m
+      [36m>[39m
+        [36m<h3>[39m
+          [0m采集已取消[0m
+        [36m</h3>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"field-help mono"[39m
+        [36m>[39m
+          [0m任务 [0m
+          [0m11111111-1111-1111-1111-111111111111[0m
+          [0m · 已发出 [0m
+          [0m0[0m
+          [0m / [0m
+          [0m20[0m
+          [0m 次网页请求[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"field-help"[39m
+        [36m>[39m
+          [0m来源：[0m
+          [0msource-one[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"notice notice-error"[39m
+          [33mrole[39m=[32m"alert"[39m
+        [36m>[39m
+          [0m任务已取消，未完成的子索引也会停止。[0m
+        [36m</p>[39m
+      [36m</div>[39m
+      [36m<details[39m
+        [33mclass[39m=[32m"recovery-details"[39m
+      [36m>[39m
+        [36m<summary>[39m
+          [0m按恢复 key 查询采集[0m
+        [36m</summary>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"field-help"[39m
+        [36m>[39m
+          [0m只查询原任务，不会重复提交。刷新或重新登录后可粘贴此前记下的 key；404 不会解除未知提交锁。[0m
+        [36m</p>[39m
+        [36m<form>[39m
+          [36m<label[39m
+            [33mfor[39m=[32m"collection-key"[39m
+          [36m>[39m
+            [0m采集恢复 key[0m
+          [36m</label>[39m
+          [36m<input[39m
+            [33mautocapitalize[39m=[32m"off"[39m
+            [33mid[39m=[32m"collection-key"[39m
+            [33mmaxlength[39m=[32m"128"[39m
+            [33mplaceholder[39m=[32m"source-…"[39m
+            [33mspellcheck[39m=[32m"false"[39m
+            [33mvalue[39m=[32m""[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-outline"[39m
+            [33mdisabled[39m=[32m""[39m
+          [36m>[39m
+            [0m仅查询原采集任务[0m
+          [36m</button>[39m
+        [36m</form>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"field-help"[39m
+        [36m>[39m
+          [0m最近采集恢复 key：[0m
+          [36m<code>[39m
+            [0mprevious-key[0m
+          [36m</code>[39m
+        [36m</p>[39m
+      [36m</details>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ getElementError node_modules/@testing-library/dom/dist/query-helpers.js:20:35
+ ❯ getMultipleElementsFoundError node_modules/@testing-library/dom/dist/query-helpers.js:23:10
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:55:13
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/upload-readiness.test.tsx:104:17
+    102|   expect(api.collectionKeys.size).toBe(0); expect(posts(fetcher)).toHa…
+    103|   await act(async () => reader.fail());
+    104|   expect(screen.getByRole('alert').textContent).toContain('无法读取本机文件，尚未…
+       |                 ^
+    105|   expect(screen.getByRole('alert').textContent).not.toContain('PRIVATE…
+    106|   expect(screen.getByRole('heading', { name: '采集已取消' })).toBeTruthy();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 140 passed (141)
+   Start at  03:00:44
+   Duration  1.63s (environment 45%, tests 42%, setup 7%, transform 5%, import 1%)
+

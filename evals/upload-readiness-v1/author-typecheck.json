@@ -1,0 +1,7 @@
+{
+  "extends": "../../apps/client/tsconfig.json",
+  "compilerOptions": {
+    "typeRoots": ["../../apps/client/node_modules/@types", "../../apps/client/node_modules"]
+  },
+  "exclude": ["../../apps/client/src/upload-file.test.ts"]
+}

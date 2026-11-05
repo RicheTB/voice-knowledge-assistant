@@ -6,6 +6,7 @@ import type { Job } from './contracts';
 import { cancelledResponse, canonicalHost, collectionTerminal, envelope, fileMedia, gapKinds, isCollectionJob, isPolicy, isProvenance, parseSupplementUrls, parseTargets, sourceError, specifiedUrl, trimSupplementQuestion, uploadLimit, validSupplementQuestion } from './source-contracts';
 import type { CollectionJob, CollectionPolicy, Provenance, Supplement } from './source-contracts';
 import { Notice } from './ui';
+import { prepareSourceUpload, UploadReadError } from './upload-file';
 
 type Props = { api: Api; topicId: string; onFactsChanged: () => void; initialKind?: 'supplement'; initialQuestion?: string; onOpenChat?: () => void };
 export function SourcePanel(props: Props) {
@@ -54,6 +55,8 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
   const [manualKey, setManualKey] = useState('');
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
+  const uploadRead = useRef<AbortController | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [job, setJob] = useState<CollectionJob | null>(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -62,6 +65,11 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
   const notified = useRef(new Set<string>());
   const callback = useRef(onFactsChanged);
   callback.current = onFactsChanged;
+  useEffect(() => () => {
+    const current = uploadRead.current;
+    uploadRead.current = null;
+    current?.abort();
+  }, [actions]);
 
   function remember(key: string) {
     pendingRef.current = key;
@@ -178,11 +186,33 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
     if (!canSubmit || inFlight.current || pendingRef.current || api.collectionKeys.has(topicId)) return;
     if (kind !== 'upload' && (!policy?.expires_at || Date.parse(policy.expires_at) <= Date.now())) return;
     const supplement: Supplement | null = kind === 'supplement' && gapKind ? { question: trimSupplementQuestion(question), gap_kind: gapKind, request_limit: Number(requestLimit), run_seconds: Number(runSeconds) } : null;
+    inFlight.current = true; setBusy(true); setError(''); setMessage('');
+    let prepared: Blob | null = null;
+    const mediaType = file ? fileMedia(file) : null;
+    if (kind === 'upload' && file && mediaType) {
+      const controller = new AbortController();
+      uploadRead.current = controller; setPreparing(true);
+      try {
+        prepared = await prepareSourceUpload(file, mediaType, controller.signal);
+      } catch (cause) {
+        if (uploadRead.current !== controller || controller.signal.aborted) return;
+        uploadRead.current = null; setPreparing(false); inFlight.current = false; setBusy(false);
+        if (aborted(cause)) return;
+        const detail = cause instanceof UploadReadError && cause.code === 'file_read_timeout'
+          ? '读取本机文件超时'
+          : cause instanceof UploadReadError && cause.code === 'invalid_source' ? '文件大小或格式不可用' : '无法读取本机文件';
+        setError(`${detail}，尚未发送，未创建恢复 key。请重新选择文件后提交。`);
+        return;
+      }
+      // A reader (or mock) may complete after abort; only this live preparation may send.
+      if (uploadRead.current !== controller || controller.signal.aborted) return;
+      uploadRead.current = null; setPreparing(false);
+    }
     const key = `source-${crypto.randomUUID()}`;
-    remember(key); pausePolling(); inFlight.current = true; setBusy(true); setJob(null); setError(''); setMessage('');
+    remember(key); pausePolling(); setJob(null);
     try {
-      const result = kind === 'upload' && file
-        ? await actions.upload<unknown>(`${path}/source-uploads/${encodeURIComponent(sourceId)}/${encodeURIComponent(key)}`, file, fileMedia(file)!)
+      const result = kind === 'upload' && prepared
+        ? await actions.upload<unknown>(`${path}/source-uploads/${encodeURIComponent(sourceId)}/${encodeURIComponent(key)}`, prepared, mediaType!)
         : supplement ? await actions.get<unknown>(`${path}/supplements`, { key, ...supplement, urls: supplementTargets })
         : await actions.get<unknown>(`${path}/collections`, { key, sources: targets });
       const value = envelope(result, 'job', isCollectionJob);
@@ -268,7 +298,8 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
         <p className="field-help">请求次数包含重定向；总耗时包含排队、采集和索引。请明确填写，两项额度不会自动增大。本轮仅尝试一次，不自动重试；未使用模型或搜索 API，请求上限不代表完整研究费用预算。</p>
       </>}
       {kind !== 'supplement' && <p className="field-help">来源 ID 用于识别资料；替换同一来源请保留原 ID。允许字母、数字、点、下划线、短横线，须以字母或数字开头。</p>}
-    </fieldset><button className="button-primary full" disabled={!canSubmit}>{busy ? '请求处理中…' : kind === 'supplement' ? '提交本轮问题补采' : '提交采集资料'}</button></form>
+    </fieldset><button className="button-primary full" disabled={!canSubmit}>{preparing ? '正在读取文件…' : busy ? '请求处理中…' : kind === 'supplement' ? '提交本轮问题补采' : '提交采集资料'}</button></form>
+    {preparing && <Notice>正在读取本机文件，尚未发送。超过 15 秒将放弃读取；页面暂停时提示会延后。</Notice>}
     {pendingKey && <Notice>此主题有待确认任务，确认终态前已停用新提交。请记下恢复 key（仅在本次登录内存保留）：<code className="recovery-key">{pendingKey}</code>切换主题或关闭面板会停止查询，不会取消服务端任务。</Notice>}
     {error && <Notice error>{error}</Notice>}{message && <Notice>{message}</Notice>}
     {job && <div className="source-result"><h3>{phases[job.phase]}</h3><p className="field-help mono">任务 {job.task_id} · 已发出 {job.request_count} / {job.supplement?.request_limit ?? 20} 次网页请求</p><p className="field-help">来源：{job.source_ids.join(' / ')}</p>
