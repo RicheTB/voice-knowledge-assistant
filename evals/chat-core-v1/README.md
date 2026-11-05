@@ -1,6 +1,6 @@
 # DEV012 验证证据
 
-版本v1.1.0；2026-11-05；Codex整理。主最终集成/包验证已通过，独立最终签收与发布状态只读任务票。源码/任务真源：docs/tasks/DEV-012.md。
+版本v1.2.0；2026-11-05；Codex整理。主最终集成/包验证及独立冻结签收已通过；GitHub发布因ref更新拒绝待恢复，状态只读任务票。源码/任务真源：docs/tasks/DEV-012.md。
 
 |归属|原件|结果与边界|
 |---|---|---|
@@ -25,3 +25,6 @@ build-final.txt、package-final.txt及package-verification-final.json验证0.13.
 |---|---|---|---|
 |v1.0.0|2026-11-05|Codex|索引阶段证据、逐字归档独立失败与复验回执，明确最终增量未签收|
 |v1.1.0|2026-11-05|Codex|补最终主2067离线/209PG、正式探针与独立包证据，保留旧失败/旧产物|
+|v1.2.0|2026-11-05|Codex|保存Euler最终126项/41包资源签收及R4关闭；记录远端发布未完成|
+
+独立最终入口：independent/FINAL-SIGNOFF.md、final-freeze-receipt.json。原核验脚本逐字保存为verify_final_freeze.py.txt，作为原始证据而非自动收集测试；回执明确其临时路径前提。独立无未关闭P1/P2，签收范围仅DEV012。
