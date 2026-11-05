@@ -1,18 +1,32 @@
 # 持久对话、记忆与证据问答核心
 
-版本v1.4.0，2026-11-05，Codex。DEV012提供内部核心与本机管理CLI；网页接线、授权与费用账本已在DEV013签收发布，运行说明见authorized-chat.md。本次指代修复验收读docs/tasks/DEV-017.md；原核心历史证据见DEV012。
+版本v1.5.0，2026-11-05，Codex。DEV012提供内部核心与本机管理CLI；网页接线、授权与费用账本已在DEV013签收发布，运行说明见authorized-chat.md。当前长对话摘录验收读docs/tasks/DEV-020.md；原核心历史证据见DEV012。
 
 ## 数据与运行路径
 
 `vka_chat`独立迁移只接受项目显式DSN；已有vector主题是会话父级。迁移不自动执行，不修改历史queue/vector迁移，不操作其他用户库。完整user/assistant文本按单调seq保存在PG；状态为running/succeeded/failed/cancelled，终态不可复活。相同会话/key和问题返回既有response，改问题冲突，同会话第二在途请求busy。
 
-调用顺序：持久user/response→最近6个有效轮次和显式记忆→当前主题检索→有界提示→来源/记忆重验→实际SDK单次调用→JSON/引用原文校验→再次resolve→PG同scope锁核对snapshot及context revision→assistant和成功状态同事务落库。任何变化丢弃迟到正文，已取消response不被恢复成成功。过期running由显式恢复命令标process_interrupted，不重发模型请求。
+调用顺序：持久user/response→最近6个有效轮次、较早摘录和显式记忆→当前主题检索→初始snapshot一致性校验→有界提示→来源/记忆重验→实际SDK单次调用→JSON/引用原文校验→再次resolve→PG同scope锁核对snapshot及context revision→assistant和成功状态同事务落库。任何变化丢弃迟到正文，已取消response不被恢复成成功。过期running由显式恢复命令标process_interrupted，不重发模型请求。
 
 提示最多30,000 UTF-8字节，当前问题和证据优先，记忆及历史有界；被截断时记录context_limited，不假装完整记住。短追问可带上一用户问题辅助本地检索，最多256字符；该确定性改写不调用外部搜索。答案引用只有本次chunk_id与其连续原文允许，服务端补版本/来源/字符span。机械匹配不能证明完整蕴含，真实拒答/忠实度仍须单独评测。
 
 DEV017支持“这份/那份、这些/那些、这段/那段、这条/那条、这项/那项”等指代及原触发词。规范化后问题不超过48字符才拼接当前有效上下文中最近一条用户问题（前160字符），不拼assistant或profile记忆；模型仍收到原始规范化问题。无有效上一问、问题与上一问相同或没有匹配指代时不拼接。上下文由PG按owner/topic/conversation、revision和snapshot筛选，忘记或来源失效后不从完整审计历史找回旧指代。有限词法规则不能保证所有指代和同会话中隐含的话题切换；调用方不得把任意未筛选历史直接传给改写函数。
 
-记忆只有用户显式写入的topic/profile条目，key及expected_version控制链头纠错；profile不由主题自动晋升。纠错、删除记忆或删除会话会推进owner上下文revision，旧轮次保守退出模型上下文。引用资料snapshot失效时保守清空相关旧轮次，避免用户旧消息重新携带已忘内容；完整历史是审计路径，不直接无限拼入提示。当前未实现LLM摘要；后续若增加摘要必须保留依赖版本与失效条件。
+记忆只有用户显式写入的topic/profile条目，key及expected_version控制链头纠错；profile不由主题自动晋升。纠错、删除记忆或删除会话会推进owner上下文revision，旧轮次保守退出模型上下文。引用资料snapshot失效时保守清空相关旧轮次，避免用户旧消息重新携带已忘内容；完整历史是审计路径，不直接无限拼入提示。DEV020增加下述本地摘录；LLM语义摘要与全历史召回仍未实现。
+
+## 长对话摘录（DEV020 / 0.18.0）
+
+完整文本仍是PG事实源。每次context在owner→scope→conversation锁内最多返回19个成功轮次（最近6、较早12、溢出哨兵1），不把完整历史加载到Python。数据库查询执行成本仍取决于历史量与索引，19是结果/上下文上限，不是扫描行数承诺。仅当前owner/topic/conversation及owner revision可用；最近6轮有过期snapshot时保持保守清空，更早部分只取当前snapshot连续有效的后缀，遇到失效即止。首次6轮内没有旧摘要；超过6轮不再静默假装历史完整。
+
+较早轮次按新到旧选，按seq递增交付：每轮原文问题前160字符、回答前240字符，最多12轮、2400文本字符及6000紧凑JSON UTF-8字节（包含内部作用域/版本元数据），包含response_id/user_seq/assistant_seq和truncated。它是**有限原文摘录**，不是LLM归纳、事实确认、完整语义记忆或永久记住最初一轮。裁切可能丢失句尾限定，系统提示禁止猜补；模型语义质量仍需后续评测。近期6轮仍受原4000字符/消息1500字符/12条上限约束。
+
+context.summary包含kind=extractive-v1、owner/topic/conversation、context_revision、snapshot和entries；每次从同一事务读到的事实重新构造，不落第二份表、不缓存到Redis、不自动晋升profile。关闭/重启后由PG记录重建。用户纠错/忘记推进revision，旧文本只留审计，不再被重新提炼；源文字更新、删除或索引激活改变snapshot，同样排除旧摘录。删除会话仍返回not_found。旧snapshot=null轮次仅在没有任何来源行（含已删除）且从未建索引、index/data revision均0的主题使用；资料一旦变动，无法证明版本的旧轮次退出上下文。
+
+提示优先级：本次问题/证据→显式记忆→近期历史→较早摘录。总计不超过30000 UTF-8字节，摘录只按完整项纳入；存在摘录、历史裁切或版本过滤时context_limited=true，网页沿用已有提示。模型只收到可选conversation_summary={kind,entries}；内部scope/revision/snapshot不外发。摘要仍属history数据，即使近期history数组为空也必须有history授权；不额外调用摘要模型，实际单次问答token量仍可能增加。未知费用不重发，预留/结算规则不变。
+
+读取上下文后若检索snapshot改变，直接evidence_changed，不让旧摘录与新证据共同外发；发送前、持久准入、完成和重放仍执行既有重验。历史response_id和seq只是溯源，不能作为当前citation；答案仍必须引用本次检索到的chunk原文。当前检索指代只用最近有效用户问题，不自动用摘要猜测“开头说的那个”。
+
+没有迁移、依赖或公开HTTP结果字段变化；停止API后恢复0.17.0可撤回摘录能力，保留所有PG历史与结果。SDK内部payload增量不能交给旧严格适配器混用；同步替换Python包即可。
 
 ## 证据状态与规范拒答（DEV018 / 0.16.0）
 
@@ -63,6 +77,7 @@ title.json恰为`{"title":"本次对话"}`；memory.json恰为`{"key":"style","v
 |v1.2.0|2026-11-05|Codex|纠正DEV013已接线后的过时下一票说明，保留DEV012历史验证版本|
 |v1.3.0|2026-11-05|Codex|扩展中文指代、明确当前有效用户上下文/48字符边界及未解决的语义限制|
 |v1.4.0|2026-11-05|Codex|新增证据路径分类、规范拒答、旧结果兼容和回退限制|
+|v1.5.0|2026-11-05|Codex|有界本地较早摘录、重建/版本失效、历史授权与初始检索竞态校验|
 
 ## 并发与复现
 

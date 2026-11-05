@@ -4,6 +4,8 @@ import json
 import unicodedata
 from dataclasses import dataclass
 
+from vka_core.conversation_digest import KIND, validate_summary
+
 
 class AnswerError(RuntimeError):
     def __init__(self, code):
@@ -161,7 +163,7 @@ def build_prompt(question, context, evidence):
         "history": [],
         "memories": [],
         "evidence": [],
-        "context_limited": False,
+        "context_limited": bool(context.get("context_limited", False)),
     }
     selected = []
     seen = set()
@@ -209,6 +211,38 @@ def build_prompt(question, context, evidence):
         if text != item["text"]:
             payload["context_limited"] = True
     payload["context_limited"] |= len(payload["history"]) < len(history)
+    summary = context.get("summary")
+    if summary is not None:
+        try:
+            if (
+                type(summary) is not dict
+                or set(summary)
+                != {
+                    "kind",
+                    "owner_id",
+                    "topic_id",
+                    "conversation_id",
+                    "context_revision",
+                    "snapshot",
+                    "entries",
+                }
+                or type(summary["context_revision"]) is not int
+                or summary.get("context_revision") != revision
+                or summary.get("snapshot") != context.get("snapshot")
+            ):
+                raise ValueError
+            wire = validate_summary({"kind": summary["kind"], "entries": summary["entries"]})
+        except (KeyError, TypeError, ValueError, UnicodeError):
+            raise AnswerError("invalid_context") from None
+        payload["context_limited"] = True
+        payload["conversation_summary"] = {"kind": KIND, "entries": []}
+        for entry in reversed(wire["entries"]):
+            payload["conversation_summary"]["entries"].insert(0, entry)
+            if len(_encoded(payload)) > 30000:
+                payload["conversation_summary"]["entries"].pop(0)
+                break
+        if not payload["conversation_summary"]["entries"]:
+            del payload["conversation_summary"]
     return PromptBundle(payload, tuple(selected), revision)
 
 

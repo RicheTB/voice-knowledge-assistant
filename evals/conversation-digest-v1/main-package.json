@@ -1,0 +1,13 @@
+{
+  "version": "0.18.0",
+  "wheel_sha256": "6e7d6de58afeebdbd4577846cae0fe1ab1d112ba5d31014ae461e7ff5cb954a6",
+  "source_bytes_equal": {
+    "packages/core/vka_core/conversation_digest.py": "2919eb47b4a1e79dd74f18aa0be184e32186f604bdda246c1c925033be173ce2",
+    "packages/core/vka_core/chat_store.py": "9db95218c7da430556b63c166e8b2b42305a90e01c0a8504bf8cea5e2a657acd",
+    "packages/core/vka_core/chat_contracts.py": "b17e9bdfdc5ab8421dce93ad68186c227eb426ff523afa7da53db42762723373",
+    "packages/core/vka_core/grounded_chat.py": "aebdb0d4019cfc040751062ed0387c3cafd7760c382f871012407e634919938c",
+    "packages/core/vka_core/agent_runtime.py": "3b53ab8a9c74eb31ac10e5b995be633d0db9cb6fa0a1314911b8858bcf3d2994",
+    "packages/core/vka_core/authorized_chat.py": "9d8e2261bdf0afaecebc202d90dcd541bb141263170a55d0198c14931c27da30"
+  },
+  "scope": "offline build and wheel content; not a fresh installed deployment"
+}

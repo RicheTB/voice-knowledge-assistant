@@ -108,6 +108,13 @@ class GroundedChatService:
             }
             query = retrieval_query(question, context["messages"])
             found = await asyncio.to_thread(self.search.search, owner, topic, query, 5)
+            # A source change between context read and retrieval must not carry
+            # obsolete excerpts into an otherwise current evidence request.
+            if context["snapshot"] != {
+                k: found["snapshot"][k]
+                for k in ("generation_id", "index_revision", "data_revision")
+            }:
+                raise AnswerError("evidence_changed")
             bundle = build_prompt(question, context, found["evidence"])
             snapshot = {
                 k: found["snapshot"][k]

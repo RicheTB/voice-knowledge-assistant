@@ -1,0 +1,80 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+...................................................................FF... [ 96%]
+...                                                                      [100%]
+=================================== FAILURES ===================================
+___ test_migrated_revision_zero_scope_with_sources_is_not_source_free[False] ___
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_bceccbac4f2149d7a834f412f7ab8300 host=/private/tmp/vka-pg-7zprge7j/socket'
+deleted = False
+
+    @pytest.mark.parametrize("deleted", [False, True])
+    def test_migrated_revision_zero_scope_with_sources_is_not_source_free(pg_dsn, deleted):
+        """Main reproduces Newton's static migration concern using original SQL001."""
+        initial = files("vka_core").joinpath("vector_sql/001_vectors.sql")
+        # Resolve the actual immutable initial migration, without patching its content.
+        initial = next(p for p in initial.parent.iterdir() if p.name.startswith("001_"))
+        statement = initial.read_text()
+        with psycopg.connect(pg_dsn) as conn:
+            conn.execute("CREATE SCHEMA vka_vector")
+            conn.execute("CREATE TABLE vka_vector.migrations(version text PRIMARY KEY,checksum text)")
+            conn.execute(statement)
+            conn.execute(
+                "INSERT INTO vka_vector.migrations VALUES (%s,%s)",
+                (initial.name, sha256(statement.encode()).hexdigest()),
+            )
+            conn.execute(
+                "INSERT INTO vka_vector.sources(owner_id,scope_id,source_id,deleted) "
+                "VALUES ('owner','topic','legacy',%s)",
+                (deleted,),
+            )
+            conn.execute(
+                "INSERT INTO vka_vector.versions VALUES "
+                "('legacy-version','owner','topic','legacy',%s,'旧合成资料')",
+                ("a" * 64,),
+            )
+            conn.execute("UPDATE vka_vector.sources SET current_version_id='legacy-version'")
+>       index = IndexRepository(pg_dsn)
+                ^^^^^^^^^^^^^^^
+E       NameError: name 'IndexRepository' is not defined
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_conversation_digest_pg.py:461: NameError
+___ test_migrated_revision_zero_scope_with_sources_is_not_source_free[True] ____
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_78a0aefb290241e2b70eb75c50744543 host=/private/tmp/vka-pg-7zprge7j/socket'
+deleted = True
+
+    @pytest.mark.parametrize("deleted", [False, True])
+    def test_migrated_revision_zero_scope_with_sources_is_not_source_free(pg_dsn, deleted):
+        """Main reproduces Newton's static migration concern using original SQL001."""
+        initial = files("vka_core").joinpath("vector_sql/001_vectors.sql")
+        # Resolve the actual immutable initial migration, without patching its content.
+        initial = next(p for p in initial.parent.iterdir() if p.name.startswith("001_"))
+        statement = initial.read_text()
+        with psycopg.connect(pg_dsn) as conn:
+            conn.execute("CREATE SCHEMA vka_vector")
+            conn.execute("CREATE TABLE vka_vector.migrations(version text PRIMARY KEY,checksum text)")
+            conn.execute(statement)
+            conn.execute(
+                "INSERT INTO vka_vector.migrations VALUES (%s,%s)",
+                (initial.name, sha256(statement.encode()).hexdigest()),
+            )
+            conn.execute(
+                "INSERT INTO vka_vector.sources(owner_id,scope_id,source_id,deleted) "
+                "VALUES ('owner','topic','legacy',%s)",
+                (deleted,),
+            )
+            conn.execute(
+                "INSERT INTO vka_vector.versions VALUES "
+                "('legacy-version','owner','topic','legacy',%s,'旧合成资料')",
+                ("a" * 64,),
+            )
+            conn.execute("UPDATE vka_vector.sources SET current_version_id='legacy-version'")
+>       index = IndexRepository(pg_dsn)
+                ^^^^^^^^^^^^^^^
+E       NameError: name 'IndexRepository' is not defined
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_conversation_digest_pg.py:461: NameError
+=========================== short test summary info ============================
+FAILED tests/integration/test_conversation_digest_pg.py::test_migrated_revision_zero_scope_with_sources_is_not_source_free[False]
+FAILED tests/integration/test_conversation_digest_pg.py::test_migrated_revision_zero_scope_with_sources_is_not_source_free[True]
+2 failed, 73 passed, 355 deselected in 13.43s

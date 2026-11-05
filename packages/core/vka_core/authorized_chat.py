@@ -31,7 +31,7 @@ class AuthorizedChatRepository(BillingRepository):
 
 def data_kinds(payload):
     kinds = {"question", "evidence"}
-    if payload["history"]:
+    if payload["history"] or payload.get("conversation_summary"):
         kinds.add("history")
     for memory in payload["memories"]:
         kinds.add("profile_memory" if memory["scope"] == "profile" else "topic_memory")

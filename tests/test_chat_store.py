@@ -303,6 +303,7 @@ def test_context_projects_current_scope_snapshot_under_same_transaction(repo, mo
         },
         "messages": [],
         "memories": [],
+        "context_limited": False,
     }
     repo._scope.assert_called_once_with(conn, "owner", "topic")
     json.dumps(context)

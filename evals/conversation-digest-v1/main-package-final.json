@@ -1,0 +1,14 @@
+{
+  "version": "0.18.0",
+  "wheel_sha256": "cb035e242a72814002975bdaa59620c9da5db0aa5724d5f4f6cda1ac7cb4c22b",
+  "source_bytes_equal": {
+    "packages/core/vka_core/conversation_digest.py": "2919eb47b4a1e79dd74f18aa0be184e32186f604bdda246c1c925033be173ce2",
+    "packages/core/vka_core/chat_store.py": "aeabcf49e1454458bb3f505408cd63e4b9a59f472a11f20008c756a914ab2ca3",
+    "packages/core/vka_core/chat_contracts.py": "b17e9bdfdc5ab8421dce93ad68186c227eb426ff523afa7da53db42762723373",
+    "packages/core/vka_core/grounded_chat.py": "aebdb0d4019cfc040751062ed0387c3cafd7760c382f871012407e634919938c",
+    "packages/core/vka_core/agent_runtime.py": "3b53ab8a9c74eb31ac10e5b995be633d0db9cb6fa0a1314911b8858bcf3d2994",
+    "packages/core/vka_core/authorized_chat.py": "9d8e2261bdf0afaecebc202d90dcd541bb141263170a55d0198c14931c27da30"
+  },
+  "independent_review_inputs_unchanged": 14,
+  "scope": "offline wheel build and resource bytes, not fresh deployment"
+}

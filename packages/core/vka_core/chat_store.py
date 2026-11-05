@@ -15,6 +15,14 @@ from uuid import UUID, uuid4
 from psycopg.types.json import Jsonb
 
 from vka_core.chat_contracts import AnswerError, validate_evidence_assessment
+from vka_core.conversation_digest import (
+    KIND,
+    MAX_SUMMARY_BYTES,
+    OLDER_ROUNDS,
+    RECENT_ROUNDS,
+    encoded_size,
+    excerpts,
+)
 from vka_core.queue import QueueError, QueueRepository
 from vka_core.vector_store import VectorRepository, _canonical
 
@@ -445,6 +453,19 @@ class ChatRepository(QueueRepository):
             and scope["data_revision"] == snapshot["data_revision"]
         )
 
+    @classmethod
+    def _context_matches(cls, scope, snapshot, *, source_free=False):
+        # Legacy source-free rounds have no provenance. Retain them only on a
+        # never-indexed, unchanged empty scope, not after sources were added/deleted.
+        if snapshot is None:
+            return (
+                source_free
+                and scope["active_generation_id"] is None
+                and scope["index_revision"] == 0
+                and scope["data_revision"] == 0
+            )
+        return cls._matches(scope, snapshot)
+
     @staticmethod
     def _terminal(conn, response_id, state, code):
         conn.execute(
@@ -568,26 +589,61 @@ class ChatRepository(QueueRepository):
             scope = self._scope(conn, owner, topic)
             self._conversation(conn, owner, topic, conversation_id)
             rounds = conn.execute(
-                "SELECT r.response_id,r.snapshot FROM vka_chat.responses r "
+                "SELECT r.response_id,r.snapshot,r.context_revision FROM vka_chat.responses r "
                 "JOIN vka_chat.messages m ON m.response_id=r.response_id "
                 "AND m.role='assistant' WHERE r.owner_id=%s AND r.topic_id=%s "
                 "AND r.conversation_id=%s AND r.state='succeeded' "
-                "AND r.context_revision=%s ORDER BY m.seq DESC LIMIT 6",
-                (owner, topic, conversation_id, revision),
+                "ORDER BY m.seq DESC LIMIT %s",
+                (owner, topic, conversation_id, RECENT_ROUNDS + OLDER_ROUNDS + 1),
             ).fetchall()
+            limited = len(rounds) > RECENT_ROUNDS or any(
+                r["context_revision"] != revision for r in rounds
+            )
+            rounds = [r for r in rounds if r["context_revision"] == revision]
+            source_free = False
+            if any(r["snapshot"] is None for r in rounds):
+                # Lifecycle migration can create revision-zero scopes for legacy
+                # sources. Zero revisions alone do not prove there was no source.
+                source_free = (
+                    conn.execute(
+                        "SELECT 1 FROM vka_vector.sources "
+                        "WHERE owner_id=%s AND scope_id=%s LIMIT 1",
+                        (owner, topic),
+                    ).fetchone()
+                    is None
+                )
             # An obsolete source may have been copied into any older user question.
             # Clear this whole bounded window, retaining the full audit history.
-            ids = [r["response_id"] for r in rounds]
-            if any(not self._matches(scope, r["snapshot"]) for r in rounds):
+            recent = rounds[:RECENT_ROUNDS]
+            ids = [r["response_id"] for r in recent]
+            older_ids = []
+            if any(
+                not self._context_matches(scope, r["snapshot"], source_free=source_free)
+                for r in recent
+            ):
                 ids = []
+                limited = True
+            else:
+                for row in rounds[RECENT_ROUNDS : RECENT_ROUNDS + OLDER_ROUNDS]:
+                    if not self._context_matches(scope, row["snapshot"], source_free=source_free):
+                        limited = True
+                        break
+                    older_ids.append(row["response_id"])
             messages = conn.execute(
                 "SELECT seq,role,text,response_id FROM vka_chat.messages "
                 "WHERE owner_id=%s AND topic_id=%s AND conversation_id=%s "
                 "AND response_id=ANY(%s::uuid[]) ORDER BY seq LIMIT 12",
                 (owner, topic, conversation_id, ids),
             ).fetchall()
+            older = conn.execute(
+                "SELECT seq,role,response_id,length(text) AS text_length,"
+                "left(text,CASE WHEN role='user' THEN 160 ELSE 240 END) AS text "
+                "FROM vka_chat.messages WHERE owner_id=%s AND topic_id=%s "
+                "AND conversation_id=%s AND response_id=ANY(%s::uuid[]) ORDER BY seq LIMIT 24",
+                (owner, topic, conversation_id, older_ids),
+            ).fetchall()
             memories = self._memories(conn, owner, "") + self._memories(conn, owner, topic)
-            return {
+            context = {
                 "revision": revision,
                 "snapshot": (
                     {
@@ -600,7 +656,26 @@ class ChatRepository(QueueRepository):
                 ),
                 "messages": [_message_public(r) for r in messages],
                 "memories": [_memory_public(r) for r in memories],
+                "context_limited": limited,
             }
+            entries = excerpts(older)
+            if entries:
+                summary = {
+                    "kind": KIND,
+                    "owner_id": owner,
+                    "topic_id": topic,
+                    "conversation_id": str(conversation_id),
+                    "context_revision": revision,
+                    "snapshot": context["snapshot"],
+                    "entries": entries,
+                }
+                # Include internal provenance in the same budget, even though
+                # only kind/entries are sent to the model. Drop whole oldest pairs.
+                while entries and encoded_size(summary) > MAX_SUMMARY_BYTES:
+                    entries.pop(0)
+                if entries:
+                    context["summary"] = summary
+            return context
 
     @staticmethod
     def _head(conn, owner, scope, key):

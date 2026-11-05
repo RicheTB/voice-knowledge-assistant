@@ -1,0 +1,211 @@
+COMMAND=["/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python", "-B", "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/conversation-digest-v1/reviewer/run_review.py", "pg-child"]
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+SELECTED_COMMAND=["/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python", "-B", "-m", "pytest", "-p", "no:cacheprovider", "-vv", "tests/integration/test_chat_store_pg.py", "tests/integration/test_grounded_chat_pg.py", "tests/integration/test_billing_pg.py", "tests/integration/test_conversation_digest_pg.py", "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/conversation-digest-v1/reviewer/test_independent_pg.py"]
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 133 items
+
+tests/integration/test_chat_store_pg.py::test_migrations_are_independent_and_repeatable PASSED [  0%]
+tests/integration/test_chat_store_pg.py::test_migration_drift_rejected[checksum-migration_checksum] PASSED [  1%]
+tests/integration/test_chat_store_pg.py::test_migration_drift_rejected[unknown-migration_unknown] PASSED [  2%]
+tests/integration/test_chat_store_pg.py::test_unknown_schema_not_adopted[False] PASSED [  3%]
+tests/integration/test_chat_store_pg.py::test_unknown_schema_not_adopted[True] PASSED [  3%]
+tests/integration/test_chat_store_pg.py::test_no_automatic_migration_or_topic_creation PASSED [  4%]
+tests/integration/test_chat_store_pg.py::test_canonical_question_idempotency_and_unknown_recovery PASSED [  5%]
+tests/integration/test_chat_store_pg.py::test_concurrent_same_key_creates_one_response_and_one_message PASSED [  6%]
+tests/integration/test_chat_store_pg.py::test_concurrent_different_key_enforces_single_running PASSED [  6%]
+tests/integration/test_chat_store_pg.py::test_history_full_pagination_context_six_valid_rounds_and_public_projection PASSED [  7%]
+tests/integration/test_chat_store_pg.py::test_context_exposes_current_snapshot_even_for_refusal_without_citations PASSED [  8%]
+tests/integration/test_chat_store_pg.py::test_owner_topic_isolation_and_explicit_profile PASSED [  9%]
+tests/integration/test_chat_store_pg.py::test_terminal_states_fence_late_finish_and_same_key_retry[cancel] PASSED [  9%]
+tests/integration/test_chat_store_pg.py::test_terminal_states_fence_late_finish_and_same_key_retry[fail] PASSED [ 10%]
+tests/integration/test_chat_store_pg.py::test_terminal_states_fence_late_finish_and_same_key_retry[expired] PASSED [ 11%]
+tests/integration/test_chat_store_pg.py::test_wrong_token_and_expiry_at_finish PASSED [ 12%]
+tests/integration/test_chat_store_pg.py::test_recovery_has_hard_batch_limit_and_owner_isolation PASSED [ 12%]
+tests/integration/test_chat_store_pg.py::test_conversation_listing_is_keyset_paginated_and_bounded PASSED [ 13%]
+tests/integration/test_chat_store_pg.py::test_memory_live_head_cap_is_real_and_correction_at_cap_is_allowed PASSED [ 14%]
+tests/integration/test_chat_store_pg.py::test_memory_versions_replay_correction_delete_and_no_resurrection PASSED [ 15%]
+tests/integration/test_chat_store_pg.py::test_delete_before_create_fences_unknown_late_put PASSED [ 15%]
+tests/integration/test_chat_store_pg.py::test_concurrent_memory_compare_and_set_has_one_winner PASSED [ 16%]
+tests/integration/test_chat_store_pg.py::test_owner_revision_fences_old_questions_and_late_finish[topic_memory] PASSED [ 17%]
+tests/integration/test_chat_store_pg.py::test_owner_revision_fences_old_questions_and_late_finish[profile_memory] PASSED [ 18%]
+tests/integration/test_chat_store_pg.py::test_owner_revision_fences_old_questions_and_late_finish[other_topic_memory] PASSED [ 18%]
+tests/integration/test_chat_store_pg.py::test_owner_revision_fences_old_questions_and_late_finish[delete] PASSED [ 19%]
+tests/integration/test_chat_store_pg.py::test_source_versions_clear_old_user_and_assistant_and_fence_finish[delete_source] PASSED [ 20%]
+tests/integration/test_chat_store_pg.py::test_source_versions_clear_old_user_and_assistant_and_fence_finish[update_source] PASSED [ 21%]
+tests/integration/test_chat_store_pg.py::test_source_versions_clear_old_user_and_assistant_and_fence_finish[switch] PASSED [ 21%]
+tests/integration/test_chat_store_pg.py::test_source_versions_clear_old_user_and_assistant_and_fence_finish[aba] PASSED [ 22%]
+tests/integration/test_chat_store_pg.py::test_finish_and_memory_delete_are_serialized_without_late_revival PASSED [ 23%]
+tests/integration/test_chat_store_pg.py::test_finish_rechecks_snapshot_after_acquiring_the_vector_scope_lock PASSED [ 24%]
+tests/integration/test_chat_store_pg.py::test_conversation_delete_hides_history_keys_responses_and_cancels_running PASSED [ 24%]
+tests/integration/test_chat_store_pg.py::test_message_insert_failure_rolls_back_response_and_sequence PASSED [ 25%]
+tests/integration/test_chat_store_pg.py::test_finish_insert_failure_rolls_back_result_and_keeps_token_usable PASSED [ 26%]
+tests/integration/test_chat_store_pg.py::test_persistence_after_reopen_and_optional_owned_cluster_restart PASSED [ 27%]
+tests/integration/test_grounded_chat_pg.py::test_real_pg_sdk_roundtrip_reconnect_history_memory_and_idempotency PASSED [ 27%]
+tests/integration/test_grounded_chat_pg.py::test_real_pg_late_sdk_reply_is_not_published[source] PASSED [ 28%]
+tests/integration/test_grounded_chat_pg.py::test_real_pg_late_sdk_reply_is_not_published[memory] PASSED [ 29%]
+tests/integration/test_grounded_chat_pg.py::test_real_pg_late_sdk_reply_is_not_published[cancel] PASSED [ 30%]
+tests/integration/test_grounded_chat_pg.py::test_deadline_recovery_preserves_user_message_and_prevents_old_writer PASSED [ 30%]
+tests/integration/test_billing_pg.py::test_explicit_migration_and_unconfigured_summary PASSED [ 31%]
+tests/integration/test_billing_pg.py::test_policy_cas_replay_and_owner_revision PASSED [ 32%]
+tests/integration/test_billing_pg.py::test_revoke_replay_keeps_reservation_and_bumps_revision_once PASSED [ 33%]
+tests/integration/test_billing_pg.py::test_atomic_three_layers_and_response_single_dispatch PASSED [ 33%]
+tests/integration/test_billing_pg.py::test_each_budget_layer_rejects_without_any_persistent_reservation[monthly_limit_microusd] PASSED [ 34%]
+tests/integration/test_billing_pg.py::test_each_budget_layer_rejects_without_any_persistent_reservation[topic_limit_microusd] PASSED [ 35%]
+tests/integration/test_billing_pg.py::test_each_budget_layer_rejects_without_any_persistent_reservation[call_limit_microusd] PASSED [ 36%]
+tests/integration/test_billing_pg.py::test_concurrent_topics_share_month_budget PASSED [ 36%]
+tests/integration/test_billing_pg.py::test_concurrent_same_topic_and_response_only_one_creator PASSED [ 37%]
+tests/integration/test_billing_pg.py::test_concurrent_different_responses_share_lifetime_topic_budget PASSED [ 38%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[cancel-response_ineligible] PASSED [ 39%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[expired-response_ineligible] PASSED [ 39%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[token-response_ineligible] PASSED [ 40%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[deleted-not_found] PASSED [ 41%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[forget-context_changed] PASSED [ 42%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[source-snapshot_changed] PASSED [ 42%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[revision-context_changed] PASSED [ 43%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[grant-authorization_denied] PASSED [ 44%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[model-authorization_denied] PASSED [ 45%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[data-authorization_denied] PASSED [ 45%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[input-authorization_denied] PASSED [ 46%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[output-authorization_denied] PASSED [ 47%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[expired_grant-authorization_denied] PASSED [ 48%]
+tests/integration/test_billing_pg.py::test_invalid_admission_never_creates_operation_or_occupation[revoke-authorization_denied] PASSED [ 48%]
+tests/integration/test_billing_pg.py::test_admission_waits_for_same_owner_cancel_lock PASSED [ 49%]
+tests/integration/test_billing_pg.py::test_late_settlement_is_independent_of_chat_terminal_or_memory[cancel] PASSED [ 50%]
+tests/integration/test_billing_pg.py::test_late_settlement_is_independent_of_chat_terminal_or_memory[delete] PASSED [ 51%]
+tests/integration/test_billing_pg.py::test_late_settlement_is_independent_of_chat_terminal_or_memory[forget] PASSED [ 51%]
+tests/integration/test_billing_pg.py::test_limit_and_price_update_does_not_reset_totals_or_frozen_price PASSED [ 52%]
+tests/integration/test_billing_pg.py::test_repeated_concurrent_settlement_and_receipt_conflicts PASSED [ 53%]
+tests/integration/test_billing_pg.py::test_invalid_or_wrong_token_settlement_preserves_reservation PASSED [ 54%]
+tests/integration/test_billing_pg.py::test_usage_overrun_records_cost_and_freezes_owner_across_topics[11-0-11] PASSED [ 54%]
+tests/integration/test_billing_pg.py::test_usage_overrun_records_cost_and_freezes_owner_across_topics[0-6-12] PASSED [ 55%]
+tests/integration/test_billing_pg.py::test_usage_overrun_records_cost_and_freezes_owner_across_topics[10000-5000-20000] PASSED [ 56%]
+tests/integration/test_billing_pg.py::test_unknown_never_refunds_and_supports_manual_audited_reconcile PASSED [ 57%]
+tests/integration/test_billing_pg.py::test_proven_unbilled_release_is_unknown_only_and_keeps_audit PASSED [ 57%]
+tests/integration/test_billing_pg.py::test_recover_then_cancel_revoke_and_late_usage_settles_once PASSED [ 58%]
+tests/integration/test_billing_pg.py::test_mark_unknown_and_settle_serialize_in_either_order[mark_unknown] PASSED [ 59%]
+tests/integration/test_billing_pg.py::test_mark_unknown_and_settle_serialize_in_either_order[settle] PASSED [ 60%]
+tests/integration/test_billing_pg.py::test_recover_bounded_persistent_unknown_preserves_original_month PASSED [ 60%]
+tests/integration/test_billing_pg.py::test_admission_failure_rolls_back_intent_and_all_balances PASSED [ 61%]
+tests/integration/test_billing_pg.py::test_receipt_failure_rolls_back_settlement_or_reconcile[False] PASSED [ 62%]
+tests/integration/test_billing_pg.py::test_receipt_failure_rolls_back_settlement_or_reconcile[True] PASSED [ 63%]
+tests/integration/test_billing_pg.py::test_public_pagination_owner_topic_isolation_deleted_response_survives PASSED [ 63%]
+tests/integration/test_billing_pg.py::test_lost_commit_acknowledgement_recovers_original_operation_once[admit] PASSED [ 64%]
+tests/integration/test_billing_pg.py::test_lost_commit_acknowledgement_recovers_original_operation_once[settle] PASSED [ 65%]
+tests/integration/test_billing_pg.py::test_lost_commit_acknowledgement_recovers_original_operation_once[reconcile] PASSED [ 66%]
+tests/integration/test_billing_pg.py::test_migration_drift_fails_closed[checksum-migration_checksum] PASSED [ 66%]
+tests/integration/test_billing_pg.py::test_migration_drift_fails_closed[unknown-migration_unknown] PASSED [ 67%]
+tests/integration/test_billing_pg.py::test_migration_drift_fails_closed[unrecognized-migration_unrecognized] PASSED [ 68%]
+tests/integration/test_billing_pg.py::test_real_active_snapshot_cannot_be_omitted_or_used_after_source_change PASSED [ 69%]
+tests/integration/test_billing_pg.py::test_guard_expiration_and_no_model_operation PASSED [ 69%]
+tests/integration/test_billing_pg.py::test_context_bound_maximum_1048576_is_accepted PASSED [ 70%]
+tests/integration/test_billing_pg.py::test_actual_estimate_above_bigint_is_exact_and_freezes PASSED [ 71%]
+tests/integration/test_conversation_digest_pg.py::test_recent_six_and_twelve_excerpts_have_exact_audit_provenance[0] PASSED [ 72%]
+tests/integration/test_conversation_digest_pg.py::test_recent_six_and_twelve_excerpts_have_exact_audit_provenance[1] PASSED [ 72%]
+tests/integration/test_conversation_digest_pg.py::test_recent_six_and_twelve_excerpts_have_exact_audit_provenance[6] PASSED [ 73%]
+tests/integration/test_conversation_digest_pg.py::test_recent_six_and_twelve_excerpts_have_exact_audit_provenance[7] PASSED [ 74%]
+tests/integration/test_conversation_digest_pg.py::test_recent_six_and_twelve_excerpts_have_exact_audit_provenance[18] PASSED [ 75%]
+tests/integration/test_conversation_digest_pg.py::test_recent_six_and_twelve_excerpts_have_exact_audit_provenance[19] PASSED [ 75%]
+tests/integration/test_conversation_digest_pg.py::test_recent_six_and_twelve_excerpts_have_exact_audit_provenance[40] PASSED [ 76%]
+tests/integration/test_conversation_digest_pg.py::test_prefix_limits_are_characters_with_an_accurate_truncated_flag[exact-prefix] PASSED [ 77%]
+tests/integration/test_conversation_digest_pg.py::test_prefix_limits_are_characters_with_an_accurate_truncated_flag[question-over] PASSED [ 78%]
+tests/integration/test_conversation_digest_pg.py::test_prefix_limits_are_characters_with_an_accurate_truncated_flag[answer-over] PASSED [ 78%]
+tests/integration/test_conversation_digest_pg.py::test_prefix_limits_are_characters_with_an_accurate_truncated_flag[both-over] PASSED [ 79%]
+tests/integration/test_conversation_digest_pg.py::test_text_and_utf8_json_budgets_choose_complete_newest_pairs[a] PASSED [ 80%]
+tests/integration/test_conversation_digest_pg.py::test_text_and_utf8_json_budgets_choose_complete_newest_pairs[\u6c49] PASSED [ 81%]
+tests/integration/test_conversation_digest_pg.py::test_text_and_utf8_json_budgets_choose_complete_newest_pairs[\U0001f9ea] PASSED [ 81%]
+tests/integration/test_conversation_digest_pg.py::test_text_and_utf8_json_budgets_choose_complete_newest_pairs["\\\n\t] PASSED [ 82%]
+tests/integration/test_conversation_digest_pg.py::test_json_byte_limit_includes_scoped_provenance_with_maximum_length_identifiers FAILED [ 83%]
+tests/integration/test_conversation_digest_pg.py::test_failed_cancelled_and_running_questions_never_form_excerpts PASSED [ 84%]
+tests/integration/test_conversation_digest_pg.py::test_owner_topic_and_conversation_never_share_excerpts_or_audit PASSED [ 84%]
+tests/integration/test_conversation_digest_pg.py::test_memory_add_correct_forget_fences_every_prior_revision_without_audit_loss[topic] PASSED [ 85%]
+tests/integration/test_conversation_digest_pg.py::test_memory_add_correct_forget_fences_every_prior_revision_without_audit_loss[None] PASSED [ 86%]
+tests/integration/test_conversation_digest_pg.py::test_memory_add_correct_forget_fences_every_prior_revision_without_audit_loss[other] PASSED [ 87%]
+tests/integration/test_conversation_digest_pg.py::test_other_owner_memory_does_not_invalidate_current_owner_summary PASSED [ 87%]
+tests/integration/test_conversation_digest_pg.py::test_source_changes_cannot_reappear_after_six_new_rounds[source-update] PASSED [ 88%]
+tests/integration/test_conversation_digest_pg.py::test_source_changes_cannot_reappear_after_six_new_rounds[source-delete] PASSED [ 89%]
+tests/integration/test_conversation_digest_pg.py::test_source_changes_cannot_reappear_after_six_new_rounds[activate] PASSED [ 90%]
+tests/integration/test_conversation_digest_pg.py::test_source_changes_cannot_reappear_after_six_new_rounds[aba] PASSED [ 90%]
+tests/integration/test_conversation_digest_pg.py::test_one_stale_round_anywhere_in_the_recent_six_clears_the_whole_window[0] PASSED [ 91%]
+tests/integration/test_conversation_digest_pg.py::test_one_stale_round_anywhere_in_the_recent_six_clears_the_whole_window[1] PASSED [ 92%]
+tests/integration/test_conversation_digest_pg.py::test_one_stale_round_anywhere_in_the_recent_six_clears_the_whole_window[5] PASSED [ 93%]
+tests/integration/test_conversation_digest_pg.py::test_older_invalid_snapshot_is_a_barrier_not_a_filter_to_skip PASSED [ 93%]
+tests/integration/test_conversation_digest_pg.py::test_context_rebuild_reopen_and_returned_object_mutation_do_not_change_audit PASSED [ 94%]
+tests/integration/test_conversation_digest_pg.py::test_deleted_long_conversation_rejects_context_and_preserves_physical_audit PASSED [ 95%]
+tests/integration/test_conversation_digest_pg.py::test_real_pg_summary_reaches_sdk_as_history_data_without_extra_calls PASSED [ 96%]
+tests/integration/test_conversation_digest_pg.py::test_context_to_search_snapshot_change_blocks_sdk_and_persistence[False] PASSED [ 96%]
+tests/integration/test_conversation_digest_pg.py::test_context_to_search_snapshot_change_blocks_sdk_and_persistence[True] PASSED [ 97%]
+tests/integration/test_conversation_digest_pg.py::test_real_context_prompt_keeps_summary_pairs_whole_under_total_byte_pressure PASSED [ 98%]
+evals/conversation-digest-v1/reviewer/test_independent_pg.py::test_complete_context_summary_obeys_6000_bytes PASSED [ 99%]
+evals/conversation-digest-v1/reviewer/test_independent_pg.py::test_success_pairs_revision_fence_and_audit_survive_restart PASSED [100%]
+
+=================================== FAILURES ===================================
+_ test_json_byte_limit_includes_scoped_provenance_with_maximum_length_identifiers _
+
+state = (<vka_core.chat_store.ChatRepository object at 0x11242d910>, <vka_core.index_lifecycle.IndexRepository object at 0x112...user=vka_test connect_timeout=3 dbname=test_cbcc2a33d7034f32af0501a631d354ea host=/private/tmp/vka-pg-elpv6ol0/socket')
+
+    def test_json_byte_limit_includes_scoped_provenance_with_maximum_length_identifiers(state):
+        repo, _, conversation, dsn = state
+        owner, topic = "o" * 128, "t" * 128
+        with psycopg.connect(dsn) as conn:
+            conn.execute(
+                "INSERT INTO vka_vector.scopes(owner_id,scope_id) VALUES (%s,%s)", (owner, topic)
+            )
+        repo.create_conversation(owner, topic, conversation, "max scoped identifiers")
+        snapshot = activate_search(state, owner=owner, topic=topic)
+        ids = rounds(
+            state,
+            18,
+            snapshot=snapshot,
+            question='"\\\n\t' * 170,
+            answer='"\\\n\t' * 250,
+            owner=owner,
+            topic=topic,
+        )
+        messages = audit(repo, conversation, owner, topic)
+        context = repo.context(owner, topic, conversation)
+        selected = [e["response_id"] for e in context["summary"]["entries"]]
+        assert selected == ids[12 - len(selected) : 12]
+>       check_summary(context, messages, selected, owner, topic, conversation)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_conversation_digest_pg.py:235: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+context = {'revision': 0, 'snapshot': {'generation_id': '7a3312f2-5015-4391-b81d-8fe3affa70c2', 'index_revision': 1, 'data_revis...\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'response_id': '67afcf5c-ee6f-450c-a80b-83f847b77466'}, ...], 'memories': [], ...}
+messages = [{'seq': 1, 'role': 'user', 'text': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\..."\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'response_id': '6023c5e4-01dd-4a00-a4a4-f0909b92a84e'}, ...]
+ids = ['607d1c86-5b74-4725-afd1-4767264c6d9f', '592bf6cd-a4df-4f2d-a885-657c8cc19dfa', 'bbe6f47a-8eff-4aeb-aef8-c87a9546d5ae', '4c7c26c1-4691-4463-a349-197422f1228d', '2d598e34-84e4-4e3a-9f8a-ede304201c61', 'ccbe6461-15a3-4325-ac0d-7d86548c5d54']
+owner = 'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+topic = 'tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt'
+conversation = 'fe8b19d0-6512-4c3d-8441-f254a7f5915f'
+
+    def check_summary(context, messages, ids, owner="owner", topic="topic", conversation=None):
+        summary = context["summary"]
+        assert set(summary) == {
+            "kind",
+            "owner_id",
+            "topic_id",
+            "conversation_id",
+            "context_revision",
+            "snapshot",
+            "entries",
+        }
+        assert summary["kind"] == "extractive-v1"
+        assert summary["owner_id"] == owner and summary["topic_id"] == topic
+        assert summary["conversation_id"] == conversation
+        assert summary["context_revision"] == context["revision"]
+        assert summary["snapshot"] == context["snapshot"]
+        assert summary["entries"] == [expected_entry(messages, rid) for rid in ids]
+        assert 1 <= len(ids) <= 12
+        assert sum(len(e["question"]) + len(e["answer"]) for e in summary["entries"]) <= 2400
+>       assert compact_size(summary) <= 6000
+E       assert 6089 <= 6000
+E        +  where 6089 = compact_size({'kind': 'extractive-v1', 'owner_id': 'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo', 'topic_id': 'tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt', 'conversation_id': 'fe8b19d0-6512-4c3d-8441-f254a7f5915f', 'context_revision': 0, 'snapshot': {'generation_id': '7a3312f2-5015-4391-b81d-8fe3affa70c2', 'index_revision': 1, 'data_revision': 1}, 'entries': [{'response_id': '607d1c86-5b74-4725-afd1-4767264c6d9f', 'user_seq': 13, 'assistant_seq': 14, 'question': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'answer': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'truncated': True}, {'response_id': '592bf6cd-a4df-4f2d-a885-657c8cc19dfa', 'user_seq': 15, 'assistant_seq': 16, 'question': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'answer': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'truncated': True}, {'response_id': 'bbe6f47a-8eff-4aeb-aef8-c87a9546d5ae', 'user_seq': 17, 'assistant_seq': 18, 'question': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'answer': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'truncated': True}, {'response_id': '4c7c26c1-4691-4463-a349-197422f1228d', 'user_seq': 19, 'assistant_seq': 20, 'question': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'answer': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'truncated': True}, {'response_id': '2d598e34-84e4-4e3a-9f8a-ede304201c61', 'user_seq': 21, 'assistant_seq': 22, 'question': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'answer': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'truncated': True}, {'response_id': 'ccbe6461-15a3-4325-ac0d-7d86548c5d54', 'user_seq': 23, 'assistant_seq': 24, 'question': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'answer': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'truncated': True}]})
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_conversation_digest_pg.py:142: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/test_conversation_digest_pg.py::test_json_byte_limit_includes_scoped_provenance_with_maximum_length_identifiers - assert 6089 <= 6000
+ +  where 6089 = compact_size({'kind': 'extractive-v1', 'owner_id': 'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo', 'topic_id': 'tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt', 'conversation_id': 'fe8b19d0-6512-4c3d-8441-f254a7f5915f', 'context_revision': 0, 'snapshot': {'generation_id': '7a3312f2-5015-4391-b81d-8fe3affa70c2', 'index_revision': 1, 'data_revision': 1}, 'entries': [{'response_id': '607d1c86-5b74-4725-afd1-4767264c6d9f', 'user_seq': 13, 'assistant_seq': 14, 'question': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'answer': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'truncated': True}, {'response_id': '592bf6cd-a4df-4f2d-a885-657c8cc19dfa', 'user_seq': 15, 'assistant_seq': 16, 'question': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'answer': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'truncated': True}, {'response_id': 'bbe6f47a-8eff-4aeb-aef8-c87a9546d5ae', 'user_seq': 17, 'assistant_seq': 18, 'question': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'answer': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'truncated': True}, {'response_id': '4c7c26c1-4691-4463-a349-197422f1228d', 'user_seq': 19, 'assistant_seq': 20, 'question': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'answer': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'truncated': True}, {'response_id': '2d598e34-84e4-4e3a-9f8a-ede304201c61', 'user_seq': 21, 'assistant_seq': 22, 'question': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'answer': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'truncated': True}, {'response_id': 'ccbe6461-15a3-4325-ac0d-7d86548c5d54', 'user_seq': 23, 'assistant_seq': 24, 'question': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'answer': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'truncated': True}]})
+======================== 1 failed, 132 passed in 20.86s ========================
