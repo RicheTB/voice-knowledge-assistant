@@ -2,7 +2,8 @@
 
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
+from vka_core.chat_contracts import AnswerError, validate_evidence_assessment
 from vka_core.chat_store import _key, _text, _uuid
 
 from vka_api.import_routes import Identifier, _StrictModel
@@ -74,6 +75,11 @@ class Usage(_StrictModel):
     output_tokens: int = Field(ge=0)
 
 
+class EvidenceAssessment(_StrictModel):
+    outcome: Literal["no_candidates", "model_abstained", "citations_validated"]
+    provided_count: int = Field(ge=0, le=5)
+
+
 class Answer(_StrictModel):
     status: Literal["answered", "insufficient_evidence"]
     answer: str
@@ -83,6 +89,17 @@ class Answer(_StrictModel):
     context_limited: bool
     usage: Usage
     model_id: str | None
+    evidence_assessment: EvidenceAssessment | None = None
+
+    @model_validator(mode="after")
+    def assessment_matches_answer(self):
+        if (self.status == "answered") != bool(self.citations):
+            raise ValueError("invalid_answer")
+        try:
+            validate_evidence_assessment(self.model_dump())
+        except AnswerError:
+            raise ValueError("invalid_answer") from None
+        return self
 
 
 class Response(_StrictModel):

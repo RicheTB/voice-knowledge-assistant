@@ -33,7 +33,7 @@ export function Workspace({ api, topic, recoveryKey, rememberKey, onFactsChanged
   useEffect(() => { void loadSources(); }, []);
   return <section className="workspace-content" aria-label={`${topic.name}工作区`}><div className="workspace-heading"><div><p className="eyebrow">TOPIC WORKSPACE</p><h1>{topic.name}</h1><p className="muted mono">{topic.topic_id}</p></div><span className="pill">采集资料 → 本机索引 → 原文证据</span></div>
     <nav className="view-tabs" aria-label="主题工作视图">{[['materials', '资料与检索'], ['chat', '会话与聊天'], ['memory', '记忆管理'], ['settings', '模型与授权']].map(([id, label]) => <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}</nav>
-    {view === 'chat' && <ChatPanel api={api} topicId={topic.topic_id} recovery={chatRecovery} remember={(id, key, pending) => setChatRecovery(previous => ({ ...previous, [id]: { key, pending } }))} />}
+    {view === 'chat' && <ChatPanel api={api} topicId={topic.topic_id} recovery={chatRecovery} remember={(id, key, pending) => setChatRecovery(previous => ({ ...previous, [id]: { key, pending } }))} onOpenMaterials={() => setView('materials')} />}
     {view === 'memory' && <MemoryPanel api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}
     {view === 'settings' && <ChatSettings api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}
     {view === 'materials' && <><div className="workflow-note"><strong>先整理，再检索。</strong><span>采集指定资料，等待索引完成后检索候选；在使用证据前重新核验。</span></div>

@@ -1,0 +1,18 @@
+{"cwd":"/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client","command":"/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin/npm","args":["test"],"start":"2026-11-05T12:46:09.907Z","end":"2026-11-05T12:46:15.211Z","exit":0,"signal":null}
+
+> vka-local-workspace@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  12 passed (12)
+      Tests  174 passed (174)
+   Start at  20:46:10
+   Duration  4.70s (tests 54%, environment 37%, setup 6%, transform 3%, import 1%)
+
+Environment  jsdom was created 12 times · 12.01s total, 37% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

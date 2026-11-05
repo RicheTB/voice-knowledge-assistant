@@ -1,0 +1,199 @@
+[p1 "知序 · 本机知识工作区" | space "DEV018 evidence guidance QA"(11): 1 managed, 0 untracked — p1* "知序 · 本机知识工作区"]
+root
+  container
+    anchor [ref=4, url=http://127.0.0.1:56082/app/#main]
+      text "跳至工作区"
+    container
+      anchor "知序工作区" [ref=1, loc=css:a[aria-label="知序工作区"], url=http://127.0.0.1:56082/app/#main]
+        text "知"
+        text "知序"
+        text "本机知识工作区"
+      text "本机 · 同源连接"
+      button [ref=5]
+        text "退出并清空"
+    container
+      container "主题目录"
+        paragraph
+          text "LIBRARY"
+        heading
+          text "主题目录"
+        button [ref=6]
+          text "刷新"
+        button [ref=7]
+          text "＋ 创建主题"
+        container "选择主题"
+          button [ref=57]
+            text "▤"
+            text "合成问答验收（不计真实费用）"
+            text "synthetic-chat"
+            text "1"
+            text "个来源 ·"
+            text "已有索引"
+        paragraph
+          text "主题与任务保存在本机。退出只清空页面，不会取消服务端任务。"
+      container "合成问答验收（不计真实费用）工作区"
+        paragraph
+          text "TOPIC WORKSPACE"
+        heading
+          text "合成问答验收（不计真实费用）"
+        paragraph
+          text "synthetic-chat"
+        text "采集资料 → 本机索引 → 原文证据"
+        container "主题工作视图"
+          button [ref=10]
+            text "资料与检索"
+          button [ref=11]
+            text "会话与聊天"
+          button [ref=12]
+            text "记忆管理"
+          button [ref=13]
+            text "模型与授权"
+        container
+          paragraph
+            text "GROUNDED CONVERSATION"
+          heading
+            text "中文会话"
+          button [ref=58]
+            text "刷新会话"
+          form
+            text "新会话标题"
+            textbox [ref=59, loc=css:input[placeholder="例如：中文资料问答"]]
+              text "例如：中文资料问答"
+            button [ref=60]
+              text "创建会话"
+          container "会话列表"
+            button [ref=61]
+              text "证据不足回归"
+          container
+            heading
+              text "证据不足回归"
+            button [ref=62]
+              text "刷新历史"
+            paragraph
+              text "会话"
+              text "ca5ff2ae-221b-4fa0-bdc3-76b4f77b2364"
+            container [ref=63]
+              text "会话历史（审计记录，引用未作当前核验）"
+            ordered_list
+              list_item
+                text "你"
+                text "· #"
+                text "1"
+                paragraph
+                  text "资料室明年的经费是多少？"
+                button [ref=64]
+                  text "核验响应"
+                  text "e315973e-8393-4a04-bf9f-f25d18b62eff"
+              list_item
+                text "助手"
+                text "· #"
+                text "2"
+                paragraph
+                  text "已检索到资料片段，但模型未能据此给出有证据支持的回答。请补充相关资料，或缩小问题范围后重试。"
+                button [ref=65]
+                  text "核验响应"
+                  text "e315973e-8393-4a04-bf9f-f25d18b62eff"
+              list_item
+                text "你"
+                text "· #"
+                text "3"
+                paragraph
+                  text "没有候选资料时如何补充？"
+                button [ref=66]
+                  text "核验响应"
+                  text "f8f34cb4-43fd-47ef-988d-4d89d69b66a4"
+              list_item
+                text "助手"
+                text "· #"
+                text "4"
+                paragraph
+                  text "本次检索没有返回可用资料片段。请补充资料，或明确问题中的对象和时间范围后重试。"
+                button [ref=67]
+                  text "核验响应"
+                  text "f8f34cb4-43fd-47ef-988d-4d89d69b66a4"
+            form
+              text "你的问题"
+              textbox [ref=68, loc=css:textarea[placeholder="基于当前主题资料提问…"]]
+                text "没有候选资料时如何补充？"
+              paragraph
+                text "问题最多 2000 字；可用中文、换行和制表，不接受隐形控制字符。"
+              button [ref=69]
+                text "发送问题"
+            container
+              text "原响应恢复 key"
+              textbox [ref=70, loc=css:input[placeholder="刷新前请自行记下原 key"]]
+                text "4434b73a-f23e-43bf-8105-de3c7673324b"
+              button [ref=71]
+                text "按原 key 查询响应"
+              paragraph
+                text "提交前生成 key，仅在内存保留。超时、404 或断开后继续查原 key；刷新后也可从历史找到响应。没有自动 POST 重试。"
+            status
+              text "响应已持久保存；引用仅在此次查询时点有效。"
+            container
+              paragraph
+                text "响应"
+                text "f8f34cb4-43fd-47ef-988d-4d89d69b66a4"
+                text "· 状态"
+                text "succeeded"
+              container
+                button [ref=72]
+                  text "核验当前响应"
+                button [ref=73]
+                  text "重连 / 重取快照"
+              container "回答与证据"
+                heading
+                  text "证据不足"
+                paragraph
+                  text "证据分类："
+                  text "未返回片段"
+                paragraph
+                  text "本次提供给生成模型的资料片段数："
+                  text "0"
+                  text "。这是检索后实际提供的数量，不是置信度，也不是全库匹配数。"
+                  text "本次未调用生成模型。"
+                paragraph
+                  text "本次未形成带引用的回答。请补充相关资料，或缩小问题范围。"
+                paragraph
+                  text "本次检索没有返回可用资料片段。请补充资料，或明确问题中的对象和时间范围后重试。"
+                container
+                  text "可以这样补充问题与资料："
+                  unordered_list
+                    list_item
+                      text "缩小问题，一次询问一个具体事实，并补充对象、时间和适用范围。"
+                    list_item
+                      text "在当前主题补充直接涉及该问题的原始资料，等待索引完成后再显式提问。"
+                  button [ref=74]
+                    text "前往当前主题“资料与检索”"
+                  paragraph
+                    text "此入口只切换视图；补资料、检索和再次提问均需你明确操作。"
+                paragraph
+                  text "模型"
+                  text "未记录模型"
+                  text "· 上下文版本"
+                  text "1"
+                  text "。引用只在本次核验时点有效；资料或记忆变化后请重新核验。"
+                paragraph
+                  text "真实 usage：输入"
+                  text "0"
+                  text "/ 输出"
+                  text "0"
+                  text "token。费用上界估算与占额见“模型与授权”，未知 usage 不作为零。"
+                unordered_list
+                container
+                  container [ref=75]
+                    text "本次证据快照"
+                  paragraph
+                    text "代"
+                    text "859a7b91-585d-4421-bab1-8af33b6a1203"
+                    text "· 索引"
+                    text "1"
+                    text "· 资料"
+                    text "1"
+    container
+      text "知序 / LOCAL WORKSPACE"
+      text "资料留在本机 · 引用回到原文"
+  svg_root
+  svg_root
+  svg_root
+  svg_root
+  svg_root

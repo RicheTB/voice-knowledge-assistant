@@ -1,0 +1,75 @@
+{
+  "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client",
+  "node": "v24.22.2",
+  "freeze_file_sha256": "fd4abc1557dc102b2600f349356556015ec0918759b4dc37fc2c211f4108eb7c",
+  "source_before": {
+    "apps/client/src/chat-contracts.ts": "cbb4d950945c74ec0a6c3db5f5e43258aa7cfa205c8724f12e2ae2b4094316cd",
+    "apps/client/src/ChatResult.tsx": "5df48d92d2e91d7ab86dc3535f5e1cdcc9e827622a3a4e045cdfcefb13e946eb",
+    "apps/client/src/ChatPanel.tsx": "ceedc41539c76579e0d9caa854c782554f60c2fecd4d19740a36f3fdd5a2053b",
+    "apps/client/src/Workspace.tsx": "5e5454e3471e6c7b60843d99ba9eaedb3c6af9ab71896b4792379aafda13e271",
+    "apps/client/src/evidence-guidance.test.tsx": "8064b117bf57918040ca8fe4f3fb70f0d0e3ca5234064a0a7c37e5dae73c1b40",
+    "apps/client/src/chat.test.tsx": "2562e3bfa194543d5251ef665365ddd61b29a6929c17ef1a5f38042b2bd9d168"
+  },
+  "environment": {
+    "PATH": "/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:/Users/zyb/.qoder/entry:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/opt/pmk/env/global/bin:/opt/homebrew/bin:/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-path:/Users/zyb/.codex/tmp/arg0-macos/codex-arg0HjaK3U:/Users/zyb/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override:/Users/zyb/.opencode/bin:/Users/zyb/.local/bin:/Users/zyb/.nvm/versions/node/v20.19.2/bin:/Applications/Sublime Text.app/Contents/SharedSupport/bin:/Users/zyb/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/fallback:/Applications/ChatGPT.app/Contents/Resources:/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS",
+    "CI": "1"
+  },
+  "commands": [
+    {
+      "argv": [
+        "/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin/node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--configLoader",
+        "runner",
+        "--config",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/evidence-guidance-v1/reviewer/frontend.config.mts",
+        "--no-cache",
+        "--no-fsModuleCache"
+      ],
+      "start": "2026-11-05T12:52:10.763168+00:00",
+      "end": "2026-11-05T12:52:14.816905+00:00",
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin/node",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "start": "2026-11-05T12:52:14.816941+00:00",
+      "end": "2026-11-05T12:52:15.060950+00:00",
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin/node",
+        "node_modules/vite/bin/vite.js",
+        "build",
+        "--configLoader",
+        "runner",
+        "--config",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/evidence-guidance-v1/reviewer/frontend.config.mts",
+        "--outDir",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/evidence-guidance-v1/reviewer/frontend-dist"
+      ],
+      "start": "2026-11-05T12:52:15.060968+00:00",
+      "end": "2026-11-05T12:52:15.281723+00:00",
+      "exit_code": 0
+    }
+  ],
+  "source_after": {
+    "apps/client/src/chat-contracts.ts": "cbb4d950945c74ec0a6c3db5f5e43258aa7cfa205c8724f12e2ae2b4094316cd",
+    "apps/client/src/ChatResult.tsx": "5df48d92d2e91d7ab86dc3535f5e1cdcc9e827622a3a4e045cdfcefb13e946eb",
+    "apps/client/src/ChatPanel.tsx": "ceedc41539c76579e0d9caa854c782554f60c2fecd4d19740a36f3fdd5a2053b",
+    "apps/client/src/Workspace.tsx": "5e5454e3471e6c7b60843d99ba9eaedb3c6af9ab71896b4792379aafda13e271",
+    "apps/client/src/evidence-guidance.test.tsx": "8064b117bf57918040ca8fe4f3fb70f0d0e3ca5234064a0a7c37e5dae73c1b40",
+    "apps/client/src/chat.test.tsx": "2562e3bfa194543d5251ef665365ddd61b29a6929c17ef1a5f38042b2bd9d168"
+  },
+  "source_unchanged": true,
+  "build_sha256": {
+    "assets/index-BREMtj6d.css": "2f1bec3890e643923094a753f3d6a45116af9af56caf1b57048658142d16a9b4",
+    "assets/index-QeLk6Idp.js": "901163111f470fd2e208a3809fdae5a1abaf28b4e19aab614b3a6b4a36b0f819",
+    "index.html": "1fddddf548b20db47c49dacf9664b24101d9ab72d6127be26a687782d87e0b32"
+  }
+}

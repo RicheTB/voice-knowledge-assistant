@@ -1,0 +1,18 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+metadata {} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata [] GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata 'no_candidates' GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata False GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': [], 'provided_count': 1} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'trusted', 'provided_count': 1} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': True} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': 1.5} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': '1'} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': -1} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': 6} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': 0} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'model_abstained', 'provided_count': 1} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+.metadata {'outcome': 'citations_validated', 'provided_count': 1, 'confidence': 1} GET/by-key/snapshot/SSE/POST/cancel [503, 503, 503, 503, 503, 503]
+..........
+23 passed, 325 deselected in 5.52s
+PASS: restart retained queued task and stable event IDs

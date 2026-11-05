@@ -1,0 +1,48 @@
+{
+  "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+  "synthetic_only": true,
+  "commands": [
+    {
+      "artifact": "offline-01.txt",
+      "command": ".venv/bin/python -m pytest tests/test_evidence_guidance.py tests/test_grounded_chat.py tests/test_chat_http.py tests/test_chat_stream.py tests/test_agent_runtime.py -q",
+      "exit": 4,
+      "result": "Wrong test paths; no tests ran"
+    },
+    {
+      "artifact": "offline-02.txt",
+      "command": ".venv/bin/python -m pytest tests/test_evidence_guidance.py tests/test_grounded_chat.py tests/test_chat_routes.py tests/test_chat_store.py tests/test_authorized_chat.py tests/test_agent_runtime.py -q",
+      "exit": 0,
+      "result": "368 passed"
+    },
+    {
+      "artifact": "offline-03.txt",
+      "command": ".venv/bin/python -m pytest tests/test_evidence_guidance.py tests/test_grounded_chat.py tests/test_chat_routes.py tests/test_chat_store.py tests/test_authorized_chat.py tests/test_agent_runtime.py -q",
+      "exit": 0,
+      "result": "369 passed"
+    },
+    {
+      "artifact": "pg-01.txt",
+      "command": "PATH=/opt/homebrew/opt/postgresql@17/bin:$PATH PYTEST_ADDOPTS='-k evidence_guidance' .venv/bin/python scripts/test_pg_queue.py",
+      "exit": 0,
+      "result": "8 passed,317 deselected"
+    },
+    {
+      "artifact": "pg-02-full.txt",
+      "command": "PATH=/opt/homebrew/opt/postgresql@17/bin:$PATH .venv/bin/python scripts/test_pg_queue.py",
+      "exit": 0,
+      "result": "321 passed,4 dedicated Redis skipped"
+    },
+    {
+      "artifact": "package-sync.txt",
+      "command": "UV_CACHE_DIR=/private/tmp/vka-uv-cache /Users/zyb/.local/bin/uv sync --locked --offline --group embedding",
+      "exit": 0,
+      "result": "local package only 0.15.1 -> 0.16.0"
+    },
+    {
+      "artifact": "package-build.txt",
+      "command": "UV_CACHE_DIR=/private/tmp/vka-uv-cache /Users/zyb/.local/bin/uv build --offline --out-dir /private/tmp/vka-dev018-dist",
+      "exit": 0,
+      "result": "sdist/wheel"
+    }
+  ]
+}

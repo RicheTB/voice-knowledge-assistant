@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/test_pg_queue.py", line 321, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/test_pg_queue.py", line 110, in main
+    subprocess.run(
+  File "/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/opt/homebrew/opt/postgresql@17/bin/initdb', '-D', '/private/tmp/vka-pg-9_1bzroc/data', '-U', 'vka_test', '-A', 'trust', '--no-locale', '-E', 'UTF8']' returned non-zero exit status 1.

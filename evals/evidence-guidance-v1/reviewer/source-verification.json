@@ -1,0 +1,122 @@
+{
+  "timestamp": "2026-11-05T12:54:15.106533+00:00",
+  "base": "52308ff603bcec2bbca07af3b755135d7aa200bf",
+  "reviewed_commit": "71421a3e621fa771abd64d7da9aba286149d2549",
+  "product_sha256": {
+    "apps/api/vka_api/chat_models.py": "70a197cd114e80d65a14dcdf8314c8143149038e060438ae6840a927d3b817a5",
+    "apps/client/src/ChatPanel.tsx": "ceedc41539c76579e0d9caa854c782554f60c2fecd4d19740a36f3fdd5a2053b",
+    "apps/client/src/ChatResult.tsx": "5df48d92d2e91d7ab86dc3535f5e1cdcc9e827622a3a4e045cdfcefb13e946eb",
+    "apps/client/src/Workspace.tsx": "5e5454e3471e6c7b60843d99ba9eaedb3c6af9ab71896b4792379aafda13e271",
+    "apps/client/src/chat-contracts.ts": "cbb4d950945c74ec0a6c3db5f5e43258aa7cfa205c8724f12e2ae2b4094316cd",
+    "apps/client/src/chat.test.tsx": "2562e3bfa194543d5251ef665365ddd61b29a6929c17ef1a5f38042b2bd9d168",
+    "apps/client/src/evidence-guidance.test.tsx": "8064b117bf57918040ca8fe4f3fb70f0d0e3ca5234064a0a7c37e5dae73c1b40",
+    "packages/core/vka_core/chat_contracts.py": "e3c32ee0e2a555aa2236cfad13d0aa2881971a22f750bb701037e87204ca96ae",
+    "packages/core/vka_core/chat_store.py": "8aa8bb12240025edcfa1d1b8c199b8900a8eab03b3f1e204585351925f796fbf",
+    "packages/core/vka_core/chat_stream.py": "2403355c4342f2a0e2eb09acefd37ed6688ad5fc0398a941275ced3d38c4f2b7",
+    "packages/core/vka_core/grounded_chat.py": "810c2cd0a1af2398cd71d3b9d6a1cdf2aa0ca9ea8cb2057ac1b4009fe84e4e95",
+    "pyproject.toml": "17678f17a7fa35c025f798552eb74ff6e7a223e5fff5a1b704fa66231f870b73",
+    "scripts/chat_fixture.py": "e17225086a9acc2583003e347e4321347033a56ba49cfd389d7fad8acf65c8bc",
+    "tests/integration/test_chat_http_pg.py": "5a384297c6a5f748853a2ae3743fcc07208e46d3f44c212308423ce8aaf1d535",
+    "tests/integration/test_evidence_guidance_pg.py": "73f3da40270f05678c0eab358a262354ee511255706e714c19a8b93bfe2b1ab8",
+    "tests/test_evidence_guidance.py": "baaca14582909c7284ff565187d7c62976ef887454abd6b6d765c7f5aabe54e8",
+    "uv.lock": "2fc4337470872ec9ffcb710804d2bd31d973810873d57d55e2c55f968f8ad264"
+  },
+  "test_source_binding": {
+    "offline": {
+      "exit_code": 0,
+      "all_changed_product_hashes_match_commit_before_and_after": true
+    },
+    "pg": {
+      "exit_code": 0,
+      "all_changed_product_hashes_match_commit_before_and_after": true
+    },
+    "probe": {
+      "exit_code": 0,
+      "all_changed_product_hashes_match_commit_before_and_after": true
+    }
+  },
+  "frontend_matches_author_freeze_and_commit": true,
+  "historical_eval_paths_changed": [],
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--name-only",
+        "52308ff603bcec2bbca07af3b755135d7aa200bf",
+        "71421a3e621fa771abd64d7da9aba286149d2549"
+      ],
+      "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+      "exit_code": 0,
+      "output": "ARCHITECTURE.md\nCHANGELOG.md\nREADME.md\napps/api/vka_api/chat_models.py\napps/client/src/ChatPanel.tsx\napps/client/src/ChatResult.tsx\napps/client/src/Workspace.tsx\napps/client/src/chat-contracts.ts\napps/client/src/chat.test.tsx\napps/client/src/evidence-guidance.test.tsx\ndocs/authorized-chat.md\ndocs/chat-core.md\ndocs/tasks/DEV-018.md\nevals/evidence-guidance-v1/README.md\nevals/evidence-guidance-v1/author/frontend-build-01.log\nevals/evidence-guidance-v1/author/frontend-build-02.log\nevals/evidence-guidance-v1/author/frontend-build-03.log\nevals/evidence-guidance-v1/author/frontend-checks-00.log\nevals/evidence-guidance-v1/author/frontend-checks-01.log\nevals/evidence-guidance-v1/author/frontend-full-01.log\nevals/evidence-guidance-v1/author/frontend-full-02.log\nevals/evidence-guidance-v1/author/frontend-full-03.log\nevals/evidence-guidance-v1/author/frontend-receipt.md\nevals/evidence-guidance-v1/author/frontend-source-hashes.sha256\nevals/evidence-guidance-v1/author/frontend-targeted-01.log\nevals/evidence-guidance-v1/author/frontend-targeted-02.log\nevals/evidence-guidance-v1/main/commands.json\nevals/evidence-guidance-v1/main/offline-01.txt\nevals/evidence-guidance-v1/main/offline-02.txt\nevals/evidence-guidance-v1/main/offline-03.txt\nevals/evidence-guidance-v1/main/package-build.txt\nevals/evidence-guidance-v1/main/package-check.json\nevals/evidence-guidance-v1/main/package-sync.txt\nevals/evidence-guidance-v1/main/pg-01.txt\nevals/evidence-guidance-v1/main/pg-02-full.txt\npackages/core/vka_core/chat_contracts.py\npackages/core/vka_core/chat_store.py\npackages/core/vka_core/chat_stream.py\npackages/core/vka_core/grounded_chat.py\npyproject.toml\nscripts/chat_fixture.py\ntests/integration/test_chat_http_pg.py\ntests/integration/test_evidence_guidance_pg.py\ntests/test_evidence_guidance.py\nuv.lock\n"
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--check",
+        "52308ff603bcec2bbca07af3b755135d7aa200bf",
+        "71421a3e621fa771abd64d7da9aba286149d2549"
+      ],
+      "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+      "exit_code": 2,
+      "output": "evals/evidence-guidance-v1/author/frontend-build-01.log:23: new blank line at EOF.\nevals/evidence-guidance-v1/author/frontend-build-02.log:23: new blank line at EOF.\nevals/evidence-guidance-v1/author/frontend-build-03.log:23: new blank line at EOF.\nevals/evidence-guidance-v1/author/frontend-full-01.log:18: new blank line at EOF.\nevals/evidence-guidance-v1/author/frontend-full-02.log:18: new blank line at EOF.\nevals/evidence-guidance-v1/author/frontend-full-03.log:18: new blank line at EOF.\nevals/evidence-guidance-v1/author/frontend-targeted-01.log:14: new blank line at EOF.\nevals/evidence-guidance-v1/author/frontend-targeted-02.log:14: new blank line at EOF.\n"
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--check",
+        "52308ff603bcec2bbca07af3b755135d7aa200bf",
+        "71421a3e621fa771abd64d7da9aba286149d2549",
+        "--",
+        "apps/api/vka_api/chat_models.py",
+        "apps/client/src/ChatPanel.tsx",
+        "apps/client/src/ChatResult.tsx",
+        "apps/client/src/Workspace.tsx",
+        "apps/client/src/chat-contracts.ts",
+        "apps/client/src/chat.test.tsx",
+        "apps/client/src/evidence-guidance.test.tsx",
+        "packages/core/vka_core/chat_contracts.py",
+        "packages/core/vka_core/chat_store.py",
+        "packages/core/vka_core/chat_stream.py",
+        "packages/core/vka_core/grounded_chat.py",
+        "pyproject.toml",
+        "scripts/chat_fixture.py",
+        "tests/integration/test_chat_http_pg.py",
+        "tests/integration/test_evidence_guidance_pg.py",
+        "tests/test_evidence_guidance.py",
+        "uv.lock"
+      ],
+      "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "argv": [
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "--collect-only",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_evidence_guidance.py"
+      ],
+      "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+      "exit_code": 0,
+      "output": "tests/test_evidence_guidance.py::test_classification_and_replay_preserve_actual_usage[answered]\ntests/test_evidence_guidance.py::test_classification_and_replay_preserve_actual_usage[model_abstained]\ntests/test_evidence_guidance.py::test_classification_and_replay_preserve_actual_usage[no_candidates]\ntests/test_evidence_guidance.py::test_legacy_response_is_read_without_classification_or_rewrite[None]\ntests/test_evidence_guidance.py::test_legacy_response_is_read_without_classification_or_rewrite[absent]\ntests/test_evidence_guidance.py::test_invalid_classification_is_rejected_on_persistence_api_and_replay[assessment0]\ntests/test_evidence_guidance.py::test_invalid_classification_is_rejected_on_persistence_api_and_replay[assessment1]\ntests/test_evidence_guidance.py::test_invalid_classification_is_rejected_on_persistence_api_and_replay[no_candidates]\ntests/test_evidence_guidance.py::test_invalid_classification_is_rejected_on_persistence_api_and_replay[assessment3]\ntests/test_evidence_guidance.py::test_invalid_classification_is_rejected_on_persistence_api_and_replay[assessment4]\ntests/test_evidence_guidance.py::test_invalid_classification_is_rejected_on_persistence_api_and_replay[assessment5]\ntests/test_evidence_guidance.py::test_invalid_classification_is_rejected_on_persistence_api_and_replay[assessment6]\ntests/test_evidence_guidance.py::test_invalid_classification_is_rejected_on_persistence_api_and_replay[assessment7]\ntests/test_evidence_guidance.py::test_invalid_classification_is_rejected_on_persistence_api_and_replay[assessment8]\ntests/test_evidence_guidance.py::test_invalid_classification_is_rejected_on_persistence_api_and_replay[assessment9]\ntests/test_evidence_guidance.py::test_invalid_classification_is_rejected_on_persistence_api_and_replay[assessment10]\ntests/test_evidence_guidance.py::test_no_candidates_cannot_hide_model_usage_or_contradictory_text[changes0]\ntests/test_evidence_guidance.py::test_no_candidates_cannot_hide_model_usage_or_contradictory_text[changes1]\ntests/test_evidence_guidance.py::test_no_candidates_cannot_hide_model_usage_or_contradictory_text[changes2]\ntests/test_evidence_guidance.py::test_no_candidates_cannot_hide_model_usage_or_contradictory_text[changes3]\ntests/test_evidence_guidance.py::test_no_candidates_cannot_hide_model_usage_or_contradictory_text[changes4]\ntests/test_evidence_guidance.py::test_metadata_is_derived_from_prompt_not_model_and_invalid_refusal_still_fails\ntests/test_evidence_guidance.py::test_metadata_cannot_claim_fewer_provided_chunks_than_distinct_citations\n\n23 tests collected in 0.21s\n"
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--short"
+      ],
+      "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+      "exit_code": 0,
+      "output": "?? evals/evidence-guidance-v1/main/browser-abstained.json\n?? evals/evidence-guidance-v1/main/browser-abstained.png\n?? evals/evidence-guidance-v1/main/browser-empty.json\n?? evals/evidence-guidance-v1/main/browser-empty.png\n?? evals/evidence-guidance-v1/reviewer/\n"
+    }
+  ]
+}

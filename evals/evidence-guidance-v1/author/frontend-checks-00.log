@@ -1,0 +1,18 @@
+{
+  "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+  "command": "git",
+  "args": [
+    "diff",
+    "--no-index",
+    "--check",
+    "/dev/null",
+    "apps/client/src/evidence-guidance.test.tsx"
+  ],
+  "exit": 1,
+  "signal": null,
+  "stdout": "",
+  "stderr": "",
+  "wrapperExit": 1,
+  "wrapperError": "Error: Check failed",
+  "explanation": "Initial evidence wrapper incorrectly treated no-index difference exit 1 as a whitespace failure; no whitespace diagnostic was emitted. No test/typecheck/build failed. Replaced with explicit own-source whitespace checks."
+}

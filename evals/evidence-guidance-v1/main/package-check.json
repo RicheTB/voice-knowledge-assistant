@@ -1,0 +1,28 @@
+{
+  "wheel": "voice_knowledge_assistant-0.16.0-py3-none-any.whl",
+  "wheel_sha256": "0129d62569f2ae7b7155259747f1fe78ba97435b9e376f6e07446dc3524e796e",
+  "metadata_version": "0.16.0",
+  "source_matches": [
+    {
+      "path": "packages/core/vka_core/chat_contracts.py",
+      "sha256": "e3c32ee0e2a555aa2236cfad13d0aa2881971a22f750bb701037e87204ca96ae"
+    },
+    {
+      "path": "packages/core/vka_core/grounded_chat.py",
+      "sha256": "810c2cd0a1af2398cd71d3b9d6a1cdf2aa0ca9ea8cb2057ac1b4009fe84e4e95"
+    },
+    {
+      "path": "packages/core/vka_core/chat_store.py",
+      "sha256": "8aa8bb12240025edcfa1d1b8c199b8900a8eab03b3f1e204585351925f796fbf"
+    },
+    {
+      "path": "packages/core/vka_core/chat_stream.py",
+      "sha256": "2403355c4342f2a0e2eb09acefd37ed6688ad5fc0398a941275ced3d38c4f2b7"
+    },
+    {
+      "path": "apps/api/vka_api/chat_models.py",
+      "sha256": "70a197cd114e80d65a14dcdf8314c8143149038e060438ae6840a927d3b817a5"
+    }
+  ],
+  "boundary": "wheel内容与metadata核对，不是完整安装/部署验收"
+}

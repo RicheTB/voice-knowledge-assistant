@@ -71,6 +71,12 @@ def api(pg_dsn):
         }
         if behavior["mode"] == "bad_quote":
             content["citations"][0]["quote"] = "不存在的原文"
+        if behavior["mode"] == "abstained":
+            content = {
+                "status": "insufficient_evidence",
+                "answer": "合成错误断言：资料保存在火星，自动采集已完成。",
+                "citations": [],
+            }
         return httpx.Response(
             200,
             json={
