@@ -1,0 +1,188 @@
+{"postgres": "postgres (PostgreSQL) 17.11 (Homebrew)", "command": ["/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python", "-m", "pytest", "-p", "no:cacheprovider", "-ra", "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/bounded-supplement-v1/reviewer/test_independent_pg.py"], "tcp": false}
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 13 items
+
+evals/bounded-supplement-v1/reviewer/test_independent_pg.py ..F.......FF [ 92%]
+.                                                                        [100%]
+
+=================================== FAILURES ===================================
+________________ test_index_child_obeys_single_attempt_contract ________________
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x10a8c8dd0>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_5d892f2b6c3e401091eb429b78c6e9eb host=/private/tmp/vka-pg-review019-vuyi_4n1/socket'
+
+    def test_index_child_obeys_single_attempt_contract(repo, pg_dsn):
+        task = collected(repo)
+        result = repo.prepare_index(task["id"], task["lease_token"])
+        imports = ImportRepository(pg_dsn)
+        child = imports.claim_import("first-index-attempt")
+>       query(pg_dsn, "UPDATE vka_queue.tasks SET lease_expires_at=clock_timestamp()-interval '1 second' "
+                      "WHERE id=%s", (child["id"],))
+
+evals/bounded-supplement-v1/reviewer/test_independent_pg.py:90: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+evals/bounded-supplement-v1/reviewer/test_independent_pg.py:23: in query
+    return conn.execute(sql, args).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x10a851f00>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+__________ test_unchanged_path_fences_without_success_event[deadline] __________
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x10a8c85d0>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_ce5e9c481dc5430cab306daec9a44cc4 host=/private/tmp/vka-pg-review019-vuyi_4n1/socket'
+change = 'deadline'
+
+    @pytest.mark.parametrize("change", ["revoke", "cancel", "deadline", "stale", "stop"])
+    def test_unchanged_path_fences_without_success_event(repo, pg_dsn, change):
+        publish_initial(repo, pg_dsn)
+        task = collected(repo, "unchanged")
+        stop = Event()
+        if change == "revoke":
+            repo.set_policy("review", "topic", mode="local_only", allowed_hosts=[], ttl_seconds=0)
+        elif change == "cancel":
+            repo.cancel_source("review", "topic", task["id"])
+        elif change == "deadline":
+>           query(pg_dsn, "UPDATE vka_queue.tasks SET deadline_at=clock_timestamp()-interval '1 second' WHERE id=%s", (task["id"],))
+
+evals/bounded-supplement-v1/reviewer/test_independent_pg.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+evals/bounded-supplement-v1/reviewer/test_independent_pg.py:23: in query
+    return conn.execute(sql, args).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x10d7f0ac0>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+___________ test_unchanged_path_fences_without_success_event[stale] ____________
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x10d8de0d0>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_4b90e36f5ac644d1bc3ec6514bba16cd host=/private/tmp/vka-pg-review019-vuyi_4n1/socket'
+change = 'stale'
+
+    @pytest.mark.parametrize("change", ["revoke", "cancel", "deadline", "stale", "stop"])
+    def test_unchanged_path_fences_without_success_event(repo, pg_dsn, change):
+        publish_initial(repo, pg_dsn)
+        task = collected(repo, "unchanged")
+        stop = Event()
+        if change == "revoke":
+            repo.set_policy("review", "topic", mode="local_only", allowed_hosts=[], ttl_seconds=0)
+        elif change == "cancel":
+            repo.cancel_source("review", "topic", task["id"])
+        elif change == "deadline":
+            query(pg_dsn, "UPDATE vka_queue.tasks SET deadline_at=clock_timestamp()-interval '1 second' WHERE id=%s", (task["id"],))
+        elif change == "stale":
+>           query(pg_dsn, "UPDATE vka_vector.scopes SET index_revision=index_revision+1")
+
+evals/bounded-supplement-v1/reviewer/test_independent_pg.py:129: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+evals/bounded-supplement-v1/reviewer/test_independent_pg.py:23: in query
+    return conn.execute(sql, args).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.11/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x10d7f1780>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+.venv/lib/python3.11/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+=========================== short test summary info ============================
+FAILED evals/bounded-supplement-v1/reviewer/test_independent_pg.py::test_index_child_obeys_single_attempt_contract
+FAILED evals/bounded-supplement-v1/reviewer/test_independent_pg.py::test_unchanged_path_fences_without_success_event[deadline]
+FAILED evals/bounded-supplement-v1/reviewer/test_independent_pg.py::test_unchanged_path_fences_without_success_event[stale]
+========================= 3 failed, 10 passed in 2.05s =========================

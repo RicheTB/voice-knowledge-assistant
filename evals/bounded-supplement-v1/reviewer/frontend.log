@@ -1,0 +1,49 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+ ❯ ../../evals/bounded-supplement-v1/reviewer/independent.test.ts (10 tests | 9 failed) 9ms
+   × selected URL spelling matches actual server canonicalizer: HTTPS://EXAMPLE.ORG 3ms
+   × selected URL spelling matches actual server canonicalizer: https://example.org/? 1ms
+   × selected URL spelling matches actual server canonicalizer: https://example.org/文?chosen=值?ok 1ms
+   × selected URL spelling matches actual server canonicalizer: https://example.org/a/../b/%2f?x=[y]&z=!$'()*+,;:@/ 0ms
+   × selected URL spelling matches actual server canonicalizer: https://例子.测试/路径 1ms
+   × selected URL spelling matches actual server canonicalizer: https://example.org/é 0ms
+   × selected URL spelling matches actual server canonicalizer: https://example.org/é 0ms
+   × selected URL spelling matches actual server canonicalizer: https://example.org/%e6%96%87 0ms
+   × question/codepoint boundaries match actual server acceptance 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../evals/bounded-supplement-v1/reviewer/independent.test.ts > selected URL spelling matches actual server canonicalizer: HTTPS://EXAMPLE.ORG
+ FAIL  ../../evals/bounded-supplement-v1/reviewer/independent.test.ts > selected URL spelling matches actual server canonicalizer: https://example.org/?
+ FAIL  ../../evals/bounded-supplement-v1/reviewer/independent.test.ts > selected URL spelling matches actual server canonicalizer: https://example.org/文?chosen=值?ok
+ FAIL  ../../evals/bounded-supplement-v1/reviewer/independent.test.ts > selected URL spelling matches actual server canonicalizer: https://example.org/a/../b/%2f?x=[y]&z=!$'()*+,;:@/
+ FAIL  ../../evals/bounded-supplement-v1/reviewer/independent.test.ts > selected URL spelling matches actual server canonicalizer: https://例子.测试/路径
+ FAIL  ../../evals/bounded-supplement-v1/reviewer/independent.test.ts > selected URL spelling matches actual server canonicalizer: https://example.org/é
+ FAIL  ../../evals/bounded-supplement-v1/reviewer/independent.test.ts > selected URL spelling matches actual server canonicalizer: https://example.org/é
+ FAIL  ../../evals/bounded-supplement-v1/reviewer/independent.test.ts > selected URL spelling matches actual server canonicalizer: https://example.org/%e6%96%87
+Error: spawnSync /@fs/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/bin/python3.11 ENOENT
+ ❯ canonical ../../evals/bounded-supplement-v1/reviewer/independent.test.ts:7:47
+      5| const python = new URL('../../../.venv/bin/python', import.meta.url).p…
+      6| const env = Object.fromEntries(Object.entries(process.env).filter(([ke…
+      7| const canonical = (url: string) => JSON.parse(execFileSync(python, ['-…
+       |                                               ^
+      8|   'import json,sys; from vka_core.source_fetch import _canonical; prin…
+      9| ], { input: JSON.stringify(url), encoding: 'utf8', env: { ...env, PYTH…
+ ❯ ../../evals/bounded-supplement-v1/reviewer/independent.test.ts:16:44
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  ../../evals/bounded-supplement-v1/reviewer/independent.test.ts > question/codepoint boundaries match actual server acceptance
+Error: spawnSync /@fs/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/bin/python3.11 ENOENT
+ ❯ ../../evals/bounded-supplement-v1/reviewer/independent.test.ts:21:31
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  9 failed | 68 passed (77)
+   Start at  21:41:03
+   Duration  1.63s (environment 48%, tests 40%, setup 7%, transform 3%, import 1%)
+

@@ -1,0 +1,36 @@
+{"postgres": "postgres (PostgreSQL) 17.11 (Homebrew)", "command": ["/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python", "-m", "pytest", "-p", "no:cacheprovider", "-ra", "evals/bounded-supplement-v1/reviewer/test_independent_pg.py", "-k", "index_child_obeys_single_attempt_contract or unchanged_path_fences_without_success_event"], "tcp": false}
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 13 items / 7 deselected / 6 selected
+
+evals/bounded-supplement-v1/reviewer/test_independent_pg.py F.....       [100%]
+
+=================================== FAILURES ===================================
+________________ test_index_child_obeys_single_attempt_contract ________________
+
+repo = <vka_core.source_jobs.SourceRepository object at 0x10839e550>
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_9b845bc3d15c41e893334667ecd8a2fa host=/private/tmp/vka-pg-review019-8ucb6t2c/socket'
+
+    def test_index_child_obeys_single_attempt_contract(repo, pg_dsn):
+        task = collected(repo)
+        result = repo.prepare_index(task["id"], task["lease_token"])
+        imports = ImportRepository(pg_dsn)
+        child = imports.claim_import("first-index-attempt")
+        query(pg_dsn, "UPDATE vka_queue.tasks SET lease_expires_at=clock_timestamp()-interval '1 second' "
+                      "WHERE id=%s", (child["id"],))
+        assert imports.recover_expired(kind="txt_import", retry_delay_seconds=0) == 1
+        recovered = imports.get_import("review", "topic", result["index"]["task_id"])
+>       assert recovered["state"] == "failed", recovered
+E       AssertionError: {'task_id': '9c7cfe20-4db6-4af0-b10e-cbe3dbf52d6c', 'state': 'queued', 'attempts': 1, 'owner_id': 'review', ...}
+E       assert 'queued' == 'failed'
+E         
+E         - failed
+E         + queued
+
+evals/bounded-supplement-v1/reviewer/test_independent_pg.py:95: AssertionError
+=========================== short test summary info ============================
+FAILED evals/bounded-supplement-v1/reviewer/test_independent_pg.py::test_index_child_obeys_single_attempt_contract
+================== 1 failed, 5 passed, 7 deselected in 2.27s ===================

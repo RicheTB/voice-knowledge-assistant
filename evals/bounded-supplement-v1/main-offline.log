@@ -1,0 +1,3694 @@
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+..............................................FF...FFFFFFFF.FFFFFFFFFFFF [ 22%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF..........FFFFFFFFFF............. [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+..............................................FF........................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+....FFFFFFFF....F.........FFFFFFFF...................................... [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+........................................................................ [ 65%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 72%]
+........................................................................ [ 74%]
+........................................................................ [ 76%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 90%]
+..F............FFFF.FFFFFFFFF.....................F.F................... [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+.......................................                                  [100%]
+=================================== FAILURES ===================================
+_____________ test_real_fetch_child_redirect_and_parent_admission ______________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1172f2660>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_real_fetch_child_redirect0/vka-fetch-27ep70gt'])
+
+    def test_real_fetch_child_redirect_and_parent_admission(owned_child):
+        factory, children, _ = owned_child
+        factory(mode="redirect")
+        events = []
+        caller = threading.get_ident()
+    
+        def admit(url):
+            assert threading.get_ident() == caller
+            events.append(url)
+            return True
+    
+>       result = fetch(on_attempt=admit)
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:25: in fetch
+    return s.fetch_supervised(URL, **options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+url = 'https://example.com/', allowed_hosts = ['example.com']
+on_attempt = <function test_real_fetch_child_redirect_and_parent_admission.<locals>.admit at 0x1172f28e0>
+heartbeat = <function fetch.<locals>.<lambda> at 0x11736c2c0>
+stop = <threading.Event at 0x117363090: unset>, wall_seconds = 5
+
+    def fetch_supervised(
+        url,
+        *,
+        allowed_hosts,
+        on_attempt,
+        heartbeat,
+        stop,
+        wall_seconds=60.0,
+    ):
+        """Return source_fetch's exact seven fields, or a sanitized static code.
+    
+        on_attempt is synchronous in the parent and must durably count before True.
+        False is attempt_limit; any exception/non-bool is monitor_failed. Admission
+        may consume budget without sending HTTP: never refund/retry unknown work.
+        """
+        try:
+            return _fetch_supervised(
+                url,
+                allowed_hosts=allowed_hosts,
+                on_attempt=on_attempt,
+                heartbeat=heartbeat,
+                stop=stop,
+                wall_seconds=wall_seconds,
+            )
+        except (FetchProcessError, EncodingError, sf.FetchError) as exc:
+            code = FetchProcessError(exc.code).code
+        except Exception:
+            code = "fetch_failed"
+        # Raise outside handlers so exception context cannot retain DB/OS secrets.
+>       raise FetchProcessError(code)
+E       vka_core.fetch_supervisor.FetchProcessError: monitor_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/fetch_supervisor.py:444: FetchProcessError
+_________ test_parent_refusal_or_error_never_ack[False-attempt_limit] __________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1172f3a60>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_refusal_or_error_n0/vka-fetch-nu_iqo3l'])
+admission = False, code = 'attempt_limit'
+
+    @pytest.mark.parametrize(
+        "admission,code",
+        [
+            (False, "attempt_limit"),
+            (None, "monitor_failed"),
+            (1, "monitor_failed"),
+            ("error", "monitor_failed"),
+        ],
+    )
+    def test_parent_refusal_or_error_never_ack(owned_child, admission, code):
+        factory, children, _ = owned_child
+        factory()
+    
+        def admit(_url):
+            if admission == "error":
+                raise OSError("PRIVATE_DB_BODY_PATH")
+            return admission
+    
+        with pytest.raises(s.FetchProcessError) as caught:
+            fetch(on_attempt=admit)
+>       assert caught.value.code == code and children[0].returncode != 0
+E       AssertionError: assert ('monitor_failed' == 'attempt_limit'
+E         
+E         - attempt_limit
+E         + monitor_failed)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:125: AssertionError
+____________ test_real_fetch_dns_and_http_hang_are_killed[dns_hang] ____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173bf880>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_real_fetch_dns_and_http_h0/vka-fetch-8ac06sac'])
+mode = 'dns_hang'
+
+    @pytest.mark.parametrize("mode", ["dns_hang", "http_hang"])
+    def test_real_fetch_dns_and_http_hang_are_killed(owned_child, mode):
+        factory, children, _ = owned_child
+        factory(mode=mode)
+        before = time.monotonic()
+>       with pytest.raises(s.FetchProcessError, match="^resource_limit$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:135: AssertionError
+___________ test_real_fetch_dns_and_http_hang_are_killed[http_hang] ____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173bf6a0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_real_fetch_dns_and_http_h1/vka-fetch-dzxt7os_'])
+mode = 'http_hang'
+
+    @pytest.mark.parametrize("mode", ["dns_hang", "http_hang"])
+    def test_real_fetch_dns_and_http_hang_are_killed(owned_child, mode):
+        factory, children, _ = owned_child
+        factory(mode=mode)
+        before = time.monotonic()
+>       with pytest.raises(s.FetchProcessError, match="^resource_limit$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:135: AssertionError
+________ test_owned_process_killed_by_each_monitor[wall-resource_limit] ________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173bf7e0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_owned_process_killed_by_e0/vka-fetch-a9yjwzg4'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x117404d90>
+cause = 'wall', code = 'resource_limit'
+
+    @pytest.mark.parametrize(
+        "cause,code",
+        [
+            ("wall", "resource_limit"),
+            ("rss", "resource_limit"),
+            ("output", "resource_limit"),
+            ("raw", "resource_limit"),
+            ("stop", "stopped"),
+            ("lease", "lease_lost"),
+            ("monitor", "monitor_failed"),
+        ],
+    )
+    def test_owned_process_killed_by_each_monitor(owned_child, monkeypatch, cause, code):
+        factory, children, _ = owned_child
+        program = "import time; time.sleep(30)"
+        if cause == "output":
+            program = "import os,time; os.write(1,b'x'*600000); time.sleep(30)"
+        if cause == "raw":
+            program = "import os,sys,time; os.ftruncate(int(sys.argv[1]),22000000); time.sleep(30)"
+        if cause == "rss":
+            monkeypatch.setattr(s, "MAX_RSS", 1024 * 1024)
+            program = "import time; blob=bytearray(8*1024*1024); time.sleep(30)"
+        if cause == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.3)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        if cause == "monitor":
+    
+            def broken(*_args):
+                raise OSError("PRIVATE_PS_ERROR")
+    
+            monkeypatch.setattr(s, "_sample_rss", broken)
+        factory(program)
+        event = threading.Event()
+        timer = threading.Timer(0.15, event.set) if cause == "stop" else None
+        if timer:
+            timer.start()
+        try:
+>           with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E           AssertionError: 
+E           - monitor_failed
+E           + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:177: AssertionError
+________ test_owned_process_killed_by_each_monitor[rss-resource_limit] _________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173bfce0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_owned_process_killed_by_e1/vka-fetch-7ht2z5gl'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x117372650>
+cause = 'rss', code = 'resource_limit'
+
+    @pytest.mark.parametrize(
+        "cause,code",
+        [
+            ("wall", "resource_limit"),
+            ("rss", "resource_limit"),
+            ("output", "resource_limit"),
+            ("raw", "resource_limit"),
+            ("stop", "stopped"),
+            ("lease", "lease_lost"),
+            ("monitor", "monitor_failed"),
+        ],
+    )
+    def test_owned_process_killed_by_each_monitor(owned_child, monkeypatch, cause, code):
+        factory, children, _ = owned_child
+        program = "import time; time.sleep(30)"
+        if cause == "output":
+            program = "import os,time; os.write(1,b'x'*600000); time.sleep(30)"
+        if cause == "raw":
+            program = "import os,sys,time; os.ftruncate(int(sys.argv[1]),22000000); time.sleep(30)"
+        if cause == "rss":
+            monkeypatch.setattr(s, "MAX_RSS", 1024 * 1024)
+            program = "import time; blob=bytearray(8*1024*1024); time.sleep(30)"
+        if cause == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.3)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        if cause == "monitor":
+    
+            def broken(*_args):
+                raise OSError("PRIVATE_PS_ERROR")
+    
+            monkeypatch.setattr(s, "_sample_rss", broken)
+        factory(program)
+        event = threading.Event()
+        timer = threading.Timer(0.15, event.set) if cause == "stop" else None
+        if timer:
+            timer.start()
+        try:
+>           with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E           AssertionError: 
+E           - monitor_failed
+E           + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:177: AssertionError
+_______ test_owned_process_killed_by_each_monitor[output-resource_limit] _______
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d8040>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_owned_process_killed_by_e2/vka-fetch-h30llz0o'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1174901d0>
+cause = 'output', code = 'resource_limit'
+
+    @pytest.mark.parametrize(
+        "cause,code",
+        [
+            ("wall", "resource_limit"),
+            ("rss", "resource_limit"),
+            ("output", "resource_limit"),
+            ("raw", "resource_limit"),
+            ("stop", "stopped"),
+            ("lease", "lease_lost"),
+            ("monitor", "monitor_failed"),
+        ],
+    )
+    def test_owned_process_killed_by_each_monitor(owned_child, monkeypatch, cause, code):
+        factory, children, _ = owned_child
+        program = "import time; time.sleep(30)"
+        if cause == "output":
+            program = "import os,time; os.write(1,b'x'*600000); time.sleep(30)"
+        if cause == "raw":
+            program = "import os,sys,time; os.ftruncate(int(sys.argv[1]),22000000); time.sleep(30)"
+        if cause == "rss":
+            monkeypatch.setattr(s, "MAX_RSS", 1024 * 1024)
+            program = "import time; blob=bytearray(8*1024*1024); time.sleep(30)"
+        if cause == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.3)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        if cause == "monitor":
+    
+            def broken(*_args):
+                raise OSError("PRIVATE_PS_ERROR")
+    
+            monkeypatch.setattr(s, "_sample_rss", broken)
+        factory(program)
+        event = threading.Event()
+        timer = threading.Timer(0.15, event.set) if cause == "stop" else None
+        if timer:
+            timer.start()
+        try:
+>           with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E           AssertionError: 
+E           - monitor_failed
+E           + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:177: AssertionError
+________ test_owned_process_killed_by_each_monitor[raw-resource_limit] _________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173bf1a0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_owned_process_killed_by_e3/vka-fetch-58smae_y'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x117406d90>
+cause = 'raw', code = 'resource_limit'
+
+    @pytest.mark.parametrize(
+        "cause,code",
+        [
+            ("wall", "resource_limit"),
+            ("rss", "resource_limit"),
+            ("output", "resource_limit"),
+            ("raw", "resource_limit"),
+            ("stop", "stopped"),
+            ("lease", "lease_lost"),
+            ("monitor", "monitor_failed"),
+        ],
+    )
+    def test_owned_process_killed_by_each_monitor(owned_child, monkeypatch, cause, code):
+        factory, children, _ = owned_child
+        program = "import time; time.sleep(30)"
+        if cause == "output":
+            program = "import os,time; os.write(1,b'x'*600000); time.sleep(30)"
+        if cause == "raw":
+            program = "import os,sys,time; os.ftruncate(int(sys.argv[1]),22000000); time.sleep(30)"
+        if cause == "rss":
+            monkeypatch.setattr(s, "MAX_RSS", 1024 * 1024)
+            program = "import time; blob=bytearray(8*1024*1024); time.sleep(30)"
+        if cause == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.3)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        if cause == "monitor":
+    
+            def broken(*_args):
+                raise OSError("PRIVATE_PS_ERROR")
+    
+            monkeypatch.setattr(s, "_sample_rss", broken)
+        factory(program)
+        event = threading.Event()
+        timer = threading.Timer(0.15, event.set) if cause == "stop" else None
+        if timer:
+            timer.start()
+        try:
+>           with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E           AssertionError: 
+E           - monitor_failed
+E           + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:177: AssertionError
+___________ test_owned_process_killed_by_each_monitor[stop-stopped] ____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d8360>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_owned_process_killed_by_e4/vka-fetch-z4i6s0ep'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1173722d0>
+cause = 'stop', code = 'stopped'
+
+    @pytest.mark.parametrize(
+        "cause,code",
+        [
+            ("wall", "resource_limit"),
+            ("rss", "resource_limit"),
+            ("output", "resource_limit"),
+            ("raw", "resource_limit"),
+            ("stop", "stopped"),
+            ("lease", "lease_lost"),
+            ("monitor", "monitor_failed"),
+        ],
+    )
+    def test_owned_process_killed_by_each_monitor(owned_child, monkeypatch, cause, code):
+        factory, children, _ = owned_child
+        program = "import time; time.sleep(30)"
+        if cause == "output":
+            program = "import os,time; os.write(1,b'x'*600000); time.sleep(30)"
+        if cause == "raw":
+            program = "import os,sys,time; os.ftruncate(int(sys.argv[1]),22000000); time.sleep(30)"
+        if cause == "rss":
+            monkeypatch.setattr(s, "MAX_RSS", 1024 * 1024)
+            program = "import time; blob=bytearray(8*1024*1024); time.sleep(30)"
+        if cause == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.3)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        if cause == "monitor":
+    
+            def broken(*_args):
+                raise OSError("PRIVATE_PS_ERROR")
+    
+            monkeypatch.setattr(s, "_sample_rss", broken)
+        factory(program)
+        event = threading.Event()
+        timer = threading.Timer(0.15, event.set) if cause == "stop" else None
+        if timer:
+            timer.start()
+        try:
+>           with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E           AssertionError: 
+E           - monitor_failed
+E           + stopped
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:177: AssertionError
+_________ test_owned_process_killed_by_each_monitor[lease-lease_lost] __________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d8860>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_owned_process_killed_by_e5/vka-fetch-en4u9lin'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11741a9d0>
+cause = 'lease', code = 'lease_lost'
+
+    @pytest.mark.parametrize(
+        "cause,code",
+        [
+            ("wall", "resource_limit"),
+            ("rss", "resource_limit"),
+            ("output", "resource_limit"),
+            ("raw", "resource_limit"),
+            ("stop", "stopped"),
+            ("lease", "lease_lost"),
+            ("monitor", "monitor_failed"),
+        ],
+    )
+    def test_owned_process_killed_by_each_monitor(owned_child, monkeypatch, cause, code):
+        factory, children, _ = owned_child
+        program = "import time; time.sleep(30)"
+        if cause == "output":
+            program = "import os,time; os.write(1,b'x'*600000); time.sleep(30)"
+        if cause == "raw":
+            program = "import os,sys,time; os.ftruncate(int(sys.argv[1]),22000000); time.sleep(30)"
+        if cause == "rss":
+            monkeypatch.setattr(s, "MAX_RSS", 1024 * 1024)
+            program = "import time; blob=bytearray(8*1024*1024); time.sleep(30)"
+        if cause == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.3)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        if cause == "monitor":
+    
+            def broken(*_args):
+                raise OSError("PRIVATE_PS_ERROR")
+    
+            monkeypatch.setattr(s, "_sample_rss", broken)
+        factory(program)
+        event = threading.Event()
+        timer = threading.Timer(0.15, event.set) if cause == "stop" else None
+        if timer:
+            timer.start()
+        try:
+>           with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E           AssertionError: 
+E           - monitor_failed
+E           + lease_lost
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:177: AssertionError
+_ test_watchdog_kills_independently_of_blocked_parent_callback[admission-wall-resource_limit] _
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d8400>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_watchdog_kills_independen0/vka-fetch-g8i_0l8o'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1174efd10>
+callback = 'admission', bound = 'wall', code = 'resource_limit'
+
+    @pytest.mark.parametrize(
+        "callback,bound,code",
+        [
+            ("admission", "wall", "resource_limit"),
+            ("admission", "lease", "lease_lost"),
+            ("heartbeat", "wall", "resource_limit"),
+            ("admission", "stop", "stopped"),
+        ],
+    )
+    def test_watchdog_kills_independently_of_blocked_parent_callback(
+        owned_child,
+        monkeypatch,
+        callback,
+        bound,
+        code,
+    ):
+        factory, children, _ = owned_child
+        factory()
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        failures, calls = [], []
+        if bound == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.7)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        if callback == "heartbeat":
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 0.01)
+    
+        def block():
+            entered.set()
+            release.wait(4)
+            return True
+    
+        def heartbeat():
+            calls.append(1)
+            return block() if callback == "heartbeat" and len(calls) == 2 else True
+    
+        def run():
+            try:
+                fetch(
+                    on_attempt=lambda url: block() if callback == "admission" else True,
+                    heartbeat=heartbeat,
+                    stop=stop,
+                    wall_seconds=0.9 if bound == "wall" else 5,
+                )
+            except s.FetchProcessError as exc:
+                failures.append(exc.code)
+    
+        parent = threading.Thread(target=run)
+        parent.start()
+        try:
+>           assert entered.wait(2)
+E           assert False
+E            +  where False = wait(2)
+E            +    where wait = <threading.Event at 0x1174ec410: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:234: AssertionError
+_ test_watchdog_kills_independently_of_blocked_parent_callback[admission-lease-lease_lost] _
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d8900>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_watchdog_kills_independen1/vka-fetch-qrx8spg3'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x117362110>
+callback = 'admission', bound = 'lease', code = 'lease_lost'
+
+    @pytest.mark.parametrize(
+        "callback,bound,code",
+        [
+            ("admission", "wall", "resource_limit"),
+            ("admission", "lease", "lease_lost"),
+            ("heartbeat", "wall", "resource_limit"),
+            ("admission", "stop", "stopped"),
+        ],
+    )
+    def test_watchdog_kills_independently_of_blocked_parent_callback(
+        owned_child,
+        monkeypatch,
+        callback,
+        bound,
+        code,
+    ):
+        factory, children, _ = owned_child
+        factory()
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        failures, calls = [], []
+        if bound == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.7)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        if callback == "heartbeat":
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 0.01)
+    
+        def block():
+            entered.set()
+            release.wait(4)
+            return True
+    
+        def heartbeat():
+            calls.append(1)
+            return block() if callback == "heartbeat" and len(calls) == 2 else True
+    
+        def run():
+            try:
+                fetch(
+                    on_attempt=lambda url: block() if callback == "admission" else True,
+                    heartbeat=heartbeat,
+                    stop=stop,
+                    wall_seconds=0.9 if bound == "wall" else 5,
+                )
+            except s.FetchProcessError as exc:
+                failures.append(exc.code)
+    
+        parent = threading.Thread(target=run)
+        parent.start()
+        try:
+>           assert entered.wait(2)
+E           assert False
+E            +  where False = wait(2)
+E            +    where wait = <threading.Event at 0x117407c50: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:234: AssertionError
+_ test_watchdog_kills_independently_of_blocked_parent_callback[heartbeat-wall-resource_limit] _
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d94e0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_watchdog_kills_independen2/vka-fetch-el_56pk_'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11740c490>
+callback = 'heartbeat', bound = 'wall', code = 'resource_limit'
+
+    @pytest.mark.parametrize(
+        "callback,bound,code",
+        [
+            ("admission", "wall", "resource_limit"),
+            ("admission", "lease", "lease_lost"),
+            ("heartbeat", "wall", "resource_limit"),
+            ("admission", "stop", "stopped"),
+        ],
+    )
+    def test_watchdog_kills_independently_of_blocked_parent_callback(
+        owned_child,
+        monkeypatch,
+        callback,
+        bound,
+        code,
+    ):
+        factory, children, _ = owned_child
+        factory()
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        failures, calls = [], []
+        if bound == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.7)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        if callback == "heartbeat":
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 0.01)
+    
+        def block():
+            entered.set()
+            release.wait(4)
+            return True
+    
+        def heartbeat():
+            calls.append(1)
+            return block() if callback == "heartbeat" and len(calls) == 2 else True
+    
+        def run():
+            try:
+                fetch(
+                    on_attempt=lambda url: block() if callback == "admission" else True,
+                    heartbeat=heartbeat,
+                    stop=stop,
+                    wall_seconds=0.9 if bound == "wall" else 5,
+                )
+            except s.FetchProcessError as exc:
+                failures.append(exc.code)
+    
+        parent = threading.Thread(target=run)
+        parent.start()
+        try:
+>           assert entered.wait(2)
+E           assert False
+E            +  where False = wait(2)
+E            +    where wait = <threading.Event at 0x11740cdd0: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:234: AssertionError
+_ test_watchdog_kills_independently_of_blocked_parent_callback[admission-stop-stopped] _
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d9a80>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_watchdog_kills_independen3/vka-fetch-bp7crzuy'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x117420650>
+callback = 'admission', bound = 'stop', code = 'stopped'
+
+    @pytest.mark.parametrize(
+        "callback,bound,code",
+        [
+            ("admission", "wall", "resource_limit"),
+            ("admission", "lease", "lease_lost"),
+            ("heartbeat", "wall", "resource_limit"),
+            ("admission", "stop", "stopped"),
+        ],
+    )
+    def test_watchdog_kills_independently_of_blocked_parent_callback(
+        owned_child,
+        monkeypatch,
+        callback,
+        bound,
+        code,
+    ):
+        factory, children, _ = owned_child
+        factory()
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        failures, calls = [], []
+        if bound == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.7)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        if callback == "heartbeat":
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 0.01)
+    
+        def block():
+            entered.set()
+            release.wait(4)
+            return True
+    
+        def heartbeat():
+            calls.append(1)
+            return block() if callback == "heartbeat" and len(calls) == 2 else True
+    
+        def run():
+            try:
+                fetch(
+                    on_attempt=lambda url: block() if callback == "admission" else True,
+                    heartbeat=heartbeat,
+                    stop=stop,
+                    wall_seconds=0.9 if bound == "wall" else 5,
+                )
+            except s.FetchProcessError as exc:
+                failures.append(exc.code)
+    
+        parent = threading.Thread(target=run)
+        parent.start()
+        try:
+>           assert entered.wait(2)
+E           assert False
+E            +  where False = wait(2)
+E            +    where wait = <threading.Event at 0x117423050: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:234: AssertionError
+_____________ test_parent_revalidates_every_success_field[change0] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d89a0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_0/vka-fetch-bigi56dg'])
+change = {'raw_size': 4}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+_____________ test_parent_revalidates_every_success_field[change1] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d9f80>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_1/vka-fetch-40bbgveg'])
+change = {'raw_size': True}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+_____________ test_parent_revalidates_every_success_field[change2] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173da8e0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_2/vka-fetch-mizhd_8c'])
+change = {'raw_sha256': '0000000000000000000000000000000000000000000000000000000000000000'}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+_____________ test_parent_revalidates_every_success_field[change3] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173da660>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_3/vka-fetch-vfocabtw'])
+change = {'raw_sha256': []}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+_____________ test_parent_revalidates_every_success_field[change4] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173daca0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_4/vka-fetch-3bro5mc2'])
+change = {'media_type': 'image/png'}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+_____________ test_parent_revalidates_every_success_field[change5] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173dae80>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_5/vka-fetch-hadk39is'])
+change = {'media_type': []}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+_____________ test_parent_revalidates_every_success_field[change6] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173dad40>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_6/vka-fetch-1kvx8b94'])
+change = {'attempts': 2}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+_____________ test_parent_revalidates_every_success_field[change7] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173db380>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_7/vka-fetch-np3ee73g'])
+change = {'attempts': True}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+_____________ test_parent_revalidates_every_success_field[change8] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173db6a0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_8/vka-fetch-ct8ttegx'])
+change = {'redirects': 1}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+_____________ test_parent_revalidates_every_success_field[change9] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173db420>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_9/vka-fetch-93jrt4mg'])
+change = {'redirects': True}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+____________ test_parent_revalidates_every_success_field[change10] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173dba60>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_10/vka-fetch-wefucyzh'])
+change = {'original_uri': 'https://other.com/'}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+____________ test_parent_revalidates_every_success_field[change11] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173dbd80>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_11/vka-fetch-1i7wyj2m'])
+change = {'resolved_uri': 'https://example.com/next'}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+____________ test_parent_revalidates_every_success_field[change12] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173bf740>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_12/vka-fetch-km_fwoyd'])
+change = {'fetched_at': '2026-02-31T00:00:00Z'}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+____________ test_parent_revalidates_every_success_field[change13] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1172f3a60>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_13/vka-fetch-i81mle3j'])
+change = {'fetched_at': 'private'}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+____________ test_parent_revalidates_every_success_field[change14] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173bf6a0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_revalidates_every_14/vka-fetch-0ftx1x_a'])
+change = {'extra': 1}
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"raw_size": 4},
+            {"raw_size": True},
+            {"raw_sha256": "0" * 64},
+            {"raw_sha256": []},
+            {"media_type": "image/png"},
+            {"media_type": []},
+            {"attempts": 2},
+            {"attempts": True},
+            {"redirects": 1},
+            {"redirects": True},
+            {"original_uri": "https://other.com/"},
+            {"resolved_uri": URL + "next"},
+            {"fetched_at": "2026-02-31T00:00:00Z"},
+            {"fetched_at": "private"},
+            {"extra": 1},
+        ],
+    )
+    def test_parent_revalidates_every_success_field(owned_child, change):
+        factory, _, _ = owned_child
+        factory(fake_success(good_done(**change)))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:296: AssertionError
+______________ test_bad_attempt_sequence_never_calls_admission[0] ______________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173bff60>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_bad_attempt_sequence_neve0/vka-fetch-xxd8hpcl'])
+sequence = 0
+
+    @pytest.mark.parametrize("sequence", [0, 2, True, "1"])
+    def test_bad_attempt_sequence_never_calls_admission(owned_child, sequence):
+        factory, _, _ = owned_child
+        record = json.dumps(dict(type="attempt", sequence=sequence, url=URL))
+        factory(f"import time; print({record!r},flush=True); time.sleep(30)")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:305: AssertionError
+______________ test_bad_attempt_sequence_never_calls_admission[2] ______________
+
+owned_child = (<function owned_child.<locals>.factory at 0x117187600>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_bad_attempt_sequence_neve1/vka-fetch-45qm05z_'])
+sequence = 2
+
+    @pytest.mark.parametrize("sequence", [0, 2, True, "1"])
+    def test_bad_attempt_sequence_never_calls_admission(owned_child, sequence):
+        factory, _, _ = owned_child
+        record = json.dumps(dict(type="attempt", sequence=sequence, url=URL))
+        factory(f"import time; print({record!r},flush=True); time.sleep(30)")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:305: AssertionError
+____________ test_bad_attempt_sequence_never_calls_admission[True] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11709c7c0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_bad_attempt_sequence_neve2/vka-fetch-uyil7yxx'])
+sequence = True
+
+    @pytest.mark.parametrize("sequence", [0, 2, True, "1"])
+    def test_bad_attempt_sequence_never_calls_admission(owned_child, sequence):
+        factory, _, _ = owned_child
+        record = json.dumps(dict(type="attempt", sequence=sequence, url=URL))
+        factory(f"import time; print({record!r},flush=True); time.sleep(30)")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:305: AssertionError
+______________ test_bad_attempt_sequence_never_calls_admission[1] ______________
+
+owned_child = (<function owned_child.<locals>.factory at 0x117003d80>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_bad_attempt_sequence_neve3/vka-fetch-8ch_ux0h'])
+sequence = '1'
+
+    @pytest.mark.parametrize("sequence", [0, 2, True, "1"])
+    def test_bad_attempt_sequence_never_calls_admission(owned_child, sequence):
+        factory, _, _ = owned_child
+        record = json.dumps(dict(type="attempt", sequence=sequence, url=URL))
+        factory(f"import time; print({record!r},flush=True); time.sleep(30)")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:305: AssertionError
+_______ test_invalid_attempt_url_or_shape_never_calls_admission[record0] _______
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173dbba0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_invalid_attempt_url_or_sh0/vka-fetch-r062omhx'])
+record = {'type': 'attempt', 'sequence': 1, 'url': 'https://other.com/'}
+
+    @pytest.mark.parametrize(
+        "record",
+        [
+            dict(type="attempt", sequence=1, url="https://other.com/"),
+            dict(type="attempt", sequence=1, url="https://EXAMPLE.com/"),
+            dict(type="attempt", sequence=1, url=URL + "other"),
+            dict(type="attempt", sequence=1, url=URL, extra=1),
+        ],
+    )
+    def test_invalid_attempt_url_or_shape_never_calls_admission(owned_child, record):
+        factory, _, _ = owned_child
+        factory(f"import time; print({json.dumps(record)!r},flush=True); time.sleep(30)")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:321: AssertionError
+_______ test_invalid_attempt_url_or_shape_never_calls_admission[record1] _______
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173bf920>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_invalid_attempt_url_or_sh1/vka-fetch-2u0yn2th'])
+record = {'type': 'attempt', 'sequence': 1, 'url': 'https://EXAMPLE.com/'}
+
+    @pytest.mark.parametrize(
+        "record",
+        [
+            dict(type="attempt", sequence=1, url="https://other.com/"),
+            dict(type="attempt", sequence=1, url="https://EXAMPLE.com/"),
+            dict(type="attempt", sequence=1, url=URL + "other"),
+            dict(type="attempt", sequence=1, url=URL, extra=1),
+        ],
+    )
+    def test_invalid_attempt_url_or_shape_never_calls_admission(owned_child, record):
+        factory, _, _ = owned_child
+        factory(f"import time; print({json.dumps(record)!r},flush=True); time.sleep(30)")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:321: AssertionError
+_______ test_invalid_attempt_url_or_shape_never_calls_admission[record2] _______
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173db9c0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_invalid_attempt_url_or_sh2/vka-fetch-98fvbj5t'])
+record = {'type': 'attempt', 'sequence': 1, 'url': 'https://example.com/other'}
+
+    @pytest.mark.parametrize(
+        "record",
+        [
+            dict(type="attempt", sequence=1, url="https://other.com/"),
+            dict(type="attempt", sequence=1, url="https://EXAMPLE.com/"),
+            dict(type="attempt", sequence=1, url=URL + "other"),
+            dict(type="attempt", sequence=1, url=URL, extra=1),
+        ],
+    )
+    def test_invalid_attempt_url_or_shape_never_calls_admission(owned_child, record):
+        factory, _, _ = owned_child
+        factory(f"import time; print({json.dumps(record)!r},flush=True); time.sleep(30)")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:321: AssertionError
+_______ test_invalid_attempt_url_or_shape_never_calls_admission[record3] _______
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173dbc40>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_invalid_attempt_url_or_sh3/vka-fetch-htyz5lj3'])
+record = {'type': 'attempt', 'sequence': 1, 'url': 'https://example.com/', 'extra': 1}
+
+    @pytest.mark.parametrize(
+        "record",
+        [
+            dict(type="attempt", sequence=1, url="https://other.com/"),
+            dict(type="attempt", sequence=1, url="https://EXAMPLE.com/"),
+            dict(type="attempt", sequence=1, url=URL + "other"),
+            dict(type="attempt", sequence=1, url=URL, extra=1),
+        ],
+    )
+    def test_invalid_attempt_url_or_shape_never_calls_admission(owned_child, record):
+        factory, _, _ = owned_child
+        factory(f"import time; print({json.dumps(record)!r},flush=True); time.sleep(30)")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:321: AssertionError
+__________________ test_duplicate_sequence_after_ack_refused ___________________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173db6a0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_duplicate_sequence_after_0/vka-fetch-g1tiskzg'])
+
+    def test_duplicate_sequence_after_ack_refused(owned_child):
+        factory, _, _ = owned_child
+        attempt = json.dumps(dict(type="attempt", sequence=1, url=URL))
+        factory(
+            "import sys,time; sys.stdin.readline(); "
+            f"print({attempt!r},flush=True); sys.stdin.readline(); "
+            f"print({attempt!r},flush=True); time.sleep(30)"
+        )
+        calls = []
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:334: AssertionError
+________ test_malformed_terminal_or_duplicate_json_is_rejected[{}\n-0] _________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d93a0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_malformed_terminal_or_dup0/vka-fetch-oi9q2zp6'])
+payload = b'{}\n', exitcode = 0
+
+    @pytest.mark.parametrize(
+        "payload,exitcode",
+        [
+            (b"{}\n", 0),
+            (b"[]\n", 0),
+            (b"private-body\n", 0),
+            (b'{"type":"attempt","sequence":1,"sequence":1,"url":"https://example.com/"}\n', 0),
+            (b'{"error":{"code":"private"}}\n', 2),
+            (b'{"error":{"code":[]}}\n', 2),
+            (b'{"error":{"code":"timeout"}}\n', 0),
+            (b'{"error":{"code":"timeout"}}', 2),
+            (b'{"error":{"code":"timeout"}}\n{}\n', 2),
+        ],
+    )
+    def test_malformed_terminal_or_duplicate_json_is_rejected(owned_child, payload, exitcode):
+        factory, _, _ = owned_child
+        factory(f"import os,sys; os.write(1,{payload!r}); sys.exit({exitcode})")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:356: AssertionError
+________ test_malformed_terminal_or_duplicate_json_is_rejected[[]\n-0] _________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173da980>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_malformed_terminal_or_dup1/vka-fetch-4gd0qftb'])
+payload = b'[]\n', exitcode = 0
+
+    @pytest.mark.parametrize(
+        "payload,exitcode",
+        [
+            (b"{}\n", 0),
+            (b"[]\n", 0),
+            (b"private-body\n", 0),
+            (b'{"type":"attempt","sequence":1,"sequence":1,"url":"https://example.com/"}\n', 0),
+            (b'{"error":{"code":"private"}}\n', 2),
+            (b'{"error":{"code":[]}}\n', 2),
+            (b'{"error":{"code":"timeout"}}\n', 0),
+            (b'{"error":{"code":"timeout"}}', 2),
+            (b'{"error":{"code":"timeout"}}\n{}\n', 2),
+        ],
+    )
+    def test_malformed_terminal_or_duplicate_json_is_rejected(owned_child, payload, exitcode):
+        factory, _, _ = owned_child
+        factory(f"import os,sys; os.write(1,{payload!r}); sys.exit({exitcode})")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:356: AssertionError
+___ test_malformed_terminal_or_duplicate_json_is_rejected[private-body\n-0] ____
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173db060>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_malformed_terminal_or_dup2/vka-fetch-pohpixjn'])
+payload = b'private-body\n', exitcode = 0
+
+    @pytest.mark.parametrize(
+        "payload,exitcode",
+        [
+            (b"{}\n", 0),
+            (b"[]\n", 0),
+            (b"private-body\n", 0),
+            (b'{"type":"attempt","sequence":1,"sequence":1,"url":"https://example.com/"}\n', 0),
+            (b'{"error":{"code":"private"}}\n', 2),
+            (b'{"error":{"code":[]}}\n', 2),
+            (b'{"error":{"code":"timeout"}}\n', 0),
+            (b'{"error":{"code":"timeout"}}', 2),
+            (b'{"error":{"code":"timeout"}}\n{}\n', 2),
+        ],
+    )
+    def test_malformed_terminal_or_duplicate_json_is_rejected(owned_child, payload, exitcode):
+        factory, _, _ = owned_child
+        factory(f"import os,sys; os.write(1,{payload!r}); sys.exit({exitcode})")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:356: AssertionError
+_ test_malformed_terminal_or_duplicate_json_is_rejected[{"type":"attempt","sequence":1,"sequence":1,"url":"https://example.com/"}\n-0] _
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173dba60>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_malformed_terminal_or_dup3/vka-fetch-4nf_xmfj'])
+payload = b'{"type":"attempt","sequence":1,"sequence":1,"url":"https://example.com/"}\n'
+exitcode = 0
+
+    @pytest.mark.parametrize(
+        "payload,exitcode",
+        [
+            (b"{}\n", 0),
+            (b"[]\n", 0),
+            (b"private-body\n", 0),
+            (b'{"type":"attempt","sequence":1,"sequence":1,"url":"https://example.com/"}\n', 0),
+            (b'{"error":{"code":"private"}}\n', 2),
+            (b'{"error":{"code":[]}}\n', 2),
+            (b'{"error":{"code":"timeout"}}\n', 0),
+            (b'{"error":{"code":"timeout"}}', 2),
+            (b'{"error":{"code":"timeout"}}\n{}\n', 2),
+        ],
+    )
+    def test_malformed_terminal_or_duplicate_json_is_rejected(owned_child, payload, exitcode):
+        factory, _, _ = owned_child
+        factory(f"import os,sys; os.write(1,{payload!r}); sys.exit({exitcode})")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:356: AssertionError
+_ test_malformed_terminal_or_duplicate_json_is_rejected[{"error":{"code":"private"}}\n-2] _
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173da200>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_malformed_terminal_or_dup4/vka-fetch-5rhgywr2'])
+payload = b'{"error":{"code":"private"}}\n', exitcode = 2
+
+    @pytest.mark.parametrize(
+        "payload,exitcode",
+        [
+            (b"{}\n", 0),
+            (b"[]\n", 0),
+            (b"private-body\n", 0),
+            (b'{"type":"attempt","sequence":1,"sequence":1,"url":"https://example.com/"}\n', 0),
+            (b'{"error":{"code":"private"}}\n', 2),
+            (b'{"error":{"code":[]}}\n', 2),
+            (b'{"error":{"code":"timeout"}}\n', 0),
+            (b'{"error":{"code":"timeout"}}', 2),
+            (b'{"error":{"code":"timeout"}}\n{}\n', 2),
+        ],
+    )
+    def test_malformed_terminal_or_duplicate_json_is_rejected(owned_child, payload, exitcode):
+        factory, _, _ = owned_child
+        factory(f"import os,sys; os.write(1,{payload!r}); sys.exit({exitcode})")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:356: AssertionError
+_ test_malformed_terminal_or_duplicate_json_is_rejected[{"error":{"code":[]}}\n-2] _
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d94e0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_malformed_terminal_or_dup5/vka-fetch-gnp0wnqm'])
+payload = b'{"error":{"code":[]}}\n', exitcode = 2
+
+    @pytest.mark.parametrize(
+        "payload,exitcode",
+        [
+            (b"{}\n", 0),
+            (b"[]\n", 0),
+            (b"private-body\n", 0),
+            (b'{"type":"attempt","sequence":1,"sequence":1,"url":"https://example.com/"}\n', 0),
+            (b'{"error":{"code":"private"}}\n', 2),
+            (b'{"error":{"code":[]}}\n', 2),
+            (b'{"error":{"code":"timeout"}}\n', 0),
+            (b'{"error":{"code":"timeout"}}', 2),
+            (b'{"error":{"code":"timeout"}}\n{}\n', 2),
+        ],
+    )
+    def test_malformed_terminal_or_duplicate_json_is_rejected(owned_child, payload, exitcode):
+        factory, _, _ = owned_child
+        factory(f"import os,sys; os.write(1,{payload!r}); sys.exit({exitcode})")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:356: AssertionError
+_ test_malformed_terminal_or_duplicate_json_is_rejected[{"error":{"code":"timeout"}}\n-0] _
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d9a80>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_malformed_terminal_or_dup6/vka-fetch-y2fwur3q'])
+payload = b'{"error":{"code":"timeout"}}\n', exitcode = 0
+
+    @pytest.mark.parametrize(
+        "payload,exitcode",
+        [
+            (b"{}\n", 0),
+            (b"[]\n", 0),
+            (b"private-body\n", 0),
+            (b'{"type":"attempt","sequence":1,"sequence":1,"url":"https://example.com/"}\n', 0),
+            (b'{"error":{"code":"private"}}\n', 2),
+            (b'{"error":{"code":[]}}\n', 2),
+            (b'{"error":{"code":"timeout"}}\n', 0),
+            (b'{"error":{"code":"timeout"}}', 2),
+            (b'{"error":{"code":"timeout"}}\n{}\n', 2),
+        ],
+    )
+    def test_malformed_terminal_or_duplicate_json_is_rejected(owned_child, payload, exitcode):
+        factory, _, _ = owned_child
+        factory(f"import os,sys; os.write(1,{payload!r}); sys.exit({exitcode})")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:356: AssertionError
+_ test_malformed_terminal_or_duplicate_json_is_rejected[{"error":{"code":"timeout"}}-2] _
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d8d60>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_malformed_terminal_or_dup7/vka-fetch-ve365qre'])
+payload = b'{"error":{"code":"timeout"}}', exitcode = 2
+
+    @pytest.mark.parametrize(
+        "payload,exitcode",
+        [
+            (b"{}\n", 0),
+            (b"[]\n", 0),
+            (b"private-body\n", 0),
+            (b'{"type":"attempt","sequence":1,"sequence":1,"url":"https://example.com/"}\n', 0),
+            (b'{"error":{"code":"private"}}\n', 2),
+            (b'{"error":{"code":[]}}\n', 2),
+            (b'{"error":{"code":"timeout"}}\n', 0),
+            (b'{"error":{"code":"timeout"}}', 2),
+            (b'{"error":{"code":"timeout"}}\n{}\n', 2),
+        ],
+    )
+    def test_malformed_terminal_or_duplicate_json_is_rejected(owned_child, payload, exitcode):
+        factory, _, _ = owned_child
+        factory(f"import os,sys; os.write(1,{payload!r}); sys.exit({exitcode})")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:356: AssertionError
+_ test_malformed_terminal_or_duplicate_json_is_rejected[{"error":{"code":"timeout"}}\n{}\n-2] _
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d8c20>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_malformed_terminal_or_dup8/vka-fetch-l90i3jvc'])
+payload = b'{"error":{"code":"timeout"}}\n{}\n', exitcode = 2
+
+    @pytest.mark.parametrize(
+        "payload,exitcode",
+        [
+            (b"{}\n", 0),
+            (b"[]\n", 0),
+            (b"private-body\n", 0),
+            (b'{"type":"attempt","sequence":1,"sequence":1,"url":"https://example.com/"}\n', 0),
+            (b'{"error":{"code":"private"}}\n', 2),
+            (b'{"error":{"code":[]}}\n', 2),
+            (b'{"error":{"code":"timeout"}}\n', 0),
+            (b'{"error":{"code":"timeout"}}', 2),
+            (b'{"error":{"code":"timeout"}}\n{}\n', 2),
+        ],
+    )
+    def test_malformed_terminal_or_duplicate_json_is_rejected(owned_child, payload, exitcode):
+        factory, _, _ = owned_child
+        factory(f"import os,sys; os.write(1,{payload!r}); sys.exit({exitcode})")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:356: AssertionError
+___________ test_static_child_error_codes_roundtrip[address_denied] ____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d9a80>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_codes_0/vka-fetch-wg2ul94f'])
+code = 'address_denied'
+
+    @pytest.mark.parametrize("code", sorted(s.sf._CODES))
+    def test_static_child_error_codes_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        factory(f"import sys; print({json.dumps({'error': {'code': code}})!r}); sys.exit(2)")
+>       with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + address_denied
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:364: AssertionError
+____________ test_static_child_error_codes_roundtrip[attempt_limit] ____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174e8040>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_codes_1/vka-fetch-cu897ewm'])
+code = 'attempt_limit'
+
+    @pytest.mark.parametrize("code", sorted(s.sf._CODES))
+    def test_static_child_error_codes_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        factory(f"import sys; print({json.dumps({'error': {'code': code}})!r}); sys.exit(2)")
+>       with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + attempt_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:364: AssertionError
+_____________ test_static_child_error_codes_roundtrip[byte_limit] ______________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173da2a0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_codes_2/vka-fetch-zdqizbj8'])
+code = 'byte_limit'
+
+    @pytest.mark.parametrize("code", sorted(s.sf._CODES))
+    def test_static_child_error_codes_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        factory(f"import sys; print({json.dumps({'error': {'code': code}})!r}); sys.exit(2)")
+>       with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + byte_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:364: AssertionError
+______________ test_static_child_error_codes_roundtrip[cancelled] ______________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174e84a0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_codes_3/vka-fetch-ighacbw8'])
+code = 'cancelled'
+
+    @pytest.mark.parametrize("code", sorted(s.sf._CODES))
+    def test_static_child_error_codes_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        factory(f"import sys; print({json.dumps({'error': {'code': code}})!r}); sys.exit(2)")
+>       with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + cancelled
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:364: AssertionError
+____________ test_static_child_error_codes_roundtrip[fetch_failed] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174e85e0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_codes_4/vka-fetch-vlucdb6k'])
+code = 'fetch_failed'
+
+    @pytest.mark.parametrize("code", sorted(s.sf._CODES))
+    def test_static_child_error_codes_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        factory(f"import sys; print({json.dumps({'error': {'code': code}})!r}); sys.exit(2)")
+>       with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:364: AssertionError
+_____________ test_static_child_error_codes_roundtrip[host_denied] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174e8900>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_codes_5/vka-fetch-m7z99iij'])
+code = 'host_denied'
+
+    @pytest.mark.parametrize("code", sorted(s.sf._CODES))
+    def test_static_child_error_codes_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        factory(f"import sys; print({json.dumps({'error': {'code': code}})!r}); sys.exit(2)")
+>       with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + host_denied
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:364: AssertionError
+_____________ test_static_child_error_codes_roundtrip[invalid_url] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174e8360>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_codes_6/vka-fetch-n6u7qh3d'])
+code = 'invalid_url'
+
+    @pytest.mark.parametrize("code", sorted(s.sf._CODES))
+    def test_static_child_error_codes_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        factory(f"import sys; print({json.dumps({'error': {'code': code}})!r}); sys.exit(2)")
+>       with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + invalid_url
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:364: AssertionError
+___________ test_static_child_error_codes_roundtrip[redirect_limit] ____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174e8c20>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_codes_7/vka-fetch-tv23m_ms'])
+code = 'redirect_limit'
+
+    @pytest.mark.parametrize("code", sorted(s.sf._CODES))
+    def test_static_child_error_codes_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        factory(f"import sys; print({json.dumps({'error': {'code': code}})!r}); sys.exit(2)")
+>       with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + redirect_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:364: AssertionError
+_______________ test_static_child_error_codes_roundtrip[timeout] _______________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174e8ea0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_codes_8/vka-fetch-0ww0t9h0'])
+code = 'timeout'
+
+    @pytest.mark.parametrize("code", sorted(s.sf._CODES))
+    def test_static_child_error_codes_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        factory(f"import sys; print({json.dumps({'error': {'code': code}})!r}); sys.exit(2)")
+>       with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + timeout
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:364: AssertionError
+__________ test_static_child_error_codes_roundtrip[unsupported_media] __________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174e8cc0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_codes_9/vka-fetch-lweig8if'])
+code = 'unsupported_media'
+
+    @pytest.mark.parametrize("code", sorted(s.sf._CODES))
+    def test_static_child_error_codes_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        factory(f"import sys; print({json.dumps({'error': {'code': code}})!r}); sys.exit(2)")
+>       with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + unsupported_media
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:364: AssertionError
+____ test_success_requires_final_heartbeat_and_stop_check[lease-lease_lost] ____
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174e94e0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_success_requires_final_he0/vka-fetch-rh3mjaa7'])
+state = 'lease', code = 'lease_lost'
+
+    @pytest.mark.parametrize(
+        "state,code",
+        [
+            ("lease", "lease_lost"),
+            ("stop", "stopped"),
+            ("error", "monitor_failed"),
+            ("bad", "monitor_failed"),
+        ],
+    )
+    def test_success_requires_final_heartbeat_and_stop_check(owned_child, state, code):
+        factory, _, _ = owned_child
+        factory(fake_success())
+        calls, stop = [], threading.Event()
+    
+        def heartbeat():
+            calls.append(1)
+            if len(calls) == 1:
+                return True
+            if state == "error":
+                raise OSError("private-path")
+            if state == "stop":
+                stop.set()
+            return None if state == "bad" else state != "lease"
+    
+>       with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + lease_lost
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:392: AssertionError
+______ test_success_requires_final_heartbeat_and_stop_check[stop-stopped] ______
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174e9760>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_success_requires_final_he1/vka-fetch-72ubehox'])
+state = 'stop', code = 'stopped'
+
+    @pytest.mark.parametrize(
+        "state,code",
+        [
+            ("lease", "lease_lost"),
+            ("stop", "stopped"),
+            ("error", "monitor_failed"),
+            ("bad", "monitor_failed"),
+        ],
+    )
+    def test_success_requires_final_heartbeat_and_stop_check(owned_child, state, code):
+        factory, _, _ = owned_child
+        factory(fake_success())
+        calls, stop = [], threading.Event()
+    
+        def heartbeat():
+            calls.append(1)
+            if len(calls) == 1:
+                return True
+            if state == "error":
+                raise OSError("private-path")
+            if state == "stop":
+                stop.set()
+            return None if state == "bad" else state != "lease"
+    
+>       with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + stopped
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:392: AssertionError
+__ test_success_requires_final_heartbeat_and_stop_check[error-monitor_failed] __
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174e9b20>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_success_requires_final_he2/vka-fetch-oniplas7'])
+state = 'error', code = 'monitor_failed'
+
+    @pytest.mark.parametrize(
+        "state,code",
+        [
+            ("lease", "lease_lost"),
+            ("stop", "stopped"),
+            ("error", "monitor_failed"),
+            ("bad", "monitor_failed"),
+        ],
+    )
+    def test_success_requires_final_heartbeat_and_stop_check(owned_child, state, code):
+        factory, _, _ = owned_child
+        factory(fake_success())
+        calls, stop = [], threading.Event()
+    
+        def heartbeat():
+            calls.append(1)
+            if len(calls) == 1:
+                return True
+            if state == "error":
+                raise OSError("private-path")
+            if state == "stop":
+                stop.set()
+            return None if state == "bad" else state != "lease"
+    
+        with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+            fetch(heartbeat=heartbeat, stop=stop)
+>       assert len(calls) == 2
+E       assert 1 == 2
+E        +  where 1 = len([1])
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:394: AssertionError
+___ test_success_requires_final_heartbeat_and_stop_check[bad-monitor_failed] ___
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174e9d00>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_success_requires_final_he3/vka-fetch-qbe75c5u'])
+state = 'bad', code = 'monitor_failed'
+
+    @pytest.mark.parametrize(
+        "state,code",
+        [
+            ("lease", "lease_lost"),
+            ("stop", "stopped"),
+            ("error", "monitor_failed"),
+            ("bad", "monitor_failed"),
+        ],
+    )
+    def test_success_requires_final_heartbeat_and_stop_check(owned_child, state, code):
+        factory, _, _ = owned_child
+        factory(fake_success())
+        calls, stop = [], threading.Event()
+    
+        def heartbeat():
+            calls.append(1)
+            if len(calls) == 1:
+                return True
+            if state == "error":
+                raise OSError("private-path")
+            if state == "stop":
+                stop.set()
+            return None if state == "bad" else state != "lease"
+    
+        with pytest.raises(s.FetchProcessError, match="^" + code + "$"):
+            fetch(heartbeat=heartbeat, stop=stop)
+>       assert len(calls) == 2
+E       assert 1 == 2
+E        +  where 1 = len([1])
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:394: AssertionError
+_____________________ test_error_code_fallback_and_no_logs _____________________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174ea480>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_error_code_fallback_and_n0/vka-fetch-idz0776g'])
+capsys = <_pytest.capture.CaptureFixture object at 0x117535650>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x117536310>
+
+    def test_error_code_fallback_and_no_logs(owned_child, capsys, caplog):
+        factory, _, _ = owned_child
+        factory("raise OSError('private-body')")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:461: AssertionError
+________ test_full_config_pipe_cannot_block_parent_without_supervision _________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174ea660>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_full_config_pipe_cannot_b0/vka-fetch-ao2z4h6p'])
+
+    def test_full_config_pipe_cannot_block_parent_without_supervision(owned_child):
+        factory, children, _ = owned_child
+        factory("import time; time.sleep(30)")
+        before = time.monotonic()
+>       with pytest.raises(s.FetchProcessError, match="^resource_limit$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:472: AssertionError
+_ test_watchdog_keeps_final_success_deadline_during_blocked_heartbeat[wall-resource_limit] _
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174eaa20>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_watchdog_keeps_final_succ0/vka-fetch-vne1qy0i'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1174854d0>
+state = 'wall', code = 'resource_limit'
+
+    @pytest.mark.parametrize("state,code", [("wall", "resource_limit"), ("lease", "lease_lost")])
+    def test_watchdog_keeps_final_success_deadline_during_blocked_heartbeat(
+        owned_child,
+        monkeypatch,
+        state,
+        code,
+    ):
+        factory, children, _ = owned_child
+        factory(fake_success())
+        entered, release = threading.Event(), threading.Event()
+        calls, failures = [], []
+        if state == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.5)
+        monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+    
+        def heartbeat():
+            calls.append(1)
+            if len(calls) == 2:
+                entered.set()
+                release.wait(3)
+            return True
+    
+        def run():
+            try:
+                fetch(heartbeat=heartbeat, wall_seconds=0.5 if state == "wall" else 5)
+            except s.FetchProcessError as exc:
+                failures.append(exc.code)
+    
+        parent = threading.Thread(target=run)
+        parent.start()
+        try:
+>           assert entered.wait(2)
+E           assert False
+E            +  where False = wait(2)
+E            +    where wait = <threading.Event at 0x117485390: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:509: AssertionError
+_ test_watchdog_keeps_final_success_deadline_during_blocked_heartbeat[lease-lease_lost] _
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174eaca0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_watchdog_keeps_final_succ1/vka-fetch-g_yw1970'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1174f6910>
+state = 'lease', code = 'lease_lost'
+
+    @pytest.mark.parametrize("state,code", [("wall", "resource_limit"), ("lease", "lease_lost")])
+    def test_watchdog_keeps_final_success_deadline_during_blocked_heartbeat(
+        owned_child,
+        monkeypatch,
+        state,
+        code,
+    ):
+        factory, children, _ = owned_child
+        factory(fake_success())
+        entered, release = threading.Event(), threading.Event()
+        calls, failures = [], []
+        if state == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.5)
+        monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+    
+        def heartbeat():
+            calls.append(1)
+            if len(calls) == 2:
+                entered.set()
+                release.wait(3)
+            return True
+    
+        def run():
+            try:
+                fetch(heartbeat=heartbeat, wall_seconds=0.5 if state == "wall" else 5)
+            except s.FetchProcessError as exc:
+                failures.append(exc.code)
+    
+        parent = threading.Thread(target=run)
+        parent.start()
+        try:
+>           assert entered.wait(2)
+E           assert False
+E            +  where False = wait(2)
+E            +    where wait = <threading.Event at 0x1174f6390: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:509: AssertionError
+________________ test_raw_boundary_success_is_fully_rehashed[0] ________________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1174eb2e0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_raw_boundary_success_is_f0/vka-fetch-2w7itc7x'])
+size = 0
+
+    @pytest.mark.parametrize("size", [0, s.MAX_RAW])
+    def test_raw_boundary_success_is_fully_rehashed(owned_child, size):
+        factory, _, _ = owned_child
+        digest = hashlib.sha256(b"x" * size).hexdigest()
+        done = good_done(raw_size=size, raw_sha256=digest)
+        # Generate bytes inside the child rather than passing 20MiB in argv.
+        program = fake_success(done, body=b"")
+        program = program.replace(
+            "os.write(int(sys.argv[1]),b'');",
+            f"os.write(int(sys.argv[1]),b'x'*{size});",
+        )
+        factory(program)
+>       result = fetch()
+                 ^^^^^^^
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:531: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:25: in fetch
+    return s.fetch_supervised(URL, **options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+url = 'https://example.com/', allowed_hosts = ['example.com']
+on_attempt = <function fetch.<locals>.<lambda> at 0x1174eab60>
+heartbeat = <function fetch.<locals>.<lambda> at 0x1174eaf20>
+stop = <threading.Event at 0x117420290: unset>, wall_seconds = 5
+
+    def fetch_supervised(
+        url,
+        *,
+        allowed_hosts,
+        on_attempt,
+        heartbeat,
+        stop,
+        wall_seconds=60.0,
+    ):
+        """Return source_fetch's exact seven fields, or a sanitized static code.
+    
+        on_attempt is synchronous in the parent and must durably count before True.
+        False is attempt_limit; any exception/non-bool is monitor_failed. Admission
+        may consume budget without sending HTTP: never refund/retry unknown work.
+        """
+        try:
+            return _fetch_supervised(
+                url,
+                allowed_hosts=allowed_hosts,
+                on_attempt=on_attempt,
+                heartbeat=heartbeat,
+                stop=stop,
+                wall_seconds=wall_seconds,
+            )
+        except (FetchProcessError, EncodingError, sf.FetchError) as exc:
+            code = FetchProcessError(exc.code).code
+        except Exception:
+            code = "fetch_failed"
+        # Raise outside handlers so exception context cannot retain DB/OS secrets.
+>       raise FetchProcessError(code)
+E       vka_core.fetch_supervisor.FetchProcessError: monitor_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/fetch_supervisor.py:444: FetchProcessError
+____________ test_raw_boundary_success_is_fully_rehashed[20971520] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173bff60>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_raw_boundary_success_is_f1/vka-fetch-w4c3xe2i'])
+size = 20971520
+
+    @pytest.mark.parametrize("size", [0, s.MAX_RAW])
+    def test_raw_boundary_success_is_fully_rehashed(owned_child, size):
+        factory, _, _ = owned_child
+        digest = hashlib.sha256(b"x" * size).hexdigest()
+        done = good_done(raw_size=size, raw_sha256=digest)
+        # Generate bytes inside the child rather than passing 20MiB in argv.
+        program = fake_success(done, body=b"")
+        program = program.replace(
+            "os.write(int(sys.argv[1]),b'');",
+            f"os.write(int(sys.argv[1]),b'x'*{size});",
+        )
+        factory(program)
+>       result = fetch()
+                 ^^^^^^^
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:531: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:25: in fetch
+    return s.fetch_supervised(URL, **options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+url = 'https://example.com/', allowed_hosts = ['example.com']
+on_attempt = <function fetch.<locals>.<lambda> at 0x1173bf920>
+heartbeat = <function fetch.<locals>.<lambda> at 0x1173bf240>
+stop = <threading.Event at 0x1174fefd0: unset>, wall_seconds = 5
+
+    def fetch_supervised(
+        url,
+        *,
+        allowed_hosts,
+        on_attempt,
+        heartbeat,
+        stop,
+        wall_seconds=60.0,
+    ):
+        """Return source_fetch's exact seven fields, or a sanitized static code.
+    
+        on_attempt is synchronous in the parent and must durably count before True.
+        False is attempt_limit; any exception/non-bool is monitor_failed. Admission
+        may consume budget without sending HTTP: never refund/retry unknown work.
+        """
+        try:
+            return _fetch_supervised(
+                url,
+                allowed_hosts=allowed_hosts,
+                on_attempt=on_attempt,
+                heartbeat=heartbeat,
+                stop=stop,
+                wall_seconds=wall_seconds,
+            )
+        except (FetchProcessError, EncodingError, sf.FetchError) as exc:
+            code = FetchProcessError(exc.code).code
+        except Exception:
+            code = "fetch_failed"
+        # Raise outside handlers so exception context cannot retain DB/OS secrets.
+>       raise FetchProcessError(code)
+E       vka_core.fetch_supervisor.FetchProcessError: monitor_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/fetch_supervisor.py:444: FetchProcessError
+____________ test_pipelined_attempts_are_rejected_before_admission _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11709e980>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_pipelined_attempts_are_re0/vka-fetch-_e92dakn'])
+
+    def test_pipelined_attempts_are_rejected_before_admission(owned_child):
+        factory, _, _ = owned_child
+        records = b"".join(s._encode(dict(type="attempt", sequence=n, url=URL)) for n in (1, 2))
+        factory(f"import os,time; os.write(1,{records!r}); time.sleep(30)")
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:539: AssertionError
+___________________ test_cancel_in_admission_never_sends_go ____________________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173da3e0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_cancel_in_admission_never0/vka-fetch-72wh8142'])
+
+    def test_cancel_in_admission_never_sends_go(owned_child):
+        factory, children, _ = owned_child
+        factory()
+        stop = threading.Event()
+    
+        def admit(_url):
+            stop.set()
+            return True
+    
+>       with pytest.raises(s.FetchProcessError, match="^stopped$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + stopped
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:552: AssertionError
+________________ test_final_record_cannot_have_trailing_output _________________
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173da2a0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_final_record_cannot_have_0/vka-fetch-gyixxoly'])
+
+    def test_final_record_cannot_have_trailing_output(owned_child):
+        factory, _, _ = owned_child
+        factory(fake_success(trailer="print('{}',flush=True); "))
+>       with pytest.raises(s.FetchProcessError, match="^fetch_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + fetch_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:560: AssertionError
+_______ test_cleanup_failure_at_public_boundary_has_no_exception_context _______
+
+owned_child = (<function owned_child.<locals>.factory at 0x1173d91c0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_cleanup_failure_at_public0/vka-fetch-_wehd4ze'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11740da50>
+
+    def test_cleanup_failure_at_public_boundary_has_no_exception_context(owned_child, monkeypatch):
+        factory, _, _ = owned_child
+        factory(fake_success())
+        original = s._cleanup
+    
+        def cleanup(*args):
+            original(*args)
+            raise OSError("PRIVATE_CLEANUP_PATH")
+    
+        monkeypatch.setattr(s, "_cleanup", cleanup)
+        with pytest.raises(s.FetchProcessError) as caught:
+            fetch()
+        # The normal cleanup helper maps its own errors to monitor_failed; an
+        # unexpected exception is still sanitized by the public fallback.
+>       assert caught.value.code == "fetch_failed" and caught.value.__context__ is None
+E       AssertionError: assert ('monitor_failed' == 'fetch_failed'
+E         
+E         - fetch_failed
+E         + monitor_failed)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_fetch_supervisor.py:578: AssertionError
+__ test_real_worker_signal_reaps_encoding_child_and_removes_private_files[2] ___
+
+tmp_path = PosixPath('/private/var/folders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_real_worker_signal_reaps_0')
+stop_signal = <Signals.SIGINT: 2>
+
+    @pytest.mark.parametrize("stop_signal", [signal.SIGINT, signal.SIGTERM])
+    def test_real_worker_signal_reaps_encoding_child_and_removes_private_files(tmp_path, stop_signal):
+        state = tmp_path / "state.json"
+        env = {key: value for key, value in os.environ.items() if not key.upper().startswith("VKA_")}
+        env.update(
+            VKA_DATABASE_URL="postgresql://synthetic-secret@unused.invalid/vka", TMPDIR=str(tmp_path)
+        )
+        process = subprocess.Popen(
+            [sys.executable, "-c", SIGNAL_HARNESS, str(state)],
+            cwd=tmp_path,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        child = None
+        try:
+            deadline = time.monotonic() + 5
+            while not state.exists() and time.monotonic() < deadline and process.poll() is None:
+                time.sleep(0.01)
+            assert state.exists()
+            child = json.loads(state.read_text())
+            process.send_signal(stop_signal)
+            stdout, stderr = process.communicate(timeout=5)
+            assert process.returncode == 2, stderr
+>           assert "code=stopped" in stderr
+E           AssertionError: assert 'code=stopped' in 'INFO vka_worker started mode=imports\nERROR vka_worker Import encoding failed code=monitor_failed\n'
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_import_worker.py:361: AssertionError
+__ test_real_worker_signal_reaps_encoding_child_and_removes_private_files[15] __
+
+tmp_path = PosixPath('/private/var/folders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_real_worker_signal_reaps_1')
+stop_signal = <Signals.SIGTERM: 15>
+
+    @pytest.mark.parametrize("stop_signal", [signal.SIGINT, signal.SIGTERM])
+    def test_real_worker_signal_reaps_encoding_child_and_removes_private_files(tmp_path, stop_signal):
+        state = tmp_path / "state.json"
+        env = {key: value for key, value in os.environ.items() if not key.upper().startswith("VKA_")}
+        env.update(
+            VKA_DATABASE_URL="postgresql://synthetic-secret@unused.invalid/vka", TMPDIR=str(tmp_path)
+        )
+        process = subprocess.Popen(
+            [sys.executable, "-c", SIGNAL_HARNESS, str(state)],
+            cwd=tmp_path,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        child = None
+        try:
+            deadline = time.monotonic() + 5
+            while not state.exists() and time.monotonic() < deadline and process.poll() is None:
+                time.sleep(0.01)
+            assert state.exists()
+            child = json.loads(state.read_text())
+            process.send_signal(stop_signal)
+            stdout, stderr = process.communicate(timeout=5)
+            assert process.returncode == 2, stderr
+>           assert "code=stopped" in stderr
+E           AssertionError: assert 'code=stopped' in 'INFO vka_worker started mode=imports\nERROR vka_worker Import encoding failed code=monitor_failed\n'
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_import_worker.py:361: AssertionError
+____________ test_real_child_order_private_permissions_and_cleanup _____________
+
+texts = ['甲', '乙'], model_root = PosixPath('unused-model')
+assets = PosixPath('unused-assets')
+heartbeat = <function test_real_child_order_private_permissions_and_cleanup.<locals>.heartbeat at 0x11a091f80>
+stop = <threading.Event at 0x11ab84c90: unset>, wall_seconds = 120
+
+    def encode_vectors(
+        texts: list[str],
+        model_root: Path,
+        assets: Path,
+        heartbeat: Callable[[], bool],
+        stop: threading.Event,
+        wall_seconds: float = MAX_WALL_SECONDS,
+    ) -> list[list[float]]:
+        """Encode in input order, with no background heartbeat or surviving child.
+    
+        RSS is sampled externally; the 4 GiB ceiling is an observed limit rather
+        than an OS allocation reservation. The wall budget includes input/result IO.
+        A watchdog kills the child even if a synchronous heartbeat blocks; returning
+        from that heartbeat still depends on the repository's existing DB timeout.
+        """
+        started = time.monotonic()
+        child = None
+        watchdog = None
+        directory = None
+        last_heartbeat = started
+    
+        def guard(force_heartbeat: bool = False) -> None:
+            nonlocal last_heartbeat
+            if watchdog is not None:
+                watchdog.check()
+            now = time.monotonic()
+            if stop.is_set():
+                raise EncodingError("stopped")
+            if now - started >= wall_seconds:
+                raise EncodingError("resource_limit")
+            if now - last_heartbeat >= LEASE_SECONDS:
+                raise EncodingError("lease_lost")
+            if force_heartbeat or now - last_heartbeat >= HEARTBEAT_SECONDS:
+                try:
+                    renewed = heartbeat()
+                except Exception:
+                    if watchdog is not None:
+                        watchdog.check()
+                    raise EncodingError("monitor_failed") from None
+                if watchdog is not None:
+                    watchdog.check()
+                finished = time.monotonic()
+                if stop.is_set():
+                    raise EncodingError("stopped")
+                if finished - started >= wall_seconds:
+                    raise EncodingError("resource_limit")
+                if not renewed or finished - last_heartbeat >= LEASE_SECONDS:
+                    raise EncodingError("lease_lost")
+                # Start of the call is conservative about time spent returning from DB.
+                last_heartbeat = now
+                if watchdog is not None:
+                    watchdog.renewed(now)
+    
+        try:
+            if (
+                type(wall_seconds) not in (int, float)
+                or not math.isfinite(wall_seconds)
+                or not 0 < wall_seconds <= MAX_WALL_SECONDS
+            ):
+                raise EncodingError()
+            texts = _texts(texts)
+            guard(force_heartbeat=True)
+            directory = Path(tempfile.mkdtemp(prefix="vka-encoding-"))
+            directory.chmod(0o700)
+            input_path, output_path = directory / "input.json", directory / "output.json"
+            _private_json(input_path, texts, MAX_INPUT_BYTES)
+            guard()
+            child = _start_child(
+                _child_command(
+                    input_path, output_path, Path(model_root).absolute(), Path(assets).absolute()
+                )
+            )
+            watchdog = _EncodingWatchdog(child, started, wall_seconds, last_heartbeat, stop)
+            watchdog.start()
+            while True:
+>               guard()
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:359: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:308: in guard
+    watchdog.check()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.local_encoding._EncodingWatchdog object at 0x11ab849d0>
+
+    def check(self) -> None:
+        with self._lock:
+            failure = self._failure
+        if failure is not None:
+>           raise EncodingError(failure)
+E           vka_core.local_encoding.EncodingError: monitor_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:217: EncodingError
+
+During handling of the above exception, another exception occurred:
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11a092ac0>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_real_child_order_private_0/vka-encoding-2bp5t1tv')])
+capfd = <_pytest.capture.CaptureFixture object at 0x11ab86710>
+
+    def test_real_child_order_private_permissions_and_cleanup(tiny_child, capfd):
+        tiny_child.configure(SUCCESS)
+        caller = threading.get_ident()
+        heartbeats = []
+    
+        def heartbeat():
+            heartbeats.append(threading.get_ident())
+            return True
+    
+>       vectors = encode(heartbeat=heartbeat)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:79: in encode
+    return local_encoding.encode_vectors(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:381: in encode_vectors
+    watchdog.close()
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:281: in close
+    self.check()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.local_encoding._EncodingWatchdog object at 0x11ab849d0>
+
+    def check(self) -> None:
+        with self._lock:
+            failure = self._failure
+        if failure is not None:
+>           raise EncodingError(failure)
+E           vka_core.local_encoding.EncodingError: monitor_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:217: EncodingError
+______________ test_real_child_wall_timeout_terminates_and_cleans ______________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11aa69940>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_real_child_wall_timeout_t0/vka-encoding-seb4z_vn')])
+
+    def test_real_child_wall_timeout_terminates_and_cleans(tiny_child):
+        tiny_child.configure("import time; time.sleep(60)")
+>       with pytest.raises(local_encoding.EncodingError, match="^resource_limit$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:109: AssertionError
+____________ test_busy_child_keeps_synchronous_periodic_heartbeats _____________
+
+texts = ['甲', '乙'], model_root = PosixPath('unused-model')
+assets = PosixPath('unused-assets')
+heartbeat = <function test_busy_child_keeps_synchronous_periodic_heartbeats.<locals>.heartbeat at 0x11a086ca0>
+stop = <threading.Event at 0x11a690550: unset>, wall_seconds = 120
+
+    def encode_vectors(
+        texts: list[str],
+        model_root: Path,
+        assets: Path,
+        heartbeat: Callable[[], bool],
+        stop: threading.Event,
+        wall_seconds: float = MAX_WALL_SECONDS,
+    ) -> list[list[float]]:
+        """Encode in input order, with no background heartbeat or surviving child.
+    
+        RSS is sampled externally; the 4 GiB ceiling is an observed limit rather
+        than an OS allocation reservation. The wall budget includes input/result IO.
+        A watchdog kills the child even if a synchronous heartbeat blocks; returning
+        from that heartbeat still depends on the repository's existing DB timeout.
+        """
+        started = time.monotonic()
+        child = None
+        watchdog = None
+        directory = None
+        last_heartbeat = started
+    
+        def guard(force_heartbeat: bool = False) -> None:
+            nonlocal last_heartbeat
+            if watchdog is not None:
+                watchdog.check()
+            now = time.monotonic()
+            if stop.is_set():
+                raise EncodingError("stopped")
+            if now - started >= wall_seconds:
+                raise EncodingError("resource_limit")
+            if now - last_heartbeat >= LEASE_SECONDS:
+                raise EncodingError("lease_lost")
+            if force_heartbeat or now - last_heartbeat >= HEARTBEAT_SECONDS:
+                try:
+                    renewed = heartbeat()
+                except Exception:
+                    if watchdog is not None:
+                        watchdog.check()
+                    raise EncodingError("monitor_failed") from None
+                if watchdog is not None:
+                    watchdog.check()
+                finished = time.monotonic()
+                if stop.is_set():
+                    raise EncodingError("stopped")
+                if finished - started >= wall_seconds:
+                    raise EncodingError("resource_limit")
+                if not renewed or finished - last_heartbeat >= LEASE_SECONDS:
+                    raise EncodingError("lease_lost")
+                # Start of the call is conservative about time spent returning from DB.
+                last_heartbeat = now
+                if watchdog is not None:
+                    watchdog.renewed(now)
+    
+        try:
+            if (
+                type(wall_seconds) not in (int, float)
+                or not math.isfinite(wall_seconds)
+                or not 0 < wall_seconds <= MAX_WALL_SECONDS
+            ):
+                raise EncodingError()
+            texts = _texts(texts)
+            guard(force_heartbeat=True)
+            directory = Path(tempfile.mkdtemp(prefix="vka-encoding-"))
+            directory.chmod(0o700)
+            input_path, output_path = directory / "input.json", directory / "output.json"
+            _private_json(input_path, texts, MAX_INPUT_BYTES)
+            guard()
+            child = _start_child(
+                _child_command(
+                    input_path, output_path, Path(model_root).absolute(), Path(assets).absolute()
+                )
+            )
+            watchdog = _EncodingWatchdog(child, started, wall_seconds, last_heartbeat, stop)
+            watchdog.start()
+            while True:
+>               guard()
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:359: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:308: in guard
+    watchdog.check()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.local_encoding._EncodingWatchdog object at 0x11aba52d0>
+
+    def check(self) -> None:
+        with self._lock:
+            failure = self._failure
+        if failure is not None:
+>           raise EncodingError(failure)
+E           vka_core.local_encoding.EncodingError: monitor_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:217: EncodingError
+
+During handling of the above exception, another exception occurred:
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11a085760>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_busy_child_keeps_synchron0/vka-encoding-sogtbhdp')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11a691d50>
+
+    def test_busy_child_keeps_synchronous_periodic_heartbeats(tiny_child, monkeypatch):
+        tiny_child.configure(
+            SUCCESS
+            + """
+    import time
+    until = time.monotonic() + 0.25
+    while time.monotonic() < until:
+        sum(range(1000))
+    """
+        )
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.03)
+        monkeypatch.setattr(local_encoding, "POLL_SECONDS", 0.01)
+        beats = []
+        caller = threading.get_ident()
+    
+        def heartbeat():
+            beats.append(threading.get_ident())
+            return True
+    
+>       encode(heartbeat=heartbeat)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:79: in encode
+    return local_encoding.encode_vectors(
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:381: in encode_vectors
+    watchdog.close()
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:281: in close
+    self.check()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.local_encoding._EncodingWatchdog object at 0x11aba52d0>
+
+    def check(self) -> None:
+        with self._lock:
+            failure = self._failure
+        if failure is not None:
+>           raise EncodingError(failure)
+E           vka_core.local_encoding.EncodingError: monitor_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/local_encoding.py:217: EncodingError
+__________ test_blocked_heartbeat_cannot_disable_child_watchdog[wall] __________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11a086980>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_blocked_heartbeat_cannot_0/vka-encoding-11wvkk7e')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11a13fd10>
+failure = 'wall'
+
+    @pytest.mark.parametrize("failure", ["wall", "stop", "lease", "rss", "monitor"])
+    def test_blocked_heartbeat_cannot_disable_child_watchdog(tiny_child, monkeypatch, failure):
+        tiny_child.configure("import time; time.sleep(60)")
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.03)
+        monkeypatch.setattr(local_encoding, "LEASE_SECONDS", 0.2 if failure == "lease" else 30)
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        calls = []
+        sample = local_encoding._sample_rss
+    
+        def observe(*args):
+            if entered.is_set():
+                if failure == "rss":
+                    return local_encoding.MAX_RSS_BYTES + 1
+                if failure == "monitor":
+                    raise OSError("private-observation-error")
+            return sample(*args)
+    
+        monkeypatch.setattr(local_encoding, "_sample_rss", observe)
+    
+        def heartbeat():
+            calls.append(threading.get_ident())
+            if len(calls) == 2:
+                entered.set()
+                released = release.wait(3)
+                assert released
+            return True
+    
+        def run():
+            with pytest.raises(local_encoding.EncodingError) as caught:
+                encode(stop=stop, heartbeat=heartbeat, wall_seconds=0.2 if failure == "wall" else 2)
+            return caught.value.code, threading.get_ident()
+    
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(run)
+            try:
+>               assert entered.wait(2), "the second synchronous DB callback must actually block"
+E               AssertionError: the second synchronous DB callback must actually block
+E               assert False
+E                +  where False = wait(2)
+E                +    where wait = <threading.Event at 0x11a2e7c10: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: AssertionError
+__________ test_blocked_heartbeat_cannot_disable_child_watchdog[stop] __________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11a084ae0>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_blocked_heartbeat_cannot_1/vka-encoding-2vnr3ucl')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11a039a50>
+failure = 'stop'
+
+    @pytest.mark.parametrize("failure", ["wall", "stop", "lease", "rss", "monitor"])
+    def test_blocked_heartbeat_cannot_disable_child_watchdog(tiny_child, monkeypatch, failure):
+        tiny_child.configure("import time; time.sleep(60)")
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.03)
+        monkeypatch.setattr(local_encoding, "LEASE_SECONDS", 0.2 if failure == "lease" else 30)
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        calls = []
+        sample = local_encoding._sample_rss
+    
+        def observe(*args):
+            if entered.is_set():
+                if failure == "rss":
+                    return local_encoding.MAX_RSS_BYTES + 1
+                if failure == "monitor":
+                    raise OSError("private-observation-error")
+            return sample(*args)
+    
+        monkeypatch.setattr(local_encoding, "_sample_rss", observe)
+    
+        def heartbeat():
+            calls.append(threading.get_ident())
+            if len(calls) == 2:
+                entered.set()
+                released = release.wait(3)
+                assert released
+            return True
+    
+        def run():
+            with pytest.raises(local_encoding.EncodingError) as caught:
+                encode(stop=stop, heartbeat=heartbeat, wall_seconds=0.2 if failure == "wall" else 2)
+            return caught.value.code, threading.get_ident()
+    
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(run)
+            try:
+>               assert entered.wait(2), "the second synchronous DB callback must actually block"
+E               AssertionError: the second synchronous DB callback must actually block
+E               assert False
+E                +  where False = wait(2)
+E                +    where wait = <threading.Event at 0x11a03bf10: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: AssertionError
+_________ test_blocked_heartbeat_cannot_disable_child_watchdog[lease] __________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11a0859e0>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_blocked_heartbeat_cannot_2/vka-encoding-dhuw1jxe')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11a3f3550>
+failure = 'lease'
+
+    @pytest.mark.parametrize("failure", ["wall", "stop", "lease", "rss", "monitor"])
+    def test_blocked_heartbeat_cannot_disable_child_watchdog(tiny_child, monkeypatch, failure):
+        tiny_child.configure("import time; time.sleep(60)")
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.03)
+        monkeypatch.setattr(local_encoding, "LEASE_SECONDS", 0.2 if failure == "lease" else 30)
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        calls = []
+        sample = local_encoding._sample_rss
+    
+        def observe(*args):
+            if entered.is_set():
+                if failure == "rss":
+                    return local_encoding.MAX_RSS_BYTES + 1
+                if failure == "monitor":
+                    raise OSError("private-observation-error")
+            return sample(*args)
+    
+        monkeypatch.setattr(local_encoding, "_sample_rss", observe)
+    
+        def heartbeat():
+            calls.append(threading.get_ident())
+            if len(calls) == 2:
+                entered.set()
+                released = release.wait(3)
+                assert released
+            return True
+    
+        def run():
+            with pytest.raises(local_encoding.EncodingError) as caught:
+                encode(stop=stop, heartbeat=heartbeat, wall_seconds=0.2 if failure == "wall" else 2)
+            return caught.value.code, threading.get_ident()
+    
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(run)
+            try:
+>               assert entered.wait(2), "the second synchronous DB callback must actually block"
+E               AssertionError: the second synchronous DB callback must actually block
+E               assert False
+E                +  where False = wait(2)
+E                +    where wait = <threading.Event at 0x11a10fe10: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: AssertionError
+__________ test_blocked_heartbeat_cannot_disable_child_watchdog[rss] ___________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11a085440>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_blocked_heartbeat_cannot_3/vka-encoding-ktqeheww')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11a13c2d0>
+failure = 'rss'
+
+    @pytest.mark.parametrize("failure", ["wall", "stop", "lease", "rss", "monitor"])
+    def test_blocked_heartbeat_cannot_disable_child_watchdog(tiny_child, monkeypatch, failure):
+        tiny_child.configure("import time; time.sleep(60)")
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.03)
+        monkeypatch.setattr(local_encoding, "LEASE_SECONDS", 0.2 if failure == "lease" else 30)
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        calls = []
+        sample = local_encoding._sample_rss
+    
+        def observe(*args):
+            if entered.is_set():
+                if failure == "rss":
+                    return local_encoding.MAX_RSS_BYTES + 1
+                if failure == "monitor":
+                    raise OSError("private-observation-error")
+            return sample(*args)
+    
+        monkeypatch.setattr(local_encoding, "_sample_rss", observe)
+    
+        def heartbeat():
+            calls.append(threading.get_ident())
+            if len(calls) == 2:
+                entered.set()
+                released = release.wait(3)
+                assert released
+            return True
+    
+        def run():
+            with pytest.raises(local_encoding.EncodingError) as caught:
+                encode(stop=stop, heartbeat=heartbeat, wall_seconds=0.2 if failure == "wall" else 2)
+            return caught.value.code, threading.get_ident()
+    
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(run)
+            try:
+>               assert entered.wait(2), "the second synchronous DB callback must actually block"
+E               AssertionError: the second synchronous DB callback must actually block
+E               assert False
+E                +  where False = wait(2)
+E                +    where wait = <threading.Event at 0x11a2e5510: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: AssertionError
+________ test_blocked_heartbeat_cannot_disable_child_watchdog[monitor] _________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11a091080>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_blocked_heartbeat_cannot_4/vka-encoding-_ob17ahy')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11a303850>
+failure = 'monitor'
+
+    @pytest.mark.parametrize("failure", ["wall", "stop", "lease", "rss", "monitor"])
+    def test_blocked_heartbeat_cannot_disable_child_watchdog(tiny_child, monkeypatch, failure):
+        tiny_child.configure("import time; time.sleep(60)")
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.03)
+        monkeypatch.setattr(local_encoding, "LEASE_SECONDS", 0.2 if failure == "lease" else 30)
+        entered, release, stop = threading.Event(), threading.Event(), threading.Event()
+        calls = []
+        sample = local_encoding._sample_rss
+    
+        def observe(*args):
+            if entered.is_set():
+                if failure == "rss":
+                    return local_encoding.MAX_RSS_BYTES + 1
+                if failure == "monitor":
+                    raise OSError("private-observation-error")
+            return sample(*args)
+    
+        monkeypatch.setattr(local_encoding, "_sample_rss", observe)
+    
+        def heartbeat():
+            calls.append(threading.get_ident())
+            if len(calls) == 2:
+                entered.set()
+                released = release.wait(3)
+                assert released
+            return True
+    
+        def run():
+            with pytest.raises(local_encoding.EncodingError) as caught:
+                encode(stop=stop, heartbeat=heartbeat, wall_seconds=0.2 if failure == "wall" else 2)
+            return caught.value.code, threading.get_ident()
+    
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(run)
+            try:
+>               assert entered.wait(2), "the second synchronous DB callback must actually block"
+E               AssertionError: the second synchronous DB callback must actually block
+E               assert False
+E                +  where False = wait(2)
+E                +    where wait = <threading.Event at 0x11a3019d0: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:176: AssertionError
+________ test_real_child_resource_observation_and_lease_failures[lease] ________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11a090e00>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_real_child_resource_obser3/vka-encoding-y8uz9_k7')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11aa48f90>
+failure = 'lease'
+
+    @pytest.mark.parametrize("failure", ["rss", "monitor", "heartbeat_error", "lease"])
+    def test_real_child_resource_observation_and_lease_failures(tiny_child, monkeypatch, failure):
+        tiny_child.configure("import time; time.sleep(60)")
+        monkeypatch.setattr(local_encoding, "HEARTBEAT_SECONDS", 0.01)
+        calls = 0
+    
+        def heartbeat():
+            nonlocal calls
+            calls += 1
+            if calls > 1 and failure == "heartbeat_error":
+                raise OSError("private-DSN-and-text")
+            return calls == 1 or failure != "lease"
+    
+        if failure == "rss":
+            monkeypatch.setattr(
+                local_encoding, "_sample_rss", lambda *args: local_encoding.MAX_RSS_BYTES + 1
+            )
+        elif failure == "monitor":
+    
+            def broken(*args):
+                raise local_encoding.EncodingError("monitor_failed")
+    
+            monkeypatch.setattr(local_encoding, "_sample_rss", broken)
+        code = {"rss": "resource_limit", "lease": "lease_lost"}.get(failure, "monitor_failed")
+>       with pytest.raises(local_encoding.EncodingError, match=f"^{code}$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + lease_lost
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:249: AssertionError
+_______________________ test_deadline_covers_result_read _______________________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11a091260>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_deadline_covers_result_re0/vka-encoding-0bbrb7nc')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11ac0e450>
+
+    def test_deadline_covers_result_read(tiny_child, monkeypatch):
+        tiny_child.configure(SUCCESS)
+        read = local_encoding._bounded_json
+    
+        def slow_read(*args):
+            value = read(*args)
+            time.sleep(0.3)
+            return value
+    
+        monkeypatch.setattr(local_encoding, "_bounded_json", slow_read)
+>       with pytest.raises(local_encoding.EncodingError, match="^resource_limit$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:340: AssertionError
+______________ test_parent_rejects_untrusted_child_results[count] ______________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11a091b20>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_rejects_untrusted_0/vka-encoding-escssl3a')])
+bad = 'count'
+
+    @pytest.mark.parametrize("bad", ["count", "dimension", "nonfinite", "norm", "bool", "size"])
+    def test_parent_rejects_untrusted_child_results(tiny_child, bad):
+        mutation = {
+            "count": "vectors.pop()",
+            "dimension": "vectors[0].pop()",
+            "nonfinite": "vectors[0][0] = float('nan')",
+            "norm": "vectors[0][0] = 2.0",
+            "bool": "vectors[0][0] = True",
+            "size": "vectors = 'x' * (3 * 1024**2)",
+        }[bad]
+        tiny_child.configure(SUCCESS + "\n" + mutation + "\noutput.write_text(json.dumps(vectors))")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: AssertionError
+____________ test_parent_rejects_untrusted_child_results[dimension] ____________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11a0918a0>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_rejects_untrusted_1/vka-encoding-8yythx3_')])
+bad = 'dimension'
+
+    @pytest.mark.parametrize("bad", ["count", "dimension", "nonfinite", "norm", "bool", "size"])
+    def test_parent_rejects_untrusted_child_results(tiny_child, bad):
+        mutation = {
+            "count": "vectors.pop()",
+            "dimension": "vectors[0].pop()",
+            "nonfinite": "vectors[0][0] = float('nan')",
+            "norm": "vectors[0][0] = 2.0",
+            "bool": "vectors[0][0] = True",
+            "size": "vectors = 'x' * (3 * 1024**2)",
+        }[bad]
+        tiny_child.configure(SUCCESS + "\n" + mutation + "\noutput.write_text(json.dumps(vectors))")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: AssertionError
+____________ test_parent_rejects_untrusted_child_results[nonfinite] ____________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11a093ec0>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_rejects_untrusted_2/vka-encoding-6hgej5s_')])
+bad = 'nonfinite'
+
+    @pytest.mark.parametrize("bad", ["count", "dimension", "nonfinite", "norm", "bool", "size"])
+    def test_parent_rejects_untrusted_child_results(tiny_child, bad):
+        mutation = {
+            "count": "vectors.pop()",
+            "dimension": "vectors[0].pop()",
+            "nonfinite": "vectors[0][0] = float('nan')",
+            "norm": "vectors[0][0] = 2.0",
+            "bool": "vectors[0][0] = True",
+            "size": "vectors = 'x' * (3 * 1024**2)",
+        }[bad]
+        tiny_child.configure(SUCCESS + "\n" + mutation + "\noutput.write_text(json.dumps(vectors))")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: AssertionError
+______________ test_parent_rejects_untrusted_child_results[norm] _______________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11ab5fe20>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_rejects_untrusted_3/vka-encoding-3xey0vuw')])
+bad = 'norm'
+
+    @pytest.mark.parametrize("bad", ["count", "dimension", "nonfinite", "norm", "bool", "size"])
+    def test_parent_rejects_untrusted_child_results(tiny_child, bad):
+        mutation = {
+            "count": "vectors.pop()",
+            "dimension": "vectors[0].pop()",
+            "nonfinite": "vectors[0][0] = float('nan')",
+            "norm": "vectors[0][0] = 2.0",
+            "bool": "vectors[0][0] = True",
+            "size": "vectors = 'x' * (3 * 1024**2)",
+        }[bad]
+        tiny_child.configure(SUCCESS + "\n" + mutation + "\noutput.write_text(json.dumps(vectors))")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: AssertionError
+______________ test_parent_rejects_untrusted_child_results[bool] _______________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11ab5d120>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_rejects_untrusted_4/vka-encoding-dw2_s30y')])
+bad = 'bool'
+
+    @pytest.mark.parametrize("bad", ["count", "dimension", "nonfinite", "norm", "bool", "size"])
+    def test_parent_rejects_untrusted_child_results(tiny_child, bad):
+        mutation = {
+            "count": "vectors.pop()",
+            "dimension": "vectors[0].pop()",
+            "nonfinite": "vectors[0][0] = float('nan')",
+            "norm": "vectors[0][0] = 2.0",
+            "bool": "vectors[0][0] = True",
+            "size": "vectors = 'x' * (3 * 1024**2)",
+        }[bad]
+        tiny_child.configure(SUCCESS + "\n" + mutation + "\noutput.write_text(json.dumps(vectors))")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: AssertionError
+______________ test_parent_rejects_untrusted_child_results[size] _______________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11ab5e340>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_parent_rejects_untrusted_5/vka-encoding-f7u4ewfc')])
+bad = 'size'
+
+    @pytest.mark.parametrize("bad", ["count", "dimension", "nonfinite", "norm", "bool", "size"])
+    def test_parent_rejects_untrusted_child_results(tiny_child, bad):
+        mutation = {
+            "count": "vectors.pop()",
+            "dimension": "vectors[0].pop()",
+            "nonfinite": "vectors[0][0] = float('nan')",
+            "norm": "vectors[0][0] = 2.0",
+            "bool": "vectors[0][0] = True",
+            "size": "vectors = 'x' * (3 * 1024**2)",
+        }[bad]
+        tiny_child.configure(SUCCESS + "\n" + mutation + "\noutput.write_text(json.dumps(vectors))")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:356: AssertionError
+______________ test_child_failure_and_launch_failure_do_not_leak _______________
+
+tiny_child = namespace(configure=<function tiny_child.<locals>.configure at 0x11ab5d300>, cleanup=<function tiny_child.<locals>.che.../vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_child_failure_and_launch_0/vka-encoding-bqtifv8q')])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11a5c65d0>
+capfd = <_pytest.capture.CaptureFixture object at 0x11aa2fd90>
+
+    def test_child_failure_and_launch_failure_do_not_leak(tiny_child, monkeypatch, capfd):
+        tiny_child.configure("raise RuntimeError('private-text-and-path')")
+>       with pytest.raises(local_encoding.EncodingError, match="^encoding_failed$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encoding_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_encoding.py:363: AssertionError
+____________ test_actual_parser_nfc_private_files_and_no_parent_env ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11f68c6d0>
+tmp_path = PosixPath('/private/var/folders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_actual_parser_nfc_private0')
+
+    def test_actual_parser_nfc_private_files_and_no_parent_env(monkeypatch, tmp_path):
+        original = s._start_parser
+        seen = []
+        marker = tmp_path / "startup-ran"
+        (tmp_path / "sitecustomize.py").write_text(
+            "from pathlib import Path\nPath(" + repr(str(marker)) + ").touch()\n"
+        )
+        monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+        monkeypatch.setenv("OPENAI_API_KEY", "synthetic-do-not-inherit")
+    
+        def start(inp, out, media, cwd):
+            assert stat.S_IMODE(cwd.stat().st_mode) == 0o700
+            assert stat.S_IMODE(os.fstat(inp.fileno()).st_mode) == 0o600
+            assert stat.S_IMODE(os.fstat(out.fileno()).st_mode) == 0o600
+            child = original(inp, out, media, cwd)
+            seen.append((cwd, child))
+            return child
+    
+        monkeypatch.setattr(s, "_start_parser", start)
+        calls = []
+>       result = s.parse_source(
+            "e\u0301\r\n资料".encode(), "text/plain", lambda: calls.append(1) or True, threading.Event()
+        )
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/source_supervisor.py:317: in parse_source
+    _cleanup(watchdog, child, (input_file, output_file), directory)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+watchdog = <vka_core.source_supervisor._Watchdog object at 0x11f2d5090>
+child = <Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-knowledge-assist...>
+files = (<_io.BufferedRandom name=11>, <_io.BufferedRandom name=12>)
+directory = PosixPath('/var/folders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/vka-source-rn9clit5')
+
+    def _cleanup(watchdog, child, files, directory):
+        """Attempt every owned cleanup; never expose OS paths or exception text."""
+        failure = None
+        if watchdog:
+            try:
+                watchdog.close()
+            except SourceProcessError as exc:
+                failure = exc.code
+            except Exception:
+                failure = "monitor_failed"
+        if child:
+            try:
+                _reap_child(child)
+            except Exception:
+                failure = "monitor_failed"
+        for file in files:
+            if file:
+                try:
+                    file.close()
+                except Exception:
+                    failure = "monitor_failed"
+        if directory:
+            try:
+                shutil.rmtree(directory)
+            except Exception:
+                failure = "monitor_failed"
+        if failure:
+>           raise SourceProcessError(failure) from None
+E           vka_core.source_supervisor.SourceProcessError: monitor_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/source_supervisor.py:232: SourceProcessError
+_________ test_owned_process_is_killed_and_reaped[wall-resource_limit] _________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f759940>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_owned_process_is_killed_a0/vka-source-1mez1fws'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11f18b510>
+cause = 'wall', code = 'resource_limit'
+
+    @pytest.mark.parametrize(
+        "cause,code",
+        [
+            ("wall", "resource_limit"),
+            ("rss", "resource_limit"),
+            ("output", "resource_limit"),
+            ("stop", "stopped"),
+            ("monitor", "monitor_failed"),
+            ("lease", "lease_lost"),
+        ],
+    )
+    def test_owned_process_is_killed_and_reaped(owned_child, monkeypatch, cause, code):
+        factory, children, _ = owned_child
+        program = "import time; time.sleep(30)"
+        event = threading.Event()
+        wall = 0.3 if cause == "wall" else 5
+        if cause == "output":
+            program = "import os,time; os.write(1,b'x'*600000); time.sleep(30)"
+        if cause == "rss":
+            monkeypatch.setattr(s, "MAX_RSS", 1024 * 1024)
+            program = "import time; blob=bytearray(8*1024*1024); time.sleep(30)"
+        if cause == "monitor":
+    
+            def broken(*args):
+                raise s.EncodingError("monitor_failed")
+    
+            monkeypatch.setattr(s, "_sample_rss", broken)
+        if cause == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.2)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        factory(program)
+        timer = threading.Timer(0.15, event.set) if cause == "stop" else None
+        if timer:
+            timer.start()
+        try:
+            before = time.monotonic()
+>           with pytest.raises(s.SourceProcessError, match="^" + code + "$"):
+E           AssertionError: 
+E           - monitor_failed
+E           + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:197: AssertionError
+_________ test_owned_process_is_killed_and_reaped[rss-resource_limit] __________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f75ab60>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_owned_process_is_killed_a1/vka-source-w5qmozv3'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11f15a310>
+cause = 'rss', code = 'resource_limit'
+
+    @pytest.mark.parametrize(
+        "cause,code",
+        [
+            ("wall", "resource_limit"),
+            ("rss", "resource_limit"),
+            ("output", "resource_limit"),
+            ("stop", "stopped"),
+            ("monitor", "monitor_failed"),
+            ("lease", "lease_lost"),
+        ],
+    )
+    def test_owned_process_is_killed_and_reaped(owned_child, monkeypatch, cause, code):
+        factory, children, _ = owned_child
+        program = "import time; time.sleep(30)"
+        event = threading.Event()
+        wall = 0.3 if cause == "wall" else 5
+        if cause == "output":
+            program = "import os,time; os.write(1,b'x'*600000); time.sleep(30)"
+        if cause == "rss":
+            monkeypatch.setattr(s, "MAX_RSS", 1024 * 1024)
+            program = "import time; blob=bytearray(8*1024*1024); time.sleep(30)"
+        if cause == "monitor":
+    
+            def broken(*args):
+                raise s.EncodingError("monitor_failed")
+    
+            monkeypatch.setattr(s, "_sample_rss", broken)
+        if cause == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.2)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        factory(program)
+        timer = threading.Timer(0.15, event.set) if cause == "stop" else None
+        if timer:
+            timer.start()
+        try:
+            before = time.monotonic()
+>           with pytest.raises(s.SourceProcessError, match="^" + code + "$"):
+E           AssertionError: 
+E           - monitor_failed
+E           + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:197: AssertionError
+________ test_owned_process_is_killed_and_reaped[output-resource_limit] ________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f65cb80>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_owned_process_is_killed_a2/vka-source-dm5ucsp1'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11f5f99d0>
+cause = 'output', code = 'resource_limit'
+
+    @pytest.mark.parametrize(
+        "cause,code",
+        [
+            ("wall", "resource_limit"),
+            ("rss", "resource_limit"),
+            ("output", "resource_limit"),
+            ("stop", "stopped"),
+            ("monitor", "monitor_failed"),
+            ("lease", "lease_lost"),
+        ],
+    )
+    def test_owned_process_is_killed_and_reaped(owned_child, monkeypatch, cause, code):
+        factory, children, _ = owned_child
+        program = "import time; time.sleep(30)"
+        event = threading.Event()
+        wall = 0.3 if cause == "wall" else 5
+        if cause == "output":
+            program = "import os,time; os.write(1,b'x'*600000); time.sleep(30)"
+        if cause == "rss":
+            monkeypatch.setattr(s, "MAX_RSS", 1024 * 1024)
+            program = "import time; blob=bytearray(8*1024*1024); time.sleep(30)"
+        if cause == "monitor":
+    
+            def broken(*args):
+                raise s.EncodingError("monitor_failed")
+    
+            monkeypatch.setattr(s, "_sample_rss", broken)
+        if cause == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.2)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        factory(program)
+        timer = threading.Timer(0.15, event.set) if cause == "stop" else None
+        if timer:
+            timer.start()
+        try:
+            before = time.monotonic()
+>           with pytest.raises(s.SourceProcessError, match="^" + code + "$"):
+E           AssertionError: 
+E           - monitor_failed
+E           + resource_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:197: AssertionError
+____________ test_owned_process_is_killed_and_reaped[stop-stopped] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f65ff60>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_owned_process_is_killed_a3/vka-source-6j5241ks'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11f228e90>
+cause = 'stop', code = 'stopped'
+
+    @pytest.mark.parametrize(
+        "cause,code",
+        [
+            ("wall", "resource_limit"),
+            ("rss", "resource_limit"),
+            ("output", "resource_limit"),
+            ("stop", "stopped"),
+            ("monitor", "monitor_failed"),
+            ("lease", "lease_lost"),
+        ],
+    )
+    def test_owned_process_is_killed_and_reaped(owned_child, monkeypatch, cause, code):
+        factory, children, _ = owned_child
+        program = "import time; time.sleep(30)"
+        event = threading.Event()
+        wall = 0.3 if cause == "wall" else 5
+        if cause == "output":
+            program = "import os,time; os.write(1,b'x'*600000); time.sleep(30)"
+        if cause == "rss":
+            monkeypatch.setattr(s, "MAX_RSS", 1024 * 1024)
+            program = "import time; blob=bytearray(8*1024*1024); time.sleep(30)"
+        if cause == "monitor":
+    
+            def broken(*args):
+                raise s.EncodingError("monitor_failed")
+    
+            monkeypatch.setattr(s, "_sample_rss", broken)
+        if cause == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.2)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        factory(program)
+        timer = threading.Timer(0.15, event.set) if cause == "stop" else None
+        if timer:
+            timer.start()
+        try:
+            before = time.monotonic()
+>           with pytest.raises(s.SourceProcessError, match="^" + code + "$"):
+E           AssertionError: 
+E           - monitor_failed
+E           + stopped
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:197: AssertionError
+__________ test_owned_process_is_killed_and_reaped[lease-lease_lost] ___________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f65cd60>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_owned_process_is_killed_a5/vka-source-0lu5bnnx'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11f3d36d0>
+cause = 'lease', code = 'lease_lost'
+
+    @pytest.mark.parametrize(
+        "cause,code",
+        [
+            ("wall", "resource_limit"),
+            ("rss", "resource_limit"),
+            ("output", "resource_limit"),
+            ("stop", "stopped"),
+            ("monitor", "monitor_failed"),
+            ("lease", "lease_lost"),
+        ],
+    )
+    def test_owned_process_is_killed_and_reaped(owned_child, monkeypatch, cause, code):
+        factory, children, _ = owned_child
+        program = "import time; time.sleep(30)"
+        event = threading.Event()
+        wall = 0.3 if cause == "wall" else 5
+        if cause == "output":
+            program = "import os,time; os.write(1,b'x'*600000); time.sleep(30)"
+        if cause == "rss":
+            monkeypatch.setattr(s, "MAX_RSS", 1024 * 1024)
+            program = "import time; blob=bytearray(8*1024*1024); time.sleep(30)"
+        if cause == "monitor":
+    
+            def broken(*args):
+                raise s.EncodingError("monitor_failed")
+    
+            monkeypatch.setattr(s, "_sample_rss", broken)
+        if cause == "lease":
+            monkeypatch.setattr(s, "LEASE_SECONDS", 0.2)
+            monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 10)
+        factory(program)
+        timer = threading.Timer(0.15, event.set) if cause == "stop" else None
+        if timer:
+            timer.start()
+        try:
+            before = time.monotonic()
+>           with pytest.raises(s.SourceProcessError, match="^" + code + "$"):
+E           AssertionError: 
+E           - monitor_failed
+E           + lease_lost
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:197: AssertionError
+______________ test_watchdog_kills_while_parent_heartbeat_blocked ______________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f65c900>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_watchdog_kills_while_pare0/vka-source-0732v9u7'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11fa602d0>
+
+    def test_watchdog_kills_while_parent_heartbeat_blocked(owned_child, monkeypatch):
+        factory, children, _ = owned_child
+        factory("import time; time.sleep(30)")
+        monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 0.01)
+        entered, release = threading.Event(), threading.Event()
+        calls, failures = [], []
+    
+        def heartbeat():
+            calls.append(1)
+            if len(calls) == 2:
+                entered.set()
+                release.wait(3)
+            return True
+    
+        def run():
+            try:
+                s.parse_source(b"x", "text/plain", heartbeat, threading.Event(), wall_seconds=0.4)
+            except s.SourceProcessError as exc:
+                failures.append(exc.code)
+    
+        parent = threading.Thread(target=run)
+        parent.start()
+        try:
+>           assert entered.wait(2)
+E           assert False
+E            +  where False = wait(2)
+E            +    where wait = <threading.Event at 0x11f9adc10: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:229: AssertionError
+_______________ test_static_child_error_roundtrip[content_limit] _______________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f65e980>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_roundt0/vka-source-woggrv_k'])
+code = 'content_limit'
+
+    @pytest.mark.parametrize("code", sorted(s.PARSE_CODES))
+    def test_static_child_error_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        payload = json.dumps({"error": {"code": code}})
+        factory("import sys; print(" + repr(payload) + "); sys.exit(2)")
+>       with pytest.raises(s.SourceProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + content_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:244: AssertionError
+_______________ test_static_child_error_roundtrip[encrypted_pdf] _______________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f65cc20>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_roundt1/vka-source-oltcv18f'])
+code = 'encrypted_pdf'
+
+    @pytest.mark.parametrize("code", sorted(s.PARSE_CODES))
+    def test_static_child_error_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        payload = json.dumps({"error": {"code": code}})
+        factory("import sys; print(" + repr(payload) + "); sys.exit(2)")
+>       with pytest.raises(s.SourceProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + encrypted_pdf
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:244: AssertionError
+______________ test_static_child_error_roundtrip[invalid_source] _______________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f65e660>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_roundt2/vka-source-p45asf4f'])
+code = 'invalid_source'
+
+    @pytest.mark.parametrize("code", sorted(s.PARSE_CODES))
+    def test_static_child_error_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        payload = json.dumps({"error": {"code": code}})
+        factory("import sys; print(" + repr(payload) + "); sys.exit(2)")
+>       with pytest.raises(s.SourceProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + invalid_source
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:244: AssertionError
+__________________ test_static_child_error_roundtrip[no_text] __________________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f65c720>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_roundt3/vka-source-z2gcjzj1'])
+code = 'no_text'
+
+    @pytest.mark.parametrize("code", sorted(s.PARSE_CODES))
+    def test_static_child_error_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        payload = json.dumps({"error": {"code": code}})
+        factory("import sys; print(" + repr(payload) + "); sys.exit(2)")
+>       with pytest.raises(s.SourceProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + no_text
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:244: AssertionError
+________________ test_static_child_error_roundtrip[page_limit] _________________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f65f420>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_roundt4/vka-source-i76g0lj5'])
+code = 'page_limit'
+
+    @pytest.mark.parametrize("code", sorted(s.PARSE_CODES))
+    def test_static_child_error_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        payload = json.dumps({"error": {"code": code}})
+        factory("import sys; print(" + repr(payload) + "); sys.exit(2)")
+>       with pytest.raises(s.SourceProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + page_limit
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:244: AssertionError
+_______________ test_static_child_error_roundtrip[parse_failed] ________________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f65f4c0>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_roundt5/vka-source-ko1yiiu1'])
+code = 'parse_failed'
+
+    @pytest.mark.parametrize("code", sorted(s.PARSE_CODES))
+    def test_static_child_error_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        payload = json.dumps({"error": {"code": code}})
+        factory("import sys; print(" + repr(payload) + "); sys.exit(2)")
+>       with pytest.raises(s.SourceProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + parse_failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:244: AssertionError
+_____________ test_static_child_error_roundtrip[unsupported_media] _____________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f65ef20>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_static_child_error_roundt6/vka-source-02tcimut'])
+code = 'unsupported_media'
+
+    @pytest.mark.parametrize("code", sorted(s.PARSE_CODES))
+    def test_static_child_error_roundtrip(owned_child, code):
+        factory, _, _ = owned_child
+        payload = json.dumps({"error": {"code": code}})
+        factory("import sys; print(" + repr(payload) + "); sys.exit(2)")
+>       with pytest.raises(s.SourceProcessError, match="^" + code + "$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + unsupported_media
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:244: AssertionError
+___________________ test_zero_exit_success_needs_final_lease ___________________
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f508f40>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_zero_exit_success_needs_f0/vka-source-lmjnw6gp'])
+
+    def test_zero_exit_success_needs_final_lease(owned_child):
+        factory, _, _ = owned_child
+        factory("print(" + repr(json.dumps(output())) + ")")
+        calls = []
+>       with pytest.raises(s.SourceProcessError, match="^lease_lost$"):
+E       AssertionError: 
+E       - monitor_failed
+E       + lease_lost
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:295: AssertionError
+______ test_persistent_monitor_failure_kills_child_while_callback_blocks _______
+
+owned_child = (<function owned_child.<locals>.factory at 0x11f509080>, [<Popen: returncode: -9 args: ['/Users/zyb/Desktop/mcp/voice-...ers/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-237/test_persistent_monitor_failur0/vka-source-vupldvyk'])
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11f39bb50>
+capfd = <_pytest.capture.CaptureFixture object at 0x11f39b210>
+
+    def test_persistent_monitor_failure_kills_child_while_callback_blocks(
+        owned_child, monkeypatch, capfd
+    ):
+        factory, children, _ = owned_child
+        factory("import time; time.sleep(30)")
+        monkeypatch.setattr(s, "HEARTBEAT_SECONDS", 0.01)
+        entered, release = threading.Event(), threading.Event()
+        calls, failures = [], []
+        real_fstat = os.fstat
+    
+        def broken_monitor(fd):
+            if entered.is_set() and threading.current_thread().name == "vka-source-watchdog":
+                raise OSError("SYNTHETIC_SECRET_STORAGE_PATH")
+            return real_fstat(fd)
+    
+        monkeypatch.setattr(s.os, "fstat", broken_monitor)
+    
+        def heartbeat():
+            calls.append(1)
+            if len(calls) == 2:
+                entered.set()
+                release.wait(5)
+            return True
+    
+        def run():
+            try:
+                s.parse_source(b"x", "text/plain", heartbeat, threading.Event(), wall_seconds=2)
+            except s.SourceProcessError as exc:
+                failures.append(exc.code)
+    
+        parent = threading.Thread(target=run)
+        parent.start()
+        try:
+>           assert entered.wait(2)
+E           assert False
+E            +  where False = wait(2)
+E            +    where wait = <threading.Event at 0x11f39bdd0: unset>.wait
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_supervisor.py:354: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_fetch_supervisor.py::test_real_fetch_child_redirect_and_parent_admission
+FAILED tests/test_fetch_supervisor.py::test_parent_refusal_or_error_never_ack[False-attempt_limit]
+FAILED tests/test_fetch_supervisor.py::test_real_fetch_dns_and_http_hang_are_killed[dns_hang]
+FAILED tests/test_fetch_supervisor.py::test_real_fetch_dns_and_http_hang_are_killed[http_hang]
+FAILED tests/test_fetch_supervisor.py::test_owned_process_killed_by_each_monitor[wall-resource_limit]
+FAILED tests/test_fetch_supervisor.py::test_owned_process_killed_by_each_monitor[rss-resource_limit]
+FAILED tests/test_fetch_supervisor.py::test_owned_process_killed_by_each_monitor[output-resource_limit]
+FAILED tests/test_fetch_supervisor.py::test_owned_process_killed_by_each_monitor[raw-resource_limit]
+FAILED tests/test_fetch_supervisor.py::test_owned_process_killed_by_each_monitor[stop-stopped]
+FAILED tests/test_fetch_supervisor.py::test_owned_process_killed_by_each_monitor[lease-lease_lost]
+FAILED tests/test_fetch_supervisor.py::test_watchdog_kills_independently_of_blocked_parent_callback[admission-wall-resource_limit]
+FAILED tests/test_fetch_supervisor.py::test_watchdog_kills_independently_of_blocked_parent_callback[admission-lease-lease_lost]
+FAILED tests/test_fetch_supervisor.py::test_watchdog_kills_independently_of_blocked_parent_callback[heartbeat-wall-resource_limit]
+FAILED tests/test_fetch_supervisor.py::test_watchdog_kills_independently_of_blocked_parent_callback[admission-stop-stopped]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change0]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change1]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change2]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change3]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change4]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change5]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change6]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change7]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change8]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change9]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change10]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change11]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change12]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change13]
+FAILED tests/test_fetch_supervisor.py::test_parent_revalidates_every_success_field[change14]
+FAILED tests/test_fetch_supervisor.py::test_bad_attempt_sequence_never_calls_admission[0]
+FAILED tests/test_fetch_supervisor.py::test_bad_attempt_sequence_never_calls_admission[2]
+FAILED tests/test_fetch_supervisor.py::test_bad_attempt_sequence_never_calls_admission[True]
+FAILED tests/test_fetch_supervisor.py::test_bad_attempt_sequence_never_calls_admission[1]
+FAILED tests/test_fetch_supervisor.py::test_invalid_attempt_url_or_shape_never_calls_admission[record0]
+FAILED tests/test_fetch_supervisor.py::test_invalid_attempt_url_or_shape_never_calls_admission[record1]
+FAILED tests/test_fetch_supervisor.py::test_invalid_attempt_url_or_shape_never_calls_admission[record2]
+FAILED tests/test_fetch_supervisor.py::test_invalid_attempt_url_or_shape_never_calls_admission[record3]
+FAILED tests/test_fetch_supervisor.py::test_duplicate_sequence_after_ack_refused
+FAILED tests/test_fetch_supervisor.py::test_malformed_terminal_or_duplicate_json_is_rejected[{}\n-0]
+FAILED tests/test_fetch_supervisor.py::test_malformed_terminal_or_duplicate_json_is_rejected[[]\n-0]
+FAILED tests/test_fetch_supervisor.py::test_malformed_terminal_or_duplicate_json_is_rejected[private-body\n-0]
+FAILED tests/test_fetch_supervisor.py::test_malformed_terminal_or_duplicate_json_is_rejected[{"type":"attempt","sequence":1,"sequence":1,"url":"https://example.com/"}\n-0]
+FAILED tests/test_fetch_supervisor.py::test_malformed_terminal_or_duplicate_json_is_rejected[{"error":{"code":"private"}}\n-2]
+FAILED tests/test_fetch_supervisor.py::test_malformed_terminal_or_duplicate_json_is_rejected[{"error":{"code":[]}}\n-2]
+FAILED tests/test_fetch_supervisor.py::test_malformed_terminal_or_duplicate_json_is_rejected[{"error":{"code":"timeout"}}\n-0]
+FAILED tests/test_fetch_supervisor.py::test_malformed_terminal_or_duplicate_json_is_rejected[{"error":{"code":"timeout"}}-2]
+FAILED tests/test_fetch_supervisor.py::test_malformed_terminal_or_duplicate_json_is_rejected[{"error":{"code":"timeout"}}\n{}\n-2]
+FAILED tests/test_fetch_supervisor.py::test_static_child_error_codes_roundtrip[address_denied]
+FAILED tests/test_fetch_supervisor.py::test_static_child_error_codes_roundtrip[attempt_limit]
+FAILED tests/test_fetch_supervisor.py::test_static_child_error_codes_roundtrip[byte_limit]
+FAILED tests/test_fetch_supervisor.py::test_static_child_error_codes_roundtrip[cancelled]
+FAILED tests/test_fetch_supervisor.py::test_static_child_error_codes_roundtrip[fetch_failed]
+FAILED tests/test_fetch_supervisor.py::test_static_child_error_codes_roundtrip[host_denied]
+FAILED tests/test_fetch_supervisor.py::test_static_child_error_codes_roundtrip[invalid_url]
+FAILED tests/test_fetch_supervisor.py::test_static_child_error_codes_roundtrip[redirect_limit]
+FAILED tests/test_fetch_supervisor.py::test_static_child_error_codes_roundtrip[timeout]
+FAILED tests/test_fetch_supervisor.py::test_static_child_error_codes_roundtrip[unsupported_media]
+FAILED tests/test_fetch_supervisor.py::test_success_requires_final_heartbeat_and_stop_check[lease-lease_lost]
+FAILED tests/test_fetch_supervisor.py::test_success_requires_final_heartbeat_and_stop_check[stop-stopped]
+FAILED tests/test_fetch_supervisor.py::test_success_requires_final_heartbeat_and_stop_check[error-monitor_failed]
+FAILED tests/test_fetch_supervisor.py::test_success_requires_final_heartbeat_and_stop_check[bad-monitor_failed]
+FAILED tests/test_fetch_supervisor.py::test_error_code_fallback_and_no_logs
+FAILED tests/test_fetch_supervisor.py::test_full_config_pipe_cannot_block_parent_without_supervision
+FAILED tests/test_fetch_supervisor.py::test_watchdog_keeps_final_success_deadline_during_blocked_heartbeat[wall-resource_limit]
+FAILED tests/test_fetch_supervisor.py::test_watchdog_keeps_final_success_deadline_during_blocked_heartbeat[lease-lease_lost]
+FAILED tests/test_fetch_supervisor.py::test_raw_boundary_success_is_fully_rehashed[0]
+FAILED tests/test_fetch_supervisor.py::test_raw_boundary_success_is_fully_rehashed[20971520]
+FAILED tests/test_fetch_supervisor.py::test_pipelined_attempts_are_rejected_before_admission
+FAILED tests/test_fetch_supervisor.py::test_cancel_in_admission_never_sends_go
+FAILED tests/test_fetch_supervisor.py::test_final_record_cannot_have_trailing_output
+FAILED tests/test_fetch_supervisor.py::test_cleanup_failure_at_public_boundary_has_no_exception_context
+FAILED tests/test_import_worker.py::test_real_worker_signal_reaps_encoding_child_and_removes_private_files[2]
+FAILED tests/test_import_worker.py::test_real_worker_signal_reaps_encoding_child_and_removes_private_files[15]
+FAILED tests/test_local_encoding.py::test_real_child_order_private_permissions_and_cleanup
+FAILED tests/test_local_encoding.py::test_real_child_wall_timeout_terminates_and_cleans
+FAILED tests/test_local_encoding.py::test_busy_child_keeps_synchronous_periodic_heartbeats
+FAILED tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[wall]
+FAILED tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[stop]
+FAILED tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[lease]
+FAILED tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[rss]
+FAILED tests/test_local_encoding.py::test_blocked_heartbeat_cannot_disable_child_watchdog[monitor]
+FAILED tests/test_local_encoding.py::test_real_child_resource_observation_and_lease_failures[lease]
+FAILED tests/test_local_encoding.py::test_deadline_covers_result_read - Asser...
+FAILED tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[count]
+FAILED tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[dimension]
+FAILED tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[nonfinite]
+FAILED tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[norm]
+FAILED tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[bool]
+FAILED tests/test_local_encoding.py::test_parent_rejects_untrusted_child_results[size]
+FAILED tests/test_local_encoding.py::test_child_failure_and_launch_failure_do_not_leak
+FAILED tests/test_source_supervisor.py::test_actual_parser_nfc_private_files_and_no_parent_env
+FAILED tests/test_source_supervisor.py::test_owned_process_is_killed_and_reaped[wall-resource_limit]
+FAILED tests/test_source_supervisor.py::test_owned_process_is_killed_and_reaped[rss-resource_limit]
+FAILED tests/test_source_supervisor.py::test_owned_process_is_killed_and_reaped[output-resource_limit]
+FAILED tests/test_source_supervisor.py::test_owned_process_is_killed_and_reaped[stop-stopped]
+FAILED tests/test_source_supervisor.py::test_owned_process_is_killed_and_reaped[lease-lease_lost]
+FAILED tests/test_source_supervisor.py::test_watchdog_kills_while_parent_heartbeat_blocked
+FAILED tests/test_source_supervisor.py::test_static_child_error_roundtrip[content_limit]
+FAILED tests/test_source_supervisor.py::test_static_child_error_roundtrip[encrypted_pdf]
+FAILED tests/test_source_supervisor.py::test_static_child_error_roundtrip[invalid_source]
+FAILED tests/test_source_supervisor.py::test_static_child_error_roundtrip[no_text]
+FAILED tests/test_source_supervisor.py::test_static_child_error_roundtrip[page_limit]
+FAILED tests/test_source_supervisor.py::test_static_child_error_roundtrip[parse_failed]
+FAILED tests/test_source_supervisor.py::test_static_child_error_roundtrip[unsupported_media]
+FAILED tests/test_source_supervisor.py::test_zero_exit_success_needs_final_lease
+FAILED tests/test_source_supervisor.py::test_persistent_monitor_failure_kills_child_while_callback_blocks
+106 failed, 3389 passed in 61.29s (0:01:01)

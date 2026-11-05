@@ -3,11 +3,11 @@ import type { FormEvent } from 'react';
 import { Api, ApiError, Requests, aborted } from './api';
 import { identifier, topicPath } from './contracts';
 import type { Job } from './contracts';
-import { cancelledResponse, canonicalHost, collectionTerminal, envelope, fileMedia, isCollectionJob, isPolicy, isProvenance, parseTargets, sourceError, specifiedUrl, uploadLimit } from './source-contracts';
-import type { CollectionJob, CollectionPolicy, Provenance } from './source-contracts';
+import { cancelledResponse, canonicalHost, collectionTerminal, envelope, fileMedia, gapKinds, isCollectionJob, isPolicy, isProvenance, parseSupplementUrls, parseTargets, sourceError, specifiedUrl, trimSupplementQuestion, uploadLimit, validSupplementQuestion } from './source-contracts';
+import type { CollectionJob, CollectionPolicy, Provenance, Supplement } from './source-contracts';
 import { Notice } from './ui';
 
-type Props = { api: Api; topicId: string; onFactsChanged: () => void };
+type Props = { api: Api; topicId: string; onFactsChanged: () => void; initialKind?: 'supplement'; initialQuestion?: string; onOpenChat?: () => void };
 export function SourcePanel(props: Props) {
   return <SourceSession key={props.topicId} {...props} />;
 }
@@ -16,13 +16,14 @@ const phases: Record<CollectionJob['phase'], string> = {
   index_queued: '采集完成，索引排队中（尚不可检索）', index_running: '采集完成，索引构建中（尚不可检索）',
   index_failed: '索引失败，资料尚不可检索', index_cancelled: '索引已取消，未发布本次结果',
   index_stale: '索引结果已过期，请刷新当前资料', complete: '索引已完成，可检索本次资料',
+  no_new_information: '指定网址的文字版本未变化，已停止补采',
 };
 function useSourceRequests(api: Api) {
   const requests = useMemo(() => new Requests(api), [api]);
   useEffect(() => () => requests.cancel(), [requests]);
   return requests;
 }
-function SourceSession({ api, topicId, onFactsChanged }: Props) {
+function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuestion, onOpenChat }: Props) {
   const policyRequests = useSourceRequests(api);
   const actions = useSourceRequests(api);
   const polls = useSourceRequests(api);
@@ -38,10 +39,15 @@ function SourceSession({ api, topicId, onFactsChanged }: Props) {
   const [ttl, setTtl] = useState('');
   const [consent, setConsent] = useState(false);
   const [, tick] = useState(0);
-  const [kind, setKind] = useState<'upload' | 'urls'>('upload');
+  const [kind, setKind] = useState<'upload' | 'urls' | 'supplement'>(initialKind ?? 'upload');
   const [file, setFile] = useState<File | null>(null);
   const [sourceId, setSourceId] = useState('');
   const [urls, setUrls] = useState('');
+  const [question, setQuestion] = useState(initialQuestion ?? '');
+  const [gapKind, setGapKind] = useState<Supplement['gap_kind'] | ''>('');
+  const [supplementUrls, setSupplementUrls] = useState('');
+  const [requestLimit, setRequestLimit] = useState('');
+  const [runSeconds, setRunSeconds] = useState('');
   const [pendingKey, setPendingKey] = useState(() => api.collectionKeys.get(topicId) ?? '');
   const pendingRef = useRef(pendingKey);
   const [lastKey, setLastKey] = useState(pendingKey);
@@ -159,25 +165,35 @@ function SourceSession({ api, topicId, onFactsChanged }: Props) {
   function pausePolling() { stopPoll.current(); setWatch(null); }
 
   const targets = parseTargets(urls);
+  const supplementTargets = parseSupplementUrls(supplementUrls);
   const networkLive = !!policy && !policyBusy && !policyLocked && policy.mode === 'progressive' && policy.network_authorized && !!policy.expires_at && Date.parse(policy.expires_at) > Date.now();
   const allowedTargets = networkLive && !!targets && targets.every(target => policy!.allowed_hosts.includes(specifiedUrl(target.url)!));
+  const allowedSupplementTargets = networkLive && !!supplementTargets && supplementTargets.every(url => policy!.allowed_hosts.includes(specifiedUrl(url)!));
+  const validLimits = /^[1-9]\d?$/.test(requestLimit) && Number(requestLimit) <= 20 && Number(requestLimit) >= (supplementTargets?.length ?? 1) && /^\d{2,3}$/.test(runSeconds) && Number(runSeconds) >= 30 && Number(runSeconds) <= 600;
+  const supplementValid = validSupplementQuestion(question) && !!gapKind && validLimits && allowedSupplementTargets;
   const fileValid = !!file && file.size > 0 && file.size <= uploadLimit && !!fileMedia(file) && identifier.test(sourceId);
-  const canSubmit = !!policy && !policyBusy && !policyLocked && !busy && !pendingKey && (kind === 'upload' ? fileValid : allowedTargets);
+  const canSubmit = !!policy && !policyBusy && !policyLocked && !busy && !pendingKey && (kind === 'upload' ? fileValid : kind === 'urls' ? allowedTargets : supplementValid);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!canSubmit || inFlight.current || pendingRef.current || api.collectionKeys.has(topicId)) return;
-    if (kind === 'urls' && (!policy?.expires_at || Date.parse(policy.expires_at) <= Date.now())) return;
+    if (kind !== 'upload' && (!policy?.expires_at || Date.parse(policy.expires_at) <= Date.now())) return;
+    const supplement: Supplement | null = kind === 'supplement' && gapKind ? { question: trimSupplementQuestion(question), gap_kind: gapKind, request_limit: Number(requestLimit), run_seconds: Number(runSeconds) } : null;
     const key = `source-${crypto.randomUUID()}`;
     remember(key); pausePolling(); inFlight.current = true; setBusy(true); setJob(null); setError(''); setMessage('');
     try {
       const result = kind === 'upload' && file
         ? await actions.upload<unknown>(`${path}/source-uploads/${encodeURIComponent(sourceId)}/${encodeURIComponent(key)}`, file, fileMedia(file)!)
+        : supplement ? await actions.get<unknown>(`${path}/supplements`, { key, ...supplement, urls: supplementTargets })
         : await actions.get<unknown>(`${path}/collections`, { key, sources: targets });
       const value = envelope(result, 'job', isCollectionJob);
-      const expectedSources = kind === 'upload' ? [sourceId] : targets!.map(target => target.source_id);
-      if (value.source_ids.length !== expectedSources.length || !expectedSources.every(source => value.source_ids.includes(source))) throw new ApiError(502, 'invalid_response');
+      if (supplement) {
+        if (!value.supplement || value.source_ids.length !== supplementTargets!.length || (Object.keys(supplement) as (keyof Supplement)[]).some(field => value.supplement![field] !== supplement[field])) throw new ApiError(502, 'invalid_response');
+      } else {
+        const expectedSources = kind === 'upload' ? [sourceId] : targets!.map(target => target.source_id);
+        if (value.supplement != null || value.source_ids.length !== expectedSources.length || !expectedSources.every(source => value.source_ids.includes(source))) throw new ApiError(502, 'invalid_response');
+      }
       accept(value, key);
-      setFile(null); setMessage('任务已受理。采集完成后仍须等待索引发布；排队不代表 Worker 健康。');
+      setFile(null); setMessage(supplement ? '补采任务已受理。文字版本未变化时停止；有变化仍须等待索引发布。不会自动重试采集或再次提问。' : '任务已受理。采集完成后仍须等待索引发布；排队不代表 Worker 健康。');
     } catch (cause) {
       if (aborted(cause)) return;
       setError(`${sourceError(cause)} 提交未确认，未自动重发；请仅查询原恢复 key，确认任务终态前不能新提交。`);
@@ -214,8 +230,8 @@ function SourceSession({ api, topicId, onFactsChanged }: Props) {
     inFlight.current = false; setBusy(false);
   }
   return <section className="panel source-panel" aria-labelledby="collection-title">
-    <div className="section-heading"><div><p className="eyebrow">COLLECT / SOURCES</p><h2 id="collection-title">采集资料</h2></div></div>
-    <p className="field-help">添加或更新指定来源。TXT / Markdown 须为 UTF-8；HTML 只提取静态内容，不执行脚本；PDF 仅提取文字，无 OCR（最多 200 页）。单文件最多 20 MiB。</p>
+    <div className="section-heading"><div><p className="eyebrow">COLLECT / SOURCES</p><h2 id="collection-title">{kind === 'supplement' ? '围绕问题补采指定网址' : '采集资料'}</h2></div></div>
+    <p className="field-help">{kind === 'supplement' ? '说明问题与资料缺口，指定相关网址，并明确本轮请求和时间上限。沿用当前主题的网页采集授权，有效范围内无需按问题重复授权。' : '添加或更新指定来源。TXT / Markdown 须为 UTF-8；HTML 只提取静态内容，不执行脚本；PDF 仅提取文字，无 OCR（最多 200 页）。单文件最多 20 MiB。'}</p>
     <Notice>整个主题索引仍限 64 KiB / 64 块，合并已有资料后可能被拒绝；不会截断后报成功。搜索服务未配置，不自动搜索、授权或切换供应商。</Notice>
     {unconfigured && <Notice>采集路由未启用，当前未配置。不会自动写入或授权；原 TXT 完整快照入口仍可使用。</Notice>}
     {!policy && !unconfigured && !policyBusy && <p className="field-help">采集授权尚未确认，请展开下方授权设置，读取当前状态后再提交。</p>}
@@ -230,19 +246,37 @@ function SourceSession({ api, topicId, onFactsChanged }: Props) {
           <label className="source-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />我明确同意在上述期限内连接这些主机，读取我指定的公开网址</label></>}
       </fieldset><button className="button-outline" disabled={!canSavePolicy}>{mode === 'local_only' ? '保存仅本地（撤销网页授权）' : '保存明确的网页采集授权'}</button></form>
     </details>
-    <div className="source-kind" role="group" aria-label="采集来源类型"><button aria-pressed={kind === 'upload'} disabled={busy || !!pendingKey} onClick={() => setKind('upload')}>本地文件</button><button aria-pressed={kind === 'urls'} disabled={busy || !!pendingKey} onClick={() => setKind('urls')}>指定 HTTPS 网址</button></div>
+    <div className="source-kind" role="group" aria-label="采集来源类型"><button aria-pressed={kind === 'upload'} disabled={busy || !!pendingKey} onClick={() => setKind('upload')}>本地文件</button><button aria-pressed={kind === 'urls'} disabled={busy || !!pendingKey} onClick={() => setKind('urls')}>指定 HTTPS 网址</button><button aria-pressed={kind === 'supplement'} disabled={busy || !!pendingKey} onClick={() => setKind('supplement')}>围绕问题补采</button></div>
     <form onSubmit={submit}><fieldset disabled={busy || !!pendingKey}>
       {kind === 'upload' ? <><label htmlFor="source-file">选择采集文件</label><input id="source-file" type="file" accept=".txt,.md,.markdown,.html,.htm,.pdf,text/plain,text/markdown,text/html,application/pdf" onChange={event => { setFile(event.target.files?.[0] ?? null); setError(''); }} />
         {file && <p className="field-help">{file.name} · {file.size.toLocaleString()} 字节{!fileMedia(file) ? ' · 不支持此格式' : file.size > uploadLimit ? ' · 超过 20 MiB' : file.size === 0 ? ' · 文件为空' : ''}</p>}
         <label htmlFor="collection-source-id">文件来源 ID</label><input id="collection-source-id" value={sourceId} maxLength={128} autoCapitalize="off" spellCheck={false} onChange={event => setSourceId(event.target.value)} placeholder="my-source-01" />
-      </> : <><label htmlFor="collection-urls">指定网址（每行：来源 ID 空格 HTTPS URL，1–5 行）</label><textarea id="collection-urls" value={urls} maxLength={11000} onChange={event => setUrls(event.target.value)} placeholder="guide-01 https://docs.example.org/guide" />
+      </> : kind === 'urls' ? <><label htmlFor="collection-urls">指定网址（每行：来源 ID 空格 HTTPS URL，1–5 行）</label><textarea id="collection-urls" value={urls} maxLength={11000} onChange={event => setUrls(event.target.value)} placeholder="guide-01 https://docs.example.org/guide" />
         <p className="field-help">网址保持为你填写的目标，不追加搜索参数。仅支持公开静态网页和文件，不登录、不读取浏览器 cookie。每次请求与每次重定向都重新核对精确主机及有效期限。</p>{urls && !targets && <Notice error>每行须有一个有效且不重复的来源 ID 和公开 HTTPS 网址，共 1–5 行。</Notice>}{targets && !allowedTargets && <Notice>请先明确授权全部目标主机，并核对到期时间。</Notice>}
+      </> : <>
+        <label htmlFor="supplement-question">待补充证据的问题</label><textarea id="supplement-question" value={question} onChange={event => setQuestion(event.target.value)} placeholder="例如：这项政策在 2026 年的适用范围是什么？" />
+        <p className="field-help">去除首尾空格后 1–2000 个 Unicode 字符 / 最多 8192 UTF-8 字节，不含控制字符（包括换行和制表）。问题仅在本机保存，不拼入网址或发给搜索服务。</p>
+        {question && !validSupplementQuestion(question) && <Notice error>请填写有效的问题，并核对长度与控制字符。</Notice>}
+        <label htmlFor="supplement-gap">你认为的资料缺口</label><select id="supplement-gap" value={gapKind} onChange={event => setGapKind(event.target.value as Supplement['gap_kind'] | '')}><option value="">请选择缺口类型</option>{Object.entries(gapKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+        <p className="field-help">缺口类型是你的说明，系统尚未验证这个判断。</p>
+        <label htmlFor="supplement-urls">补采网址（每行一个 HTTPS URL，1–5 个）</label><textarea id="supplement-urls" value={supplementUrls} maxLength={11000} onChange={event => setSupplementUrls(event.target.value)} placeholder="https://docs.example.org/policy" />
+        <p className="field-help">仅访问你指定的公开静态网页或文件，不自动发现网址、不登录。无需填写来源 ID；系统按规范网址识别来源，同一网址继续更新同一来源。</p>
+        {supplementUrls && !supplementTargets && <Notice error>请填写 1–5 个不同的有效 HTTPS 网址；规范化后也不能重复。</Notice>}
+        {supplementTargets && !allowedSupplementTargets && <Notice>请核对现有网页采集授权：所有目标须匹配精确主机且在有效期内；子域和重定向主机也须授权。不会为每个问题重复授权或自动扩大范围。</Notice>}
+        <label htmlFor="supplement-limit">本轮网页请求上限（1–20，至少为网址数）</label><input id="supplement-limit" inputMode="numeric" value={requestLimit} maxLength={2} onChange={event => setRequestLimit(event.target.value)} placeholder="例如 3" />
+        <label htmlFor="supplement-seconds">本轮总耗时上限（30–600 秒）</label><input id="supplement-seconds" inputMode="numeric" value={runSeconds} maxLength={3} onChange={event => setRunSeconds(event.target.value)} placeholder="例如 120" />
+        <p className="field-help">请求次数包含重定向；总耗时包含排队、采集和索引。请明确填写，两项额度不会自动增大。本轮仅尝试一次，不自动重试；未使用模型或搜索 API，请求上限不代表完整研究费用预算。</p>
       </>}
-      <p className="field-help">来源 ID 用于识别资料；替换同一来源请保留原 ID。允许字母、数字、点、下划线、短横线，须以字母或数字开头。</p>
-    </fieldset><button className="button-primary full" disabled={!canSubmit}>{busy ? '请求处理中…' : '提交采集资料'}</button></form>
+      {kind !== 'supplement' && <p className="field-help">来源 ID 用于识别资料；替换同一来源请保留原 ID。允许字母、数字、点、下划线、短横线，须以字母或数字开头。</p>}
+    </fieldset><button className="button-primary full" disabled={!canSubmit}>{busy ? '请求处理中…' : kind === 'supplement' ? '提交本轮问题补采' : '提交采集资料'}</button></form>
     {pendingKey && <Notice>此主题有待确认任务，确认终态前已停用新提交。请记下恢复 key（仅在本次登录内存保留）：<code className="recovery-key">{pendingKey}</code>切换主题或关闭面板会停止查询，不会取消服务端任务。</Notice>}
     {error && <Notice error>{error}</Notice>}{message && <Notice>{message}</Notice>}
-    {job && <div className="source-result"><h3>{phases[job.phase]}</h3><p className="field-help mono">任务 {job.task_id} · 已发出 {job.request_count} / 20 次网页请求</p><p className="field-help">来源：{job.source_ids.join(' / ')}</p>
+    {job && <div className="source-result"><h3>{phases[job.phase]}</h3><p className="field-help mono">任务 {job.task_id} · 已发出 {job.request_count} / {job.supplement?.request_limit ?? 20} 次网页请求</p><p className="field-help">来源：{job.source_ids.join(' / ')}</p>
+      {job.supplement && <><p className="evidence-text">补采问题：{job.supplement.question}</p><p className="field-help">用户说明：{gapKinds[job.supplement.gap_kind]} · 本轮总耗时上限 {job.supplement.run_seconds} 秒。</p>
+        {job.phase === 'no_new_information' && <Notice>本轮指定的全部网址在当前主题中的规范化文字版本均未变化，未重复构建索引。这只比较相同网址的文字版本，不证明语义知识没有增益，也不证明问题已回答。</Notice>}
+        {job.phase === 'index_stale' && <Notice>资料事实版本已变化，本轮结果已过期。请刷新当前资料；不能据此认为索引已完成或问题已解决。</Notice>}
+        {job.phase === 'complete' && <Notice>本次资料的索引已完成。你可以返回会话，手动重新提问；这不证明资料已足以回答问题，不会自动发起模型调用或收费重答。{onOpenChat && <button type="button" onClick={onOpenChat}>返回会话，手动重新提问</button>}</Notice>}
+      </>}
       {(job.error_code || job.index?.error_code) && <Notice error>{sourceError(new ApiError(422, job.error_code || job.index!.error_code!))}</Notice>}
       {!collectionTerminal(job) && <button className="button-danger" disabled={busy || !!api.collectionTask(topicId, pendingKey || lastKey)?.cancelRequested} onClick={() => void cancel()}>取消采集及未完成索引</button>}
       {job.index && <SourceProvenance key={job.task_id} api={api} topicId={topicId} inputs={job.index.inputs} />}

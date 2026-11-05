@@ -5,7 +5,7 @@ const assessmentLabels: Record<EvidenceAssessment['outcome'], string> = {
   model_abstained: '模型未能据资料作答',
   citations_validated: '引用位置已核验',
 };
-export function ChatResult({ response, onOpenMaterials }: { response: ChatResponse; onOpenMaterials?: () => void }) {
+export function ChatResult({ response, onOpenMaterials, onOpenSupplement }: { response: ChatResponse; onOpenMaterials?: () => void; onOpenSupplement?: (question: string) => void }) {
   const limitsId = useId();
   const result = response.result;
   if (!result) return null;
@@ -17,6 +17,7 @@ export function ChatResult({ response, onOpenMaterials }: { response: ChatRespon
     <p className="evidence-text">{result.answer}</p>
     {result.status === 'insufficient_evidence' && <div className="notice"><strong>可以这样补充问题与资料：</strong><ul><li>缩小问题，一次询问一个具体事实，并补充对象、时间和适用范围。</li><li>在当前主题补充直接涉及该问题的原始资料，等待索引完成后再显式提问。</li></ul>
       {onOpenMaterials && <button type="button" onClick={onOpenMaterials}>前往当前主题“资料与检索”</button>}
+      {onOpenSupplement && <button type="button" onClick={() => onOpenSupplement(response.question)}>为此问题补采指定网址</button>}
       <p className="field-help">此入口只切换视图；补资料、检索和再次提问均需你明确操作。</p>
     </div>}
     {result.context_limited && <p className="notice" role="status">上下文已受限：仅采用服务端选定的有限历史与资料，请核对答案覆盖范围。</p>}

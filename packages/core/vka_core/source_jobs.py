@@ -91,6 +91,40 @@ def _urls(entries):
     return sorted(result, key=lambda d: d["source_id"])
 
 
+def supplement_spec(urls, *, question, gap_kind, request_limit, run_seconds):
+    """Validate a user-specified gap; this never discovers URLs or infers consent."""
+    if (
+        not isinstance(question, str)
+        or not 1 <= len(question.strip()) <= 2000
+        or any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in question)
+    ):
+        raise ValueError("invalid supplement question")
+    question = question.strip()
+    if len(question.encode("utf-8")) > 8192:
+        raise ValueError("invalid supplement question")
+    if gap_kind not in ("missing_evidence", "stale_evidence", "conflicting_evidence"):
+        raise ValueError("invalid gap kind")
+    _integer(request_limit, "request limit", maximum=20)
+    _integer(run_seconds, "run seconds", minimum=30, maximum=600)
+    if not isinstance(urls, list) or not 1 <= len(urls) <= min(5, request_limit):
+        raise ValueError("invalid supplement urls")
+    entries = []
+    for url in urls:
+        if not isinstance(url, str) or len(url) > 2048:
+            raise ValueError("invalid supplement url")
+        try:
+            canonical, _, _ = _canonical(url)
+        except FetchError:
+            raise ValueError("invalid supplement url") from None
+        entries.append(
+            dict(source_id="web-" + hashlib.sha256(canonical.encode()).hexdigest(), url=canonical)
+        )
+    spec = _urls(entries)
+    return spec, dict(
+        question=question, gap_kind=gap_kind, request_limit=request_limit, run_seconds=run_seconds
+    )
+
+
 class SourceRepository(QueueRepository):
     def migrate(self):
         ImportRepository(self._dsn).migrate()
@@ -206,8 +240,15 @@ class SourceRepository(QueueRepository):
         owner, scope, key = map(_identifier, (owner_id, scope_id, key))
         return self._submit(owner, scope, _urls(entries), key, None)
 
-    def _submit(self, owner, scope, specifications, key, raw):
-        fingerprint = _hash(specifications)
+    def submit_supplement(self, owner_id, scope_id, urls, key, **limits):
+        owner, scope, key = map(_identifier, (owner_id, scope_id, key))
+        spec, supplement = supplement_spec(urls, **limits)
+        return self._submit(owner, scope, spec, key, None, supplement=supplement)
+
+    def _submit(self, owner, scope, specifications, key, raw, *, supplement=None):
+        # Preserve ordinary DEV014 idempotency fingerprints across upgrades.
+        fingerprint = _hash(specifications if supplement is None else [specifications, supplement])
+        seconds = supplement["run_seconds"] if supplement else 600
         network = raw is None
         with self._transaction() as conn:
             self._scope(conn, owner, scope)
@@ -246,14 +287,14 @@ class SourceRepository(QueueRepository):
             data, index = ImportRepository._versions(conn, owner, scope)
             task = conn.execute(
                 "INSERT INTO vka_queue.tasks(id,key,kind,state,max_attempts,deadline_seconds,"
-                "deadline_at) VALUES (%s,%s,'source_collect','queued',1,600,"
-                "clock_timestamp()+interval '600 seconds') RETURNING *",
-                (uuid4(), "source:" + _hash([owner, scope, key])),
+                "deadline_at) VALUES (%s,%s,'source_collect','queued',1,%s,"
+                "clock_timestamp()+%s*interval '1 second') RETURNING *",
+                (uuid4(), "source:" + _hash([owner, scope, key]), seconds, seconds),
             ).fetchone()
             conn.execute(
                 "INSERT INTO vka_source.runs(task_id,owner_id,scope_id,user_key,request_sha256,"
-                "base_data_revision,base_index_revision,policy_revision,specifications,network) "
-                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                "base_data_revision,base_index_revision,policy_revision,specifications,network,"
+                "supplement) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (
                     task["id"],
                     owner,
@@ -265,6 +306,7 @@ class SourceRepository(QueueRepository):
                     policy["revision"],
                     Jsonb(specifications),
                     network,
+                    Jsonb(supplement) if supplement else None,
                 ),
             )
             self._event(conn, task)
@@ -405,7 +447,8 @@ class SourceRepository(QueueRepository):
                 raise SourceJobError("authorization_required")
             if host not in policy["allowed_hosts"]:
                 raise SourceJobError("host_denied")
-            if row["request_count"] >= 20:
+            limit = row["supplement"]["request_limit"] if row["supplement"] else 20
+            if row["request_count"] >= limit:
                 raise SourceJobError("attempt_limit")
             conn.execute(
                 "INSERT INTO vka_source.requests(task_id,sequence,uri) VALUES (%s,%s,%s)",
@@ -545,11 +588,26 @@ class SourceRepository(QueueRepository):
             if {i["source_id"] for i in items} != {s["source_id"] for s in row["specifications"]}:
                 raise SourceJobError("invalid_source")
             current = conn.execute(
-                "SELECT s.source_id,v.normalized_text FROM vka_vector.sources s "
+                "SELECT s.source_id,v.normalized_text,v.version_sha256 FROM vka_vector.sources s "
                 "JOIN vka_vector.versions v ON v.version_id=s.current_version_id "
                 "WHERE s.owner_id=%s AND s.scope_id=%s AND NOT s.deleted",
                 (row["owner_id"], row["scope_id"]),
             ).fetchall()
+            current_hashes = {i["source_id"]: i["version_sha256"] for i in current}
+            if row["supplement"] and all(
+                current_hashes.get(i["source_id"]) == i["version_sha256"] for i in items
+            ):
+                conn.execute(
+                    "UPDATE vka_source.runs SET no_new_information=true WHERE task_id=%s",
+                    (row["id"],),
+                )
+                self._terminal(conn, row, "succeeded")
+                receipt = self._public(
+                    conn, conn.execute(_JOIN + "WHERE t.id=%s", (row["id"],)).fetchone()
+                )
+                self._guard(conn, row)
+                self._final_guard(conn, row, token, stop)
+                return receipt
             merged = {i["source_id"]: i["normalized_text"] for i in current}
             merged.update({i["source_id"]: i["extracted_text"] for i in items})
             try:
@@ -569,8 +627,9 @@ class SourceRepository(QueueRepository):
                 (index["task_id"], row["id"]),
             )
             conn.execute(
-                "UPDATE vka_queue.tasks SET deadline_at=LEAST(deadline_at,%s) WHERE id=%s",
-                (row["deadline_at"], index["task_id"]),
+                "UPDATE vka_queue.tasks SET deadline_at=LEAST(deadline_at,%s), "
+                "max_attempts=CASE WHEN %s THEN 1 ELSE max_attempts END WHERE id=%s",
+                (row["deadline_at"], row["supplement"] is not None, index["task_id"]),
             )
             self._terminal(conn, row, "succeeded")
             receipt = self._public(
@@ -591,13 +650,19 @@ class SourceRepository(QueueRepository):
             else None
         )
         phase = row["state"]
+        if row["no_new_information"]:
+            current = ImportRepository._versions(conn, row["owner_id"], row["scope_id"]) == (
+                row["base_data_revision"],
+                row["base_index_revision"],
+            )
+            phase = "no_new_information" if current else "index_stale"
         if child:
             phase = (
                 ("complete" if child["result_current"] else "index_stale")
                 if child["state"] == "succeeded"
                 else "index_" + child["state"]
             )
-        return dict(
+        result = dict(
             task_id=str(row["id"]),
             state=row["state"],
             phase=phase,
@@ -606,6 +671,9 @@ class SourceRepository(QueueRepository):
             source_ids=[s["source_id"] for s in row["specifications"]],
             index=child,
         )
+        if row["supplement"]:
+            result["supplement"] = row["supplement"]
+        return result
 
     def get_source(self, owner_id, scope_id, task_id):
         owner, scope = map(_identifier, (owner_id, scope_id))

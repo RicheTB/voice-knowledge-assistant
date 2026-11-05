@@ -2,13 +2,15 @@
 
 个人本机优先的知识助手。首版目标是有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：DEV001～014、DEV016～018已发布；完整MVP仍未验收。** 已有本机Web、PG持久导入/pgvector、混合检索/Redis，以及[授权文本对话、历史和显式记忆](docs/authorized-chat.md)。DEV014已通过有界网页/PDF/上传、原文溯源与持久采集工程验收；准确测试与未完成项读[任务票](docs/tasks/DEV-014.md)。本地工程通过不代表真实供应商、完整质量或MVP最终验收通过。
+**当前状态：DEV001～014、DEV016～018已发布，DEV019工程验收通过；完整MVP仍未验收。** 已有本机Web、PG持久导入/pgvector、混合检索/Redis，以及[授权文本对话、历史和显式记忆](docs/authorized-chat.md)。DEV014已通过有界网页/PDF/上传、原文溯源与持久采集工程验收；准确测试与未完成项读[任务票](docs/tasks/DEV-014.md)。本地工程通过不代表真实供应商、完整质量或MVP最终验收通过。
 
 本机运行/备份恢复工具在[DEV015草稿PR13](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，尚未合入main；异常信号动态签收仍有缺口。用户选择先使用模拟数据，[DEV016中文合成场景评测](docs/tasks/DEV-016.md)已交付：固定8份资料/16题、真实本地BGE和PG、模拟SDK响应。重跑方式和检索/生成质量边界见[评测说明](evals/synthetic-scenarios-v1/README.md)。真实主题/文本模型质量、问题驱动搜索补采、用户保留/RPO及最终验收仍待完成。
 
 0.15.1在[DEV017](docs/tasks/DEV-017.md)修复中文短追问：“这份/这些/这段/这条/这项”等及对应“那”字指代会使用当前有效会话上一条用户问题；忘记、资料失效或没有当前会话前文时不从其他记录借用。保留本机查询长度限制，详情及语义局限见[对话契约](docs/chat-core.md)。原DEV016报告不改写，新验证位于[DEV017证据](evals/followup-context-v1/README.md)。
 
 0.16.0在[DEV018](docs/tasks/DEV-018.md)补齐证据不足回应：区分本次无候选、模型主动拒答及引用位置核验；新拒答正文在保存前规范化，网页可显式返回当前主题补资料。详情见[核心契约](docs/chat-core.md)。这不代表真实答案/拒答质量已通过，也不会自动采集或外发。
+
+0.17.0新增[DEV019指定来源问题补采](docs/tasks/DEV-019.md)：问题/缺口、有限网址/请求/耗时、相同文字版本停止、原任务恢复和取消。复用已有采集与索引，自动搜索和多轮研究仍待后续；[接口与升级](apps/api/README.md#指定来源问题补采dev019)。
 
 ## 仓库划分
 
@@ -27,7 +29,7 @@ Python三个包以一个发行包安装：`vka_api`、`vka_worker`、`vka_core`�
 
 ## 技术与边界
 
-- 产品Agent使用Agents SDK：API中的Conversation；Worker中的Planner、Quality、Knowledge Organizer。
+- 产品运行时Agents SDK已用于Conversation；Worker中的Planner、Quality、Knowledge Organizer仍为规划，当前采集/索引使用受控确定性工具。
 - PostgreSQL保存事实、授权、任务和预算；pgvector + 中文词法检索；Redis只做缓存。个人本机MVP先用PG有界原文适配器，S3兼容对象存储留作后续适配器，详见DEV014取舍。
 - 任务队列采用PG持久化表 + Python Worker；首版不引入RabbitMQ、Celery、LangGraph、Neo4j或Milvus。
 - 文本供应商暂选DeepSeek，DEV013要求显式选择已审核模型profile、canonical端点与数值预算；默认不选择模型、不授予外发。BGE-M3 FP32基线已完成合成题集实测，无答案门禁仍未通过；small/reranker/INT8候选及生产选型待验证，不自动切换供应商。
@@ -107,7 +109,7 @@ TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符of
 
 ## 当前任务与下一步
 
-任务真源为[docs/tasks](docs/tasks/)；DEV001～014、DEV016～017已发布，DEV015本机交付保留草稿PR13。DEV018处理证据不足提示与人工补资料入口；真实语义质量、自动问题驱动补采、保留/RPO和最终MVP体验验收仍待完成。搜索供应商与真实文本模型调用须有明确配置/授权。
+任务真源为[docs/tasks](docs/tasks/)；DEV001～014、DEV016～018已发布，DEV015本机交付保留草稿PR13。DEV019实现指定来源问题补采，准确状态读任务票；真实语义质量、自动问题驱动补采、保留/RPO和最终MVP体验验收仍待完成。搜索供应商与真实文本模型调用须有明确配置/授权。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -211,3 +213,4 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 |v0.15.4-doc|2026-11-05|Codex|同步已发布/草稿实际边界，增加DEV016模拟优先与分层评测入口；0.15.2/3在DEV015分支|
 |v0.15.5-doc|2026-11-05|Codex|新增运行时0.15.1中文追问与隔离/失效边界，保留旧评测和完整MVP门禁|
 |v0.16.0-doc|2026-11-05|Codex|补登记DEV018证据分类/规范拒答/资料入口及0.16.0已发布状态；真实语义质量未验收|
+|v0.17.0-doc|2026-11-05|Codex|新增DEV019指定来源问题补采入口与范围，修正当前任务说明|

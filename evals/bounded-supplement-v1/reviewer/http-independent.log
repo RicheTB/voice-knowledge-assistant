@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 11 items
+
+evals/bounded-supplement-v1/reviewer/test_independent_http.py .......... [ 90%]
+.                                                                        [100%]
+
+============================== 11 passed in 0.27s ==============================

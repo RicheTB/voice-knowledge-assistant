@@ -1,0 +1,17 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 391 items / 299 deselected / 92 selected
+
+tests/integration/test_source_fix_regressions_pg.py ...                  [  3%]
+tests/integration/test_source_jobs_pg.py ..............                  [ 18%]
+tests/integration/test_source_pipeline_pg.py ........                    [ 27%]
+tests/integration/test_supplement_pg.py ................................ [ 61%]
+..................................                                       [ 98%]
+tests/integration/test_vector_store_pg.py .                              [100%]
+
+===================== 92 passed, 299 deselected in 15.20s ======================
+PASS: restart retained queued task and stable event IDs
