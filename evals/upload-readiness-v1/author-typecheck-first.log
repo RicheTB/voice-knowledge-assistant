@@ -1,0 +1,5 @@
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+src/upload-file.test.ts(87,1): error TS1005: '}' expected.

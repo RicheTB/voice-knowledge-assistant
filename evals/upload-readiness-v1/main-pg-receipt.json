@@ -1,0 +1,16 @@
+{
+  "user_key": "source-f0a9b49c-0b3f-4182-9811-4520e36ce400",
+  "task_id": "abdc8d25-009d-465f-98a4-4a882403f3d9",
+  "result_import_id": "fb9994dc-d964-44d8-bc04-b39c171a8872",
+  "network": false,
+  "request_count": 0,
+  "source_state": "succeeded",
+  "index_state": "succeeded",
+  "source_id": "readiness-desktop",
+  "raw_sha256": "9556d6e63d671f5f730b4a620929d8a6c834d9fe8b5815071d620d8638648b0a",
+  "media_type": "text/plain",
+  "original_uri": "upload:readiness-desktop",
+  "bytes_exact": true,
+  "raw_size": 94,
+  "input_sha256": "9556d6e63d671f5f730b4a620929d8a6c834d9fe8b5815071d620d8638648b0a"
+}

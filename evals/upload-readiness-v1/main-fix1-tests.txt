@@ -1,0 +1,13 @@
+
+> vka-local-workspace@0.0.0 test
+> vitest run --run src/upload-file.test.ts src/upload-readiness.test.tsx src/source.test.tsx src/supplement.test.tsx src/api.test.ts
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  5 passed (5)
+      Tests  155 passed (155)
+   Start at  03:20:19
+   Duration  3.24s (tests 49%, environment 38%, setup 6%, transform 5%, import 1%)
+

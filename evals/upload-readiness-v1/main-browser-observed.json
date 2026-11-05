@@ -1,0 +1,13 @@
+{
+  "uploads": [
+    {
+      "path": "/v1/topics/synthetic-chat/source-uploads/readiness-desktop/source-f0a9b49c-0b3f-4182-9811-4520e36ce400",
+      "method": "POST",
+      "bodyKind": "Blob",
+      "size": 94,
+      "type": "text/plain"
+    }
+  ],
+  "complete": true,
+  "alert": []
+}

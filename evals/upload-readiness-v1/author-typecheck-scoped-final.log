@@ -1,0 +1,2 @@
+src/upload-readiness.test.tsx(202,57): error TS2339: Property 'endsWith' does not exist on type 'URL | RequestInfo'.
+  Property 'endsWith' does not exist on type 'Request'.

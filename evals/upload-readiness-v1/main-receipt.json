@@ -1,0 +1,100 @@
+{
+  "stage": "done_engineering_scope",
+  "base": "e48f2c7e47254f686ee2271c8af80436ddf5f3d1",
+  "actors": {
+    "main": {
+      "id": "01a0c21b-9bf6-70d3-9896-385321ddb39e",
+      "model": "gpt-6-astra"
+    },
+    "author": {
+      "id": "01a1ad12-a3dd-7373-b54c-2342249a663b",
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "status": "usage_limit_closed_without_receipt",
+      "retained_evidence": {
+        "scoped_tests": 141,
+        "initial_scoped_tests": {
+          "passed": 140,
+          "failed": 1
+        },
+        "standard_build": "failed_parse_in_main_helper_test",
+        "scoped_typecheck": "failed_RequestInfo.endsWith",
+        "standalone_vite_bundle": "passed_not_complete_build",
+        "final_receipt": "absent_usage_limit"
+      }
+    },
+    "reviewer": {
+      "id": "01a1ad1e-90ec-7e70-bfb1-f7f5afe22540",
+      "model": "gpt-6.1-terra",
+      "effort": "high",
+      "status": "fix1_signed_off_closed"
+    }
+  },
+  "verification": [
+    {
+      "kind": "helper",
+      "command": "npm test -- --run src/upload-file.test.ts",
+      "exit": 0,
+      "passed": 11,
+      "session": 89209
+    },
+    {
+      "kind": "related",
+      "command": "npm test -- --run src/upload-file.test.ts src/upload-readiness.test.tsx src/source.test.tsx src/supplement.test.tsx src/api.test.ts",
+      "exit": 0,
+      "passed": 152,
+      "session": 44090
+    },
+    {
+      "kind": "final_type_only_test_fix",
+      "command": "npm test -- --run src/upload-readiness.test.tsx",
+      "exit": 0,
+      "passed": 16,
+      "artifact": "main-final-readiness.txt"
+    }
+  ],
+  "failures": [
+    "Initial helper test parse failure (missing brace), 0 tests; fixed before 11/152 checks",
+    "First build: RequestInfo.endsWith type error in readiness test; fixed String(path), build/typecheck pass",
+    "Initial ego taskSpace default sandbox unavailable; same named space created via desktop-authorized escalation",
+    "Login selector included hidden arrow and matched 0; used fresh snapshot button reference, no duplicate write",
+    "File input snapshot @37 became stale after directory refresh; observed DOM stable id source-file, selected once with no previous POST."
+  ],
+  "sources": {
+    "apps/client/src/SourcePanel.tsx": "2673a05e0d0855cd276ee42fefc10e5719173be4351b9192892171a0355aec11",
+    "apps/client/src/source.test.tsx": "41b5943276a5f32adc49dc89efd72fb0102cb6632e205ba26a658015bf5ec035",
+    "apps/client/src/upload-readiness.test.tsx": "c1792e735c5ddc3f72dd47603b68f188a82165741a52e5d0d95fce1e25f25652",
+    "apps/client/src/upload-file.ts": "890cf80e162d5196daa714d75fbd642a92c7d6f2cc4ebdc682928ff00e5e7f3e",
+    "apps/client/src/upload-file.test.ts": "8a22805540edd4b60050fdf76541b9f34e9d9e85712ca885e4242c3f1e4a2d8d"
+  },
+  "browser": {
+    "space": 19,
+    "root": "/private/tmp/vka-pg-rnu2nw47",
+    "runtime_imported_before_version_only_bump": "0.23.0",
+    "frontend_build": "frontend-build",
+    "upload_count": 1,
+    "kind": "memory Blob",
+    "bytes": 94,
+    "source": "readiness-desktop",
+    "desktop_read_hang_reproduced": false,
+    "source_and_index": "succeeded",
+    "real_supplier_calls": 0,
+    "source_requests": 0
+  },
+  "fix1": {
+    "finding": "Late timeout callback can lose race to onload after deadline",
+    "implementation": "compare monotonic and wall elapsed on load; suspended UI may report later",
+    "passed_related": 155,
+    "tests": "main-fix1-tests.txt",
+    "build": "main-fix1-build.txt",
+    "browser_evidence": "pre-fix normal path only",
+    "sources": {
+      "apps/client/src/SourcePanel.tsx": "8c4bb146ac0ba14eef10f8d5dcae5b256103bb4bcca19164aa74e68e34193a9e",
+      "apps/client/src/source.test.tsx": "41b5943276a5f32adc49dc89efd72fb0102cb6632e205ba26a658015bf5ec035",
+      "apps/client/src/upload-readiness.test.tsx": "cdfc7073551b2c511db851ef58fdcf0da81e491d1d63a4477ff1f493b3c851f0",
+      "apps/client/src/upload-file.ts": "0f1b0e79afeec75e3150237aa3941b1017cb6a13a48d566c65e74ff757ff9150",
+      "apps/client/src/upload-file.test.ts": "be163de048e9bb02ca476485150cc775cf19b0286ea8782a7d1d82a6d731f34d"
+    },
+    "independent_report": "reviewer-fix1.md"
+  }
+}
