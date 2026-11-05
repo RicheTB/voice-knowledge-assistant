@@ -31,6 +31,10 @@ class VectorError(RuntimeError):
     """Sanitized database, migration, or generation-context failure."""
 
 
+class TopicPurged(VectorError):
+    """A privacy-cleared topic cannot be reopened by ordinary readers/writers."""
+
+
 def _identifier(value: str) -> str:
     if not isinstance(value, str) or not value.strip() or "\0" in value:
         raise ValueError("invalid identifier")
@@ -327,13 +331,20 @@ class VectorRepository:
                 )
 
     @staticmethod
-    def _lock_scope(conn, owner_id, scope_id):
+    def _lock_scope(conn, owner_id, scope_id, *, allow_purged=False):
         key = int.from_bytes(
             sha256(_canonical(["vka_vector", owner_id, scope_id])).digest()[:8],
             "big",
             signed=True,
         )
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (key,))
+        if not allow_purged:
+            row = conn.execute(
+                "SELECT privacy_purged FROM vka_vector.scopes WHERE owner_id=%s AND scope_id=%s",
+                (owner_id, scope_id),
+            ).fetchone()
+            if row and row["privacy_purged"]:
+                raise TopicPurged("topic_purged")
 
     @staticmethod
     def _receipt(row):

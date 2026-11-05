@@ -1,0 +1,47 @@
+Frontend synthetic validation 2026-11-05T23:59:50.569861+08:00
+
+No backend/provider calls, installs, branches or commits.
+
+$ node --version
+v24.22.2
+
+exit=0
+
+$ npm test -- src/privacy.test.tsx
+
+> vka-local-workspace@0.0.0 test
+> vitest run src/privacy.test.tsx
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  1 passed (1)
+      Tests  30 passed (30)
+   Start at  23:59:51
+   Duration  1.26s (tests 51%, environment 39%, setup 6%, transform 2%, import 1%)
+
+
+exit=0
+
+$ npm run build
+
+> vka-local-workspace@0.0.0 build
+> npm run typecheck && vite build
+
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 38 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.47 kB │ gzip:   0.33 kB
+dist/assets/index-BIN4vXZS.css   17.07 kB │ gzip:   4.58 kB
+dist/assets/index-C58lCoxP.js   343.27 kB │ gzip: 107.51 kB
+
+✓ built in 105ms
+
+exit=0

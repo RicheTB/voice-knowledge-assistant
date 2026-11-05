@@ -1,0 +1,37 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 447 items / 442 deselected / 5 selected
+
+tests/integration/test_topic_privacy_extended_pg.py ...F.                [100%]
+
+=================================== FAILURES ===================================
+_ test_privacy_extended_manual_reconcile_after_purge_keeps_numeric_evidence_anonymous _
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_1e5feda33e3048eeb00fdce7704d6651 host=/private/tmp/vka-pg-xu3658d2/socket'
+
+    def test_privacy_extended_manual_reconcile_after_purge_keeps_numeric_evidence_anonymous(pg_dsn):
+        p = PrivacyRepository(pg_dsn)
+        p.migrate()
+        p.create_topic("owner", "topic", "synthetic")
+        b = BillingRepository(pg_dsn)
+        b.put_policy("owner", "topic", billing_spec(), 0, 0)
+        _, admitted = start_billed(b, "unknown-late-manual")
+        op = admitted["operation"]["operation_id"]
+        b.mark_unknown("owner", op, admitted["dispatch_token"])
+        purge(p)
+        result = b.reconcile("owner", op, "late-manual", "settle_usage", 4, 2,
+                             "synthetic private reason", "synthetic private actor")
+        assert result["actual_microusd"] == 8
+        with psycopg.connect(pg_dsn) as c:
+            event = c.execute("SELECT event FROM vka_billing.receipts WHERE receipt_key='late-manual'").fetchone()[0]
+>           assert "reason" not in event and "actor" not in event
+E           AssertionError: assert ('reason' not in {'actor': 'synthetic private actor', 'action': 'settle_usage', 'reason': 'synthetic private reason', 'input_tokens': 4, ...})
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_topic_privacy_extended_pg.py:219: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/test_topic_privacy_extended_pg.py::test_privacy_extended_manual_reconcile_after_purge_keeps_numeric_evidence_anonymous
+================= 1 failed, 4 passed, 442 deselected in 3.45s ==================

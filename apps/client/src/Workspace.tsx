@@ -12,10 +12,16 @@ import { MemoryPanel } from './MemoryPanel';
 import { SourcePanel } from './SourcePanel';
 import { MaterialRemoval } from './MaterialRemoval';
 import type { ChatRecovery } from './chat-contracts';
+import { PrivacyPanel } from './PrivacyPanel';
+import { privacySession } from './privacy-contracts';
 
-export function Workspace({ api, topic, recoveryKey, rememberKey, onFactsChanged }: {
+type Props = {
   api: Api; topic: Topic; recoveryKey: string; rememberKey: (key: string) => void; onFactsChanged: () => void;
-}) {
+};
+export function Workspace(props: Props) {
+  return <ConnectedWorkspace key={`${privacySession(props.api).id}:${props.topic.topic_id}`} {...props} />;
+}
+function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChanged }: Props) {
   const requests = useRequests(api);
   const [sources, setSources] = useState<Source[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -23,9 +29,20 @@ export function Workspace({ api, topic, recoveryKey, rememberKey, onFactsChanged
   const [sourceError, setSourceError] = useState('');
   const [jobsVersion, setJobsVersion] = useState(0);
   const [searchVersion, setSearchVersion] = useState(0);
-  const [view, setView] = useState('materials');
+  const [privacyLocked, setPrivacyLocked] = useState(() => privacySession(api).attempts.has(topic.topic_id));
+  const [view, setView] = useState(privacyLocked ? 'privacy' : 'materials');
   const [supplementQuestion, setSupplementQuestion] = useState('');
   const [chatRecovery, setChatRecovery] = useState<ChatRecovery>({});
+  function clearContent() {
+    requests.cancel(); setSources([]); setSourceLoading(true); setSourceError(''); setHasMore(false);
+    setChatRecovery({}); setSupplementQuestion(''); setSearchVersion(value => value + 1);
+  }
+  function openView(next: string) {
+    if (privacyLocked && next !== 'privacy') return;
+    if (next === 'privacy') clearContent();
+    setView(next);
+    if (next === 'materials' && view !== 'materials') void loadSources();
+  }
   function forgetConversation(id: string) {
     setChatRecovery(previous => {
       const next = { ...previous }; delete next[id]; return next;
@@ -42,9 +59,10 @@ export function Workspace({ api, topic, recoveryKey, rememberKey, onFactsChanged
       setSources(result.sources); setHasMore(result.has_more); setSourceLoading(false);
     } catch (cause) { if (!aborted(cause)) { setSourceError(errorMessage(cause)); setSourceLoading(false); } }
   }
-  useEffect(() => { void loadSources(); }, []);
-  return <section className="workspace-content" aria-label={`${topic.name}工作区`}><div className="workspace-heading"><div><p className="eyebrow">TOPIC WORKSPACE</p><h1>{topic.name}</h1><p className="muted mono">{topic.topic_id}</p></div><span className="pill">采集资料 → 本机索引 → 原文证据</span></div>
-    <nav className="view-tabs" aria-label="主题工作视图">{[['materials', '资料与检索'], ['supplement', '问题补采'], ['chat', '会话与聊天'], ['memory', '记忆管理'], ['settings', '模型与授权']].map(([id, label]) => <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}</nav>
+  useEffect(() => { if (!privacyLocked) void loadSources(); }, []);
+  return <section className="workspace-content" aria-label={privacyLocked ? '隐私清除回执工作区' : `${topic.name}工作区`}><div className="workspace-heading"><div><p className="eyebrow">TOPIC WORKSPACE</p><h1>{privacyLocked ? '隐私清除回执' : topic.name}</h1><p className="muted mono">{topic.topic_id}</p></div><span className="pill">采集资料 → 本机索引 → 原文证据</span></div>
+    <nav className="view-tabs" aria-label="主题工作视图">{[['materials', '资料与检索'], ['supplement', '问题补采'], ['chat', '会话与聊天'], ['memory', '记忆管理'], ['settings', '模型与授权'], ['privacy', '主题隐私清除']].map(([id, label]) => <button key={id} disabled={privacyLocked && id !== 'privacy'} aria-pressed={view === id} onClick={() => openView(id)}>{label}</button>)}</nav>
+    {view === 'privacy' && <PrivacyPanel api={api} topicId={topic.topic_id} onStart={() => { clearContent(); setPrivacyLocked(true); }} onPurged={() => { setPrivacyLocked(true); onFactsChanged(); }} />}
     {view === 'chat' && <ChatPanel api={api} topicId={topic.topic_id} recovery={chatRecovery} forgetConversation={forgetConversation} remember={(id, key, pending) => setChatRecovery(previous => ({ ...previous, [id]: { key, pending } }))} onOpenMaterials={() => setView('materials')} onOpenSupplement={question => { setSupplementQuestion(question); setView('supplement'); }} />}
     {view === 'supplement' && <SourcePanel api={api} topicId={topic.topic_id} initialKind="supplement" initialQuestion={supplementQuestion} onFactsChanged={() => { void loadSources(); onFactsChanged(); }} onOpenChat={() => setView('chat')} />}
     {view === 'memory' && <MemoryPanel api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}

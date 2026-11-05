@@ -36,8 +36,10 @@ def topic_name(value):
 
 _CATALOGUE = """
 WITH topics AS (
-    SELECT scope_id FROM vka_vector.scopes WHERE owner_id=%s
-    UNION SELECT scope_id FROM vka_queue.import_jobs WHERE owner_id=%s
+    SELECT scope_id FROM vka_vector.scopes WHERE owner_id=%s AND NOT privacy_purged
+    UNION SELECT i.scope_id FROM vka_queue.import_jobs i
+    LEFT JOIN vka_vector.scopes s ON s.owner_id=i.owner_id AND s.scope_id=i.scope_id
+    WHERE i.owner_id=%s AND NOT COALESCE(s.privacy_purged,false)
 ), page AS (
     SELECT scope_id FROM topics WHERE scope_id COLLATE "C" > %s COLLATE "C"
     ORDER BY scope_id COLLATE "C" LIMIT 51

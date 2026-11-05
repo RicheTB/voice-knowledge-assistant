@@ -18,7 +18,7 @@ from vka_core.lexical import (
     reciprocal_rank_fusion,
 )
 from vka_core.local_encoding import EncodingError, encode_vectors
-from vka_core.vector_store import VectorError, _digest
+from vka_core.vector_store import TopicPurged, VectorError, _digest
 
 QUERY_SECONDS = 30
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
@@ -256,6 +256,8 @@ class SearchService:
             raise SearchError("lexical_index_not_ready") from None
         except LexicalError:
             raise SearchError("lexical_unavailable") from None
+        except TopicPurged:
+            raise SearchError("topic_purged") from None
         except VectorError:
             raise SearchError("retrieval_unavailable") from None
         except EncodingError:
@@ -296,5 +298,7 @@ class SearchService:
             return result
         except IndexSnapshotChanged:
             raise SearchError("snapshot_changed") from None
+        except TopicPurged:
+            raise SearchError("topic_purged") from None
         except VectorError:
             raise SearchError("retrieval_unavailable") from None

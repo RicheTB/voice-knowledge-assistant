@@ -265,3 +265,11 @@ SQL005的source_removals将owner/topic/source/version绑定本操作实际创建
 |版本|日期|作者|内容|
 |---|---|---|---|
 |v0.19.0|2026-11-05|Codex|六字段移除/只读恢复、会话入口、来源失效及SQL005升级回退|
+
+## 主题隐私清除（DEV022）
+
+workspace开关增加privacy-preview、privacy-purge（POST/原key GET）、privacy-manifest四入口，固定owner与本机门禁。精确字段、保留范围、确认/409/未知结果行为、vka-privacy CLI及vector005迁移统一见[隐私操作契约](../../docs/topic-privacy.md)，不自动迁移、解除hold或外发。封存主题检索返回410 topic_purged；费用查阅和明确核账保留。
+
+|版本|日期|作者|内容|
+|---|---|---|---|
+|v0.20.0|2026-11-06|Codex|增加主题清除/回执/清单入口，链接精确契约与005升级回退|

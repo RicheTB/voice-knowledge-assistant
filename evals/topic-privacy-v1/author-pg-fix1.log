@@ -1,0 +1,140 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 449 items / 444 deselected / 5 selected
+
+tests/integration/test_topic_privacy_extended_pg.py .F...                [100%]
+
+=================================== FAILURES ===================================
+__________ test_privacy_extended_billing_evidence_and_late_settlement __________
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_e1dabe12470d49fc9114d65eaa918d4b host=/private/tmp/vka-pg-njw978bd/socket'
+
+    def test_privacy_extended_billing_evidence_and_late_settlement(pg_dsn):
+        p = PrivacyRepository(pg_dsn)
+        p.migrate()
+        p.create_topic("owner", "topic", "private")
+        b = BillingRepository(pg_dsn)
+        b.put_policy("owner", "topic", billing_spec(), 0, 0)
+        _, pending = start_billed(b, "pending")
+        _, unknown = start_billed(b, "unknown")
+        _, manual = start_billed(b, "manual")
+        _, historic = start_billed(b, "historic")
+        b.mark_unknown("owner", unknown["operation"]["operation_id"], unknown["dispatch_token"])
+        b.mark_unknown("owner", manual["operation"]["operation_id"], manual["dispatch_token"])
+        b.reconcile(
+            "owner",
+            manual["operation"]["operation_id"],
+            "manual-receipt",
+            "settle_usage",
+            4,
+            2,
+            "synthetic private reason",
+            "synthetic private actor",
+        )
+        historic_result = b.settle(
+            "owner",
+            historic["operation"]["operation_id"],
+            historic["dispatch_token"],
+            4,
+            2,
+            "historic-key",
+        )
+        with psycopg.connect(pg_dsn) as c:
+            c.execute(
+                "UPDATE vka_billing.operations SET snapshot=%s::jsonb WHERE operation_id=%s",
+                ('{"synthetic":"private snapshot"}', pending["operation"]["operation_id"]),
+            )
+            before_grant = c.execute("SELECT spec FROM vka_billing.grants").fetchone()[0]
+            before_ops = c.execute(
+                "SELECT operation_id,spec,deadline_at,reserved_microusd FROM vka_billing.operations"
+            ).fetchall()
+        before = b.summary("owner", "topic")
+        assert (
+            before["spent"],
+            before["reserved"],
+            before["topic_spent"],
+            before["topic_reserved"],
+        ) == (16, 40, 16, 40)
+        purge(p)
+        after = b.summary("owner", "topic")
+        assert tuple(after[k] for k in ("spent", "reserved", "topic_spent", "topic_reserved")) == (
+            16,
+            40,
+            16,
+            40,
+        )
+        assert not after["grant"]["active"]
+        with psycopg.connect(pg_dsn) as c:
+            receipt_key, event = c.execute(
+                "SELECT receipt_key,event FROM vka_billing.receipts WHERE operation_id=%s",
+                (manual["operation"]["operation_id"],),
+            ).fetchone()
+            assert receipt_key == private_key("manual-receipt")
+            assert "reason" not in event and "actor" not in event
+            assert event["input_tokens"] == 4 and event["output_tokens"] == 2
+            grant_spec = c.execute("SELECT spec FROM vka_billing.grants").fetchone()[0]
+            assert grant_spec == before_grant | {
+                "model_id": "privacy-redacted",
+                "price_version": "privacy-redacted",
+            }
+            for op_id, spec, deadline, reserved in before_ops:
+                stored_spec, stored_deadline, stored_reserved, snapshot, payload_hash = c.execute(
+                    "SELECT spec,deadline_at,reserved_microusd,snapshot,payload_sha256 "
+                    "FROM vka_billing.operations WHERE operation_id=%s",
+                    (op_id,),
+                ).fetchone()
+                assert stored_spec == spec | {
+                    "model_id": "privacy-redacted",
+                    "price_version": "privacy-redacted",
+                }
+                assert (stored_deadline, stored_reserved, snapshot, payload_hash) == (
+                    deadline,
+                    reserved,
+                    None,
+                    "0" * 64,
+                )
+            assert c.execute(
+                "SELECT receipt_key FROM vka_billing.receipts WHERE operation_id=%s",
+                (historic["operation"]["operation_id"],),
+            ).fetchone()[0] == private_key("historic-key")
+            assert c.execute(
+                "SELECT state,reserved_microusd FROM vka_billing.operations WHERE operation_id=%s",
+                (unknown["operation"]["operation_id"],),
+            ).fetchone() == ("unknown", 20)
+        with pytest.raises(BillingError, match="idempotency_conflict"):
+            b.reconcile(
+                "owner",
+                manual["operation"]["operation_id"],
+                "manual-receipt",
+                "settle_usage",
+                4,
+                2,
+                "synthetic private reason",
+                "synthetic private actor",
+            )
+>       assert (
+            b.settle(
+                "owner",
+                historic["operation"]["operation_id"],
+                historic["dispatch_token"],
+                4,
+                2,
+                "historic-key",
+            )
+            == historic_result
+        )
+E       AssertionError: assert {'topic_id': ...0', ...}, ...} == {'topic_id': ...0', ...}, ...}
+E         
+E         Omitting 19 identical items, use -vv to show
+E         Differing items:
+E         {'spec': {'endpoint': 'https://api.deepseek.com', 'model_id': 'privacy-redacted', 'provider': 'deepseek', 'expires_at': '2026-11-06T16:17:03.332575+00:00', ...}} != {'spec': {'endpoint': 'https://api.deepseek.com', 'model_id': 'synthetic-model', 'provider': 'deepseek', 'expires_at': '2026-11-06T16:17:03.332575+00:00', ...}}
+E         Use -v to get more diff
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_topic_privacy_extended_pg.py:287: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/test_topic_privacy_extended_pg.py::test_privacy_extended_billing_evidence_and_late_settlement
+================= 1 failed, 4 passed, 444 deselected in 2.26s ==================

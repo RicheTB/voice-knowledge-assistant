@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 13 items
+
+tests/test_privacy_cli.py::test_privacy_cli_migrate_explicit_new_private_output PASSED [  7%]
+tests/test_privacy_cli.py::test_privacy_cli_bad_output_never_calls_database[existing] PASSED [ 15%]
+tests/test_privacy_cli.py::test_privacy_cli_bad_output_never_calls_database[symlink] PASSED [ 23%]
+tests/test_privacy_cli.py::test_privacy_cli_bad_output_never_calls_database[relative] PASSED [ 30%]
+tests/test_privacy_cli.py::test_privacy_cli_bad_output_never_calls_database[dotdot] PASSED [ 38%]
+tests/test_privacy_cli.py::test_privacy_cli_get_has_no_implicit_purge_or_migration PASSED [ 46%]
+tests/test_privacy_cli.py::test_privacy_cli_invalid_manifest_never_replays[duplicate] PASSED [ 53%]
+tests/test_privacy_cli.py::test_privacy_cli_invalid_manifest_never_replays[oversized] PASSED [ 61%]
+tests/test_privacy_cli.py::test_privacy_cli_invalid_manifest_never_replays[fifo] PASSED [ 69%]
+tests/test_privacy_cli.py::test_privacy_cli_invalid_manifest_never_replays[symlink] PASSED [ 76%]
+tests/test_privacy_cli.py::test_privacy_cli_requires_restore_ack_before_storage PASSED [ 84%]
+tests/test_privacy_cli.py::test_privacy_cli_unknown_outcome_does_not_retry_or_leak PASSED [ 92%]
+tests/test_privacy_cli.py::test_privacy_cli_committed_write_failure_distinct PASSED [100%]
+
+============================== 13 passed in 0.11s ==============================

@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from starlette.concurrency import run_in_threadpool
 from vka_core.queue import QueueError
+from vka_core.vector_store import TopicPurged
 from vka_core.workspace import WorkspaceError, topic_name
 
 from vka_api.import_routes import (
@@ -103,6 +104,8 @@ async def _call(request, method, model, *args, mutation=False):
         )
         # Strict whitelist rejects unexpected private fields instead of leaking them.
         return JSONResponse(model.model_validate(result).model_dump(mode="json"))
+    except TopicPurged:
+        return problem(410, "topic_purged")
     except WorkspaceError as exc:
         return problem(404 if exc.code == "not_found" else 409, exc.code)
     except QueueError:

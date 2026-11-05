@@ -96,6 +96,12 @@ def _ascii(value):
     return _key(value)
 
 
+def _private_receipt_key(owner, key):
+    # Non-ASCII prefix cannot be supplied through the public ASCII key contract.
+    # Keep owner-wide retry identity without retaining its original free text.
+    return "purged·" + sha256((owner + "\0" + key).encode("utf-8")).hexdigest()
+
+
 def _kinds(value):
     if (
         not isinstance(value, (list, tuple))
@@ -498,8 +504,8 @@ class BillingRepository(ChatRepository):
     @staticmethod
     def _receipt(conn, owner, operation_id, receipt_key, event):
         previous = conn.execute(
-            "SELECT * FROM vka_billing.receipts WHERE owner_id=%s AND receipt_key=%s",
-            (owner, receipt_key),
+            "SELECT * FROM vka_billing.receipts WHERE owner_id=%s AND receipt_key=ANY(%s)",
+            (owner, [receipt_key, _private_receipt_key(owner, receipt_key)]),
         ).fetchone()
         if previous:
             if previous["operation_id"] != operation_id or previous["event"] != event:
@@ -508,6 +514,8 @@ class BillingRepository(ChatRepository):
         return False
 
     def _complete(self, conn, operation, receipt_key, event):
+        if self._privacy_closed(conn, operation):
+            receipt_key = _private_receipt_key(operation["owner_id"], receipt_key)
         release = event["action"] == "release_proven_unbilled"
         it, ot = event["input_tokens"], event["output_tokens"]
         actual = 0 if release else _cost(operation["spec"], it, ot)
@@ -541,6 +549,14 @@ class BillingRepository(ChatRepository):
             (operation["owner_id"], receipt_key, operation["operation_id"], Jsonb(event)),
         )
         return _public(row)
+
+    @staticmethod
+    def _privacy_closed(conn, operation):
+        row = conn.execute(
+            "SELECT privacy_purged FROM vka_vector.scopes WHERE owner_id=%s AND scope_id=%s",
+            (operation["owner_id"], operation["topic_id"]),
+        ).fetchone()
+        return bool(row and row["privacy_purged"])
 
     @_boundary
     def settle(self, owner, operation_id, dispatch_token, input_tokens, output_tokens, receipt_key):
@@ -661,6 +677,17 @@ class BillingRepository(ChatRepository):
         with self._transaction() as conn:
             self._owner(conn, owner)
             operation = self._operation(conn, owner, operation_id)
+            if self._privacy_closed(conn, operation):
+                # A closed topic may settle money, but cannot regain private prose.
+                # New receipts explicitly bind numerical facts only. Historical
+                # receipts redacted by purge retain their earlier retry conflict.
+                event = {
+                    "action": action,
+                    "input_tokens": input_tokens,
+                    "output_tokens": output_tokens,
+                    "privacy_redacted": True,
+                    "reconciliation_policy": "numeric-only-v1",
+                }
             if self._receipt(conn, owner, operation_id, receipt_key, event):
                 return _public(operation)
             if operation["state"] != "unknown":

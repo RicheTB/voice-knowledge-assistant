@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from vka_core.chat_contracts import AnswerError
 from vka_core.chat_store import ChatError, _identifier, _uuid
 from vka_core.provider_profiles import provider_profile, verify_policy_profile
+from vka_core.vector_store import TopicPurged
 
 from vka_api import chat_models as m
 from vka_api.import_routes import _inline_schema, _parse_json, _query_pairs
@@ -55,6 +56,8 @@ def guarded(fn):
     async def run(*args, **kwargs):
         try:
             return await fn(*args, **kwargs)
+        except TopicPurged:
+            return problem(410, "topic_purged")
         except RequestError as exc:
             return problem(exc.status, exc.code)
         except (ChatError, AnswerError) as exc:

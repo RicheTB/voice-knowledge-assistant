@@ -1,0 +1,22 @@
+{
+  "version": "0.20.0",
+  "wheel_sha256": "aaf9d77827fe5740a7079d08f234f3ad4a70cbcb231d8ca65321ff6677a88f54",
+  "matched_resources": {
+    "packages/core/vka_core/privacy.py": true,
+    "packages/core/vka_core/privacy_cli.py": true,
+    "packages/core/vka_core/billing.py": true,
+    "packages/core/vka_core/vector_store.py": true,
+    "packages/core/vka_core/local_search.py": true,
+    "packages/core/vka_core/workspace.py": true,
+    "packages/core/vka_core/vector_sql/005_topic_privacy.sql": true,
+    "apps/api/vka_api/main.py": true,
+    "apps/api/vka_api/privacy_routes.py": true,
+    "apps/api/vka_api/chat_routes.py": true,
+    "apps/api/vka_api/import_routes.py": true,
+    "apps/api/vka_api/search_routes.py": true,
+    "apps/api/vka_api/source_routes.py": true,
+    "apps/api/vka_api/workspace_routes.py": true
+  },
+  "privacy_entrypoint": true,
+  "fresh_install_verified": false
+}
