@@ -1,0 +1,11 @@
+{
+  "failed": {
+    "writes": 2,
+    "faults": 2,
+    "refreshDisabled": false
+  },
+  "recovered": {
+    "writes": 2,
+    "empty": true
+  }
+}

@@ -1,0 +1,484 @@
+
+> vka-local-workspace@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+ ❯ src/session.test.tsx (9 tests | 1 failed) 1971ms
+   × a successful import refreshes topic counts and index status in the directory 1068ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/session.test.tsx > a successful import refreshes topic counts and index status in the directory
+TestingLibraryElementError: Unable to find an element with the text: 3 个来源 · 已有索引. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<a[39m
+      [33mclass[39m=[32m"skip-link"[39m
+      [33mhref[39m=[32m"#main"[39m
+    [36m>[39m
+      [0m跳至工作区[0m
+    [36m</a>[39m
+    [36m<header[39m
+      [33mclass[39m=[32m"topbar"[39m
+    [36m>[39m
+      [36m<a[39m
+        [33maria-label[39m=[32m"知序工作区"[39m
+        [33mclass[39m=[32m"brand"[39m
+        [33mhref[39m=[32m"#main"[39m
+      [36m>[39m
+        [36m<span[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"brand-mark"[39m
+        [36m>[39m
+          [0m知[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m知序[0m
+          [36m<span[39m
+            [33mclass[39m=[32m"brand-subtitle"[39m
+          [36m>[39m
+            [0m本机知识工作区[0m
+          [36m</span>[39m
+        [36m</span>[39m
+      [36m</a>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"header-actions"[39m
+      [36m>[39m
+        [36m<span[39m
+          [33mclass[39m=[32m"local-tag"[39m
+        [36m>[39m
+          [0m本机 · 同源连接[0m
+        [36m</span>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-quiet"[39m
+          [33mtitle[39m=[32m"退出当前页面，保留本机资料和后台任务"[39m
+        [36m>[39m
+          [0m退出登录[0m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</header>[39m
+    [36m<main[39m
+      [33mclass[39m=[32m"workspace-layout"[39m
+      [33mid[39m=[32m"main"[39m
+    [36m>[39m
+      [36m<aside[39m
+        [33maria-label[39m=[32m"主题目录"[39m
+        [33mclass[39m=[32m"sidebar"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"section-heading"[39m
+        [36m>[39m
+          [36m<div>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"eyebrow"[39m
+            [36m>[39m
+              [0mLIBRARY[0m
+            [36m</p>[39m
+            [36m<h2>[39m
+              [0m主题目录[0m
+            [36m</h2>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-quiet"[39m
+          [36m>[39m
+            [0m刷新[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-expanded[39m=[32m"false"[39m
+          [33mclass[39m=[32m"button-outline full"[39m
+        [36m>[39m
+          [0m＋ 创建主题[0m
+        [36m</button>[39m
+        [36m<nav[39m
+          [33maria-label[39m=[32m"选择主题"[39m
+          [33mclass[39m=[32m"topic-list"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33maria-current[39m=[32m"page"[39m
+            [33mclass[39m=[32m"topic-button is-selected"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"topic-icon"[39m
+            [36m>[39m
+              [0m▤[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"topic-copy"[39m
+            [36m>[39m
+              [36m<strong>[39m
+                [0m主题甲[0m
+              [36m</strong>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"topic-id"[39m
+              [36m>[39m
+                [0mtopic-a[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"topic-meta"[39m
+              [36m>[39m
+                [0m0[0m
+                [0m 个来源 · [0m
+                [0m待建索引[0m
+              [36m</span>[39m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</nav>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"sidebar-note"[39m
+        [36m>[39m
+          [0m主题与任务保存在本机。退出只清空页面，不会取消服务端任务。[0m
+        [36m</p>[39m
+      [36m</aside>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"主题甲工作区"[39m
+        [33mclass[39m=[32m"workspace-content"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"workspace-heading"[39m
+        [36m>[39m
+          [36m<div>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"eyebrow"[39m
+            [36m>[39m
+              [0mTOPIC WORKSPACE[0m
+            [36m</p>[39m
+            [36m<h1>[39m
+              [0m主题甲[0m
+            [36m</h1>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"muted mono"[39m
+            [36m>[39m
+              [0mtopic-a[0m
+            [36m</p>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"pill"[39m
+          [36m>[39m
+            [0m采集资料 → 本机索引 → 原文证据[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<nav[39m
+          [33maria-label[39m=[32m"主题工作视图"[39m
+          [33mclass[39m=[32m"view-tabs"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"true"[39m
+          [36m>[39m
+            [0m资料与检索[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+          [36m>[39m
+            [0m问题补采[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+          [36m>[39m
+            [0m自动补采[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+          [36m>[39m
+            [0m会话与聊天[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+          [36m>[39m
+            [0m记忆管理[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+          [36m>[39m
+            [0m模型与授权[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+          [36m>[39m
+            [0m主题隐私清除[0m
+          [36m</button>[39m
+        [36m</nav>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"workflow-note"[39m
+        [36m>[39m
+          [36m<strong>[39m
+            [0m先整理，再检索。[0m
+          [36m</strong>[39m
+          [36m<span>[39m
+            [0m采集指定资料，等待索引完成后检索候选；在使用证据前重新核验。[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"workbench-jumps"[39m
+        [36m>[39m
+          [36m<a[39m
+            [33mhref[39m=[32m"#workspace-upload"[39m
+          [36m>[39m
+            [0m添加资料[0m
+          [36m</a>[39m
+          [36m<a[39m
+            [33mhref[39m=[32m"#workspace-search"[39m
+          [36m>[39m
+            [0m跳到检索[0m
+          [36m</a>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"workbench"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"materials-column"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"upload-slot"[39m
+              [33mid[39m=[32...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<a[39m
+      [33mclass[39m=[32m"skip-link"[39m
+      [33mhref[39m=[32m"#main"[39m
+    [36m>[39m
+      [0m跳至工作区[0m
+    [36m</a>[39m
+    [36m<header[39m
+      [33mclass[39m=[32m"topbar"[39m
+    [36m>[39m
+      [36m<a[39m
+        [33maria-label[39m=[32m"知序工作区"[39m
+        [33mclass[39m=[32m"brand"[39m
+        [33mhref[39m=[32m"#main"[39m
+      [36m>[39m
+        [36m<span[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"brand-mark"[39m
+        [36m>[39m
+          [0m知[0m
+        [36m</span>[39m
+        [36m<span>[39m
+          [0m知序[0m
+          [36m<span[39m
+            [33mclass[39m=[32m"brand-subtitle"[39m
+          [36m>[39m
+            [0m本机知识工作区[0m
+          [36m</span>[39m
+        [36m</span>[39m
+      [36m</a>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"header-actions"[39m
+      [36m>[39m
+        [36m<span[39m
+          [33mclass[39m=[32m"local-tag"[39m
+        [36m>[39m
+          [0m本机 · 同源连接[0m
+        [36m</span>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"button-quiet"[39m
+          [33mtitle[39m=[32m"退出当前页面，保留本机资料和后台任务"[39m
+        [36m>[39m
+          [0m退出登录[0m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</header>[39m
+    [36m<main[39m
+      [33mclass[39m=[32m"workspace-layout"[39m
+      [33mid[39m=[32m"main"[39m
+    [36m>[39m
+      [36m<aside[39m
+        [33maria-label[39m=[32m"主题目录"[39m
+        [33mclass[39m=[32m"sidebar"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"section-heading"[39m
+        [36m>[39m
+          [36m<div>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"eyebrow"[39m
+            [36m>[39m
+              [0mLIBRARY[0m
+            [36m</p>[39m
+            [36m<h2>[39m
+              [0m主题目录[0m
+            [36m</h2>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-quiet"[39m
+          [36m>[39m
+            [0m刷新[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-expanded[39m=[32m"false"[39m
+          [33mclass[39m=[32m"button-outline full"[39m
+        [36m>[39m
+          [0m＋ 创建主题[0m
+        [36m</button>[39m
+        [36m<nav[39m
+          [33maria-label[39m=[32m"选择主题"[39m
+          [33mclass[39m=[32m"topic-list"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33maria-current[39m=[32m"page"[39m
+            [33mclass[39m=[32m"topic-button is-selected"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"topic-icon"[39m
+            [36m>[39m
+              [0m▤[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"topic-copy"[39m
+            [36m>[39m
+              [36m<strong>[39m
+                [0m主题甲[0m
+              [36m</strong>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"topic-id"[39m
+              [36m>[39m
+                [0mtopic-a[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"topic-meta"[39m
+              [36m>[39m
+                [0m0[0m
+                [0m 个来源 · [0m
+                [0m待建索引[0m
+              [36m</span>[39m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</nav>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"sidebar-note"[39m
+        [36m>[39m
+          [0m主题与任务保存在本机。退出只清空页面，不会取消服务端任务。[0m
+        [36m</p>[39m
+      [36m</aside>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"主题甲工作区"[39m
+        [33mclass[39m=[32m"workspace-content"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"workspace-heading"[39m
+        [36m>[39m
+          [36m<div>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"eyebrow"[39m
+            [36m>[39m
+              [0mTOPIC WORKSPACE[0m
+            [36m</p>[39m
+            [36m<h1>[39m
+              [0m主题甲[0m
+            [36m</h1>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"muted mono"[39m
+            [36m>[39m
+              [0mtopic-a[0m
+            [36m</p>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"pill"[39m
+          [36m>[39m
+            [0m采集资料 → 本机索引 → 原文证据[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<nav[39m
+          [33maria-label[39m=[32m"主题工作视图"[39m
+          [33mclass[39m=[32m"view-tabs"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"true"[39m
+          [36m>[39m
+            [0m资料与检索[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+          [36m>[39m
+            [0m问题补采[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+          [36m>[39m
+            [0m自动补采[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+          [36m>[39m
+            [0m会话与聊天[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+          [36m>[39m
+            [0m记忆管理[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+          [36m>[39m
+            [0m模型与授权[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+          [36m>[39m
+            [0m主题隐私清除[0m
+          [36m</button>[39m
+        [36m</nav>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"workflow-note"[39m
+        [36m>[39m
+          [36m<strong>[39m
+            [0m先整理，再检索。[0m
+          [36m</strong>[39m
+          [36m<span>[39m
+            [0m采集指定资料，等待索引完成后检索候选；在使用证据前重新核验。[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"workbench-jumps"[39m
+        [36m>[39m
+          [36m<a[39m
+            [33mhref[39m=[32m"#workspace-upload"[39m
+          [36m>[39m
+            [0m添加资料[0m
+          [36m</a>[39m
+          [36m<a[39m
+            [33mhref[39m=[32m"#workspace-search"[39m
+          [36m>[39m
+            [0m跳到检索[0m
+          [36m</a>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"workbench"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"materials-column"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"upload-slot"[39m
+              [33mid[39m=[32...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/session.test.tsx:109:16
+    107|   render(<App />); connect();
+    108|   fireEvent.click(await screen.findByRole('button', { name: /主题甲/ }));
+    109|   await screen.findByText('3 个来源 · 已有索引');
+       |                ^
+    110|   expect(directoryReads).toBe(2);
+    111| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 22 passed (23)
+      Tests  1 failed | 482 passed (483)
+   Start at  06:52:37
+   Duration  6.21s (tests 63%, environment 30%, setup 4%, transform 2%, import 1%)
+
+Environment  jsdom was created 23 times · 15.23s total, 30% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

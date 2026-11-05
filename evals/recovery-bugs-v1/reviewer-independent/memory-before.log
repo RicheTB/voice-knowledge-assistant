@@ -1,0 +1,63 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+
+ ❯ evals/recovery-bugs-v1/reviewer-independent/memory-independent.test.tsx (9 tests | 2 failed) 618ms
+   × topic named personal must remount before exposing the profile scope 19ms
+   × pending delete from topic personal must not carry into profile scope 29ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  evals/recovery-bugs-v1/reviewer-independent/memory-independent.test.tsx > topic named personal must remount before exposing the profile scope
+AssertionError: expected <p class="evidence-text"></p> to be null
+
+- Expected:
+null
+
++ Received:
+<p
+  class="evidence-text"
+>
+  TOPIC_ONLY_SYNTHETIC
+</p>
+
+ ❯ evals/recovery-bugs-v1/reviewer-independent/memory-independent.test.tsx:104:49
+    102|   await screen.findByText(topicMemory.value);
+    103|   fireEvent.click(screen.getByRole('button', { name: '个人记忆' }));
+    104|   expect(screen.queryByText(topicMemory.value)).toBeNull();
+       |                                                 ^
+    105|   await screen.findByText('此范围暂无记忆。');
+    106|   expect(fetcher.mock.calls.map(([path]) => path)).toEqual(['/v1/memor…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  evals/recovery-bugs-v1/reviewer-independent/memory-independent.test.tsx > pending delete from topic personal must not carry into profile scope
+AssertionError: expected [ { topic_id: null, …(2) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "expected_version": 7,
++     "key": "review-key",
++     "topic_id": null,
++   },
++ ]
+
+ ❯ evals/recovery-bugs-v1/reviewer-independent/memory-independent.test.tsx:118:116
+    116|   if (staleConfirm) fireEvent.click(staleConfirm);
+    117|   await act(async () => { await Promise.resolve(); });
+    118|   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST…
+       |                                                                                                                    ^
+    119| });
+    120|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 7 passed (9)
+   Start at  06:53:24
+   Duration  1.40s (tests 46%, environment 29%, transform 14%, setup 9%, import 1%, worker 1%)
+

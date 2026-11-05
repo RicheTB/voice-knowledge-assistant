@@ -1,0 +1,14 @@
+{
+  "failed": {
+    "writes": 1,
+    "faults": 1,
+    "refreshDisabled": false,
+    "writeDisabled": true,
+    "error": "无法连接本机服务，请检查 API 后显式重试。 请刷新当前记忆核对结果，勿重复提交。"
+  },
+  "recovered": {
+    "writes": 1,
+    "visible": true
+  },
+  "scope": "real PG write; one browser-injected GET503; no provider calls"
+}

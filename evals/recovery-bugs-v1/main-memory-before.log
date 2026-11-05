@@ -1,0 +1,39 @@
+
+> vka-local-workspace@0.0.0 test
+> vitest run --run src/memory-recovery.test.tsx
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+ ❯ src/memory-recovery.test.tsx (2 tests | 2 failed) 89ms
+   × successful correct with failed readback permits explicit read recovery without another write 75ms
+   × successful forget with failed readback permits explicit read recovery without another write 14ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/memory-recovery.test.tsx > successful correct with failed readback permits explicit read recovery without another write
+ FAIL  src/memory-recovery.test.tsx > successful forget with failed readback permits explicit read recovery without another write
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/memory-recovery.test.tsx:30:88
+     28|   }
+     29|   await screen.findByRole('alert');
+     30|   expect((screen.getByRole('button', { name: '刷新记忆' }) as HTMLButtonEl…
+       |                                                                                        ^
+     31|   expect((screen.getByRole('button', { name: '明确保存记忆' }) as HTMLButton…
+     32|   fireEvent.click(screen.getByRole('button', { name: '刷新记忆' }));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  06:49:08
+   Duration  892ms (environment 78%, tests 11%, setup 8%, transform 3%, import 1%)
+

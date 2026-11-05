@@ -1,0 +1,16 @@
+{
+  "build": "0.30.0 final Fix2 index-Da0Ao0CF.js",
+  "scope": "real browser and PG, topic personal/profile same key collision-proof and version1",
+  "personal": {
+    "memory": "collision-proof个人范围保留版本 1更正 collision-proof忘记 collision-proof",
+    "oldConfirm": false,
+    "editorKey": "",
+    "writes": []
+  },
+  "topic": {
+    "memory": "collision-proof主题范围内容版本 1更正 collision-proof忘记 collision-proof",
+    "oldConfirm": false,
+    "writes": []
+  },
+  "verdict": "pass; switching scopes clears stale delete confirmation and sends zero memory POST"
+}

@@ -1,0 +1,25 @@
+{
+  "normal_stop_exit_codes": [
+    0,
+    0
+  ],
+  "checks": [
+    {
+      "root": "/private/tmp/vka-dev032-browser",
+      "state": "stopped",
+      "postmaster_pid_absent": true,
+      "socket_empty": true
+    },
+    {
+      "root": "/private/tmp/vka-dev032-final",
+      "state": "stopped",
+      "postmaster_pid_absent": true,
+      "socket_empty": true
+    }
+  ],
+  "scope": "only two self-created synthetic roots; user workspace untouched",
+  "cleanup": "removed after stopped/pid/socket and exact-secret scan",
+  "provider_calls": 0,
+  "worker_failed": false,
+  "secret_scan": "exact two roots token and DSN absent from evidence"
+}

@@ -1,16 +1,29 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Api, aborted, errorMessage } from './api';
+import { Api, ApiError, aborted, errorMessage } from './api';
 import { Notice, useRequests } from './ui';
 import { normalizedText, validText } from './chat-contracts';
 
 type Memory = { scope: string; topic_id: string | null; key: string; value: string; version: number };
+function memoryList(value: unknown, topicId: string | null): Memory[] {
+  const invalid = () => new ApiError(502, 'invalid_response');
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== 1 || !('memories' in value) || !Array.isArray(value.memories)) throw invalid();
+  const keys = new Set<string>();
+  for (const item of value.memories) {
+    if (!item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).length !== 5 ||
+      item.scope !== (topicId === null ? 'profile' : 'topic') || item.topic_id !== topicId ||
+      typeof item.key !== 'string' || !/^[\x20-\x7e]{1,128}$/.test(item.key) || keys.has(item.key) ||
+      typeof item.value !== 'string' || !validText(item.value) || !Number.isSafeInteger(item.version) || item.version < 1) throw invalid();
+    keys.add(item.key);
+  }
+  return value.memories;
+}
 export function MemoryPanel({ api, topicId, onChanged }: { api: Api; topicId: string; onChanged: () => void }) {
   const [personal, setPersonal] = useState(false);
   return <section className="panel"><p className="eyebrow">EXPLICIT MEMORY</p><h2>记忆管理</h2>
     <p className="field-help">仅保存你明确录入的记忆。更正或忘记会使旧问答上下文失效；忘记不等于抹除历史审计。</p>
     <div className="view-tabs" aria-label="记忆范围"><button aria-pressed={!personal} onClick={() => setPersonal(false)}>主题记忆</button><button aria-pressed={personal} onClick={() => setPersonal(true)}>个人记忆</button></div>
-    <MemoryScope key={personal ? 'personal' : topicId} api={api} topicId={personal ? null : topicId} onChanged={onChanged} />
+    <MemoryScope key={personal ? 'profile' : `topic:${topicId}`} api={api} topicId={personal ? null : topicId} onChanged={onChanged} />
   </section>;
 }
 function MemoryScope({ api, topicId, onChanged }: { api: Api; topicId: string | null; onChanged: () => void }) {
@@ -28,9 +41,15 @@ function MemoryScope({ api, topicId, onChanged }: { api: Api; topicId: string | 
   async function load() {
     requests.cancel(); setReady(false); setError(''); setMemories([]); setForget(null); setEditing(null); setKey(''); setValue('');
     try {
-      const result = await requests.get<{ memories: Memory[] }>(`/v1/memories${topicId === null ? '' : `?topic_id=${encodeURIComponent(topicId)}`}`);
-      setMemories(result.memories); setReady(true); setUncertain(false); setBusy(false);
-    } catch (cause) { if (!aborted(cause)) setError(errorMessage(cause)); }
+      const result = await requests.get<unknown>(`/v1/memories${topicId === null ? '' : `?topic_id=${encodeURIComponent(topicId)}`}`);
+      setMemories(memoryList(result, topicId)); setReady(true); setUncertain(false); setBusy(false);
+    } catch (cause) {
+      if (!aborted(cause)) {
+        // A completed write followed by a failed read must leave GET recovery usable.
+        // ready stays false, so the failed read never unlocks another mutation.
+        setBusy(false); setError(`${errorMessage(cause)} 请刷新当前记忆核对结果，勿重复提交。`);
+      }
+    }
   }
   useEffect(() => { void load(); }, []);
   async function mutate(deleting: boolean) {
