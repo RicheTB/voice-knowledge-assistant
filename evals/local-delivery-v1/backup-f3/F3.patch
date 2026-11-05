@@ -1,0 +1,219 @@
+--- a/scripts/pg_snapshot.py
++++ b/scripts/pg_snapshot.py
+@@ -93,6 +93,44 @@
+         FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+         JOIN pg_namespace n ON n.oid=c.relnamespace
+         WHERE ({_SCOPE}) AND NOT t.tgisinternal
++    """,
++    # Internal RI/recheck trigger names include object OIDs, so neither tgname
++    # nor raw pg_get_triggerdef belongs in this fingerprint. Use the owning
++    # constraint, both relations, function signature and trigger event/type as
++    # its logical identity. Keep a multiset (not a name-keyed dict), including
++    # actual execution/deferral state, so missing or disabled triggers differ.
++    "internal_triggers": f"""
++        SELECT n.nspname,c.relname,
++               kn.nspname,kc.relname,k.conname,k.contype,fn.nspname,fc.relname,
++               pn.nspname,p.proname,pg_get_function_identity_arguments(p.oid),
++               t.tgtype,t.tgenabled,t.tgdeferrable,t.tginitdeferred,
++               rn.nspname,rc.relname,ixn.nspname,ix.relname,
++               ARRAY(SELECT a.attname FROM unnest(t.tgattr::smallint[])
++                     WITH ORDINALITY x(num,pos) JOIN pg_attribute a
++                     ON a.attrelid=t.tgrelid AND a.attnum=x.num ORDER BY x.pos),
++               t.tgnargs,encode(t.tgargs,'hex'),pg_get_expr(t.tgqual,t.tgrelid,false),
++               t.tgoldtable,t.tgnewtable,
++               ptn.nspname,ptc.relname,ptk.conname,ptpn.nspname,ptp.proname,
++               pg_get_function_identity_arguments(ptp.oid),pt.tgtype
++        FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
++        JOIN pg_namespace n ON n.oid=c.relnamespace
++        JOIN pg_proc p ON p.oid=t.tgfoid JOIN pg_namespace pn ON pn.oid=p.pronamespace
++        LEFT JOIN pg_constraint k ON k.oid=t.tgconstraint
++        LEFT JOIN pg_namespace kn ON kn.oid=k.connamespace
++        LEFT JOIN pg_class kc ON kc.oid=k.conrelid
++        LEFT JOIN pg_class fc ON fc.oid=k.confrelid
++        LEFT JOIN pg_namespace fn ON fn.oid=fc.relnamespace
++        LEFT JOIN pg_class rc ON rc.oid=t.tgconstrrelid
++        LEFT JOIN pg_namespace rn ON rn.oid=rc.relnamespace
++        LEFT JOIN pg_class ix ON ix.oid=t.tgconstrindid
++        LEFT JOIN pg_namespace ixn ON ixn.oid=ix.relnamespace
++        LEFT JOIN pg_trigger pt ON pt.oid=t.tgparentid
++        LEFT JOIN pg_class ptc ON ptc.oid=pt.tgrelid
++        LEFT JOIN pg_namespace ptn ON ptn.oid=ptc.relnamespace
++        LEFT JOIN pg_constraint ptk ON ptk.oid=pt.tgconstraint
++        LEFT JOIN pg_proc ptp ON ptp.oid=pt.tgfoid
++        LEFT JOIN pg_namespace ptpn ON ptpn.oid=ptp.pronamespace
++        WHERE ({_SCOPE}) AND t.tgisinternal
+     """,
+     "views": f"""
+         SELECT n.nspname,c.relname,c.relkind,pg_get_viewdef(c.oid,false),c.relispopulated
+@@ -211,7 +249,7 @@
+         cur.execute("SET LOCAL datestyle = 'ISO, YMD'")
+         cur.execute("SET LOCAL intervalstyle = 'postgres'")
+         result = {
+-            "schema_version": 1,
++            "schema_version": 2,
+             "normalization": "pg17-temp-check-fixed-point-v1",
+             "scope": "non_system_non_temporary_schemas",
+             "excluded": ["owner", "acl"],
+--- a/tests/test_pg_snapshot.py
++++ b/tests/test_pg_snapshot.py
+@@ -61,7 +61,7 @@
+     if os.environ.get("DEV015_SNAPSHOT_PG") != "1":
+         pytest.skip("Explicit DEV015_SNAPSHOT_PG=1 creates a NEW private PG17 cluster")
+     tool = _load_tool()
+-    evidence = Path("/private/tmp/vka-dev015-backup-fixes")
++    evidence = Path("/private/tmp/vka-dev015-backup-f3")
+     evidence.mkdir(mode=0o700, exist_ok=True)
+     tool.real_directory(evidence)
+     assert evidence.stat().st_uid == os.getuid()
+@@ -305,3 +305,151 @@
+         with pytest.raises(RuntimeError, match="^catalog_requires_repeatable_read$"):
+             tool.load_snapshot_helper().snapshot_catalog(conn)
+         assert conn.execute("SELECT 2").fetchone() == (2,)
++
++
++def _foreign_key_fixture(conn):
++    conn.execute("CREATE TABLE catalog_test.parent (id integer PRIMARY KEY)")
++    conn.execute(
++        "CREATE TABLE catalog_test.child (id integer PRIMARY KEY,parent_id integer,"
++        "CONSTRAINT parent_fk FOREIGN KEY(parent_id) REFERENCES catalog_test.parent(id) "
++        "DEFERRABLE INITIALLY IMMEDIATE)"
++    )
++    conn.execute("INSERT INTO catalog_test.parent VALUES(17)")
++    conn.execute("INSERT INTO catalog_test.child VALUES(17,17)")
++
++
++@pytest.mark.parametrize("table", ["child", "parent"])
++def test_disabled_internal_fk_triggers_change_catalog_and_allow_orphans(catalog_db, table):
++    from psycopg import errors, sql
++
++    conn, helper = catalog_db
++    _foreign_key_fixture(conn)
++    before = helper.snapshot_catalog(conn)
++    assert before["objects"]["internal_triggers"]["count"] == 4
++    # Checking both sides covers insertion checks and referenced-row actions.
++    orphan = (
++        "INSERT INTO catalog_test.child VALUES(18,999)"
++        if table == "child"
++        else "DELETE FROM catalog_test.parent WHERE id=17"
++    )
++    with pytest.raises(errors.ForeignKeyViolation), conn.transaction(force_rollback=True):
++        conn.execute(orphan)
++    conn.execute(
++        sql.SQL("ALTER TABLE {} DISABLE TRIGGER ALL").format(sql.Identifier("catalog_test", table))
++    )
++    after = helper.snapshot_catalog(conn)
++    assert [
++        key for key in before["objects"] if before["objects"][key] != after["objects"][key]
++    ] == ["internal_triggers"]
++    assert (
++        conn.execute(
++            "SELECT count(*) FROM pg_trigger WHERE tgrelid=%s::regclass "
++            "AND tgisinternal AND tgenabled='D'",
++            ("catalog_test." + table,),
++        ).fetchone()[0]
++        == 2
++    )
++    with conn.transaction(force_rollback=True):
++        conn.execute(orphan)
++        assert (
++            conn.execute(
++                "SELECT count(*) FROM catalog_test.child c LEFT JOIN catalog_test.parent p "
++                "ON p.id=c.parent_id WHERE p.id IS NULL"
++            ).fetchone()[0]
++            == 1
++        )
++
++
++@pytest.mark.parametrize(
++    "mode,expected", [("DISABLE", "D"), ("ENABLE REPLICA", "R"), ("ENABLE ALWAYS", "A")]
++)
++def test_each_internal_trigger_enable_mode_is_fingerprinted(catalog_db, mode, expected):
++    from psycopg import sql
++
++    conn, helper = catalog_db
++    _foreign_key_fixture(conn)
++    before = helper.snapshot_catalog(conn)
++    # The generated name is only used to address an actual trigger in this test;
++    # it must not enter the catalog fingerprint.
++    trigger = conn.execute(
++        "SELECT tgname FROM pg_trigger WHERE tgrelid='catalog_test.child'::regclass "
++        "AND tgisinternal ORDER BY tgtype LIMIT 1"
++    ).fetchone()[0]
++    conn.execute(
++        sql.SQL("ALTER TABLE catalog_test.child {} TRIGGER {}").format(
++            sql.SQL(mode), sql.Identifier(trigger)
++        )
++    )
++    assert (
++        conn.execute(
++            "SELECT tgenabled FROM pg_trigger WHERE "
++            "tgrelid='catalog_test.child'::regclass AND tgname=%s",
++            (trigger,),
++        ).fetchone()[0]
++        == expected
++    )
++    after = helper.snapshot_catalog(conn)
++    assert before["objects"]["constraints"] == after["objects"]["constraints"]
++    assert before["objects"]["internal_triggers"] != after["objects"]["internal_triggers"]
++
++
++@pytest.mark.parametrize("definition", ["DEFERRABLE INITIALLY DEFERRED", "NOT DEFERRABLE"])
++def test_internal_fk_deferral_state_is_fingerprinted(catalog_db, definition):
++    from psycopg import sql
++
++    conn, helper = catalog_db
++    _foreign_key_fixture(conn)
++    before = helper.snapshot_catalog(conn)
++    before_flags = conn.execute(
++        "SELECT tgdeferrable,tginitdeferred FROM pg_trigger "
++        "WHERE tgrelid='catalog_test.child'::regclass AND tgisinternal ORDER BY tgtype"
++    ).fetchall()
++    conn.execute(
++        sql.SQL("ALTER TABLE catalog_test.child ALTER CONSTRAINT parent_fk {}").format(
++            sql.SQL(definition)
++        )
++    )
++    after_flags = conn.execute(
++        "SELECT tgdeferrable,tginitdeferred FROM pg_trigger "
++        "WHERE tgrelid='catalog_test.child'::regclass AND tgisinternal ORDER BY tgtype"
++    ).fetchall()
++    assert before_flags != after_flags
++    assert (
++        before["objects"]["internal_triggers"]
++        != helper.snapshot_catalog(conn)["objects"]["internal_triggers"]
++    )
++
++
++def test_internal_generated_oid_names_are_not_identity(catalog_db):
++    conn, helper = catalog_db
++    _foreign_key_fixture(conn)
++    before = helper.snapshot_catalog(conn)
++    names_query = (
++        "SELECT tgname FROM pg_trigger WHERE tgrelid IN "
++        "('catalog_test.child'::regclass,'catalog_test.parent'::regclass) "
++        "AND tgisinternal ORDER BY tgname"
++    )
++    old_names = conn.execute(names_query).fetchall()
++    conn.execute("ALTER TABLE catalog_test.child DROP CONSTRAINT parent_fk")
++    conn.execute(
++        "ALTER TABLE catalog_test.child ADD CONSTRAINT parent_fk FOREIGN KEY(parent_id) "
++        "REFERENCES catalog_test.parent(id) DEFERRABLE INITIALLY IMMEDIATE"
++    )
++    assert old_names != conn.execute(names_query).fetchall()
++    assert before == helper.snapshot_catalog(conn)
++
++
++def test_deferrable_unique_recheck_trigger_is_included(catalog_db):
++    conn, helper = catalog_db
++    conn.execute("ALTER TABLE catalog_test.t DROP CONSTRAINT pair_unique")
++    conn.execute(
++        "ALTER TABLE catalog_test.t ADD CONSTRAINT pair_unique "
++        "UNIQUE(a,b) DEFERRABLE INITIALLY DEFERRED"
++    )
++    before = helper.snapshot_catalog(conn)
++    assert before["objects"]["internal_triggers"]["count"] == 1
++    conn.execute("ALTER TABLE catalog_test.t DISABLE TRIGGER ALL")
++    assert (
++        before["objects"]["internal_triggers"]
++        != helper.snapshot_catalog(conn)["objects"]["internal_triggers"]
++    )

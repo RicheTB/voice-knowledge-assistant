@@ -1,0 +1,75 @@
+{
+  "topic": {
+    "path": "/v1/topics",
+    "request": {
+      "topic_id": "written-in-review",
+      "name": "write succeeds"
+    },
+    "status": 200,
+    "response": {
+      "topic": {
+        "topic_id": "written-in-review",
+        "name": "write succeeds",
+        "source_count": 0,
+        "indexed": false
+      }
+    }
+  },
+  "memory": {
+    "path": "/v1/memories",
+    "request": {
+      "topic_id": null,
+      "key": "probe",
+      "value": "mutated-in-review",
+      "expected_version": 1
+    },
+    "status": 200,
+    "response": {
+      "memory": {
+        "scope": "profile",
+        "topic_id": null,
+        "key": "probe",
+        "value": "mutated-in-review",
+        "version": 2
+      }
+    }
+  },
+  "import": {
+    "path": "/v1/topics/audit/imports",
+    "request": {
+      "key": "review-import",
+      "documents": [
+        {
+          "source_id": "review-source",
+          "filename": "a.txt",
+          "content_base64": "c3ludGhldGljIHJldmlldyBkYXRh"
+        }
+      ]
+    },
+    "status": 202,
+    "response": {
+      "job": {
+        "task_id": "c3494e74-6b84-4288-8292-bb0f5e541006",
+        "state": "queued",
+        "attempts": 0,
+        "owner_id": "local",
+        "scope_id": "audit",
+        "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+        "base_data_revision": 0,
+        "base_index_revision": 0,
+        "result_generation_id": null,
+        "result_index_revision": null,
+        "result_current": false,
+        "error_code": null,
+        "inputs": [
+          {
+            "source_id": "review-source",
+            "raw_sha256": "67a249ba833acf69cff16d4f11009d130fdf672bb07c93f9a0398409f054ae49",
+            "raw_size": 21,
+            "version_sha256": "67a249ba833acf69cff16d4f11009d130fdf672bb07c93f9a0398409f054ae49"
+          }
+        ]
+      }
+    }
+  }
+}

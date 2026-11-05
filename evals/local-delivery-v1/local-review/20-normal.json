@@ -1,0 +1,20 @@
+{
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "/private/tmp/vka-dev015-local-review/local_mvp.v2.py",
+    "run",
+    "--root",
+    "/private/tmp/vka-dev015-local-review/original-v2"
+  ],
+  "returncode": 2,
+  "log": "{\"status\": \"serving\", \"url\": \"http://127.0.0.1:63993/app/\", \"review_only\": false, \"product_ready\": false, \"token_file\": \"/private/tmp/vka-dev015-local-review/original-v2/api-token\"}\n{\"status\": \"failed\", \"code\": \"owned_service_exited\"}\n",
+  "child_pids": [
+    57696,
+    57697,
+    57699,
+    57700
+  ],
+  "survivors": [],
+  "pg_stopped": null
+}

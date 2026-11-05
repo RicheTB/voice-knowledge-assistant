@@ -1,5 +1,11 @@
 # 版本记录
 
+## 未发布 — 2026-11-05 — DEV015本机交付工具（运行包仍v0.15.0）
+
+- 新增checkout运维工具local_mvp：项目独有前台init/run/停写backup/新根restore，显式固定依赖与模型/Web/配置身份；默认恢复hold，无worker/key的业务核对模式。
+- 新增verify_backup_restore、共享pg_snapshot及对应测试：真实自有PG、精确数据/catalog/序列/unknown费用一致性与本机BGE派生重建；保留原失败和返工。
+- 新增LOCAL-RUNBOOK、MVP-ACCEPTANCE、DEV015任务票与evals/local-delivery-v1证据。主最终85定向测试、第七轮完整实际stack与最终BGE通过；A/helper独立复验通过，B新版真实异常信号动态验证仍保留，准确范围见任务票，未宣告完整MVP通过。
+
 ## v0.15.0 — 2026-11-05 — DEV014有界来源（本地工程签收，发布待办）
 
 - 静态HTML、UTF8 TXT/Markdown与文本PDF统一提取；pypdf固定6.21.4。HTTPS指定URL逐跳host/DNS/固定IP与TLS验证，严格HTTP framing，无脚本/OCR/视频或自动搜索供应商。

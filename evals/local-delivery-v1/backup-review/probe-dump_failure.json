@@ -1,0 +1,305 @@
+{
+  "baseline_supplied_by_task": "d4df252329a655754ffc992808065e15d47cdef0",
+  "business_workers_started": 0,
+  "cleanup": {
+    "source": {
+      "directory_removed": true,
+      "stopped": true
+    }
+  },
+  "corpus": "synthetic_only",
+  "error_code": "review_dump_failure",
+  "evidence_directory": "/private/tmp/vka-dev015-backup-review/p5/run-7bsxreqa",
+  "exception_type": "VerificationError",
+  "external_fetches": 0,
+  "failure_locations": [
+    {
+      "file": "verify_backup_restore.py",
+      "function": "execute",
+      "line": 844
+    },
+    {
+      "file": "probes.py",
+      "function": "injected_run",
+      "line": 62
+    }
+  ],
+  "finished_at": "2026-11-05T06:43:58.842025+00:00",
+  "limitations": [
+    "Quiescent synthetic drill; not production RPO or quality acceptance.",
+    "Stop API/workers and reconcile post-backup deletion/cost events before real recovery. Old backups can lose newer facts; retention is user-owned."
+  ],
+  "migrations": {
+    "vka_billing": [
+      [
+        "001_billing.sql",
+        "1777dc5916355643652cff31346ba3b875a3364c84c00568a2da1b339998535f"
+      ]
+    ],
+    "vka_chat": [
+      [
+        "001_chat.sql",
+        "14b6b109ee3d402d9943ea045b9fc7ca4bd3e1c4b171598b457078ff6624175a"
+      ],
+      [
+        "002_chat_events.sql",
+        "a5b5b7da2ad26ddb4d5f1f883a0af0be2bb47ec8b6a28ebf94b99c890ca69170"
+      ]
+    ],
+    "vka_queue": [
+      [
+        "001_queue.sql",
+        "ece605a2f6aa67fc3bc3f3024485a1d57374bd78847b61cbe820f0208db6a3ff"
+      ],
+      [
+        "002_import_jobs.sql",
+        "c8596e395bb79c198d4ac41a465f37863ed46030afb40407bb65f7d4fc52a1ed"
+      ],
+      [
+        "003_source_collection.sql",
+        "16c5a255fe88ec95d36e07ca2d0bc0247cff21cef55a59505388db3558dc6ed2"
+      ]
+    ],
+    "vka_vector": [
+      [
+        "001_vectors.sql",
+        "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f"
+      ],
+      [
+        "002_index_lifecycle.sql",
+        "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495"
+      ],
+      [
+        "003_lexical_profile.sql",
+        "a685de41d7005d7a636fbb71da99d755d020975006b760b67b368dd5fd93c483"
+      ],
+      [
+        "004_topic_labels.sql",
+        "4e0b25838d45744e7efb2e36edd0f91b2c5076072697b2d10db8038171be9912"
+      ]
+    ]
+  },
+  "originals": [
+    {
+      "bytes": 65,
+      "sha256": "7acd9bdb053b445bb9856f2c0626ae32937426d5c31743791b806dc9e39e8846",
+      "source_id": "live",
+      "version_sha256": "b05bbb9c053cf3c24310be6b0d86d7b2e3f5dd82ffd3ab9bfc2d3e72b1e78213"
+    },
+    {
+      "bytes": 60,
+      "sha256": "4489ca17e97792e37b71f20f4b49523d67e6a78ea52c9fb65642dfb3fe4fc383",
+      "source_id": "deleted",
+      "version_sha256": "4489ca17e97792e37b71f20f4b49523d67e6a78ea52c9fb65642dfb3fe4fc383"
+    }
+  ],
+  "pgvector_version": "0.8.6",
+  "prerequisites": {
+    "model_assets_required_for_basic_restore": false,
+    "model_weights_in_backup": false,
+    "packages": {
+      "jieba": "0.42.1",
+      "psycopg": "3.3.7",
+      "pydantic": "2.14.2",
+      "pypdf": "6.21.4"
+    },
+    "pg_tools": {
+      "initdb": "initdb (PostgreSQL) 17.11 (Homebrew)",
+      "pg_ctl": "pg_ctl (PostgreSQL) 17.11 (Homebrew)",
+      "pg_dump": "pg_dump (PostgreSQL) 17.11 (Homebrew)",
+      "pg_restore": "pg_restore (PostgreSQL) 17.11 (Homebrew)",
+      "postgres": "postgres (PostgreSQL) 17.11 (Homebrew)"
+    },
+    "python": "3.11.16",
+    "redis_in_backup": false,
+    "uv_lock_sha256": "7a8fb2d125bb85af15b82c502c15d9279c8a67c97adb0dc446941a39ae9b4d15"
+  },
+  "rebuild": {
+    "status": "not_requested"
+  },
+  "restore": {
+    "status": "not_run"
+  },
+  "schema_version": 1,
+  "script_sha256": "2703d62740aa0b07c50b9f81e36956f1c290ba728af593a54f97f34d181e858d",
+  "source_inventory": {
+    "sequences": {},
+    "sha256": "481bd1831cac15adc77833fc441414a114100246df0d0cacd991b66919effc56",
+    "tables": {
+      "vka_billing.accounts": {
+        "columns_sha256": "da53a307b2b01322fa14c6e206bf90488101b74cf1f35aa0b5cbef49b6c6bd68",
+        "rows": 1,
+        "sha256": "f90454d9ea6a3b98547352d01efcb8858224dbd6701e21b125941f3e37eba490"
+      },
+      "vka_billing.grants": {
+        "columns_sha256": "dace2cbd1ed07bb2bbaa7b70d2e4897046a468a45d679bea1873a74c69354064",
+        "rows": 1,
+        "sha256": "741ddf9bfef2d9b154ca321f7e9f17e529e69ae5e7bcd305b53bc09427ac72d5"
+      },
+      "vka_billing.migrations": {
+        "columns_sha256": "14457ac6bcbe6997ccd401df51dc33a3e597caa0999f2ad6f10df981bfd892c6",
+        "rows": 1,
+        "sha256": "7f5df3c414b6e194a7d453d51d561f259635f5eacb346956f9ce4aedc30f142e"
+      },
+      "vka_billing.months": {
+        "columns_sha256": "b1eeef739bdadb2bfd832b93d617f66252ea8822becc82e97e0c53d04596cac0",
+        "rows": 1,
+        "sha256": "c9570576b863fa43a1245f2c1fb04f2a685fe93960278e2a93bb6474bc701507"
+      },
+      "vka_billing.operations": {
+        "columns_sha256": "a0ea402d71fa41a800c9175309956141ed08d3c879b8864b79fcd6af6711abe8",
+        "rows": 3,
+        "sha256": "ac3b1b897348d9c1f5a990c776f69bb50885de72195c87bfec72b9174cb4080b"
+      },
+      "vka_billing.receipts": {
+        "columns_sha256": "667a34792f5827e09bd9f967af197674858b4148c08068d05c99bdfbe4da795a",
+        "rows": 1,
+        "sha256": "8202b1d6926be2b58e491fb2d09f776a54824f1abba519775b0e227a6dd1eceb"
+      },
+      "vka_chat.conversations": {
+        "columns_sha256": "d987069eededc3e5654dee54c0984a758b31ac57653f3b174bde68065747fb57",
+        "rows": 3,
+        "sha256": "4b7e8c63b393617284ecc5dc84ec9ad4e6bd26a2fb61872612034d963bfec2ba"
+      },
+      "vka_chat.memory_heads": {
+        "columns_sha256": "d6f990552c35326b7ffa200175dcd9f0675060b1444caff160b729d9bc54bace",
+        "rows": 2,
+        "sha256": "4e9bf8493ce8c10d880de2c024f6e5e8ac4e41ee911e3eda314c7cfa472c98f5"
+      },
+      "vka_chat.memory_versions": {
+        "columns_sha256": "a798c0a0729b36105d8cee303d5486fce1bcfc61922f81a4a59ce890f397ad27",
+        "rows": 4,
+        "sha256": "ee358a3db08a5c2b54fbec5b437cfa940f0be6f50f21ee0eb22a1e77300d0ff8"
+      },
+      "vka_chat.messages": {
+        "columns_sha256": "8a8ab48c8e684a3eebc33d114b1543e6d2b985cf5d5cb52b3d92cc3232c25aaa",
+        "rows": 4,
+        "sha256": "6510f0deff58588c841a1f22b0b83ab0d18c4945762e42a38e56ef7b64b4f006"
+      },
+      "vka_chat.migrations": {
+        "columns_sha256": "14457ac6bcbe6997ccd401df51dc33a3e597caa0999f2ad6f10df981bfd892c6",
+        "rows": 2,
+        "sha256": "18834818408be501b0cc93f908f5f4e3a61275be93fa9c89cd1d1e6d6a745bde"
+      },
+      "vka_chat.owner_context": {
+        "columns_sha256": "e47b6ca5ffbdcd2accd325bf477aa90e5eb0844abc41553ae843bdb5a72e5316",
+        "rows": 1,
+        "sha256": "7f74806bd50ae73c4d92fd6e7ae5a555e1cd36c89a1c2b4b02b0f148eede1f86"
+      },
+      "vka_chat.response_events": {
+        "columns_sha256": "9fff7a876420335e20c3091fe6357c0fcf5da7295dabf1305ef6522a84824f87",
+        "rows": 8,
+        "sha256": "6b576ea8f5dde69b3022e60833c2b22767d0d4ba51912885456354aa40928e67"
+      },
+      "vka_chat.responses": {
+        "columns_sha256": "448824c71f24397e26f04e29116d467ad6cf8ac983e81e868179dcda64062a5e",
+        "rows": 3,
+        "sha256": "472c64836bac26f751dc9748050d7dae94596eac24014705d3e20abf5f53bec2"
+      },
+      "vka_queue.events": {
+        "columns_sha256": "9a7d50fefe328962701a50b16b8589d20ac4a223fbcbefd4f9264a0b24194b9d",
+        "rows": 16,
+        "sha256": "ffcc9abfa45bbe067afc3de0cbc593134060eecd0de66f220cbd18fe278372c7"
+      },
+      "vka_queue.import_jobs": {
+        "columns_sha256": "fbbb1262646a880e84f222b5813312587790abc70eafa012d213e565967c1d82",
+        "rows": 2,
+        "sha256": "957b24be74cd1edbd9313d2e6eaf79adf0f3d763d63f3526584dfbc90809d1c0"
+      },
+      "vka_queue.migrations": {
+        "columns_sha256": "14457ac6bcbe6997ccd401df51dc33a3e597caa0999f2ad6f10df981bfd892c6",
+        "rows": 3,
+        "sha256": "ed8312cf04b656f135e6e2dd4a85b32b0ccb7f7ca47f4f4cf528964c6b7388bb"
+      },
+      "vka_queue.tasks": {
+        "columns_sha256": "e49eb327694784f3aebfb07b273000628f0540266c29b064be2f8c294795d622",
+        "rows": 6,
+        "sha256": "9abce275759eedda9aaaca8376e396790881c77d34e0c5501b1f039b65229343"
+      },
+      "vka_source.artifacts": {
+        "columns_sha256": "9315c8fe6e942a54b0ee182595007228f2633b72106964c1604645e2da0f9b5f",
+        "rows": 2,
+        "sha256": "ee469c34de085026eb6b5830fb8f8e73f7c81f33bc5673432f2def2f255aa2d7"
+      },
+      "vka_source.items": {
+        "columns_sha256": "a2624d10977d33b166973df693d86ff42c5a8bc6742737715a1be29e742a6800",
+        "rows": 2,
+        "sha256": "4cd2c6e3c03293109342a2c48d5220f7a46a81503faa3ffe36fe245dbae785b5"
+      },
+      "vka_source.policies": {
+        "columns_sha256": "519ceb0d64fcc80d7b5554a45347a605978b944b935e02ee0ca691d43f06ecab",
+        "rows": 1,
+        "sha256": "e8a8f43575707bb22eb4f94861e16755cdf12e51f1b85b9345bedaa450ea4e30"
+      },
+      "vka_source.requests": {
+        "columns_sha256": "d294406232ac8a9a0fc0e1ffb09a0d5dd74a580b34e03e80ce5e703553261f9e",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "vka_source.runs": {
+        "columns_sha256": "31b607b13a70f5eb33d9786d7b73d9ac222d8117fd1a664b333f8e52340f2e93",
+        "rows": 2,
+        "sha256": "e4332b27ce127975e32b87b36cb5644e7637ac1c060f755faf3375946f839407"
+      },
+      "vka_vector.chunks": {
+        "columns_sha256": "cb351f9d25e613e30820f4f4d4fa8e58af990c0ed1a4b364a85ad7d4d205d8f6",
+        "rows": 2,
+        "sha256": "fbffa9b645bd70b9bda237490d5d0f4ff8455ae0f23a51e4d3fdb423acba452e"
+      },
+      "vka_vector.g_13b4abe6a98240ef9b3a9f68af66f3f2": {
+        "columns_sha256": "1419e87c516b10b8ad1512fe1f174498ebdf8a0866e95d160b264979cd98f67b",
+        "rows": 2,
+        "sha256": "a45621bab2d14eff0236a9d109b53b4c2cf8e63364236ab61e02ae946869c1cc"
+      },
+      "vka_vector.g_bf1f9735f3864dcb98c7f194d89dc4f8": {
+        "columns_sha256": "1419e87c516b10b8ad1512fe1f174498ebdf8a0866e95d160b264979cd98f67b",
+        "rows": 1,
+        "sha256": "33250af3b3db58335956309e0b16d37f4aceab8f85cc31e0db655a93d3ec0659"
+      },
+      "vka_vector.generations": {
+        "columns_sha256": "8e83fec5e49b15caac7d6d3c03cafffeb00e99264a859244b8a86661b5c8cbe3",
+        "rows": 2,
+        "sha256": "4bebd4bb70b932d24ebeb1144fde6b4526367d81ece6ac5bcacdaaf04485d4a4"
+      },
+      "vka_vector.migrations": {
+        "columns_sha256": "14457ac6bcbe6997ccd401df51dc33a3e597caa0999f2ad6f10df981bfd892c6",
+        "rows": 4,
+        "sha256": "565657c12917f2505f4ae61bb9e8a84c82a6071f113cea67ca9d913bb6fa99c9"
+      },
+      "vka_vector.profiles": {
+        "columns_sha256": "69c9cddce0823f93ecf1968d7ef976f84a19e4a17515b0938d4fc69af8f6ed66",
+        "rows": 1,
+        "sha256": "dc3fcf013304384f925b7b468cb10d114c36fc9a661fcd6c07e3168e10c7c71d"
+      },
+      "vka_vector.reader_leases": {
+        "columns_sha256": "491d0a67063c09e1d43f889b792facb1d71bfe6ac4642fb4e4c009d2d02cdaa8",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "vka_vector.scopes": {
+        "columns_sha256": "9ffe0381dff6770eda757facf75e71137c37f13eec88ef04468e931a045ef16c",
+        "rows": 1,
+        "sha256": "ef1c9483ff30118c2a7018927e4f98fe9c6e34e3f0769e56e238cf51668c37ba"
+      },
+      "vka_vector.sources": {
+        "columns_sha256": "92875ef65f829e203e906555c00bb5d36326d907172a8a54f3e122e530a41927",
+        "rows": 3,
+        "sha256": "91b42ea473c743bad0e848d70683f080efe7a36e7dd6ad5fd6e419c8626fdae4"
+      },
+      "vka_vector.topic_labels": {
+        "columns_sha256": "13cc7ca1518f2a3832f24f4dba8ebadd73ed043d7f5aea95f01f139e8cb02cbe",
+        "rows": 1,
+        "sha256": "1f6e9e71a33f61f5e46561b4bbbc009de918234a3a262a9ca4387f4f60a951ea"
+      },
+      "vka_vector.versions": {
+        "columns_sha256": "d59d85a1f02071c599e364e59258cca0e7ba3ea46ed310235f785e408600605f",
+        "rows": 2,
+        "sha256": "dd0df94f61c7dd68a8c7521327b8edd19cc101242c774c4771a7816855e86a5a"
+      }
+    }
+  },
+  "stage": "pg_dump",
+  "started_at": "2026-11-05T06:43:57.789416+00:00",
+  "status": "failed",
+  "supplier_calls": 0
+}

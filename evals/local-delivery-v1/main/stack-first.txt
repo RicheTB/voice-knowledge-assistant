@@ -1,0 +1,1 @@
+{"status": "failed", "stage": "initialize", "root": "/private/tmp/vka-local-check-zb89xtgf"}

@@ -1,0 +1,164 @@
+{
+  "operation_id": "846d5070-4fe0-48a8-a9cf-88c532f3477a",
+  "summary": {
+    "month": "2026-11",
+    "owner_version": 1,
+    "monthly_limit_microusd": 1000,
+    "spent": 0,
+    "reserved": 20,
+    "frozen": false,
+    "grant": {
+      "version": 1,
+      "active": true,
+      "spec": {
+        "endpoint": "https://api.deepseek.com",
+        "model_id": "deepseek-flash",
+        "provider": "deepseek",
+        "expires_at": "2026-11-06T06:36:38.338725+00:00",
+        "allowed_data": [
+          "question"
+        ],
+        "price_version": "probe-v1",
+        "input_token_limit": 1000,
+        "output_token_limit": 100,
+        "call_limit_microusd": 1000,
+        "topic_limit_microusd": 1000,
+        "monthly_limit_microusd": 1000,
+        "input_price_microusd_per_million": 1000000,
+        "output_price_microusd_per_million": 2000000
+      }
+    },
+    "topic_spent": 0,
+    "topic_reserved": 20
+  },
+  "inventory": {
+    "vka_billing.accounts": {
+      "rows": 1,
+      "sha256": "6bb53d32c3dbae836faf41bce7ae766cd0a72644cb10d915a672e87f9e5d799e"
+    },
+    "vka_billing.grants": {
+      "rows": 1,
+      "sha256": "fc3bd63a9f37e0ea6c41a19c2ae171e37d89b87a4a6aa013e69117826365472e"
+    },
+    "vka_billing.migrations": {
+      "rows": 1,
+      "sha256": "3e48c27dd5debe9064bdd3a7ca0a5f1bb9b7b00a911b0e5c42b64d56d387f19c"
+    },
+    "vka_billing.months": {
+      "rows": 1,
+      "sha256": "705e5dfc03363ea51c848d3fbeb072a4e996ba70867b62d48dc7fc8c2e28ec2a"
+    },
+    "vka_billing.operations": {
+      "rows": 1,
+      "sha256": "7b01a321b93305ae82a9c6ead9b71c8135cd15d20417978a15850afa52a55fb4"
+    },
+    "vka_billing.receipts": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_chat.conversations": {
+      "rows": 1,
+      "sha256": "3c66d611e880da9e9b99606fb36057d5c945677064f11514b83df1d45f524dbc"
+    },
+    "vka_chat.memory_heads": {
+      "rows": 1,
+      "sha256": "5a0c03bc39027ddfbbe0d66c3b1d538423a88ad0eabd7a6c4b61d1ba1d1c676d"
+    },
+    "vka_chat.memory_versions": {
+      "rows": 1,
+      "sha256": "ff3828b01de9fd4b60e80202ba2d78b2746093f386b0a341ecaf3f9285e9529c"
+    },
+    "vka_chat.messages": {
+      "rows": 1,
+      "sha256": "a331cfed5be2a110153cdc01c35586f13895985f647be2ce5f9a24c0b09b8398"
+    },
+    "vka_chat.migrations": {
+      "rows": 2,
+      "sha256": "6947f7b902985aa1ba8453cbae24aaf39ba1d1dfea05861f677e5dada2aafd2c"
+    },
+    "vka_chat.owner_context": {
+      "rows": 1,
+      "sha256": "fef95c811e55bd9af9c616875ad56cb3948388adf82ef7b5bc4e0ce9327fc9cc"
+    },
+    "vka_chat.response_events": {
+      "rows": 1,
+      "sha256": "f276c7ee6e730db5139325425c2d647bc7a9382d85421b7ab3d06a2173d730b4"
+    },
+    "vka_chat.responses": {
+      "rows": 1,
+      "sha256": "b6c58254662d7e9bb5e7bcfc2342553750f492264fc31623b82f4e014e716ab9"
+    },
+    "vka_queue.events": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_queue.import_jobs": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_queue.migrations": {
+      "rows": 3,
+      "sha256": "54e283408c66bb603c2c1958d0b64480ea6c9f8e5db0178b7dbebb92043cb7a8"
+    },
+    "vka_queue.tasks": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_source.artifacts": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_source.items": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_source.policies": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_source.requests": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_source.runs": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_vector.chunks": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_vector.generations": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_vector.migrations": {
+      "rows": 4,
+      "sha256": "910e9ea86073fdedadd9bc417bd2567e15ccf1d60355e29ea9d9678fb578a5e6"
+    },
+    "vka_vector.profiles": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_vector.reader_leases": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_vector.scopes": {
+      "rows": 1,
+      "sha256": "5ed93fc047987b3884a65d5c0a4decbcaa0ce1af0a5221ce52de07ec4240df48"
+    },
+    "vka_vector.sources": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "vka_vector.topic_labels": {
+      "rows": 1,
+      "sha256": "87f120ed4e4657beb2a3a8a8fb6a96b5b3cfee5aec4357f267b376b69427c3f8"
+    },
+    "vka_vector.versions": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

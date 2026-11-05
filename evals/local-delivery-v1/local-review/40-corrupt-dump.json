@@ -1,0 +1,15 @@
+{
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "/private/tmp/vka-dev015-local-review/local_mvp.v2.py",
+    "restore",
+    "--backup",
+    "/private/tmp/vka-dev015-local-review/40-corrupt-dump",
+    "--root",
+    "/private/tmp/vka-dev015-local-review/40-corrupt-dump-dst"
+  ],
+  "returncode": 2,
+  "stdout": "",
+  "stderr": "{\"status\": \"failed\", \"code\": \"backup_hash_mismatch\"}\n"
+}

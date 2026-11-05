@@ -1,0 +1,1 @@
+{"status": "passed", "stage": "tamper_and_target_refusals", "root": "/private/tmp/vka-local-check-asp9mg0p"}

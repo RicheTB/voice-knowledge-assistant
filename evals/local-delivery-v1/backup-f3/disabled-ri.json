@@ -1,0 +1,686 @@
+{
+  "backup": {
+    "bytes": 93317,
+    "format": "pg_dump_custom",
+    "seconds": 0.075,
+    "sha256": "f6d5f7358d8ee905286a53d22d35b0c562e2da0fc688ba5a248d3c8dd31f63ec",
+    "write_stopped_at": "2026-11-05T07:38:14.783533+00:00"
+  },
+  "baseline_supplied_by_task": "d4df252329a655754ffc992808065e15d47cdef0",
+  "business_workers_started": 0,
+  "cleanup": {
+    "source": {
+      "directory_removed": true,
+      "stopped": true
+    },
+    "target": {
+      "directory_removed": true,
+      "stopped": true
+    }
+  },
+  "corpus": "synthetic_only",
+  "error_code": "restored_inventory_mismatch",
+  "evidence_directory": "/private/tmp/vka-dev015-backup-f3/run-7y9vz6u4",
+  "exception_type": "VerificationError",
+  "external_fetches": 0,
+  "failure_locations": [
+    {
+      "file": "verify_backup_restore.py",
+      "function": "execute",
+      "line": 936
+    },
+    {
+      "file": "verify_backup_restore.py",
+      "function": "require",
+      "line": 50
+    }
+  ],
+  "finished_at": "2026-11-05T07:38:16.176556+00:00",
+  "limitations": [
+    "Quiescent synthetic drill; not production RPO or quality acceptance.",
+    "Stop API/workers and reconcile post-backup deletion/cost events before real recovery. Old backups can lose newer facts; retention is user-owned."
+  ],
+  "migrations": {
+    "vka_billing": [
+      [
+        "001_billing.sql",
+        "1777dc5916355643652cff31346ba3b875a3364c84c00568a2da1b339998535f"
+      ]
+    ],
+    "vka_chat": [
+      [
+        "001_chat.sql",
+        "14b6b109ee3d402d9943ea045b9fc7ca4bd3e1c4b171598b457078ff6624175a"
+      ],
+      [
+        "002_chat_events.sql",
+        "a5b5b7da2ad26ddb4d5f1f883a0af0be2bb47ec8b6a28ebf94b99c890ca69170"
+      ]
+    ],
+    "vka_queue": [
+      [
+        "001_queue.sql",
+        "ece605a2f6aa67fc3bc3f3024485a1d57374bd78847b61cbe820f0208db6a3ff"
+      ],
+      [
+        "002_import_jobs.sql",
+        "c8596e395bb79c198d4ac41a465f37863ed46030afb40407bb65f7d4fc52a1ed"
+      ],
+      [
+        "003_source_collection.sql",
+        "16c5a255fe88ec95d36e07ca2d0bc0247cff21cef55a59505388db3558dc6ed2"
+      ]
+    ],
+    "vka_vector": [
+      [
+        "001_vectors.sql",
+        "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f"
+      ],
+      [
+        "002_index_lifecycle.sql",
+        "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495"
+      ],
+      [
+        "003_lexical_profile.sql",
+        "a685de41d7005d7a636fbb71da99d755d020975006b760b67b368dd5fd93c483"
+      ],
+      [
+        "004_topic_labels.sql",
+        "4e0b25838d45744e7efb2e36edd0f91b2c5076072697b2d10db8038171be9912"
+      ]
+    ]
+  },
+  "negative_checks": {
+    "checksum_tamper": {
+      "rejected_at": "backup_checksum_mismatch",
+      "status": "passed"
+    },
+    "missing_target": {
+      "rejected_at": "target_unavailable",
+      "status": "passed"
+    },
+    "nonempty_target": {
+      "rejected_at": "target_not_empty",
+      "status": "passed"
+    },
+    "restore_failure_rollback": {
+      "empty_target_unchanged": true,
+      "rejected_at": "pg_tool_failed",
+      "status": "passed"
+    }
+  },
+  "originals": [
+    {
+      "bytes": 65,
+      "sha256": "7acd9bdb053b445bb9856f2c0626ae32937426d5c31743791b806dc9e39e8846",
+      "source_id": "live",
+      "version_sha256": "b05bbb9c053cf3c24310be6b0d86d7b2e3f5dd82ffd3ab9bfc2d3e72b1e78213"
+    },
+    {
+      "bytes": 60,
+      "sha256": "4489ca17e97792e37b71f20f4b49523d67e6a78ea52c9fb65642dfb3fe4fc383",
+      "source_id": "deleted",
+      "version_sha256": "4489ca17e97792e37b71f20f4b49523d67e6a78ea52c9fb65642dfb3fe4fc383"
+    }
+  ],
+  "pgvector_version": "0.8.6",
+  "prerequisites": {
+    "model_assets_required_for_basic_restore": false,
+    "model_weights_in_backup": false,
+    "packages": {
+      "jieba": "0.42.1",
+      "psycopg": "3.3.7",
+      "pydantic": "2.14.2",
+      "pypdf": "6.21.4"
+    },
+    "pg_tools": {
+      "initdb": "initdb (PostgreSQL) 17.11 (Homebrew)",
+      "pg_ctl": "pg_ctl (PostgreSQL) 17.11 (Homebrew)",
+      "pg_dump": "pg_dump (PostgreSQL) 17.11 (Homebrew)",
+      "pg_restore": "pg_restore (PostgreSQL) 17.11 (Homebrew)",
+      "postgres": "postgres (PostgreSQL) 17.11 (Homebrew)"
+    },
+    "python": "3.11.16",
+    "redis_in_backup": false,
+    "uv_lock_sha256": "7a8fb2d125bb85af15b82c502c15d9279c8a67c97adb0dc446941a39ae9b4d15"
+  },
+  "rebuild": {
+    "status": "not_requested"
+  },
+  "restore": {
+    "status": "not_run"
+  },
+  "restore_seconds": 0.143,
+  "restored_inventory": {
+    "catalog": {
+      "excluded": [
+        "owner",
+        "acl"
+      ],
+      "normalization": "pg17-temp-check-fixed-point-v1",
+      "objects": {
+        "aggregates": {
+          "count": 4,
+          "sha256": "3c39f7df1c7f11fe99361dbf62041e79bd9ac47932e0d9365c584cc94dbaf6ed"
+        },
+        "columns": {
+          "count": 244,
+          "sha256": "222b6df49f6ecf4ab8aa331cfbdb8603b50ef4fffd59b23a68ff5a5a6bc4686b"
+        },
+        "constraints": {
+          "count": 156,
+          "sha256": "59e423b916e323c565c83f95355e475282fa9acd24ddee2fd2b9e155cb27d031"
+        },
+        "extensions": {
+          "count": 2,
+          "sha256": "8fc4dc3f2e66834463c78237f3709993b5ca35886b04e93707218a771ba683e6"
+        },
+        "functions": {
+          "count": 124,
+          "sha256": "ac526b07c84166496edc49becd206b5c1ad63176059c01c05985313a51472f39"
+        },
+        "indexes": {
+          "count": 63,
+          "sha256": "83d922ef16c8bc223a43c072c6457fb8b46f22e8ec91bc840c2b8620d3de1011"
+        },
+        "inheritance": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "internal_triggers": {
+          "count": 128,
+          "sha256": "e70c8cfe13772f39c50fec86c34fd02968e142cd566cf740915a6cde576351b8"
+        },
+        "policies": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "relations": {
+          "count": 100,
+          "sha256": "467f0dcdc7a59d2158fc1163b7978fe1a28e0251d45fb8e358bf545a9146278a"
+        },
+        "rules": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "schemas": {
+          "count": 7,
+          "sha256": "4f42cfd941ffd0ff2c0a8802e265f8bfcefd1b0738c5d99745b5bf5e03c4e20c"
+        },
+        "sequences": {
+          "count": 2,
+          "sha256": "6619591a1d9cd93643a42781988114f3322c1f5f76fdc22689c292c61cb6d151"
+        },
+        "triggers": {
+          "count": 6,
+          "sha256": "946bde3d2eb7fe8b7a26763f60af01f403df6b4f9d65deab6da8a71d465b47e5"
+        },
+        "views": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      },
+      "schema_version": 2,
+      "scope": "non_system_non_temporary_schemas",
+      "sha256": "3e21aebe462a9382358f58fc1766d4e4cbcffc7e23919bd3e1574fcc168ea9aa"
+    },
+    "sequences": {
+      "vka_restore_probe.precision_id_seq": [
+        108,
+        true
+      ],
+      "vka_restore_probe.uncalled": [
+        700,
+        false
+      ]
+    },
+    "sha256": "a776308430fa46c9e518820b0a0effe24dc1fd28aed657c6220e49f7262a83c1",
+    "tables": {
+      "vka_billing.accounts": {
+        "columns_sha256": "da53a307b2b01322fa14c6e206bf90488101b74cf1f35aa0b5cbef49b6c6bd68",
+        "rows": 1,
+        "sha256": "8dcb21b717ad2d99adc541120e2edaa6396cb60360c27a28796df5ce2e7be690"
+      },
+      "vka_billing.grants": {
+        "columns_sha256": "dace2cbd1ed07bb2bbaa7b70d2e4897046a468a45d679bea1873a74c69354064",
+        "rows": 1,
+        "sha256": "643340378ad466be8bac8c31054942241e2fae093ffbd725b99d516b0d42cfd7"
+      },
+      "vka_billing.migrations": {
+        "columns_sha256": "14457ac6bcbe6997ccd401df51dc33a3e597caa0999f2ad6f10df981bfd892c6",
+        "rows": 1,
+        "sha256": "f8d3628282e23e9f804d57ce1896c64233ff0edbdb787590e7c9adfe9a76c34b"
+      },
+      "vka_billing.months": {
+        "columns_sha256": "b1eeef739bdadb2bfd832b93d617f66252ea8822becc82e97e0c53d04596cac0",
+        "rows": 1,
+        "sha256": "c1ec5e9b5f574a7a44de874d02e2adb3cacefddb3e898017f19fcac8e7922bd1"
+      },
+      "vka_billing.operations": {
+        "columns_sha256": "a0ea402d71fa41a800c9175309956141ed08d3c879b8864b79fcd6af6711abe8",
+        "rows": 3,
+        "sha256": "b96ed0e18c44b57b88cd85232e6c6ee4684b52b077394a0a346b5fa93fc43d55"
+      },
+      "vka_billing.receipts": {
+        "columns_sha256": "667a34792f5827e09bd9f967af197674858b4148c08068d05c99bdfbe4da795a",
+        "rows": 1,
+        "sha256": "c04d1df7a1ded8d46db327fd0cebfd2efdb223c423d6fcc3dac9ca57bc4a00fb"
+      },
+      "vka_chat.conversations": {
+        "columns_sha256": "d987069eededc3e5654dee54c0984a758b31ac57653f3b174bde68065747fb57",
+        "rows": 3,
+        "sha256": "07407469a2fc69990b060e8d8ebd8e847d900286b95f4bf609ccbbf9236d895a"
+      },
+      "vka_chat.memory_heads": {
+        "columns_sha256": "d6f990552c35326b7ffa200175dcd9f0675060b1444caff160b729d9bc54bace",
+        "rows": 2,
+        "sha256": "dfbe8ff034e091ce884df59e6842128b2abff4c643deeff7fab9bd9055977197"
+      },
+      "vka_chat.memory_versions": {
+        "columns_sha256": "a798c0a0729b36105d8cee303d5486fce1bcfc61922f81a4a59ce890f397ad27",
+        "rows": 4,
+        "sha256": "5bb8f2789b213520dafa17830695db3fc1cf53a241d1bf4844f9f098ce209c3c"
+      },
+      "vka_chat.messages": {
+        "columns_sha256": "8a8ab48c8e684a3eebc33d114b1543e6d2b985cf5d5cb52b3d92cc3232c25aaa",
+        "rows": 4,
+        "sha256": "6f47bb62c7a157109cef8e3dac332c25118b0f6dc9252d60cf569e537d74ad92"
+      },
+      "vka_chat.migrations": {
+        "columns_sha256": "14457ac6bcbe6997ccd401df51dc33a3e597caa0999f2ad6f10df981bfd892c6",
+        "rows": 2,
+        "sha256": "d528ebcaf25647aa54e177f9e82977940832b4e773aa0ed9352901315098d9df"
+      },
+      "vka_chat.owner_context": {
+        "columns_sha256": "e47b6ca5ffbdcd2accd325bf477aa90e5eb0844abc41553ae843bdb5a72e5316",
+        "rows": 1,
+        "sha256": "10612c912a64cccce49e406710637ffe9a2d59509c4a8378ab37002f6bb4b5dc"
+      },
+      "vka_chat.response_events": {
+        "columns_sha256": "9fff7a876420335e20c3091fe6357c0fcf5da7295dabf1305ef6522a84824f87",
+        "rows": 8,
+        "sha256": "a48961a34c3b9628ff311950ca62eb247ee37e0d53d2e0fe92e94fc883f6c833"
+      },
+      "vka_chat.responses": {
+        "columns_sha256": "448824c71f24397e26f04e29116d467ad6cf8ac983e81e868179dcda64062a5e",
+        "rows": 3,
+        "sha256": "5ffb651db1da8c82c53170693dbfb706326ad663b0e072a2b8fb15273422b5e6"
+      },
+      "vka_queue.events": {
+        "columns_sha256": "9a7d50fefe328962701a50b16b8589d20ac4a223fbcbefd4f9264a0b24194b9d",
+        "rows": 16,
+        "sha256": "e0bdec8016eb7986e6a12008e3ee4a3b8cf9724ec4c3d8fc295e6111b31d3457"
+      },
+      "vka_queue.import_jobs": {
+        "columns_sha256": "fbbb1262646a880e84f222b5813312587790abc70eafa012d213e565967c1d82",
+        "rows": 2,
+        "sha256": "e340eafb65544d5d894e461c56b14a7f7711f1fbe8628b3d60fa6bacf5801466"
+      },
+      "vka_queue.migrations": {
+        "columns_sha256": "14457ac6bcbe6997ccd401df51dc33a3e597caa0999f2ad6f10df981bfd892c6",
+        "rows": 3,
+        "sha256": "c8d1cf9f345ec5417e48c28e69620fe4f8b8428689ba6ceb470072765aa1d415"
+      },
+      "vka_queue.tasks": {
+        "columns_sha256": "e49eb327694784f3aebfb07b273000628f0540266c29b064be2f8c294795d622",
+        "rows": 6,
+        "sha256": "a9ef7b5d8edfcc6b3c01a178911b70ac21ef6a1188f0e17eaf160b2399b66d61"
+      },
+      "vka_restore_probe.precision": {
+        "columns_sha256": "4244675267c206708ff6245ba306777dc1ac06f32f054f7ad090de24a344ee18",
+        "rows": 2,
+        "sha256": "bf0e8f760f3df58840de954144a6fb8464a1503f24783bac53b30d9b978589ab"
+      },
+      "vka_source.artifacts": {
+        "columns_sha256": "9315c8fe6e942a54b0ee182595007228f2633b72106964c1604645e2da0f9b5f",
+        "rows": 2,
+        "sha256": "d06190be78e6d2636b38524a8c514fea637f7d4691c437694b27f8f28212b907"
+      },
+      "vka_source.items": {
+        "columns_sha256": "a2624d10977d33b166973df693d86ff42c5a8bc6742737715a1be29e742a6800",
+        "rows": 2,
+        "sha256": "8b43a15a11989405ef421d8aa6bf8d9d3d66832d04eb265536f09c1b8205d895"
+      },
+      "vka_source.policies": {
+        "columns_sha256": "519ceb0d64fcc80d7b5554a45347a605978b944b935e02ee0ca691d43f06ecab",
+        "rows": 1,
+        "sha256": "642401f64c0a439497415f6a82703692866ecc115eacf47a97daaec05e22c86f"
+      },
+      "vka_source.requests": {
+        "columns_sha256": "d294406232ac8a9a0fc0e1ffb09a0d5dd74a580b34e03e80ce5e703553261f9e",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "vka_source.runs": {
+        "columns_sha256": "31b607b13a70f5eb33d9786d7b73d9ac222d8117fd1a664b333f8e52340f2e93",
+        "rows": 2,
+        "sha256": "3aea91432027fcb76d2922d82a9378f6afaaa84551774139a59e8f14d4b7e1c4"
+      },
+      "vka_vector.chunks": {
+        "columns_sha256": "cb351f9d25e613e30820f4f4d4fa8e58af990c0ed1a4b364a85ad7d4d205d8f6",
+        "rows": 2,
+        "sha256": "bad8f178c9e5161fcffec11d9a8519bdd1cd016caa28e7f8399761404aafd1ff"
+      },
+      "vka_vector.g_0396e484b79c4d059e77b59e9787d063": {
+        "columns_sha256": "1419e87c516b10b8ad1512fe1f174498ebdf8a0866e95d160b264979cd98f67b",
+        "rows": 1,
+        "sha256": "f137bb0b5e92a0bdf16e5fac8ff75ad508cbf0648b624323c305600b79dac50a"
+      },
+      "vka_vector.g_da1825c3896d4903a95734fc48647c55": {
+        "columns_sha256": "1419e87c516b10b8ad1512fe1f174498ebdf8a0866e95d160b264979cd98f67b",
+        "rows": 2,
+        "sha256": "36e17fcd88e5e384a8fb9a4d0ff661df85c5ad0559f9bc85802ef6c309a7c7d9"
+      },
+      "vka_vector.generations": {
+        "columns_sha256": "8e83fec5e49b15caac7d6d3c03cafffeb00e99264a859244b8a86661b5c8cbe3",
+        "rows": 2,
+        "sha256": "8d21179e5741d77eb33be45a5510f87e3635864bd7a60f85c30f2ce85bff1136"
+      },
+      "vka_vector.migrations": {
+        "columns_sha256": "14457ac6bcbe6997ccd401df51dc33a3e597caa0999f2ad6f10df981bfd892c6",
+        "rows": 4,
+        "sha256": "6c8e21516ff5a8d16ccd01455307c5b8fa1f126b994bf74c85a1e0eeb8bde12a"
+      },
+      "vka_vector.profiles": {
+        "columns_sha256": "69c9cddce0823f93ecf1968d7ef976f84a19e4a17515b0938d4fc69af8f6ed66",
+        "rows": 1,
+        "sha256": "1277de924f975cb44b68d713ea7b36d93044d4b5ecefd91b05cee68e4fe496a1"
+      },
+      "vka_vector.reader_leases": {
+        "columns_sha256": "491d0a67063c09e1d43f889b792facb1d71bfe6ac4642fb4e4c009d2d02cdaa8",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "vka_vector.scopes": {
+        "columns_sha256": "9ffe0381dff6770eda757facf75e71137c37f13eec88ef04468e931a045ef16c",
+        "rows": 1,
+        "sha256": "7d8d61e469727769046ff1a2c57a319b2c6848edd55776e45a29143c8b21aca8"
+      },
+      "vka_vector.sources": {
+        "columns_sha256": "92875ef65f829e203e906555c00bb5d36326d907172a8a54f3e122e530a41927",
+        "rows": 3,
+        "sha256": "a4f22b742d18ebfb3653a207a9c6030b881113e1e82fddbe35b349512ca82df6"
+      },
+      "vka_vector.topic_labels": {
+        "columns_sha256": "13cc7ca1518f2a3832f24f4dba8ebadd73ed043d7f5aea95f01f139e8cb02cbe",
+        "rows": 1,
+        "sha256": "1a6443db7832a80b2ca7a7b57c53bc94102838de0219525ccbba0f50fa65978e"
+      },
+      "vka_vector.versions": {
+        "columns_sha256": "d59d85a1f02071c599e364e59258cca0e7ba3ea46ed310235f785e408600605f",
+        "rows": 2,
+        "sha256": "0b6e3ceef35597bef903e05027124ef323eceaf9d7597c189687acc45ad8d0a1"
+      }
+    }
+  },
+  "schema_version": 1,
+  "script_sha256": "10dbd7cf681e110bc0658fdd77a414bda15a1284af4ddbfc1cf61f48f4f30cc7",
+  "snapshot_helper_sha256": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5",
+  "source_inventory": {
+    "catalog": {
+      "excluded": [
+        "owner",
+        "acl"
+      ],
+      "normalization": "pg17-temp-check-fixed-point-v1",
+      "objects": {
+        "aggregates": {
+          "count": 4,
+          "sha256": "3c39f7df1c7f11fe99361dbf62041e79bd9ac47932e0d9365c584cc94dbaf6ed"
+        },
+        "columns": {
+          "count": 244,
+          "sha256": "222b6df49f6ecf4ab8aa331cfbdb8603b50ef4fffd59b23a68ff5a5a6bc4686b"
+        },
+        "constraints": {
+          "count": 156,
+          "sha256": "59e423b916e323c565c83f95355e475282fa9acd24ddee2fd2b9e155cb27d031"
+        },
+        "extensions": {
+          "count": 2,
+          "sha256": "8fc4dc3f2e66834463c78237f3709993b5ca35886b04e93707218a771ba683e6"
+        },
+        "functions": {
+          "count": 124,
+          "sha256": "ac526b07c84166496edc49becd206b5c1ad63176059c01c05985313a51472f39"
+        },
+        "indexes": {
+          "count": 63,
+          "sha256": "83d922ef16c8bc223a43c072c6457fb8b46f22e8ec91bc840c2b8620d3de1011"
+        },
+        "inheritance": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "internal_triggers": {
+          "count": 128,
+          "sha256": "e8ac6db9345f93a360e013a478c40b00b4f31f9a09258a0f5290bd7a7697eb80"
+        },
+        "policies": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "relations": {
+          "count": 100,
+          "sha256": "467f0dcdc7a59d2158fc1163b7978fe1a28e0251d45fb8e358bf545a9146278a"
+        },
+        "rules": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "schemas": {
+          "count": 7,
+          "sha256": "4f42cfd941ffd0ff2c0a8802e265f8bfcefd1b0738c5d99745b5bf5e03c4e20c"
+        },
+        "sequences": {
+          "count": 2,
+          "sha256": "6619591a1d9cd93643a42781988114f3322c1f5f76fdc22689c292c61cb6d151"
+        },
+        "triggers": {
+          "count": 6,
+          "sha256": "946bde3d2eb7fe8b7a26763f60af01f403df6b4f9d65deab6da8a71d465b47e5"
+        },
+        "views": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      },
+      "schema_version": 2,
+      "scope": "non_system_non_temporary_schemas",
+      "sha256": "b42d55db2bd14f72cfd0de47fd58f982c9172a5690b365ae4483898d7d0373f6"
+    },
+    "sequences": {
+      "vka_restore_probe.precision_id_seq": [
+        108,
+        true
+      ],
+      "vka_restore_probe.uncalled": [
+        700,
+        false
+      ]
+    },
+    "sha256": "55b9edf95a5de30e3e17a6b2312b530b5a16639837480e4e6439806f9f957577",
+    "tables": {
+      "vka_billing.accounts": {
+        "columns_sha256": "da53a307b2b01322fa14c6e206bf90488101b74cf1f35aa0b5cbef49b6c6bd68",
+        "rows": 1,
+        "sha256": "8dcb21b717ad2d99adc541120e2edaa6396cb60360c27a28796df5ce2e7be690"
+      },
+      "vka_billing.grants": {
+        "columns_sha256": "dace2cbd1ed07bb2bbaa7b70d2e4897046a468a45d679bea1873a74c69354064",
+        "rows": 1,
+        "sha256": "643340378ad466be8bac8c31054942241e2fae093ffbd725b99d516b0d42cfd7"
+      },
+      "vka_billing.migrations": {
+        "columns_sha256": "14457ac6bcbe6997ccd401df51dc33a3e597caa0999f2ad6f10df981bfd892c6",
+        "rows": 1,
+        "sha256": "f8d3628282e23e9f804d57ce1896c64233ff0edbdb787590e7c9adfe9a76c34b"
+      },
+      "vka_billing.months": {
+        "columns_sha256": "b1eeef739bdadb2bfd832b93d617f66252ea8822becc82e97e0c53d04596cac0",
+        "rows": 1,
+        "sha256": "c1ec5e9b5f574a7a44de874d02e2adb3cacefddb3e898017f19fcac8e7922bd1"
+      },
+      "vka_billing.operations": {
+        "columns_sha256": "a0ea402d71fa41a800c9175309956141ed08d3c879b8864b79fcd6af6711abe8",
+        "rows": 3,
+        "sha256": "b96ed0e18c44b57b88cd85232e6c6ee4684b52b077394a0a346b5fa93fc43d55"
+      },
+      "vka_billing.receipts": {
+        "columns_sha256": "667a34792f5827e09bd9f967af197674858b4148c08068d05c99bdfbe4da795a",
+        "rows": 1,
+        "sha256": "c04d1df7a1ded8d46db327fd0cebfd2efdb223c423d6fcc3dac9ca57bc4a00fb"
+      },
+      "vka_chat.conversations": {
+        "columns_sha256": "d987069eededc3e5654dee54c0984a758b31ac57653f3b174bde68065747fb57",
+        "rows": 3,
+        "sha256": "07407469a2fc69990b060e8d8ebd8e847d900286b95f4bf609ccbbf9236d895a"
+      },
+      "vka_chat.memory_heads": {
+        "columns_sha256": "d6f990552c35326b7ffa200175dcd9f0675060b1444caff160b729d9bc54bace",
+        "rows": 2,
+        "sha256": "dfbe8ff034e091ce884df59e6842128b2abff4c643deeff7fab9bd9055977197"
+      },
+      "vka_chat.memory_versions": {
+        "columns_sha256": "a798c0a0729b36105d8cee303d5486fce1bcfc61922f81a4a59ce890f397ad27",
+        "rows": 4,
+        "sha256": "5bb8f2789b213520dafa17830695db3fc1cf53a241d1bf4844f9f098ce209c3c"
+      },
+      "vka_chat.messages": {
+        "columns_sha256": "8a8ab48c8e684a3eebc33d114b1543e6d2b985cf5d5cb52b3d92cc3232c25aaa",
+        "rows": 4,
+        "sha256": "6f47bb62c7a157109cef8e3dac332c25118b0f6dc9252d60cf569e537d74ad92"
+      },
+      "vka_chat.migrations": {
+        "columns_sha256": "14457ac6bcbe6997ccd401df51dc33a3e597caa0999f2ad6f10df981bfd892c6",
+        "rows": 2,
+        "sha256": "d528ebcaf25647aa54e177f9e82977940832b4e773aa0ed9352901315098d9df"
+      },
+      "vka_chat.owner_context": {
+        "columns_sha256": "e47b6ca5ffbdcd2accd325bf477aa90e5eb0844abc41553ae843bdb5a72e5316",
+        "rows": 1,
+        "sha256": "10612c912a64cccce49e406710637ffe9a2d59509c4a8378ab37002f6bb4b5dc"
+      },
+      "vka_chat.response_events": {
+        "columns_sha256": "9fff7a876420335e20c3091fe6357c0fcf5da7295dabf1305ef6522a84824f87",
+        "rows": 8,
+        "sha256": "a48961a34c3b9628ff311950ca62eb247ee37e0d53d2e0fe92e94fc883f6c833"
+      },
+      "vka_chat.responses": {
+        "columns_sha256": "448824c71f24397e26f04e29116d467ad6cf8ac983e81e868179dcda64062a5e",
+        "rows": 3,
+        "sha256": "5ffb651db1da8c82c53170693dbfb706326ad663b0e072a2b8fb15273422b5e6"
+      },
+      "vka_queue.events": {
+        "columns_sha256": "9a7d50fefe328962701a50b16b8589d20ac4a223fbcbefd4f9264a0b24194b9d",
+        "rows": 16,
+        "sha256": "e0bdec8016eb7986e6a12008e3ee4a3b8cf9724ec4c3d8fc295e6111b31d3457"
+      },
+      "vka_queue.import_jobs": {
+        "columns_sha256": "fbbb1262646a880e84f222b5813312587790abc70eafa012d213e565967c1d82",
+        "rows": 2,
+        "sha256": "e340eafb65544d5d894e461c56b14a7f7711f1fbe8628b3d60fa6bacf5801466"
+      },
+      "vka_queue.migrations": {
+        "columns_sha256": "14457ac6bcbe6997ccd401df51dc33a3e597caa0999f2ad6f10df981bfd892c6",
+        "rows": 3,
+        "sha256": "c8d1cf9f345ec5417e48c28e69620fe4f8b8428689ba6ceb470072765aa1d415"
+      },
+      "vka_queue.tasks": {
+        "columns_sha256": "e49eb327694784f3aebfb07b273000628f0540266c29b064be2f8c294795d622",
+        "rows": 6,
+        "sha256": "a9ef7b5d8edfcc6b3c01a178911b70ac21ef6a1188f0e17eaf160b2399b66d61"
+      },
+      "vka_restore_probe.precision": {
+        "columns_sha256": "4244675267c206708ff6245ba306777dc1ac06f32f054f7ad090de24a344ee18",
+        "rows": 2,
+        "sha256": "bf0e8f760f3df58840de954144a6fb8464a1503f24783bac53b30d9b978589ab"
+      },
+      "vka_source.artifacts": {
+        "columns_sha256": "9315c8fe6e942a54b0ee182595007228f2633b72106964c1604645e2da0f9b5f",
+        "rows": 2,
+        "sha256": "d06190be78e6d2636b38524a8c514fea637f7d4691c437694b27f8f28212b907"
+      },
+      "vka_source.items": {
+        "columns_sha256": "a2624d10977d33b166973df693d86ff42c5a8bc6742737715a1be29e742a6800",
+        "rows": 2,
+        "sha256": "8b43a15a11989405ef421d8aa6bf8d9d3d66832d04eb265536f09c1b8205d895"
+      },
+      "vka_source.policies": {
+        "columns_sha256": "519ceb0d64fcc80d7b5554a45347a605978b944b935e02ee0ca691d43f06ecab",
+        "rows": 1,
+        "sha256": "642401f64c0a439497415f6a82703692866ecc115eacf47a97daaec05e22c86f"
+      },
+      "vka_source.requests": {
+        "columns_sha256": "d294406232ac8a9a0fc0e1ffb09a0d5dd74a580b34e03e80ce5e703553261f9e",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "vka_source.runs": {
+        "columns_sha256": "31b607b13a70f5eb33d9786d7b73d9ac222d8117fd1a664b333f8e52340f2e93",
+        "rows": 2,
+        "sha256": "3aea91432027fcb76d2922d82a9378f6afaaa84551774139a59e8f14d4b7e1c4"
+      },
+      "vka_vector.chunks": {
+        "columns_sha256": "cb351f9d25e613e30820f4f4d4fa8e58af990c0ed1a4b364a85ad7d4d205d8f6",
+        "rows": 2,
+        "sha256": "bad8f178c9e5161fcffec11d9a8519bdd1cd016caa28e7f8399761404aafd1ff"
+      },
+      "vka_vector.g_0396e484b79c4d059e77b59e9787d063": {
+        "columns_sha256": "1419e87c516b10b8ad1512fe1f174498ebdf8a0866e95d160b264979cd98f67b",
+        "rows": 1,
+        "sha256": "f137bb0b5e92a0bdf16e5fac8ff75ad508cbf0648b624323c305600b79dac50a"
+      },
+      "vka_vector.g_da1825c3896d4903a95734fc48647c55": {
+        "columns_sha256": "1419e87c516b10b8ad1512fe1f174498ebdf8a0866e95d160b264979cd98f67b",
+        "rows": 2,
+        "sha256": "36e17fcd88e5e384a8fb9a4d0ff661df85c5ad0559f9bc85802ef6c309a7c7d9"
+      },
+      "vka_vector.generations": {
+        "columns_sha256": "8e83fec5e49b15caac7d6d3c03cafffeb00e99264a859244b8a86661b5c8cbe3",
+        "rows": 2,
+        "sha256": "8d21179e5741d77eb33be45a5510f87e3635864bd7a60f85c30f2ce85bff1136"
+      },
+      "vka_vector.migrations": {
+        "columns_sha256": "14457ac6bcbe6997ccd401df51dc33a3e597caa0999f2ad6f10df981bfd892c6",
+        "rows": 4,
+        "sha256": "6c8e21516ff5a8d16ccd01455307c5b8fa1f126b994bf74c85a1e0eeb8bde12a"
+      },
+      "vka_vector.profiles": {
+        "columns_sha256": "69c9cddce0823f93ecf1968d7ef976f84a19e4a17515b0938d4fc69af8f6ed66",
+        "rows": 1,
+        "sha256": "1277de924f975cb44b68d713ea7b36d93044d4b5ecefd91b05cee68e4fe496a1"
+      },
+      "vka_vector.reader_leases": {
+        "columns_sha256": "491d0a67063c09e1d43f889b792facb1d71bfe6ac4642fb4e4c009d2d02cdaa8",
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "vka_vector.scopes": {
+        "columns_sha256": "9ffe0381dff6770eda757facf75e71137c37f13eec88ef04468e931a045ef16c",
+        "rows": 1,
+        "sha256": "7d8d61e469727769046ff1a2c57a319b2c6848edd55776e45a29143c8b21aca8"
+      },
+      "vka_vector.sources": {
+        "columns_sha256": "92875ef65f829e203e906555c00bb5d36326d907172a8a54f3e122e530a41927",
+        "rows": 3,
+        "sha256": "a4f22b742d18ebfb3653a207a9c6030b881113e1e82fddbe35b349512ca82df6"
+      },
+      "vka_vector.topic_labels": {
+        "columns_sha256": "13cc7ca1518f2a3832f24f4dba8ebadd73ed043d7f5aea95f01f139e8cb02cbe",
+        "rows": 1,
+        "sha256": "1a6443db7832a80b2ca7a7b57c53bc94102838de0219525ccbba0f50fa65978e"
+      },
+      "vka_vector.versions": {
+        "columns_sha256": "d59d85a1f02071c599e364e59258cca0e7ba3ea46ed310235f785e408600605f",
+        "rows": 2,
+        "sha256": "0b6e3ceef35597bef903e05027124ef323eceaf9d7597c189687acc45ad8d0a1"
+      }
+    }
+  },
+  "source_unreachable_after_stop": true,
+  "stage": "restore_inventory_compare",
+  "started_at": "2026-11-05T07:38:13.651605+00:00",
+  "status": "failed",
+  "supplier_calls": 0
+}

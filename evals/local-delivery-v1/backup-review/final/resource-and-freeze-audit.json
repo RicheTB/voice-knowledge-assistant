@@ -1,0 +1,275 @@
+{
+  "at_utc": "2026-11-05T07:24:16.548561+00:00",
+  "frozen_sources_unchanged": true,
+  "four_sources_sha256": {
+    "scripts/verify_backup_restore.py": "10dbd7cf681e110bc0658fdd77a414bda15a1284af4ddbfc1cf61f48f4f30cc7",
+    "scripts/pg_snapshot.py": "7744e6b6f12186315e8135a61dbf29cf7d20ae6e27cf36b7813ffb6c0802ec49",
+    "tests/test_backup_restore_tool.py": "ab5afda8bbf8df519a53fc95051a089753cdf415c674f416332fd47a2c1589d1",
+    "tests/test_pg_snapshot.py": "78d1952d91fb9ca166e0fc0918ccb09ee89693075889212afac0cbcfaba5bbc9"
+  },
+  "old_review_manifest_unchanged": true,
+  "old_review_files_unchanged": {
+    "REVIEW.md": true,
+    "author-and-assets-audit.json": true,
+    "base-native-audit.json": true,
+    "base-native-evidence/run-jf0lnmw8/source-postgres.log": true,
+    "base-native-evidence/run-jf0lnmw8/target-postgres.log": true,
+    "base-native.json": true,
+    "base-native.log": true,
+    "base-sandbox-audit.json": true,
+    "base-sandbox.json": true,
+    "base-sandbox.log": true,
+    "final-audit-first.json": true,
+    "final-audit.json": true,
+    "h-dmbfdjoi/source-postgres.log": true,
+    "hash-precision.json": true,
+    "hash-precision.log": true,
+    "hash_precision.py": true,
+    "integrated-native-audit.json": true,
+    "integrated-native-evidence/run-e_n4ugqf/source-postgres.log": true,
+    "integrated-native.json": true,
+    "integrated-native.log": true,
+    "main-integration.diff": true,
+    "offline-tests-integrated.log": true,
+    "offline-tests.log": true,
+    "p1/run-tzto4pow/source-postgres.log": true,
+    "p1/run-tzto4pow/target-postgres.log": true,
+    "p2/run-0siype47/source-postgres.log": true,
+    "p2/run-0siype47/target-postgres.log": true,
+    "p3/run-pq7g2f4q/source-postgres.log": true,
+    "p3/run-pq7g2f4q/target-postgres.log": true,
+    "p4/run-__b05_0i/source-postgres.log": true,
+    "p4/run-__b05_0i/target-postgres.log": true,
+    "p5/run-7bsxreqa/source-postgres.log": true,
+    "p6/run-3lir_ykm/source-postgres.log": true,
+    "p6/run-3lir_ykm/target-postgres.log": true,
+    "probe-budget.json": true,
+    "probe-cleanup_failure.json": true,
+    "probe-column.json": true,
+    "probe-dump_failure.json": true,
+    "probe-raw.json": true,
+    "probe-schema.json": true,
+    "probe-summary.json": true,
+    "probes.log": true,
+    "probes.py": true,
+    "pytest/test_checksum_rejection_never_0/tampered.dump": true,
+    "pytest/test_cleanup_failed_stop_prese0/target/DEV015_OWNED_CLUSTER": true,
+    "pytest/test_cleanup_failed_stop_prese0/target/data/sentinel": true,
+    "pytest/test_cleanup_marker_mismatch_n0/source/DEV015_OWNED_CLUSTER": true,
+    "pytest/test_existing_failure_report_i0/failure.json": true,
+    "pytest/test_failed_operation_keeps_st0/evidence/run-fix_w2ba/home/empty.pg_service.conf": true,
+    "pytest/test_failed_operation_keeps_st0/evidence/run-fix_w2ba/home/empty.pgpass": true,
+    "pytest/test_failed_operation_keeps_st0/evidence/run-fix_w2ba/source/DEV015_OWNED_CLUSTER": true,
+    "pytest/test_failure_report_static_and0/failed.json": true,
+    "pytest/test_no_arbitrary_database_nam0/source/DEV015_OWNED_CLUSTER": true,
+    "pytest/test_report_exclusive_reservat0/private.json": true,
+    "pytest/test_report_rejects_symlinks_a0/sentinel": true,
+    "pytest-integrated/test_checksum_rejection_never_0/tampered.dump": true,
+    "pytest-integrated/test_cleanup_failed_stop_prese0/target/DEV015_OWNED_CLUSTER": true,
+    "pytest-integrated/test_cleanup_failed_stop_prese0/target/data/sentinel": true,
+    "pytest-integrated/test_cleanup_marker_mismatch_n0/source/DEV015_OWNED_CLUSTER": true,
+    "pytest-integrated/test_existing_failure_report_i0/failure.json": true,
+    "pytest-integrated/test_failed_operation_keeps_st0/evidence/run-hdfi1v0g/config/empty.pg_service.conf": true,
+    "pytest-integrated/test_failed_operation_keeps_st0/evidence/run-hdfi1v0g/config/empty.pgpass": true,
+    "pytest-integrated/test_failed_operation_keeps_st0/evidence/run-hdfi1v0g/source/DEV015_OWNED_CLUSTER": true,
+    "pytest-integrated/test_failure_report_static_and0/failed.json": true,
+    "pytest-integrated/test_no_arbitrary_database_nam0/source/DEV015_OWNED_CLUSTER": true,
+    "pytest-integrated/test_report_exclusive_reservat0/private.json": true,
+    "pytest-integrated/test_report_rejects_symlinks_a0/sentinel": true,
+    "reviewed-source/test_backup_restore_tool.py": true,
+    "reviewed-source/verify_backup_restore.py": true,
+    "ruff-check-integrated.log": true,
+    "ruff-check.log": true,
+    "ruff-format-integrated.log": true,
+    "ruff-format.log": true,
+    "run_base.py": true,
+    "s1/run-mm45732z/source-postgres.log": true,
+    "s1/run-mm45732z/target-postgres.log": true,
+    "schema-baseline.json": true,
+    "schema-baseline.log": true,
+    "schema-catalog-analysis.json": true,
+    "schema-catalog.json": true,
+    "schema_compare.py": true,
+    "v2-audit.json": true,
+    "v2-evidence/run-m6zj34t4/source-postgres.log": true,
+    "v2-evidence/run-m6zj34t4/target-postgres.log": true,
+    "v2.json": true,
+    "v2.log": true
+  },
+  "author_top_level_files_unchanged": {
+    "/private/tmp/vka-dev015-backup": {
+      "A-implementation.patch": true,
+      "RECEIPT.md": true,
+      "base-final-poisoned.json": true,
+      "base-final-poisoned.log": true,
+      "base-first.json": true,
+      "base-fourth.json": true,
+      "base-second.json": true,
+      "base-third.json": true,
+      "freeze-and-cleanup.json": true,
+      "real-bge-final.json": true,
+      "real-bge-final.log": true,
+      "real-bge-first.json": true
+    },
+    "/private/tmp/vka-dev015-backup-fixes": {
+      "F1-F2.patch": true,
+      "RECEIPT.md": true,
+      "base-first.json": true,
+      "base-first.log": true,
+      "base-normalization.json": true,
+      "base-normalization.log": true,
+      "check-normalization.json": true,
+      "check_normalization.py": true,
+      "format-final.log": true,
+      "freeze-and-cleanup.json": true,
+      "missing-constraint-injection.json": true,
+      "missing-constraint.json": true,
+      "missing-constraint.log": true,
+      "missing-default-injection.json": true,
+      "missing-default.json": true,
+      "missing-default.log": true,
+      "missing-index-injection.json": true,
+      "missing-index.json": true,
+      "missing-index.log": true,
+      "negative-matrix.json": true,
+      "old-evidence-sha256.json": true,
+      "precision-changed-injection.json": true,
+      "precision-changed.json": true,
+      "precision-changed.log": true,
+      "ruff-final.log": true,
+      "run_checks.py": true,
+      "tests-final.log": true,
+      "tests-first.log": true
+    }
+  },
+  "owned_pg_files": {
+    "postmaster.pid": [],
+    "PG_VERSION": []
+  },
+  "actual_archive_files": [],
+  "retained_synthetic_pytest_inputs": [
+    {
+      "path": "pytest/test_checksum_rejection_never_0/tampered.dump",
+      "bytes": 14,
+      "sha256": "21c92ee7a55b436ffcfd3d6766e2bc8a342902b884b44c440f29b248321c3f75"
+    }
+  ],
+  "owned_postgres_processes": [],
+  "cleanup_results": {
+    "m0": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    },
+    "m1": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    },
+    "m2": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    },
+    "m3": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    },
+    "m4": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    },
+    "m5": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    },
+    "m6": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    },
+    "m7": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    },
+    "m8": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    },
+    "it": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    },
+    "helper-first": {
+      "stopped": true,
+      "directory_removed": true
+    },
+    "helper-v2": {
+      "stopped": true,
+      "directory_removed": true
+    },
+    "pytest": [
+      {
+        "stopped": true,
+        "directory_removed": true
+      }
+    ]
+  },
+  "root_mode": "0o700"
+}

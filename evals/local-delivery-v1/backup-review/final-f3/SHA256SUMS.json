@@ -1,0 +1,170 @@
+{
+  "REVIEW-final-f3.md": {
+    "bytes": 8824,
+    "sha256": "ecdaaaf9d37207f6c8b45d765f2f1c1363be46c2754196220c9a2c9f531911d9"
+  },
+  "final-f3/frozen-inputs.json": {
+    "bytes": 6236,
+    "sha256": "e3adf893b8aa3676ee56d374770116e41bd2a72a21dece68564eafeaba2e4f4c"
+  },
+  "final-f3/frozen-source/pg_snapshot.py": {
+    "bytes": 14943,
+    "sha256": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5"
+  },
+  "final-f3/frozen-source/test_backup_restore_tool.py": {
+    "bytes": 8518,
+    "sha256": "ab5afda8bbf8df519a53fc95051a089753cdf415c674f416332fd47a2c1589d1"
+  },
+  "final-f3/frozen-source/test_pg_snapshot.py": {
+    "bytes": 17730,
+    "sha256": "f14a2fb165638394156b63bfb2d747614fe6a8559369fb8fe27c9ed5d7da42b5"
+  },
+  "final-f3/frozen-source/verify_backup_restore.py": {
+    "bytes": 43937,
+    "sha256": "10dbd7cf681e110bc0658fdd77a414bda15a1284af4ddbfc1cf61f48f4f30cc7"
+  },
+  "final-f3/pair-results.json": {
+    "bytes": 897,
+    "sha256": "a00740d891d0bc466941414df32a529eff5d88da811c8a0f85672a8090fbca3f"
+  },
+  "final-f3/pair.log": {
+    "bytes": 776,
+    "sha256": "671d98193fb800d1659c3cd3e422055d3d42f8a2b364ef5386186936fae16419"
+  },
+  "final-f3/pytest/test_checksum_rejection_never_0/tampered.dump": {
+    "bytes": 14,
+    "sha256": "21c92ee7a55b436ffcfd3d6766e2bc8a342902b884b44c440f29b248321c3f75"
+  },
+  "final-f3/pytest/test_cleanup_failed_stop_prese0/target/DEV015_OWNED_CLUSTER": {
+    "bytes": 32,
+    "sha256": "11bd4ce0d25e7336de27b74a50a85c6174c11a9321d987d9a454cbd2eff7edc0"
+  },
+  "final-f3/pytest/test_cleanup_failed_stop_prese0/target/data/sentinel": {
+    "bytes": 20,
+    "sha256": "ea0eb371db73e9ea7c43f5e214ec258aa55b40626f33b6c6df94a1de0ef93ccb"
+  },
+  "final-f3/pytest/test_cleanup_marker_mismatch_n0/source/DEV015_OWNED_CLUSTER": {
+    "bytes": 15,
+    "sha256": "caa0e144b0ac1276230de1900f83d43c7baf0d6ee593a31549143621b2283c09"
+  },
+  "final-f3/pytest/test_existing_failure_report_i0/failure.json": {
+    "bytes": 39,
+    "sha256": "aef369303f6c1ad3d733fe7d6a0ffff2941d0c1388cbd8b8a4f9651c96bb530e"
+  },
+  "final-f3/pytest/test_failed_operation_keeps_st0/evidence/run-1_hoohrl/config/empty.pg_service.conf": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "final-f3/pytest/test_failed_operation_keeps_st0/evidence/run-1_hoohrl/config/empty.pgpass": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "final-f3/pytest/test_failed_operation_keeps_st0/evidence/run-1_hoohrl/source/DEV015_OWNED_CLUSTER": {
+    "bytes": 32,
+    "sha256": "7d5b9d0291f6647f5af17d1b9901d7a87b9f20f5b7cf8eaf2dbc5483bf0007cf"
+  },
+  "final-f3/pytest/test_failure_report_static_and0/failed.json": {
+    "bytes": 1368,
+    "sha256": "49e0b2ba088e754068644aae888f008fafc6e5bb78b04cd5ac80175fc53257d7"
+  },
+  "final-f3/pytest/test_no_arbitrary_database_nam0/source/DEV015_OWNED_CLUSTER": {
+    "bytes": 32,
+    "sha256": "50473c6002b35c5d062ae9a652198c8952ef86a1fd6ff028f1ad8c8afe56283c"
+  },
+  "final-f3/pytest/test_report_exclusive_reservat0/private.json": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "final-f3/pytest/test_report_rejects_symlinks_a0/sentinel": {
+    "bytes": 8,
+    "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+  },
+  "final-f3/r0-audit.json": {
+    "bytes": 31594,
+    "sha256": "4fdf0b460c4c066dcfd47b0c4771b3b69d36306a19f5312641da8f81ad42dc99"
+  },
+  "final-f3/r0.json": {
+    "bytes": 27554,
+    "sha256": "9ca29f867537210a17839b4021362b71163d69252d9164e1692e855d30247e21"
+  },
+  "final-f3/r0.log": {
+    "bytes": 52,
+    "sha256": "13ff28f11730d057d479fee30e3116bd7b57037c59fc37147a89caface1e46bf"
+  },
+  "final-f3/r0/run-f4374tlr/source-postgres.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "final-f3/r0/run-f4374tlr/target-postgres.log": {
+    "bytes": 82,
+    "sha256": "86cdeeefc732621a00ddf94492593eb31211a6ff2d34b2b25529af80ddd96d68"
+  },
+  "final-f3/r1-audit.json": {
+    "bytes": 32809,
+    "sha256": "97552dbcdb2e5da49d86cd8fc0befb0c072fd4433a02777c9882de2ba973248b"
+  },
+  "final-f3/r1.json": {
+    "bytes": 27260,
+    "sha256": "0efc9be1ff31680fc83758f85d025d018c78ca326e50e2b249f2ef91af80a97d"
+  },
+  "final-f3/r1.log": {
+    "bytes": 69,
+    "sha256": "73dc3a35d77967f657db9877ec1f5daf8e1e19da82684d3ec29341a3c35abe67"
+  },
+  "final-f3/r1/run-303wjd8s/source-postgres.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "final-f3/r1/run-303wjd8s/target-postgres.log": {
+    "bytes": 82,
+    "sha256": "4a4d0b158aacae9987625e9abe439e8d32dec4d5ebb72c96a58b68fb3ad229af"
+  },
+  "final-f3/replay.py": {
+    "bytes": 9391,
+    "sha256": "ef6496926b8d0e17646380a3c06168694cd58cf332707d97feb11a32b05c3aba"
+  },
+  "final-f3/resource-and-freeze-audit.json": {
+    "bytes": 3882,
+    "sha256": "345cbf64b9fa1110c64d3a76f5ffbfaf063f4f90ce030073f9168d178de4e3d2"
+  },
+  "final-f3/ruff-check.log": {
+    "bytes": 19,
+    "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+  },
+  "final-f3/ruff-format.log": {
+    "bytes": 26,
+    "sha256": "3bc53bf3e981a98a34a852e175bf9b77af841edea74fca595d9aedcbaf9a4938"
+  },
+  "final-f3/run_pair.py": {
+    "bytes": 1313,
+    "sha256": "02d0e02360be6aaec807a21ab131f6f20ec894e3472bc6d2d95e37975396e3f5"
+  },
+  "final-f3/run_tests.py": {
+    "bytes": 1979,
+    "sha256": "421e40bb056e87c55b54bed3ece06d7cea93f788f956ddb36ef6418466fea11a"
+  },
+  "final-f3/test-fixture-redirection.json": {
+    "bytes": 716,
+    "sha256": "3e22c54f2bd64b72648a5f8bf4d505e70b71694b3a46ff74d4db2f8dc22cfa5b"
+  },
+  "final-f3/tests.log": {
+    "bytes": 99,
+    "sha256": "8fde0ea518e985fba9f1c7126e467c496b34b5450a05ccb9b924355a2fa54adf"
+  },
+  "final-f3/tf/test-njlr_bnj/cleanup.json": {
+    "bytes": 45,
+    "sha256": "9f3944bb16c75e353662fb4b03b1a6bf28de8fe25fb2a24558adbc85762e5750"
+  },
+  "final-f3/tf/test-njlr_bnj/config/passfile": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "final-f3/tf/test-njlr_bnj/config/servicefile": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "final-f3/tf/test-njlr_bnj/source-postgres.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

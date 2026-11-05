@@ -1,0 +1,198 @@
+{
+  "mode": "index",
+  "four_source_sha256": {
+    "scripts/verify_backup_restore.py": "10dbd7cf681e110bc0658fdd77a414bda15a1284af4ddbfc1cf61f48f4f30cc7",
+    "scripts/pg_snapshot.py": "7744e6b6f12186315e8135a61dbf29cf7d20ae6e27cf36b7813ffb6c0802ec49",
+    "tests/test_backup_restore_tool.py": "ab5afda8bbf8df519a53fc95051a089753cdf415c674f416332fd47a2c1589d1",
+    "tests/test_pg_snapshot.py": "78d1952d91fb9ca166e0fc0918ccb09ee89693075889212afac0cbcfaba5bbc9"
+  },
+  "clusters": [
+    {
+      "name": "source",
+      "system_identifier": "7704583365914434576",
+      "settings": {
+        "data_directory": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/source/data",
+        "listen_addresses": "",
+        "unix_socket_directories": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/source/socket",
+        "unix_socket_permissions": "0700"
+      },
+      "root_mode": "0o700",
+      "socket_mode": "0o700"
+    },
+    {
+      "name": "target",
+      "system_identifier": "7704583371447528569",
+      "settings": {
+        "data_directory": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/target/data",
+        "listen_addresses": "",
+        "unix_socket_directories": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/target/socket",
+        "unix_socket_permissions": "0700"
+      },
+      "root_mode": "0o700",
+      "socket_mode": "0o700"
+    }
+  ],
+  "environment_checks": [
+    {
+      "binary": "initdb",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    },
+    {
+      "binary": "pg_ctl",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    },
+    {
+      "binary": "postgres",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    },
+    {
+      "binary": "pg_dump",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    },
+    {
+      "binary": "pg_restore",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    },
+    {
+      "binary": "initdb",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    },
+    {
+      "binary": "pg_ctl",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    },
+    {
+      "binary": "pg_dump",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    },
+    {
+      "binary": "pg_ctl",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    },
+    {
+      "binary": "initdb",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    },
+    {
+      "binary": "pg_ctl",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    },
+    {
+      "binary": "pg_restore",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    },
+    {
+      "binary": "pg_restore",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    },
+    {
+      "binary": "pg_ctl",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/final/m3/run-33ndk09c/config",
+      "private_passfile": true
+    }
+  ],
+  "restores": [
+    {
+      "archive": "corrupt.dump",
+      "result": "VerificationError",
+      "code": "backup_checksum_mismatch"
+    },
+    {
+      "archive": "backup.dump",
+      "result": "VerificationError",
+      "code": "target_unavailable"
+    },
+    {
+      "archive": "backup.dump",
+      "result": "VerificationError",
+      "code": "target_not_empty"
+    },
+    {
+      "archive": "truncated.dump",
+      "result": "VerificationError",
+      "code": "pg_tool_failed"
+    },
+    {
+      "archive": "backup.dump",
+      "result": "success"
+    }
+  ],
+  "source_raw_check": "CHECK ((((stream_seq >= 0) AND (stream_seq <= 512)) AND ((batch_seq >= 0) AND (batch_seq <= stream_seq))))",
+  "restored_raw_check": "CHECK (((stream_seq >= 0) AND (stream_seq <= 512) AND ((batch_seq >= 0) AND (batch_seq <= stream_seq))))",
+  "restored_sequence_states": {
+    "vka_restore_probe.precision_id_seq": [
+      108,
+      true
+    ],
+    "vka_restore_probe.uncalled": [
+      700,
+      false
+    ]
+  },
+  "restored_operations": [
+    [
+      "dispatching",
+      20,
+      null
+    ],
+    [
+      "settled",
+      20,
+      "8"
+    ],
+    [
+      "unknown",
+      20,
+      null
+    ]
+  ],
+  "comparison_after_injection": {
+    "tables_equal": true,
+    "sequence_states_equal": true,
+    "catalog_equal": false,
+    "inventory_equal": false,
+    "changed_catalog_categories": [
+      "relations",
+      "indexes"
+    ],
+    "before_sha256": "443a520a9c2e67f86684bb5f6cec8a13600bbc3107d4293c6cfcd371db2a35c6",
+    "after_sha256": "790b57534279a0835ba4695f722d030c810ee370b4eaa18d97a8c3595dd7b1e2",
+    "sequence_states_after": {
+      "vka_restore_probe.precision_id_seq": [
+        108,
+        true
+      ],
+      "vka_restore_probe.uncalled": [
+        700,
+        false
+      ]
+    }
+  }
+}

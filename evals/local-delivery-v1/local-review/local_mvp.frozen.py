@@ -1,0 +1,846 @@
+"""Explicit, owned foreground stack and offline backup/held restore for the local MVP.
+
+No external DSN, existing-service adoption, automatic migrations, daemon install,
+model download or supplier fallback. Run with the project's installed Python.
+"""
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import secrets
+import signal
+import socket
+import stat
+import subprocess
+import sys
+import threading
+import time
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from importlib.metadata import version
+from importlib.resources import files
+from pathlib import Path
+from uuid import uuid4
+
+import httpx
+import psycopg
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
+
+FORMAT = 1
+SCHEMAS = ("vka_billing", "vka_chat", "vka_queue", "vka_source", "vka_vector")
+MIGRATIONS = {
+    "vka_queue": "sql",
+    "vka_vector": "vector_sql",
+    "vka_chat": "chat_sql",
+    "vka_billing": "billing_sql",
+}
+CONFIG_KEYS = {
+    "format",
+    "uid",
+    "root",
+    "pg_bin",
+    "redis_bin",
+    "web_dist",
+    "model_root",
+    "assets",
+    "api_port",
+    "system_id",
+    "restore_hold",
+    "ready",
+}
+DUMP_LIMIT = 8 * 1024**3
+
+
+class LocalError(RuntimeError):
+    """Only static, safe error codes cross the CLI boundary."""
+
+
+def fail(code):
+    raise LocalError(code)
+
+
+def absolute(path):
+    path = Path(path)
+    if not path.is_absolute() or ".." in path.parts or any(c in str(path) for c in "\r\n\0'"):
+        fail("absolute_canonical_path_required")
+    for parent in reversed((path, *path.parents)):
+        if parent.is_symlink():
+            fail("symlink_path_denied")
+    return path
+
+
+def private(path, directory=False):
+    path = absolute(path)
+    info = path.lstat()
+    expected = 0o700 if directory else 0o600
+    if (
+        info.st_uid != os.getuid()
+        or stat.S_IMODE(info.st_mode) != expected
+        or not (stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode))
+    ):
+        fail("private_owned_path_required")
+    return path
+
+
+def read_private(path, limit=262144):
+    path = private(path)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
+            fail("private_file_limit")
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        fail("private_file_limit")
+    return raw
+
+
+def read_json(path):
+    def pairs(values):
+        result = {}
+        for k, v in values:
+            if k in result:
+                fail("duplicate_json_key")
+            result[k] = v
+        return result
+
+    return json.loads(read_private(path), object_pairs_hook=pairs)
+
+
+def write_new(path, value):
+    raw = json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2).encode() + b"\n"
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def update_config(root, value):
+    private(root / "local.json")
+    temp = root / (".config-" + uuid4().hex)
+    write_new(temp, value)
+    os.replace(temp, root / "local.json")
+
+
+def clean_env():
+    # Do not carry proxy, libpq, model credentials, dotenv or Python injection settings.
+    return {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "LANG": "C", "TZ": "UTC"}
+
+
+def run_command(argv, *, env=None, timeout=60):
+    result = subprocess.run(
+        argv,
+        env=env or clean_env(),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=timeout,
+    )
+    if result.returncode:
+        fail("owned_command_failed")
+    return result.stdout
+
+
+def sha_file(path, limit=DUMP_LIMIT):
+    path = private(path)
+    h, total = hashlib.sha256(), 0
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            fail("regular_file_required")
+        while block := stream.read(1024**2):
+            total += len(block)
+            if total > limit:
+                fail("backup_size_limit")
+            h.update(block)
+    return {"sha256": h.hexdigest(), "bytes": total}
+
+
+def resources():
+    result = {}
+    for package in ("vka_core", "vka_api", "vka_worker"):
+
+        def walk(p, prefix):
+            for child in sorted(p.iterdir(), key=lambda x: x.name):
+                name = prefix + "/" + child.name
+                if child.is_dir() and child.name != "__pycache__":
+                    walk(child, name)
+                elif child.name.endswith((".py", ".sql")):
+                    result[name] = hashlib.sha256(child.read_bytes()).hexdigest()
+
+        walk(files(package), package)
+    return result
+
+
+@contextmanager
+def locked(root):
+    private(root, directory=True)
+    path = root / "lifecycle.lock"
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        private(path)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            fail("stack_is_busy")
+        yield
+    finally:
+        os.close(fd)
+
+
+def config(root):
+    private(root, directory=True)
+    c = read_json(root / "local.json")
+    if (
+        not isinstance(c, dict)
+        or set(c) != CONFIG_KEYS
+        or c["format"] != FORMAT
+        or type(c["uid"]) is not int
+        or c["uid"] != os.getuid()
+        or c["root"] != str(root)
+        or type(c["ready"]) is not bool
+        or type(c["restore_hold"]) is not bool
+        or type(c["api_port"]) is not int
+        or not 1024 <= c["api_port"] <= 65535
+        or not isinstance(c["system_id"], str)
+        or not c["system_id"].isdigit()
+    ):
+        fail("invalid_stack_config")
+    for key in ("pg_bin", "redis_bin", "web_dist", "model_root", "assets"):
+        absolute(c[key])
+    if not c["ready"]:
+        fail("initialization_incomplete")
+    return c
+
+
+def binary(c, name):
+    path = Path(c["pg_bin"]) / name
+    if not path.is_file() or not os.access(path, os.X_OK):
+        fail("postgres_binary_missing")
+    return str(path)
+
+
+def dsn(root):
+    return make_conninfo(
+        host=str(root / "socket"), port=5432, user="vka_local", dbname="postgres", connect_timeout=3
+    )
+
+
+def connect(root):
+    return psycopg.connect(
+        dsn(root),
+        options="-c timezone=UTC -c statement_timeout=300000 "
+        "-c lock_timeout=3000 -c extra_float_digits=3",
+    )
+
+
+def pg(c, *args):
+    return run_command(
+        [binary(c, "pg_ctl"), "-D", str(Path(c["root"]) / "pgdata"), *args], timeout=40
+    )
+
+
+@contextmanager
+def database(c, *, verify=True):
+    root = Path(c["root"])
+    private(root / "pgdata", directory=True)
+    private(root / "socket", directory=True)
+    if (root / "pgdata/postmaster.pid").exists():
+        fail("postgres_already_running_or_unclean")
+    private(root / "postgres.log")
+    expected_settings = {
+        "listen_addresses": "",
+        "unix_socket_directories": str(root / "socket"),
+        "unix_socket_permissions": "0700",
+        "port": "5432",
+    }
+    for name, expected in expected_settings.items():
+        actual = run_command([binary(c, "postgres"), "-D", str(root / "pgdata"), "-C", name])
+        if actual.decode().strip() != expected:
+            fail("postgres_endpoint_configuration_changed")
+    started = False
+    preserve = False
+    try:
+        pg(c, "-l", str(root / "postgres.log"), "-w", "start")
+        started = True
+        with connect(root) as conn:
+            actual = str(
+                conn.execute("SELECT system_identifier FROM pg_control_system()").fetchone()[0]
+            )
+            if verify and actual != c["system_id"]:
+                fail("database_identity_mismatch")
+        yield actual
+    except LocalError as exc:
+        preserve = str(exc) == "shutdown_incomplete_preserve_dependencies"
+        raise
+    finally:
+        if started and not preserve:
+            pg(c, "-m", "fast", "-w", "stop")
+
+
+def verify_migrations(conn):
+    result = {}
+    for schema, folder in MIGRATIONS.items():
+        expected = {
+            p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in files("vka_core").joinpath(folder).iterdir()
+            if p.name.endswith(".sql")
+        }
+        current = dict(
+            conn.execute(
+                sql.SQL("SELECT version,checksum FROM {}.migrations").format(sql.Identifier(schema))
+            ).fetchall()
+        )
+        if current != expected:
+            fail("migration_version_mismatch")
+        result[schema] = current
+    ext = conn.execute("SELECT extversion FROM pg_extension WHERE extname='vector'").fetchone()
+    if ext != ("0.8.6",):
+        fail("vector_extension_mismatch")
+    return result
+
+
+def inventory(conn, *, lock=False):
+    tables = conn.execute(
+        "SELECT n.nspname,c.relname FROM pg_class c JOIN pg_namespace n "
+        "ON n.oid=c.relnamespace WHERE n.nspname=ANY(%s) "
+        "AND c.relkind IN ('r','p') ORDER BY 1,2",
+        (list(SCHEMAS),),
+    ).fetchall()
+    if not tables:
+        fail("project_tables_missing")
+    if lock:
+        conn.execute(
+            sql.SQL("LOCK TABLE {} IN SHARE MODE").format(
+                sql.SQL(",").join(sql.Identifier(schema, table) for schema, table in tables)
+            )
+        )
+    result = {}
+    for schema, table in tables:
+        h, count = hashlib.sha256(), 0
+        statement = sql.SQL(
+            'SELECT to_jsonb(t)::text FROM {} t ORDER BY to_jsonb(t)::text COLLATE "C"'
+        )
+        with conn.cursor(name="inventory_" + uuid4().hex) as cursor:
+            cursor.execute(statement.format(sql.Identifier(schema, table)))
+            for (text,) in cursor:
+                raw = text.encode("utf-8")
+                h.update(len(raw).to_bytes(8, "big"))
+                h.update(raw)
+                count += 1
+        result[schema + "." + table] = {"rows": count, "sha256": h.hexdigest()}
+    sequences = conn.execute(
+        "SELECT n.nspname,c.relname FROM pg_class c JOIN pg_namespace n "
+        "ON n.oid=c.relnamespace WHERE n.nspname=ANY(%s) "
+        "AND c.relkind='S' ORDER BY 1,2",
+        (list(SCHEMAS),),
+    ).fetchall()
+    for schema, name in sequences:
+        state = conn.execute(
+            sql.SQL("SELECT last_value,is_called FROM {}").format(sql.Identifier(schema, name))
+        ).fetchone()
+        result[schema + "." + name] = {"sequence": list(state)}
+    return result
+
+
+def validate_inputs(c, *, model=True):
+    if b" 17." not in run_command([binary(c, "postgres"), "--version"]):
+        fail("postgres_17_required")
+    for name in ("initdb", "pg_ctl", "pg_dump", "pg_restore"):
+        binary(c, name)
+    redis = Path(c["redis_bin"])
+    if not redis.is_file() or not os.access(redis, os.X_OK):
+        fail("redis_binary_missing")
+    if not (Path(c["web_dist"]) / "index.html").is_file():
+        fail("web_build_missing")
+    if model:
+        from vka_core.model_assets import load_manifest, verify_assets
+
+        verify_assets(Path(c["model_root"]), load_manifest(Path(c["assets"])))
+        import numpy  # noqa: F401
+        import onnxruntime  # noqa: F401
+        import tokenizers  # noqa: F401
+
+
+def create_root(root, c):
+    # Resolve executable symlinks at the explicit init boundary; never adopt a data root alias.
+    root = absolute(root)
+    if not root.parent.is_dir() or len(os.fsencode(root / "socket/.s.PGSQL.5432")) > 100:
+        fail("new_root_parent_or_socket_path_invalid")
+    root.mkdir(mode=0o700)
+    for name in ("socket", "redis", "runs"):
+        (root / name).mkdir(mode=0o700)
+    c = dict(c, format=FORMAT, uid=os.getuid(), root=str(root), system_id="0", ready=False)
+    write_new(root / "local.json", c)
+    write_new(root / "text-model.json", {"model_id": None, "api_key": None})
+    token = secrets.token_urlsafe(32)
+    fd = os.open(root / "api-token", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as stream:
+        stream.write(token + "\n")
+    run_command(
+        [
+            binary(c, "initdb"),
+            "-D",
+            str(root / "pgdata"),
+            "-U",
+            "vka_local",
+            "-A",
+            "trust",
+            "--no-locale",
+            "-E",
+            "UTF8",
+        ],
+        timeout=90,
+    )
+    with (root / "pgdata/postgresql.conf").open("a") as stream:
+        stream.write(f"\nlisten_addresses=''\nunix_socket_directories='{root / 'socket'}'\n")
+        stream.write("unix_socket_permissions=0700\nmax_connections=30\n")
+    # pg_ctl creates no permissive log file from an ambient umask.
+    fd = os.open(root / "postgres.log", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    os.close(fd)
+    return c
+
+
+def initialize(args):
+    c = {
+        k: str(Path(getattr(args, k)).resolve(strict=True))
+        for k in ("pg_bin", "redis_bin", "web_dist", "model_root", "assets")
+    }
+    c.update(api_port=args.api_port, restore_hold=False)
+    validate_inputs(c)
+    root = absolute(args.root)
+    c = create_root(root, c)
+    with locked(root), database(c, verify=False) as system_id:
+        from vka_core.billing import BillingRepository
+        from vka_core.chat_store import ChatRepository
+        from vka_core.source_jobs import SourceRepository
+
+        SourceRepository(dsn(root)).migrate()
+        ChatRepository(dsn(root)).migrate()
+        BillingRepository(dsn(root)).migrate()
+        with connect(root) as conn:
+            verify_migrations(conn)
+        c.update(system_id=system_id, ready=True)
+        update_config(root, c)
+    return {
+        "status": "initialized_stopped",
+        "root": str(root),
+        "token_file": str(root / "api-token"),
+    }
+
+
+def settings_env(root, c, review):
+    token = read_private(root / "api-token", 256).decode().strip()
+    text = read_json(root / "text-model.json")
+    if not isinstance(text, dict) or set(text) != {"model_id", "api_key"}:
+        fail("invalid_text_configuration")
+    from vka_core.config import Settings
+
+    cfg = Settings(
+        _env_file=None,
+        database_url=dsn(root),
+        api_host="127.0.0.1",
+        api_port=c["api_port"],
+        api_imports_enabled=True,
+        api_search_enabled=True,
+        api_workspace_enabled=True,
+        api_chat_enabled=True,
+        api_sources_enabled=not review,
+        api_token=token,
+        api_owner_id="local",
+        web_dist=c["web_dist"],
+        search_model_root=c["model_root"],
+        search_assets=c["assets"],
+        search_cache_enabled=True,
+        search_cache_socket=root / "redis/cache.sock",
+        search_retrieval_mode="dense",
+        text_model_id=text["model_id"],
+        text_api_key=None if review else text["api_key"],
+    )
+    env = clean_env()
+    for k, v in cfg.model_dump().items():
+        if v is not None:
+            if hasattr(v, "get_secret_value"):
+                v = v.get_secret_value()
+            env["VKA_" + k.upper()] = str(v).lower() if isinstance(v, bool) else str(v)
+    return env, token
+
+
+def stop_children(children):
+    for child in children:
+        if child.poll() is None:
+            child.terminate()
+    deadline = time.monotonic() + 150
+    for child in children:
+        try:
+            child.wait(timeout=max(0.1, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            fail("shutdown_incomplete_preserve_dependencies")
+
+
+def serve(args):
+    root = absolute(args.root)
+    stopped, children = threading.Event(), []
+    previous = {}
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        previous[signum] = signal.signal(signum, lambda *_: stopped.set())
+    try:
+        with locked(root):
+            c = config(root)
+            if c["restore_hold"] and not args.review_only:
+                fail("restored_stack_requires_review_only")
+            validate_inputs(c)
+            env, token = settings_env(root, c, args.review_only)
+            # Detect an occupied endpoint before starting the owned dependencies.
+            with socket.socket() as probe:
+                probe.bind(("127.0.0.1", c["api_port"]))
+            run_dir = root / "runs" / uuid4().hex
+            run_dir.mkdir(mode=0o700)
+
+            def start(argv, child_env, name):
+                log = os.open(
+                    run_dir / (name + ".log"), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600
+                )
+                try:
+                    child = subprocess.Popen(
+                        argv,
+                        cwd=run_dir,
+                        env=child_env,
+                        stdin=subprocess.DEVNULL,
+                        stdout=log,
+                        stderr=log,
+                        start_new_session=True,
+                    )
+                finally:
+                    os.close(log)
+                children.append(child)
+                return child
+
+            with database(c):
+                with connect(root) as conn:
+                    verify_migrations(conn)
+                redis_sock = root / "redis/cache.sock"
+                if redis_sock.exists() or redis_sock.is_symlink():
+                    fail("redis_socket_present_manual_recovery_required")
+                redis = start(
+                    [
+                        c["redis_bin"],
+                        "--port",
+                        "0",
+                        "--unixsocket",
+                        str(redis_sock),
+                        "--unixsocketperm",
+                        "600",
+                        "--save",
+                        "",
+                        "--appendonly",
+                        "no",
+                        "--maxmemory",
+                        "64mb",
+                        "--maxmemory-policy",
+                        "allkeys-lru",
+                        "--daemonize",
+                        "no",
+                        "--dir",
+                        str(root / "redis"),
+                        "--logfile",
+                        "",
+                        "--pidfile",
+                        str(run_dir / "redis.pid"),
+                    ],
+                    clean_env(),
+                    "redis",
+                )
+                try:
+                    from redis import Redis
+
+                    deadline = time.monotonic() + 10
+                    while not stopped.is_set():
+                        try:
+                            with Redis(
+                                unix_socket_path=str(redis_sock), socket_timeout=0.2
+                            ) as client:
+                                if client.ping():
+                                    break
+                        except Exception:
+                            pass
+                        if redis.poll() is not None or time.monotonic() > deadline:
+                            fail("redis_start_failed")
+                        stopped.wait(0.05)
+                    if stopped.is_set():
+                        return {"status": "stopped"}
+                    api = start([sys.executable, "-I", "-B", "-m", "vka_api.main"], env, "api")
+                    deadline = time.monotonic() + 20
+                    url = f"http://127.0.0.1:{c['api_port']}"
+                    with httpx.Client(base_url=url, trust_env=False, timeout=0.5) as client:
+                        while not stopped.is_set():
+                            try:
+                                result = client.get(
+                                    "/v1/topics", headers={"Authorization": "Bearer " + token}
+                                )
+                                if result.status_code == 200 and isinstance(
+                                    result.json().get("topics"), list
+                                ):
+                                    break
+                            except Exception:
+                                pass
+                            if api.poll() is not None or time.monotonic() > deadline:
+                                fail("api_start_failed")
+                            stopped.wait(0.05)
+                    if not args.review_only and not stopped.is_set():
+                        start(
+                            [sys.executable, "-I", "-B", "-m", "vka_worker.main", "--sources"],
+                            env,
+                            "sources",
+                        )
+                        start(
+                            [
+                                sys.executable,
+                                "-I",
+                                "-B",
+                                "-m",
+                                "vka_worker.main",
+                                "--imports",
+                                "--model-root",
+                                c["model_root"],
+                                "--assets",
+                                c["assets"],
+                            ],
+                            env,
+                            "imports",
+                        )
+                    if not stopped.is_set():
+                        print(
+                            json.dumps(
+                                {
+                                    "status": "serving",
+                                    "url": url + "/app/",
+                                    "review_only": args.review_only,
+                                    "product_ready": False,
+                                    "token_file": str(root / "api-token"),
+                                }
+                            ),
+                            flush=True,
+                        )
+                    while not stopped.wait(0.2):
+                        if any(child.poll() is not None for child in children):
+                            fail("owned_service_exited")
+                finally:
+                    # Business services first; keep PG/Redis alive for cancellation settlement.
+                    stop_children(list(reversed(children[1:])))
+                    stop_children(children[:1])
+            return {"status": "stopped", "data_retained": True}
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
+
+
+def backup(args):
+    root, out = absolute(args.root), absolute(args.output)
+    with locked(root):
+        c = config(root)
+        if not out.parent.is_dir() or out == root or root in out.parents:
+            fail("new_separate_backup_directory_required")
+        out.mkdir(mode=0o700)
+        started = time.monotonic()
+        with database(c), connect(root) as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            others = conn.execute(
+                "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() "
+                "AND pid<>pg_backend_pid() AND backend_type='client backend'"
+            ).fetchone()[0]
+            if others:
+                fail("other_database_clients_present")
+            migrations = verify_migrations(conn)
+            data = inventory(conn, lock=True)
+            snapshot = conn.execute("SELECT pg_export_snapshot()").fetchone()[0]
+            point = conn.execute("SELECT transaction_timestamp()::text").fetchone()[0]
+            dump = out / "database.dump"
+            fd = os.open(dump, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            os.close(fd)
+            env = dict(
+                clean_env(),
+                PGHOST=str(root / "socket"),
+                PGPORT="5432",
+                PGUSER="vka_local",
+                PGDATABASE="postgres",
+                PGCONNECT_TIMEOUT="3",
+            )
+            run_command(
+                [
+                    binary(c, "pg_dump"),
+                    "--format=custom",
+                    "--no-owner",
+                    "--no-acl",
+                    "--snapshot=" + snapshot,
+                    "--file=" + str(dump),
+                ],
+                env=env,
+                timeout=300,
+            )
+        meta = {
+            "format": FORMAT,
+            "package_version": version("voice-knowledge-assistant"),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "snapshot_at": point,
+            "dump": sha_file(dump),
+            "migrations": migrations,
+            "inventory": data,
+            "resources": resources(),
+            "elapsed_seconds": time.monotonic() - started,
+            "settings": {
+                k: c[k]
+                for k in ("pg_bin", "redis_bin", "web_dist", "model_root", "assets", "api_port")
+            },
+            "external_reconciliation_required": True,
+            "credentials_included": False,
+        }
+        write_new(out / "manifest.json", meta)
+        return {
+            "status": "backed_up_stopped",
+            "backup": str(out),
+            "dump": meta["dump"],
+            "snapshot_at": point,
+            "elapsed_seconds": meta["elapsed_seconds"],
+        }
+
+
+def restore(args):
+    source, root = absolute(args.backup), absolute(args.root)
+    private(source, directory=True)
+    meta = read_json(source / "manifest.json")
+    required = {
+        "format",
+        "package_version",
+        "created_at",
+        "snapshot_at",
+        "dump",
+        "migrations",
+        "inventory",
+        "resources",
+        "elapsed_seconds",
+        "settings",
+        "external_reconciliation_required",
+        "credentials_included",
+    }
+    if (
+        not isinstance(meta, dict)
+        or set(meta) != required
+        or meta["format"] != FORMAT
+        or meta["package_version"] != version("voice-knowledge-assistant")
+        or meta["resources"] != resources()
+        or meta["credentials_included"] is not False
+        or meta["external_reconciliation_required"] is not True
+    ):
+        fail("backup_version_mismatch")
+    if sha_file(source / "database.dump") != meta["dump"]:
+        fail("backup_hash_mismatch")
+    expected = {"pg_bin", "redis_bin", "web_dist", "model_root", "assets", "api_port"}
+    if not isinstance(meta["settings"], dict) or set(meta["settings"]) != expected:
+        fail("backup_settings_invalid")
+    c = dict(meta["settings"], restore_hold=True)
+    if type(c["api_port"]) is not int or not 1024 <= c["api_port"] <= 65535:
+        fail("invalid_port")
+    for key in expected - {"api_port"}:
+        absolute(c[key])
+    validate_inputs(c, model=False)
+    started = time.monotonic()
+    c = create_root(root, c)
+    copied = root / "restore-input.dump"
+    inp = os.open(source / "database.dump", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    out = os.open(copied, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(inp, "rb") as reader, os.fdopen(out, "wb") as writer:
+        if not stat.S_ISREG(os.fstat(reader.fileno()).st_mode):
+            fail("regular_file_required")
+        total = 0
+        while block := reader.read(1024**2):
+            total += len(block)
+            if total > DUMP_LIMIT:
+                fail("backup_size_limit")
+            writer.write(block)
+    if sha_file(copied) != meta["dump"]:
+        fail("backup_hash_mismatch")
+    with locked(root), database(c, verify=False) as system_id:
+        env = dict(
+            clean_env(),
+            PGHOST=str(root / "socket"),
+            PGPORT="5432",
+            PGUSER="vka_local",
+            PGDATABASE="postgres",
+            PGCONNECT_TIMEOUT="3",
+        )
+        run_command(
+            [
+                binary(c, "pg_restore"),
+                "--exit-on-error",
+                "--single-transaction",
+                "--no-owner",
+                "--no-acl",
+                "--dbname=postgres",
+                str(copied),
+            ],
+            env=env,
+            timeout=300,
+        )
+        with connect(root) as conn:
+            if (
+                verify_migrations(conn) != meta["migrations"]
+                or inventory(conn) != meta["inventory"]
+            ):
+                fail("restored_facts_mismatch")
+        c.update(system_id=system_id, ready=True)
+        update_config(root, c)
+    copied.unlink()
+    return {
+        "status": "restored_stopped_hold",
+        "root": str(root),
+        "snapshot_at": meta["snapshot_at"],
+        "elapsed_seconds": time.monotonic() - started,
+        "external_reconciliation_required": True,
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    init = commands.add_parser("init")
+    for name in ("root", "pg-bin", "redis-bin", "web-dist", "model-root", "assets"):
+        init.add_argument("--" + name, type=Path, required=True)
+    init.add_argument("--api-port", type=int, default=8000)
+    run = commands.add_parser("run")
+    run.add_argument("--root", type=Path, required=True)
+    run.add_argument("--review-only", action="store_true")
+    save = commands.add_parser("backup")
+    save.add_argument("--root", type=Path, required=True)
+    save.add_argument("--output", type=Path, required=True)
+    load = commands.add_parser("restore")
+    load.add_argument("--root", type=Path, required=True)
+    load.add_argument("--backup", type=Path, required=True)
+    args = parser.parse_args(argv)
+    if getattr(args, "api_port", 8000) not in range(1024, 65536):
+        parser.error("api port must be 1024..65535")
+    # Standalone operator process: libpq/Settings must not consult ambient credentials.
+    for key in list(os.environ):
+        if key.upper().startswith(("PG", "VKA_")):
+            os.environ.pop(key)
+    os.umask(0o077)
+    try:
+        result = {"init": initialize, "run": serve, "backup": backup, "restore": restore}[
+            args.command
+        ](args)
+        print(json.dumps(result, ensure_ascii=False), flush=True)
+        return 0
+    except LocalError as exc:
+        print(json.dumps({"status": "failed", "code": str(exc)}), file=sys.stderr)
+    except (Exception, KeyboardInterrupt):
+        # Exceptions may contain DSNs, credentials or input JSON. Keep output static.
+        print('{"status":"failed","code":"local_operation_failed"}', file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

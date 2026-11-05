@@ -1,0 +1,192 @@
+{
+  "status": "passed",
+  "root": "/private/tmp/vka-local-check-bb3_g3oy",
+  "checks": [
+    "owned_init_with_poisoned_parent_environment",
+    "actual_workers_parse_and_bge_index",
+    "actual_http_search",
+    "busy_backup_rejected",
+    "graceful_stop",
+    "persistent_restart",
+    "actual_pg_dump",
+    "actual_new_pg_restore",
+    "normal_run_refuses_restored_hold",
+    "restored_http_reads_and_real_bge_search",
+    "source_dispatch_disabled_in_review_only",
+    "nonempty_restore_target_refused",
+    "tampered_dump_rejected_before_new_root"
+  ],
+  "external_calls": 0,
+  "stage": "tamper_and_target_refusals",
+  "commands": [
+    {
+      "args": [
+        "init",
+        "--root",
+        "/private/tmp/vka-local-check-bb3_g3oy/original",
+        "--pg-bin",
+        "/opt/homebrew/opt/postgresql@17/bin",
+        "--redis-bin",
+        "/opt/homebrew/bin/redis-server",
+        "--web-dist",
+        "/private/tmp/vka-dev014-browser-dist",
+        "--model-root",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/models/bge-m3-5617a9f",
+        "--assets",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/bge-m3-cpu-v1/assets.json",
+        "--api-port",
+        "64638"
+      ],
+      "returncode": 0,
+      "stdout": "{\"status\": \"initialized_stopped\", \"root\": \"/private/tmp/vka-local-check-bb3_g3oy/original\", \"token_file\": \"/private/tmp/vka-local-check-bb3_g3oy/original/api-token\"}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "backup",
+        "--root",
+        "/private/tmp/vka-local-check-bb3_g3oy/original",
+        "--output",
+        "/private/tmp/vka-local-check-bb3_g3oy/busy-backup"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"stack_is_busy\"}\n"
+    },
+    {
+      "args": [
+        "backup",
+        "--root",
+        "/private/tmp/vka-local-check-bb3_g3oy/original",
+        "--output",
+        "/private/tmp/vka-local-check-bb3_g3oy/backup"
+      ],
+      "returncode": 0,
+      "stdout": "{\"status\": \"backed_up_stopped\", \"backup\": \"/private/tmp/vka-local-check-bb3_g3oy/backup\", \"dump\": {\"sha256\": \"d2b88a36a7910df66c3b938c807d3b09ac435fdd40913e79f35d1cca76a222bd\", \"bytes\": 89544}, \"snapshot_at\": \"2026-11-05 06:43:05.759733+00\", \"elapsed_seconds\": 0.35279599999194033}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "restore",
+        "--backup",
+        "/private/tmp/vka-local-check-bb3_g3oy/backup",
+        "--root",
+        "/private/tmp/vka-local-check-bb3_g3oy/restored"
+      ],
+      "returncode": 0,
+      "stdout": "{\"status\": \"restored_stopped_hold\", \"root\": \"/private/tmp/vka-local-check-bb3_g3oy/restored\", \"snapshot_at\": \"2026-11-05 06:43:05.759733+00\", \"elapsed_seconds\": 0.677636958018411, \"external_reconciliation_required\": true}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "run",
+        "--root",
+        "/private/tmp/vka-local-check-bb3_g3oy/restored"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"restored_stack_requires_review_only\"}\n"
+    },
+    {
+      "args": [
+        "restore",
+        "--backup",
+        "/private/tmp/vka-local-check-bb3_g3oy/backup",
+        "--root",
+        "/private/tmp/vka-local-check-bb3_g3oy/restored"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\":\"failed\",\"code\":\"local_operation_failed\"}\n"
+    },
+    {
+      "args": [
+        "restore",
+        "--backup",
+        "/private/tmp/vka-local-check-bb3_g3oy/backup",
+        "--root",
+        "/private/tmp/vka-local-check-bb3_g3oy/bad-restore"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"backup_hash_mismatch\"}\n"
+    }
+  ],
+  "first_search": {
+    "schema_version": 1,
+    "snapshot": {
+      "generation_id": "ce7bbe1f-421d-4aa7-8c0e-7ec830b09842",
+      "index_revision": 1,
+      "data_revision": 1,
+      "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1"
+    },
+    "result_kind": "evidence_candidates",
+    "retrieval_mode": "dense",
+    "evidence": [
+      {
+        "chunk_id": "6d03988a893981df079ff5e13c6a6f03362ef6666f6a3181614b100073bdbce7",
+        "source_id": "backup-note",
+        "version_sha256": "a720755b51865cc390d3b3ae2ae78593b34359075bcb2cc5ffb8778138b3edef",
+        "chunker": "unicode-window-v1-256-32",
+        "ordinal": 0,
+        "start": 0,
+        "end": 44,
+        "text": "知识资料存储在PostgreSQL中。Redis只缓存检索候选，备份恢复后需要重建缓存。",
+        "score": 0.6639145600413873
+      }
+    ]
+  },
+  "shutdowns": [
+    {
+      "returncode": 0,
+      "stdout": "{\"status\": \"stopped\", \"data_retained\": true}\n",
+      "stderr": ""
+    },
+    {
+      "returncode": 0,
+      "stdout": "{\"status\": \"stopped\", \"data_retained\": true}\n",
+      "stderr": ""
+    },
+    {
+      "returncode": 0,
+      "stdout": "{\"status\": \"stopped\", \"data_retained\": true}\n",
+      "stderr": ""
+    }
+  ],
+  "backup_result": {
+    "status": "backed_up_stopped",
+    "backup": "/private/tmp/vka-local-check-bb3_g3oy/backup",
+    "dump": {
+      "sha256": "d2b88a36a7910df66c3b938c807d3b09ac435fdd40913e79f35d1cca76a222bd",
+      "bytes": 89544
+    },
+    "snapshot_at": "2026-11-05 06:43:05.759733+00",
+    "elapsed_seconds": 0.35279599999194033
+  },
+  "restored_search": {
+    "schema_version": 1,
+    "snapshot": {
+      "generation_id": "ce7bbe1f-421d-4aa7-8c0e-7ec830b09842",
+      "index_revision": 1,
+      "data_revision": 1,
+      "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1"
+    },
+    "result_kind": "evidence_candidates",
+    "retrieval_mode": "dense",
+    "evidence": [
+      {
+        "chunk_id": "6d03988a893981df079ff5e13c6a6f03362ef6666f6a3181614b100073bdbce7",
+        "source_id": "backup-note",
+        "version_sha256": "a720755b51865cc390d3b3ae2ae78593b34359075bcb2cc5ffb8778138b3edef",
+        "chunker": "unicode-window-v1-256-32",
+        "ordinal": 0,
+        "start": 0,
+        "end": 44,
+        "text": "知识资料存储在PostgreSQL中。Redis只缓存检索候选，备份恢复后需要重建缓存。",
+        "score": 0.6639145600413873
+      }
+    ]
+  },
+  "disabled_source_status": 409,
+  "retained_private_fixture": "/private/tmp/vka-local-check-bb3_g3oy"
+}

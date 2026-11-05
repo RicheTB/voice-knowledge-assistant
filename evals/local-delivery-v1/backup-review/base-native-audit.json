@@ -1,0 +1,90 @@
+{
+  "scope": "original source; only EVIDENCE reassigned; start/stop/restore hooks add read-only observations",
+  "clusters": [
+    {
+      "name": "source",
+      "identity": "7704573570672972948",
+      "settings": {
+        "data_directory": "/private/tmp/vka-dev015-backup-review/base-native-evidence/run-jf0lnmw8/source/data",
+        "listen_addresses": "",
+        "unix_socket_directories": "/private/tmp/vka-dev015-backup-review/base-native-evidence/run-jf0lnmw8/source/socket",
+        "unix_socket_permissions": "0700"
+      },
+      "root_mode": "0o700",
+      "socket_mode": "0o700",
+      "pid": 58522
+    },
+    {
+      "name": "target",
+      "identity": "7704573577362511109",
+      "settings": {
+        "data_directory": "/private/tmp/vka-dev015-backup-review/base-native-evidence/run-jf0lnmw8/target/data",
+        "listen_addresses": "",
+        "unix_socket_directories": "/private/tmp/vka-dev015-backup-review/base-native-evidence/run-jf0lnmw8/target/socket",
+        "unix_socket_permissions": "0700"
+      },
+      "root_mode": "0o700",
+      "socket_mode": "0o700",
+      "pid": 58635
+    }
+  ],
+  "restores": [
+    {
+      "archive": "corrupt.dump",
+      "result": "VerificationError",
+      "code": "backup_checksum_mismatch"
+    },
+    {
+      "archive": "backup.dump",
+      "result": "VerificationError",
+      "code": "target_unavailable"
+    },
+    {
+      "archive": "backup.dump",
+      "result": "VerificationError",
+      "code": "target_not_empty"
+    },
+    {
+      "archive": "truncated.dump",
+      "result": "VerificationError",
+      "code": "pg_tool_failed"
+    },
+    {
+      "archive": "backup.dump",
+      "result": "success",
+      "operations": [
+        [
+          "dispatching",
+          20,
+          null
+        ],
+        [
+          "settled",
+          20,
+          "8"
+        ],
+        [
+          "unknown",
+          20,
+          null
+        ]
+      ],
+      "constraint_count": 155,
+      "index_count": 62
+    }
+  ],
+  "stops": [
+    {
+      "name": "source",
+      "postmaster_pid_absent": true
+    },
+    {
+      "name": "target",
+      "postmaster_pid_absent": true
+    },
+    {
+      "name": "source",
+      "postmaster_pid_absent": true
+    }
+  ]
+}

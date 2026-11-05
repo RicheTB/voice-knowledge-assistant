@@ -1,0 +1,253 @@
+{
+  "status": "passed",
+  "root": "/private/tmp/vka-local-check-asp9mg0p",
+  "checks": [
+    "owned_init_with_poisoned_parent_environment",
+    "actual_workers_parse_and_bge_index",
+    "actual_http_search",
+    "busy_backup_rejected",
+    "graceful_stop",
+    "persistent_restart",
+    "actual_pg_dump",
+    "actual_new_pg_restore",
+    "normal_run_refuses_restored_hold",
+    "restored_http_reads_and_real_bge_search",
+    "source_dispatch_disabled_in_review_only",
+    "review_business_mutations_blocked",
+    "model_manifest_drift_refused",
+    "web_build_drift_refused",
+    "pg_config_drift_refused_before_start",
+    "private_runs_and_redis_aliases_refused",
+    "nonempty_restore_target_refused",
+    "tampered_dump_rejected_before_new_root"
+  ],
+  "external_calls": 0,
+  "stage": "tamper_and_target_refusals",
+  "commands": [
+    {
+      "args": [
+        "init",
+        "--root",
+        "/private/tmp/vka-local-check-asp9mg0p/original",
+        "--pg-bin",
+        "/opt/homebrew/opt/postgresql@17/bin",
+        "--redis-bin",
+        "/opt/homebrew/bin/redis-server",
+        "--web-dist",
+        "/private/tmp/vka-local-check-asp9mg0p/web",
+        "--model-root",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/models/bge-m3-5617a9f",
+        "--assets",
+        "/private/tmp/vka-local-check-asp9mg0p/assets.json",
+        "--api-port",
+        "51588"
+      ],
+      "returncode": 0,
+      "stdout": "{\"status\": \"initialized_stopped\", \"root\": \"/private/tmp/vka-local-check-asp9mg0p/original\", \"token_file\": \"/private/tmp/vka-local-check-asp9mg0p/original/api-token\"}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "backup",
+        "--root",
+        "/private/tmp/vka-local-check-asp9mg0p/original",
+        "--output",
+        "/private/tmp/vka-local-check-asp9mg0p/busy-backup"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"stack_is_busy\"}\n"
+    },
+    {
+      "args": [
+        "backup",
+        "--root",
+        "/private/tmp/vka-local-check-asp9mg0p/original",
+        "--output",
+        "/private/tmp/vka-local-check-asp9mg0p/backup"
+      ],
+      "returncode": 0,
+      "stdout": "{\"status\": \"backed_up_stopped\", \"backup\": \"/private/tmp/vka-local-check-asp9mg0p/backup\", \"dump\": {\"sha256\": \"84d57d463f50d29bab74898dcd13e1b31b3b42762b70ccb23301ce04142d95a8\", \"bytes\": 89531}, \"snapshot_at\": \"2026-11-05 07:29:32.794218+00\", \"elapsed_seconds\": 0.4665425829880405}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "restore",
+        "--backup",
+        "/private/tmp/vka-local-check-asp9mg0p/backup",
+        "--root",
+        "/private/tmp/vka-local-check-asp9mg0p/restored"
+      ],
+      "returncode": 0,
+      "stdout": "{\"status\": \"restored_stopped_hold\", \"root\": \"/private/tmp/vka-local-check-asp9mg0p/restored\", \"snapshot_at\": \"2026-11-05 07:29:32.794218+00\", \"elapsed_seconds\": 0.8166564999846742, \"external_reconciliation_required\": true}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "run",
+        "--root",
+        "/private/tmp/vka-local-check-asp9mg0p/restored"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"restored_stack_requires_review_only\"}\n"
+    },
+    {
+      "args": [
+        "restore",
+        "--backup",
+        "/private/tmp/vka-local-check-asp9mg0p/backup",
+        "--root",
+        "/private/tmp/vka-local-check-asp9mg0p/drift-model"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"unverified_model_manifest\"}\n"
+    },
+    {
+      "args": [
+        "restore",
+        "--backup",
+        "/private/tmp/vka-local-check-asp9mg0p/backup",
+        "--root",
+        "/private/tmp/vka-local-check-asp9mg0p/drift-web"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"restore_artifacts_changed\"}\n"
+    },
+    {
+      "args": [
+        "backup",
+        "--root",
+        "/private/tmp/vka-local-check-asp9mg0p/original",
+        "--output",
+        "/private/tmp/vka-local-check-asp9mg0p/drift-pg"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"postgres_config_changed\"}\n"
+    },
+    {
+      "args": [
+        "run",
+        "--root",
+        "/private/tmp/vka-local-check-asp9mg0p/original"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"symlink_path_denied\"}\n"
+    },
+    {
+      "args": [
+        "run",
+        "--root",
+        "/private/tmp/vka-local-check-asp9mg0p/original"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"symlink_path_denied\"}\n"
+    },
+    {
+      "args": [
+        "restore",
+        "--backup",
+        "/private/tmp/vka-local-check-asp9mg0p/backup",
+        "--root",
+        "/private/tmp/vka-local-check-asp9mg0p/restored"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\":\"failed\",\"code\":\"local_operation_failed\"}\n"
+    },
+    {
+      "args": [
+        "restore",
+        "--backup",
+        "/private/tmp/vka-local-check-asp9mg0p/backup",
+        "--root",
+        "/private/tmp/vka-local-check-asp9mg0p/bad-restore"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"backup_hash_mismatch\"}\n"
+    }
+  ],
+  "first_search": {
+    "schema_version": 1,
+    "snapshot": {
+      "generation_id": "01ee4c86-02a2-4547-b382-5771f7eb50c5",
+      "index_revision": 1,
+      "data_revision": 1,
+      "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1"
+    },
+    "result_kind": "evidence_candidates",
+    "retrieval_mode": "dense",
+    "evidence": [
+      {
+        "chunk_id": "6d03988a893981df079ff5e13c6a6f03362ef6666f6a3181614b100073bdbce7",
+        "source_id": "backup-note",
+        "version_sha256": "a720755b51865cc390d3b3ae2ae78593b34359075bcb2cc5ffb8778138b3edef",
+        "chunker": "unicode-window-v1-256-32",
+        "ordinal": 0,
+        "start": 0,
+        "end": 44,
+        "text": "知识资料存储在PostgreSQL中。Redis只缓存检索候选，备份恢复后需要重建缓存。",
+        "score": 0.6639145600413873
+      }
+    ]
+  },
+  "shutdowns": [
+    {
+      "returncode": 0,
+      "stdout": "{\"status\": \"stopped\", \"data_retained\": true}\n",
+      "stderr": ""
+    },
+    {
+      "returncode": 0,
+      "stdout": "{\"status\": \"stopped\", \"data_retained\": true}\n",
+      "stderr": ""
+    },
+    {
+      "returncode": 0,
+      "stdout": "{\"status\": \"stopped\", \"data_retained\": true}\n",
+      "stderr": ""
+    }
+  ],
+  "backup_result": {
+    "status": "backed_up_stopped",
+    "backup": "/private/tmp/vka-local-check-asp9mg0p/backup",
+    "dump": {
+      "sha256": "84d57d463f50d29bab74898dcd13e1b31b3b42762b70ccb23301ce04142d95a8",
+      "bytes": 89531
+    },
+    "snapshot_at": "2026-11-05 07:29:32.794218+00",
+    "elapsed_seconds": 0.4665425829880405
+  },
+  "restored_search": {
+    "schema_version": 1,
+    "snapshot": {
+      "generation_id": "01ee4c86-02a2-4547-b382-5771f7eb50c5",
+      "index_revision": 1,
+      "data_revision": 1,
+      "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1"
+    },
+    "result_kind": "evidence_candidates",
+    "retrieval_mode": "dense",
+    "evidence": [
+      {
+        "chunk_id": "6d03988a893981df079ff5e13c6a6f03362ef6666f6a3181614b100073bdbce7",
+        "source_id": "backup-note",
+        "version_sha256": "a720755b51865cc390d3b3ae2ae78593b34359075bcb2cc5ffb8778138b3edef",
+        "chunker": "unicode-window-v1-256-32",
+        "ordinal": 0,
+        "start": 0,
+        "end": 44,
+        "text": "知识资料存储在PostgreSQL中。Redis只缓存检索候选，备份恢复后需要重建缓存。",
+        "score": 0.6639145600413873
+      }
+    ]
+  },
+  "disabled_source_status": 409,
+  "retained_private_fixture": "/private/tmp/vka-local-check-asp9mg0p"
+}

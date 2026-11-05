@@ -1,0 +1,10 @@
+[
+  {
+    "mode": "index",
+    "inventory_changed": true,
+    "catalog_changed": true,
+    "tables_changed": false,
+    "before_sha256": "8ea45c33ee6a1ed167299b9d80748bf3b0233c11d3ecb760c09c13621a379d03",
+    "after_sha256": "dc73273427f2d6f71a2c81aa37a84fa2302e9a07242c31d329de025f52bdf4b1"
+  }
+]

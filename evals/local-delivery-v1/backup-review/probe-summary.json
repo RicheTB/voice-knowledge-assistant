@@ -1,0 +1,126 @@
+[
+  {
+    "scenario": "schema",
+    "script_sha256": "2703d62740aa0b07c50b9f81e36956f1c290ba728af593a54f97f34d181e858d",
+    "injection": "drop response_id uniqueness, recovery index, and overrun default after actual successful restore",
+    "inventory_equal_after_injection": true,
+    "duplicate_operation_for_same_response_accepted": true,
+    "duplicate_probe_rolled_back": true,
+    "exit_code": 0,
+    "status": "passed",
+    "stage": "complete",
+    "error_code": null,
+    "cleanup": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    }
+  },
+  {
+    "scenario": "raw",
+    "script_sha256": "2703d62740aa0b07c50b9f81e36956f1c290ba728af593a54f97f34d181e858d",
+    "injection": "flip first byte of both originals, preserving length and stored SHA fields",
+    "inventory_equal_after_injection": false,
+    "exit_code": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "cleanup": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    }
+  },
+  {
+    "scenario": "column",
+    "script_sha256": "2703d62740aa0b07c50b9f81e36956f1c290ba728af593a54f97f34d181e858d",
+    "injection": "add nullable column to billing operations",
+    "inventory_equal_after_injection": false,
+    "exit_code": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "cleanup": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    }
+  },
+  {
+    "scenario": "budget",
+    "script_sha256": "2703d62740aa0b07c50b9f81e36956f1c290ba728af593a54f97f34d181e858d",
+    "injection": "unknown reservation 20 -> 1",
+    "inventory_equal_after_injection": false,
+    "exit_code": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "cleanup": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    }
+  },
+  {
+    "scenario": "dump_failure",
+    "script_sha256": "2703d62740aa0b07c50b9f81e36956f1c290ba728af593a54f97f34d181e858d",
+    "injection": "raise static failure before pg_dump execution",
+    "exit_code": 1,
+    "status": "failed",
+    "stage": "pg_dump",
+    "error_code": "review_dump_failure",
+    "cleanup": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    }
+  },
+  {
+    "scenario": "cleanup_failure",
+    "script_sha256": "2703d62740aa0b07c50b9f81e36956f1c290ba728af593a54f97f34d181e858d",
+    "inventory_equal_after_injection": true,
+    "injection": "simulate cleanup refusal before controlling target process; original cleanup attempted separately after report",
+    "exit_code": 1,
+    "status": "failed",
+    "stage": "cleanup",
+    "error_code": "owned_cleanup_failed",
+    "cleanup": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": false,
+        "stopped": false
+      }
+    },
+    "data_preserved_on_cleanup_failure": true,
+    "dump_preserved_on_cleanup_failure": true,
+    "reviewer_followup_cleanup": {
+      "stopped": true,
+      "directory_removed": true
+    },
+    "retained_dump_sha256_before_cleanup": "6d38f986ed72118bf096225704510d92a093aa83e9cc8bdf2eca083b14780bd6"
+  }
+]

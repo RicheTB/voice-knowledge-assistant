@@ -1,0 +1,25 @@
+{
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "/private/tmp/vka-dev015-local-review/local_mvp.v2.py",
+    "init",
+    "--root",
+    "/private/tmp/vka-dev015-local-review/original-v2",
+    "--pg-bin",
+    "/opt/homebrew/opt/postgresql@17/bin",
+    "--redis-bin",
+    "/opt/homebrew/bin/redis-server",
+    "--web-dist",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/dist",
+    "--model-root",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/models/bge-m3-5617a9f",
+    "--assets",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/bge-m3-cpu-v1/assets.json",
+    "--api-port",
+    "63993"
+  ],
+  "returncode": 0,
+  "stdout": "{\"status\": \"initialized_stopped\", \"root\": \"/private/tmp/vka-dev015-local-review/original-v2\", \"token_file\": \"/private/tmp/vka-dev015-local-review/original-v2/api-token\"}\n",
+  "stderr": ""
+}

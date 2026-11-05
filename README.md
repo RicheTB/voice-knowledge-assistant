@@ -4,6 +4,12 @@
 
 **当前状态：DEV001～011已发布；DEV012/013/014已完成本地工程签收，GitHub引用更新故障仍待恢复。** 已有本机Web、PG持久导入/pgvector、混合检索/Redis，以及[授权文本对话、历史和显式记忆](docs/authorized-chat.md)。DEV014已通过有界网页/PDF/上传、原文溯源与持久采集工程验收；准确测试与未完成项读[任务票](docs/tasks/DEV-014.md)。本地工程通过不代表真实供应商、完整质量或MVP最终验收通过。
 
+## 本机试运行与当前交付
+
+已增加[统一启动、停机与备份恢复手册](docs/LOCAL-RUNBOOK.md)：`scripts/local_mvp.py`提供init/run/backup/restore，使用项目独有PG/Redis和显式私有目录。真实本机BGE、重启、独立恢复及检索一致性已验证；恢复默认hold，只开放核对页面。新版异常信号路径尚未独立动态签收，完整门禁见[DEV015](docs/tasks/DEV-015.md)。
+
+[最小MVP验收表](docs/MVP-ACCEPTANCE.md)逐项区分工程证据和剩余工作。下一步仍包括真实主题/DeepSeek质量、问题驱动搜索补采、用户保留/RPO与最终验收。GitHub引用写入故障尚未解除，本地提交不是已发布。
+
 ## 仓库划分
 
 采用一个 monorepo。Web、API、Worker不是三个独立仓库，开发成员也不各建一个产品仓库。
@@ -202,3 +208,4 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 |---|---|---|---|
 |v0.15.0|2026-11-05|Codex|补来源模块和运行入口、PG原文取舍；区分工程签收、发布待办与MVP最终验收|
 |v0.15.1-doc|2026-11-05|Codex|更新DEV014工程签收与最终证据入口，保留发布和完整MVP未完成边界|
+|v0.15.2-doc|2026-11-05|Codex|增加DEV015本机运行/备份恢复和M1–M9验收入口，明确限定验证与发布待办|

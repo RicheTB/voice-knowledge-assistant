@@ -1,0 +1,22 @@
+{
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "/private/tmp/vka-dev015-local-review/local_mvp.v3.py",
+    "backup",
+    "--root",
+    "/private/tmp/vka-dev015-local-review/original-v2",
+    "--output",
+    "/private/tmp/vka-dev015-local-review/72-term-dump"
+  ],
+  "signal": "SIGTERM",
+  "at": "dump",
+  "window_observed": true,
+  "returncode": -15,
+  "stdout": "",
+  "stderr": "",
+  "leaked_postmaster": {
+    "pid": 59020,
+    "alive": true
+  }
+}

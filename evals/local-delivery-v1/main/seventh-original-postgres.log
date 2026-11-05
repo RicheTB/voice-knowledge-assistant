@@ -1,0 +1,44 @@
+2026-11-05 07:42:11.305 UTC [67229] LOG:  starting PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.1.1.101), 64-bit
+2026-11-05 07:42:11.305 UTC [67229] LOG:  listening on Unix socket "/private/tmp/vka-local-check-wwzlj0w8/original/socket/.s.PGSQL.5432"
+2026-11-05 07:42:11.307 UTC [67232] LOG:  database system was shut down at 2026-11-05 07:42:11 UTC
+2026-11-05 07:42:11.309 UTC [67229] LOG:  database system is ready to accept connections
+2026-11-05 07:42:11.495 UTC [67229] LOG:  received fast shutdown request
+2026-11-05 07:42:11.495 UTC [67229] LOG:  aborting any active transactions
+2026-11-05 07:42:11.496 UTC [67229] LOG:  background worker "logical replication launcher" (PID 67235) exited with exit code 1
+2026-11-05 07:42:11.496 UTC [67230] LOG:  shutting down
+2026-11-05 07:42:11.496 UTC [67230] LOG:  checkpoint starting: shutdown immediate
+2026-11-05 07:42:11.503 UTC [67230] LOG:  checkpoint complete: wrote 312 buffers (1.9%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.003 s, sync=0.005 s, total=0.007 s; sync files=252, longest=0.001 s, average=0.001 s; distance=2188 kB, estimate=2188 kB; lsn=0/173D9D0, redo lsn=0/173D9D0
+2026-11-05 07:42:11.504 UTC [67229] LOG:  database system is shut down
+2026-11-05 07:42:12.721 UTC [67266] LOG:  starting PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.1.1.101), 64-bit
+2026-11-05 07:42:12.721 UTC [67266] LOG:  listening on Unix socket "/private/tmp/vka-local-check-wwzlj0w8/original/socket/.s.PGSQL.5432"
+2026-11-05 07:42:12.724 UTC [67269] LOG:  database system was shut down at 2026-11-05 07:42:11 UTC
+2026-11-05 07:42:12.726 UTC [67266] LOG:  database system is ready to accept connections
+2026-11-05 07:42:18.895 UTC [67266] LOG:  received fast shutdown request
+2026-11-05 07:42:18.895 UTC [67266] LOG:  aborting any active transactions
+2026-11-05 07:42:18.897 UTC [67266] LOG:  background worker "logical replication launcher" (PID 67272) exited with exit code 1
+2026-11-05 07:42:18.897 UTC [67267] LOG:  shutting down
+2026-11-05 07:42:18.897 UTC [67267] LOG:  checkpoint starting: shutdown immediate
+2026-11-05 07:42:18.907 UTC [67267] LOG:  checkpoint complete: wrote 160 buffers (1.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.006 s, sync=0.003 s, total=0.010 s; sync files=86, longest=0.001 s, average=0.001 s; distance=257 kB, estimate=257 kB; lsn=0/177DEF8, redo lsn=0/177DEF8
+2026-11-05 07:42:18.909 UTC [67266] LOG:  database system is shut down
+2026-11-05 07:42:20.155 UTC [67383] LOG:  starting PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.1.1.101), 64-bit
+2026-11-05 07:42:20.156 UTC [67383] LOG:  listening on Unix socket "/private/tmp/vka-local-check-wwzlj0w8/original/socket/.s.PGSQL.5432"
+2026-11-05 07:42:20.158 UTC [67386] LOG:  database system was shut down at 2026-11-05 07:42:18 UTC
+2026-11-05 07:42:20.160 UTC [67383] LOG:  database system is ready to accept connections
+2026-11-05 07:42:21.230 UTC [67383] LOG:  received fast shutdown request
+2026-11-05 07:42:21.230 UTC [67383] LOG:  aborting any active transactions
+2026-11-05 07:42:21.230 UTC [67383] LOG:  background worker "logical replication launcher" (PID 67389) exited with exit code 1
+2026-11-05 07:42:21.231 UTC [67384] LOG:  shutting down
+2026-11-05 07:42:21.231 UTC [67384] LOG:  checkpoint starting: shutdown immediate
+2026-11-05 07:42:21.232 UTC [67384] LOG:  checkpoint complete: wrote 5 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/177DF70, redo lsn=0/177DF70
+2026-11-05 07:42:21.234 UTC [67383] LOG:  database system is shut down
+2026-11-05 07:42:21.610 UTC [67416] LOG:  starting PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.1.1.101), 64-bit
+2026-11-05 07:42:21.610 UTC [67416] LOG:  listening on Unix socket "/private/tmp/vka-local-check-wwzlj0w8/original/socket/.s.PGSQL.5432"
+2026-11-05 07:42:21.612 UTC [67419] LOG:  database system was shut down at 2026-11-05 07:42:21 UTC
+2026-11-05 07:42:21.614 UTC [67416] LOG:  database system is ready to accept connections
+2026-11-05 07:42:21.835 UTC [67416] LOG:  received fast shutdown request
+2026-11-05 07:42:21.835 UTC [67416] LOG:  aborting any active transactions
+2026-11-05 07:42:21.836 UTC [67416] LOG:  background worker "logical replication launcher" (PID 67422) exited with exit code 1
+2026-11-05 07:42:21.836 UTC [67417] LOG:  shutting down
+2026-11-05 07:42:21.836 UTC [67417] LOG:  checkpoint starting: shutdown immediate
+2026-11-05 07:42:21.839 UTC [67417] LOG:  checkpoint complete: wrote 174 buffers (1.1%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.002 s, sync=0.001 s, total=0.003 s; sync files=46, longest=0.001 s, average=0.001 s; distance=708 kB, estimate=708 kB; lsn=0/182F310, redo lsn=0/182F310
+2026-11-05 07:42:21.840 UTC [67416] LOG:  database system is shut down

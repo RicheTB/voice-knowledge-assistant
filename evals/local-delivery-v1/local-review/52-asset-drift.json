@@ -1,0 +1,13 @@
+{
+  "before": {
+    "assets": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b",
+    "index": "0c848e42e1183c932e1722514e38166df1bc28959451d2555366ac189a0f621c"
+  },
+  "after": {
+    "assets": "50633d02055886d23f46c972c16b3987b5c28ca1315d2c690d5f38ccf50ae764",
+    "index": "370f7a76c996f939d345ddb05915dea572a4889a73ec1dffd65c8be57d5c0886"
+  },
+  "backup_manifest_unchanged": true,
+  "declared_original_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "current_revision": "ffffffffffffffffffffffffffffffffffffffff"
+}

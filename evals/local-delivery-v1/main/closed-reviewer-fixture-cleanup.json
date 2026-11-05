@@ -1,0 +1,54 @@
+{
+  "checked_and_removed": [
+    {
+      "root": "/private/tmp/vka-dev015-local-review/42-inventory-dst",
+      "owned_config_checked": true,
+      "pg_pidfile_absent": true,
+      "socket_absent": true,
+      "removed": true
+    },
+    {
+      "root": "/private/tmp/vka-dev015-local-review/asset-dst",
+      "owned_config_checked": true,
+      "pg_pidfile_absent": true,
+      "socket_absent": true,
+      "removed": true
+    },
+    {
+      "root": "/private/tmp/vka-dev015-local-review/bad-archive-dst",
+      "owned_config_checked": true,
+      "pg_pidfile_absent": true,
+      "socket_absent": true,
+      "removed": true
+    },
+    {
+      "root": "/private/tmp/vka-dev015-local-review/held",
+      "owned_config_checked": true,
+      "pg_pidfile_absent": true,
+      "socket_absent": true,
+      "removed": true
+    },
+    {
+      "root": "/private/tmp/vka-dev015-local-review/original",
+      "owned_config_checked": true,
+      "pg_pidfile_absent": true,
+      "socket_absent": true,
+      "removed": true
+    },
+    {
+      "root": "/private/tmp/vka-dev015-local-review/original-v2",
+      "owned_config_checked": true,
+      "pg_pidfile_absent": true,
+      "socket_absent": true,
+      "removed": true
+    },
+    {
+      "root": "/private/tmp/vka-dev015-local-review/restored",
+      "owned_config_checked": true,
+      "pg_pidfile_absent": true,
+      "socket_absent": true,
+      "removed": true
+    }
+  ],
+  "retained": "Unmarked surrogate PG fixture and private dump fixtures remain excluded from archive; not adopted or started."
+}

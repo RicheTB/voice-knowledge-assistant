@@ -1,0 +1,141 @@
+{
+  "bge_rerun_by_reviewer": false,
+  "asset_manifest_sha256": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b",
+  "manifest_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "assets_verified": {
+    "file_count": 7,
+    "total_bytes": 2284696739
+  },
+  "asset_files": [
+    {
+      "path": "onnx/Constant_7_attr__value",
+      "size": 65552,
+      "sha256": "cdf16f72c5d07b36484056e601ed9687f78477e5d85cee85a34f2406b7fb5906"
+    },
+    {
+      "path": "onnx/config.json",
+      "size": 698,
+      "sha256": "f24afd5de914fba8c668426c43d208a1a54022500c63b2c160be20891686fce8"
+    },
+    {
+      "path": "onnx/model.onnx",
+      "size": 724923,
+      "sha256": "f84251230831afb359ab26d9fd37d5936d4d9bb5d1d5410e66442f630f24435b"
+    },
+    {
+      "path": "onnx/tokenizer.json",
+      "size": 17082821,
+      "sha256": "6710678b12670bc442b99edc952c4d996ae309a7020c1fa0096dd245c2faf790"
+    },
+    {
+      "path": "onnx/tokenizer_config.json",
+      "size": 1173,
+      "sha256": "7e4c1cc848840aeccdd763458c18dd525eb0f795c992e00ebe9c28554e7db2d4"
+    },
+    {
+      "path": "onnx/special_tokens_map.json",
+      "size": 964,
+      "sha256": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835"
+    },
+    {
+      "path": "onnx/model.onnx_data",
+      "size": 2266820608,
+      "sha256": "1eebfb28493f67bba03ce0ef64bfdc7fc5a3bd9d7493f818bb1d78cd798416b4"
+    }
+  ],
+  "author_reports": {
+    "base-final-poisoned.json": {
+      "sha256": "70d8355c8c73a470f72f6c4e60ba2b9cd2ea0ace2ae724d3f0c1ab0fb292a76e",
+      "matches_author_freeze": true,
+      "status": "passed",
+      "stage": "complete",
+      "script_sha256": "1625580829c93db40d7951b0d0c5bb514f7d20cce9955e6e9711101ed7f513f8",
+      "error_code": null,
+      "failure_locations": null
+    },
+    "base-first.json": {
+      "sha256": "898b0f500604e2d940174eafbd92d1f1ecd11854a615e8fb4648a952a086d27d",
+      "matches_author_freeze": true,
+      "status": "failed",
+      "stage": "source_cluster_init",
+      "script_sha256": "03cacd64c64c4bb66d3af800d7bb5ddccef7076ec5a203d40add5286e8ee4a13",
+      "error_code": "pg_tool_failed",
+      "failure_locations": null
+    },
+    "base-fourth.json": {
+      "sha256": "e9e0dde209efeb47fce0e9ee2adcae1e3dae3f69b67b002629cb74a0f2ba79a2",
+      "matches_author_freeze": true,
+      "status": "passed",
+      "stage": "complete",
+      "script_sha256": "7cd8a268fb0c7cef8621d18c9a7fcdfaded5653eb0fbdfe743018f69fb1dbcb8",
+      "error_code": null,
+      "failure_locations": null
+    },
+    "base-second.json": {
+      "sha256": "ed8641f7deb1681717118f49c8614ce0b68598e6c64827bd113d542f1fab8fc6",
+      "matches_author_freeze": true,
+      "status": "failed",
+      "stage": "seed_repository_fixtures",
+      "script_sha256": "83acbb3bef234a4138ae045c5b928f4bed2394666f73f15b9ae01b05553eef32",
+      "error_code": "verification_failed",
+      "failure_locations": null
+    },
+    "base-third.json": {
+      "sha256": "a1bb5c324f3a1937bfe92c2ea93b8d0dd509987958948c4e78e5e0a502bdbbb2",
+      "matches_author_freeze": true,
+      "status": "failed",
+      "stage": "seed_repository_fixtures",
+      "script_sha256": "64c2606cb66c8a1554a7b22996441c2edd4f8a09a593a2b94a12e5eedf849738",
+      "error_code": "verification_failed",
+      "failure_locations": [
+        {
+          "file": "verify_backup_restore.py",
+          "function": "execute",
+          "line": 791
+        },
+        {
+          "file": "verify_backup_restore.py",
+          "function": "seed",
+          "line": 420
+        },
+        {
+          "file": "billing.py",
+          "function": "call",
+          "line": 84
+        },
+        {
+          "file": "billing.py",
+          "function": "admit",
+          "line": 413
+        }
+      ]
+    },
+    "real-bge-final.json": {
+      "sha256": "b33154038458d47a3d0dcfbe847393e69f1e011c1dc34e03502c91814165f092",
+      "matches_author_freeze": true,
+      "status": "passed",
+      "stage": "complete",
+      "script_sha256": "1625580829c93db40d7951b0d0c5bb514f7d20cce9955e6e9711101ed7f513f8",
+      "error_code": null,
+      "failure_locations": null
+    },
+    "real-bge-first.json": {
+      "sha256": "35ecdb71644fbf35fcf3cc9203e608db285fe40e14c69993ab0aab46055ca37c",
+      "matches_author_freeze": true,
+      "status": "passed",
+      "stage": "complete",
+      "script_sha256": "dc17762315272ca467644d10f3a273fe12277325eb914db94d5308fb54eeb5eb",
+      "error_code": null,
+      "failure_locations": null
+    }
+  },
+  "author_receipt_sha256": "89a8e5ff85429800dafd686cb72da99d3078616a49eb785af59a907e8c3595a8",
+  "source_files": {
+    "scripts/verify_backup_restore.py": "1625580829c93db40d7951b0d0c5bb514f7d20cce9955e6e9711101ed7f513f8",
+    "tests/test_backup_restore_tool.py": "90473957f64d3025859777fd310f6dac23b436ed9980b80411c08da64cb64b91"
+  },
+  "frozen_copies": {
+    "scripts/verify_backup_restore.py": "1625580829c93db40d7951b0d0c5bb514f7d20cce9955e6e9711101ed7f513f8",
+    "tests/test_backup_restore_tool.py": "90473957f64d3025859777fd310f6dac23b436ed9980b80411c08da64cb64b91"
+  }
+}

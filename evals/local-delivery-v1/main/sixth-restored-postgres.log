@@ -1,0 +1,22 @@
+2026-11-05 07:29:34.483 UTC [66262] LOG:  starting PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.1.1.101), 64-bit
+2026-11-05 07:29:34.483 UTC [66262] LOG:  listening on Unix socket "/private/tmp/vka-local-check-asp9mg0p/restored/socket/.s.PGSQL.5432"
+2026-11-05 07:29:34.485 UTC [66265] LOG:  database system was shut down at 2026-11-05 07:29:34 UTC
+2026-11-05 07:29:34.487 UTC [66262] LOG:  database system is ready to accept connections
+2026-11-05 07:29:34.691 UTC [66262] LOG:  received fast shutdown request
+2026-11-05 07:29:34.692 UTC [66262] LOG:  aborting any active transactions
+2026-11-05 07:29:34.692 UTC [66262] LOG:  background worker "logical replication launcher" (PID 66268) exited with exit code 1
+2026-11-05 07:29:34.692 UTC [66263] LOG:  shutting down
+2026-11-05 07:29:34.692 UTC [66263] LOG:  checkpoint starting: shutdown immediate
+2026-11-05 07:29:34.700 UTC [66263] LOG:  checkpoint complete: wrote 361 buffers (2.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.003 s, sync=0.005 s, total=0.008 s; sync files=257, longest=0.001 s, average=0.001 s; distance=2666 kB, estimate=2666 kB; lsn=0/17B51E8, redo lsn=0/17B51E8
+2026-11-05 07:29:34.701 UTC [66262] LOG:  database system is shut down
+2026-11-05 07:29:36.004 UTC [66296] LOG:  starting PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin25.6.0, compiled by Apple clang version 21.0.0 (clang-2100.1.1.101), 64-bit
+2026-11-05 07:29:36.004 UTC [66296] LOG:  listening on Unix socket "/private/tmp/vka-local-check-asp9mg0p/restored/socket/.s.PGSQL.5432"
+2026-11-05 07:29:36.006 UTC [66299] LOG:  database system was shut down at 2026-11-05 07:29:34 UTC
+2026-11-05 07:29:36.008 UTC [66296] LOG:  database system is ready to accept connections
+2026-11-05 07:29:38.700 UTC [66296] LOG:  received fast shutdown request
+2026-11-05 07:29:38.700 UTC [66296] LOG:  aborting any active transactions
+2026-11-05 07:29:38.702 UTC [66296] LOG:  background worker "logical replication launcher" (PID 66302) exited with exit code 1
+2026-11-05 07:29:38.702 UTC [66297] LOG:  shutting down
+2026-11-05 07:29:38.702 UTC [66297] LOG:  checkpoint starting: shutdown immediate
+2026-11-05 07:29:38.705 UTC [66297] LOG:  checkpoint complete: wrote 13 buffers (0.1%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.002 s, sync=0.001 s, total=0.004 s; sync files=10, longest=0.001 s, average=0.001 s; distance=6 kB, estimate=6 kB; lsn=0/17B6BD8, redo lsn=0/17B6BD8
+2026-11-05 07:29:38.708 UTC [66296] LOG:  database system is shut down

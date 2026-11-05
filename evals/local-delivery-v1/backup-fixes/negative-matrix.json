@@ -1,0 +1,74 @@
+[
+  {
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-I",
+      "-B",
+      "/private/tmp/vka-dev015-backup-fixes/run_checks.py",
+      "index",
+      "missing-index"
+    ],
+    "exit_code": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "cleanup": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    }
+  },
+  {
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-I",
+      "-B",
+      "/private/tmp/vka-dev015-backup-fixes/run_checks.py",
+      "default",
+      "missing-default"
+    ],
+    "exit_code": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "cleanup": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    }
+  },
+  {
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-I",
+      "-B",
+      "/private/tmp/vka-dev015-backup-fixes/run_checks.py",
+      "precision",
+      "precision-changed"
+    ],
+    "exit_code": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "cleanup": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    }
+  }
+]

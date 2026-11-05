@@ -1,0 +1,116 @@
+{
+  "status": "failed",
+  "root": "/private/tmp/vka-local-check-o79qpuci",
+  "checks": [
+    "owned_init_with_poisoned_parent_environment",
+    "actual_workers_parse_and_bge_index",
+    "actual_http_search",
+    "busy_backup_rejected",
+    "graceful_stop",
+    "persistent_restart",
+    "actual_pg_dump",
+    "actual_new_pg_restore",
+    "normal_run_refuses_restored_hold"
+  ],
+  "external_calls": 0,
+  "stage": "review_only_restore",
+  "commands": [
+    {
+      "args": [
+        "init",
+        "--root",
+        "/private/tmp/vka-local-check-o79qpuci/original",
+        "--pg-bin",
+        "/opt/homebrew/opt/postgresql@17/bin",
+        "--redis-bin",
+        "/opt/homebrew/bin/redis-server",
+        "--web-dist",
+        "/private/tmp/vka-dev014-browser-dist",
+        "--model-root",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/models/bge-m3-5617a9f",
+        "--assets",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/bge-m3-cpu-v1/assets.json",
+        "--api-port",
+        "63903"
+      ],
+      "returncode": 0,
+      "stdout": "{\"status\": \"initialized_stopped\", \"root\": \"/private/tmp/vka-local-check-o79qpuci/original\", \"token_file\": \"/private/tmp/vka-local-check-o79qpuci/original/api-token\"}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "backup",
+        "--root",
+        "/private/tmp/vka-local-check-o79qpuci/original",
+        "--output",
+        "/private/tmp/vka-local-check-o79qpuci/busy-backup"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"stack_is_busy\"}\n"
+    },
+    {
+      "args": [
+        "backup",
+        "--root",
+        "/private/tmp/vka-local-check-o79qpuci/original",
+        "--output",
+        "/private/tmp/vka-local-check-o79qpuci/backup"
+      ],
+      "returncode": 0,
+      "stdout": "{\"status\": \"backed_up_stopped\", \"backup\": \"/private/tmp/vka-local-check-o79qpuci/backup\", \"dump\": {\"sha256\": \"979bb3825a97d086f6cd472a70078b5458b0f8e9552ba89520e3fb3fbc4f9b02\", \"bytes\": 89527}, \"snapshot_at\": \"2026-11-05 06:34:49.482207+00\", \"elapsed_seconds\": 0.3662841669865884}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "restore",
+        "--backup",
+        "/private/tmp/vka-local-check-o79qpuci/backup",
+        "--root",
+        "/private/tmp/vka-local-check-o79qpuci/restored"
+      ],
+      "returncode": 0,
+      "stdout": "{\"status\": \"restored_stopped_hold\", \"root\": \"/private/tmp/vka-local-check-o79qpuci/restored\", \"snapshot_at\": \"2026-11-05 06:34:49.482207+00\", \"elapsed_seconds\": 0.7215169169940054, \"external_reconciliation_required\": true}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "run",
+        "--root",
+        "/private/tmp/vka-local-check-o79qpuci/restored"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"restored_stack_requires_review_only\"}\n"
+    }
+  ],
+  "shutdowns": [
+    {
+      "returncode": 0,
+      "stdout": "{\"status\": \"stopped\", \"data_retained\": true}\n",
+      "stderr": ""
+    },
+    {
+      "returncode": 0,
+      "stdout": "{\"status\": \"stopped\", \"data_retained\": true}\n",
+      "stderr": ""
+    },
+    {
+      "returncode": 0,
+      "stdout": "{\"status\": \"stopped\", \"data_retained\": true}\n",
+      "stderr": ""
+    }
+  ],
+  "backup_result": {
+    "status": "backed_up_stopped",
+    "backup": "/private/tmp/vka-local-check-o79qpuci/backup",
+    "dump": {
+      "sha256": "979bb3825a97d086f6cd472a70078b5458b0f8e9552ba89520e3fb3fbc4f9b02",
+      "bytes": 89527
+    },
+    "snapshot_at": "2026-11-05 06:34:49.482207+00",
+    "elapsed_seconds": 0.3662841669865884
+  },
+  "diagnostic": "",
+  "retained_private_fixture": "/private/tmp/vka-local-check-o79qpuci"
+}

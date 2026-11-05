@@ -1,0 +1,57 @@
+{
+  "files": {
+    "scripts/verify_backup_restore.py": "10dbd7cf681e110bc0658fdd77a414bda15a1284af4ddbfc1cf61f48f4f30cc7",
+    "scripts/pg_snapshot.py": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5",
+    "tests/test_backup_restore_tool.py": "ab5afda8bbf8df519a53fc95051a089753cdf415c674f416332fd47a2c1589d1",
+    "tests/test_pg_snapshot.py": "f14a2fb165638394156b63bfb2d747614fe6a8559369fb8fe27c9ed5d7da42b5"
+  },
+  "modified_files": [
+    "scripts/pg_snapshot.py",
+    "tests/test_pg_snapshot.py"
+  ],
+  "unchanged_files": [
+    "scripts/verify_backup_restore.py",
+    "tests/test_backup_restore_tool.py"
+  ],
+  "old_evidence_manifest_unchanged": true,
+  "reports": {
+    "roundtrip.json": {
+      "sha256": "e217296f9bc1287a3a6f4b3c868774e849f0e25de274d5296e3ac541166cb629",
+      "status": "passed",
+      "stage": "complete",
+      "error_code": null,
+      "cleanup": {
+        "source": {
+          "directory_removed": true,
+          "stopped": true
+        },
+        "target": {
+          "directory_removed": true,
+          "stopped": true
+        }
+      }
+    },
+    "disabled-ri.json": {
+      "sha256": "4edffa524c2f4ccfb95f72fb790cdb07988e13dd5d6e2ffe48893fb436bff199",
+      "status": "failed",
+      "stage": "restore_inventory_compare",
+      "error_code": "restored_inventory_mismatch",
+      "cleanup": {
+        "source": {
+          "directory_removed": true,
+          "stopped": true
+        },
+        "target": {
+          "directory_removed": true,
+          "stopped": true
+        }
+      }
+    }
+  },
+  "owned_postmaster_pid_files": [],
+  "owned_pgdata_files": [],
+  "real_dump_archives": [],
+  "synthetic_test_inputs": [
+    "/private/tmp/vka-dev015-backup-f3/pytest-first/test_checksum_rejection_never_0/tampered.dump"
+  ]
+}
