@@ -1255,6 +1255,90 @@
       "origin": "/private/tmp/vka-dev013-main/run_pg.py",
       "sha256": "fadcd8d42bade1963086a3f109b5cc53e4839ec8e8a2e564fe44beee94677681",
       "bytes": 1742
+    },
+    {
+      "path": "ui-review/probes/review-api-wire.test.tsx.txt",
+      "origin": "/private/tmp/vka-dev013-ui-review/r1-revalidation/client/src/review-api-wire.test.tsx",
+      "sha256": "8cf75fb87e30b3e48d9362a2f3ec402d0640e9ca40f6fc5d76b26394efd8f5bc",
+      "bytes": 2263
+    },
+    {
+      "path": "ui-review/probes/review-interactions.test.tsx.txt",
+      "origin": "/private/tmp/vka-dev013-ui-review/r1-revalidation/client/src/review-interactions.test.tsx",
+      "sha256": "a32cbb7d67b4dc51fbe637f663265e11209dcf3ff7a66b2a678c71e7f8188ceb",
+      "bytes": 16271
+    },
+    {
+      "path": "backend-review/pg-receipts/pg-uy6nfcz9/receipt.json",
+      "origin": "/private/tmp/vka-dev013-review/pg-uy6nfcz9/receipt.json",
+      "sha256": "5a4c0f84c85802dacf59327f0e97e7e8b1b683fcea536d3fa413e907740235a1",
+      "bytes": 2386
+    },
+    {
+      "path": "backend-review/pg-receipts/pg-2xne4ng9/receipt.json",
+      "origin": "/private/tmp/vka-dev013-review/pg-2xne4ng9/receipt.json",
+      "sha256": "1e00d094ea1aa3cdfed500dda12dcd7cccd1daf2844c1bb47d2468d0dcc7e655",
+      "bytes": 3418
+    },
+    {
+      "path": "backend-review/pg-receipts/pg-anwrgu2n/receipt.json",
+      "origin": "/private/tmp/vka-dev013-review/pg-anwrgu2n/receipt.json",
+      "sha256": "d3f4ba1d38c9cc93d3528929d40d0a6d0ae1c43e8ee3c05f08c17f45b13b7e80",
+      "bytes": 4047
+    },
+    {
+      "path": "backend-review/pg-receipts/pg-e336396p/receipt.json",
+      "origin": "/private/tmp/vka-dev013-review/pg-e336396p/receipt.json",
+      "sha256": "450197727065fcdbff6db8d3b83e3485e1e8a6321954c61e053b0a174c0efaea",
+      "bytes": 3418
+    },
+    {
+      "path": "backend-review/pg-receipts/pg-_gsnq5d9/receipt.json",
+      "origin": "/private/tmp/vka-dev013-review/pg-_gsnq5d9/receipt.json",
+      "sha256": "d22cfa18593db3b6cdf3c5493c66ed81418e772c216854cd32036d9e5c432d23",
+      "bytes": 4047
+    },
+    {
+      "path": "backend-review/pg-receipts/pg-2lg082q8/receipt.json",
+      "origin": "/private/tmp/vka-dev013-review/pg-2lg082q8/receipt.json",
+      "sha256": "f7a2f754d4d6d32df6d55d50b09d6b87ea39056aec9adc557d9f43b4a6cdf532",
+      "bytes": 3940
+    },
+    {
+      "path": "backend-review/pg-receipts/pg-1phueowy/receipt.json",
+      "origin": "/private/tmp/vka-dev013-review/pg-1phueowy/receipt.json",
+      "sha256": "5716019acd8cbb7d60b01654d3b3a9a89d29d2a41336854b1966a1f31c5da2ab",
+      "bytes": 4051
+    },
+    {
+      "path": "backend-review/pg-receipts/pg-zwpyjh6v/receipt.json",
+      "origin": "/private/tmp/vka-dev013-review/pg-zwpyjh6v/receipt.json",
+      "sha256": "a393a276831116d7626f23a7759ebcb83bae677ad5b63fce2ebb48566ae64d49",
+      "bytes": 3418
+    },
+    {
+      "path": "backend-review/pg-receipts/pg-b4vyl5km/receipt.json",
+      "origin": "/private/tmp/vka-dev013-review/pg-b4vyl5km/receipt.json",
+      "sha256": "af25ae160fd7c9f163b95603d0013ea4c65d893addae9e330ec1bd47fa2b6841",
+      "bytes": 4044
+    },
+    {
+      "path": "backend-review/pg-receipts/pg-u8r63khr/receipt.json",
+      "origin": "/private/tmp/vka-dev013-review/pg-u8r63khr/receipt.json",
+      "sha256": "158a2de246f65c91bac24532b9d21a7af2301aa03883b37b14203b1cb2f27457",
+      "bytes": 3936
+    },
+    {
+      "path": "backend-review/pg-receipts/pg-353gd8oz/receipt.json",
+      "origin": "/private/tmp/vka-dev013-review/pg-353gd8oz/receipt.json",
+      "sha256": "38224310f85022d059ec57c5e5bbd56101ccc8e5b133b4a114e4b77e97834f0d",
+      "bytes": 4044
+    },
+    {
+      "path": "backend-review/pg-receipts/pg-nhb_pqxk/receipt.json",
+      "origin": "/private/tmp/vka-dev013-review/pg-nhb_pqxk/receipt.json",
+      "sha256": "b0dd7b434ce960aa62327c663b282100821aeb4cdd38c59b0db93d511fcd1fc9",
+      "bytes": 2655
     }
   ]
 }
