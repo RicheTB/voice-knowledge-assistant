@@ -33,6 +33,8 @@ export function connect(token = 'synthetic-test-token') {
 }
 export async function chooseTopic(name = '主题甲') {
   fireEvent.click(await screen.findByRole('button', { name: new RegExp(name) }));
+  const advanced = screen.getByText('高级操作：完整 TXT 快照导入').closest('details');
+  if (advanced && !advanced.open) fireEvent.click(screen.getByText('高级操作：完整 TXT 快照导入'));
   await screen.findByText('暂无来源，可以开始第一批导入。');
 }
 export function syntheticFile(name = '资料.txt', text = '合成资料') {

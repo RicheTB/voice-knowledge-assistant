@@ -1,0 +1,37 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 panel: pending to complete uses latest callback once across rereads 121ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome: pending to complete uses latest callback once across rereads 13ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 panel: decode pending across topic switch cannot notify either topic 11ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome: decode pending across topic switch cannot notify either topic 2ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome malformed must not notify 3ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome cross-topic must not notify 2ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome wrong-response must not notify 3ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome queued must not notify 1ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome stale must not notify 1ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 panel cancellation race returning complete notifies once without retry 17ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome cancellation race returning complete notifies once without retry 7ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 real Workspace research wiring refreshes sources without read loop or extra paid answer 31ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 real Workspace chat wiring refreshes sources without read loop or extra paid answer 65ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 static failure guidance grant_scope_denied never grants or resends 34ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 static failure guidance PRIVATE_UNKNOWN_CODE never grants or resends 34ms
+ ✓ apps/client/src/chat.test.tsx > Chinese chat persists one POST, displays current citations as text and clears on 409 247ms
+ ✓ apps/client/src/chat.test.tsx > unknown response keeps original key through 404 and tab changes, without reposting 170ms
+ ✓ apps/client/src/chat.test.tsx > original key query runs alongside pending POST; cancellation ignores late answer 106ms
+ ✓ apps/client/src/chat.test.tsx > topic change and logout abort pending chat and ignore private late replies 88ms
+ ✓ apps/client/src/chat.test.tsx > not configured models keep history usable and prevent sending with no mock answer 57ms
+ ✓ apps/client/src/chat.test.tsx > unregistered chat router 404 has a final disabled notice and can be refreshed after enablement 52ms
+ ✓ apps/client/src/chat.test.tsx > malformed successful receipt remains unknown instead of crashing or exposing object fields 60ms
+ ✓ apps/client/src/chat.test.tsx > uncertain conversation creation retains UUID and never repeats creation 53ms
+ ✓ apps/client/src/chat.test.tsx > reading an older historical answer cannot unlock a different unknown submission 75ms
+ ✓ apps/client/src/chat.test.tsx > R1: previously linked success must not unlock a newer unknown operation via old history 152ms
+ ✓ apps/client/src/chat.test.tsx > switching recovery key after A success clears its association and 404 keeps the new key pending 81ms
+ ✓ apps/client/src/chat.test.tsx > conversation and audit history pagination use server cursors; history never auto-validates 62ms
+ ✓ apps/client/src/chat.test.tsx > memory data-scope denial explains the next action without expanding consent or resending 53ms
+
+ Test Files  2 passed (2)
+      Tests  28 passed (28)
+   Start at  06:33:45
+   Duration  2.01s (tests 54%, environment 36%, setup 6%, transform 2%, import 2%)
+

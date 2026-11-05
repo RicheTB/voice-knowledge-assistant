@@ -59,10 +59,21 @@ function RunView({ run, cancellation, busy, onCancel, onRefresh }: { run: Resear
   </article>;
 }
 
-export function ResearchPanel({ api, topicId }: { api: Api; topicId: string }) {
-  return <ConnectedResearchPanel key={`${researchSession(api, topicId).id}:${topicId}`} api={api} topicId={topicId} />;
+function useIndexedNotice(onIndexed?: () => void) {
+  const callback = useRef(onIndexed); callback.current = onIndexed;
+  const notified = useRef(new Set<string>());
+  return (runs: ResearchRun[]) => {
+    const fresh = runs.filter(run => run.collection?.phase === 'complete' && !notified.current.has(run.run_id));
+    fresh.forEach(run => notified.current.add(run.run_id));
+    if (fresh.length) callback.current?.();
+  };
 }
-function ConnectedResearchPanel({ api, topicId }: { api: Api; topicId: string }) {
+
+export function ResearchPanel({ api, topicId, onIndexed }: { api: Api; topicId: string; onIndexed?: () => void }) {
+  return <ConnectedResearchPanel key={`${researchSession(api, topicId).id}:${topicId}`} api={api} topicId={topicId} onIndexed={onIndexed} />;
+}
+function ConnectedResearchPanel({ api, topicId, onIndexed }: { api: Api; topicId: string; onIndexed?: () => void }) {
+  const indexed = useIndexedNotice(onIndexed);
   const policyReads = useRequests(api);
   const runReads = useRequests(api);
   const { cancel, busy: cancelling, store } = useRunCancel(api, topicId);
@@ -116,7 +127,7 @@ function ConnectedResearchPanel({ api, topicId }: { api: Api; topicId: string })
     try {
       const value = researchRuns(await runReads.get<unknown>(`${path}/research-runs`), topicId);
       value.runs.forEach(run => rememberResearchRun(store, run));
-      setRuns(value.runs); setHasMore(value.has_more);
+      setRuns(value.runs); setHasMore(value.has_more); indexed(value.runs);
     } catch (cause) { if (!aborted(cause)) setRunsError(unavailable(cause)); }
     finally { if (version === runReads.revision) setRunsBusy(false); }
   }
@@ -126,7 +137,7 @@ function ConnectedResearchPanel({ api, topicId }: { api: Api; topicId: string })
     try {
       const value = researchOutcome(await runReads.get<unknown>(`${path}/responses/${run.response_id}/research`), run.response_id, run, topicId);
       if (!value) throw new ApiError(502, 'invalid_response');
-      rememberResearchRun(store, value); setRuns(previous => previous.map(item => item.run_id === run.run_id ? value : item));
+      rememberResearchRun(store, value); setRuns(previous => previous.map(item => item.run_id === run.run_id ? value : item)); indexed([value]);
     } catch (cause) {
       if (!aborted(cause)) { setRuns(previous => previous.filter(item => item.run_id !== run.run_id)); setRunsError(`${unavailable(cause)} 请刷新最近决定，保留原响应身份。`); }
     } finally { setRunsBusy(false); }
@@ -197,15 +208,16 @@ function ConnectedResearchPanel({ api, topicId }: { api: Api; topicId: string })
     {runsBusy && <Notice>正在读取补采决定…</Notice>}{runsError && <Notice error>{runsError}</Notice>}
     {!runsBusy && !runsError && runs.length === 0 && <p>暂无已绑定的自动补采决定。</p>}
     {hasMore && <p className="field-help">仅展示最近 20 条，还有更早记录；这不是完整历史。</p>}
-    {runs.map(run => <RunView key={run.run_id} run={run} busy={runsBusy || cancelling} cancellation={store.cancellations.get(run.run_id)} onRefresh={() => void refreshRun(run)} onCancel={() => void cancel(run).then(value => { if (value) setRuns(previous => previous.map(item => item.run_id === value.run_id ? value : item)); })} />)}
+    {runs.map(run => <RunView key={run.run_id} run={run} busy={runsBusy || cancelling} cancellation={store.cancellations.get(run.run_id)} onRefresh={() => void refreshRun(run)} onCancel={() => void cancel(run).then(value => { if (value) { setRuns(previous => previous.map(item => item.run_id === value.run_id ? value : item)); indexed([value]); } })} />)}
   </section>;
 }
 
-export function ResearchOutcome({ api, topicId, responseId, responseState, onOpenPolicy }: { api: Api; topicId: string; responseId: string; responseState?: string; onOpenPolicy?: () => void }) {
-  return <ConnectedResearchOutcome key={`${researchSession(api, topicId).id}:${topicId}:${responseId}`} api={api} topicId={topicId} responseId={responseId} responseState={responseState} onOpenPolicy={onOpenPolicy} />;
+export function ResearchOutcome({ api, topicId, responseId, responseState, onOpenPolicy, onIndexed }: { api: Api; topicId: string; responseId: string; responseState?: string; onOpenPolicy?: () => void; onIndexed?: () => void }) {
+  return <ConnectedResearchOutcome key={`${researchSession(api, topicId).id}:${topicId}:${responseId}`} api={api} topicId={topicId} responseId={responseId} responseState={responseState} onOpenPolicy={onOpenPolicy} onIndexed={onIndexed} />;
 }
-function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onOpenPolicy }: { api: Api; topicId: string; responseId: string; responseState?: string; onOpenPolicy?: () => void }) {
+function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onOpenPolicy, onIndexed }: { api: Api; topicId: string; responseId: string; responseState?: string; onOpenPolicy?: () => void; onIndexed?: () => void }) {
   const requests = useRequests(api);
+  const indexed = useIndexedNotice(onIndexed);
   const { cancel, busy: cancelling, store } = useRunCancel(api, topicId);
   const [run, setRun] = useState<ResearchRun | null>(null);
   const [busy, setBusy] = useState(false);
@@ -217,7 +229,7 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onO
       const expected = [...store.known.values()].find(item => item.response_id === responseId);
       const value = researchOutcome(await requests.get<unknown>(`${topicPath(topicId)}/responses/${responseId}/research`), responseId, expected, topicId);
       if (value) rememberResearchRun(store, value);
-      setRun(value);
+      setRun(value); if (value) indexed([value]);
     } catch (cause) { if (!aborted(cause)) setError(unavailable(cause)); }
     finally { if (version === requests.revision) setBusy(false); }
   }
@@ -225,7 +237,7 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onO
   return <section className="research-outcome" aria-label="此响应的自动补采"><div className="section-heading"><h3>此响应的自动补采</h3><button disabled={busy || cancelling} onClick={() => void load()}>刷新此响应补采</button></div>
     {busy && <Notice>正在只读查询原响应的补采决定…</Notice>}{error && <Notice error>{error}</Notice>}
     {!busy && !error && !run && <p>此响应暂无已绑定的补采决定。查询不会触发采集，也不会自动重新提问。</p>}
-    {run && <RunView run={run} busy={busy || cancelling} cancellation={store.cancellations.get(run.run_id)} onCancel={() => void cancel(run).then(value => { if (value) setRun(value); })} />}
+    {run && <RunView run={run} busy={busy || cancelling} cancellation={store.cancellations.get(run.run_id)} onCancel={() => void cancel(run).then(value => { if (value) { setRun(value); indexed([value]); } })} />}
     {onOpenPolicy && <button onClick={onOpenPolicy}>查看自动补采授权</button>}
   </section>;
 }

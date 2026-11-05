@@ -18,7 +18,7 @@ describe('session boundary', () => {
     expect(options.credentials).toBe('omit');
     expect(options.headers).toEqual({ Authorization: 'Bearer synthetic-private-token' });
     expect(document.body.textContent).not.toContain('synthetic-private-token');
-    fireEvent.click(screen.getByRole('button', { name: '退出并清空' }));
+    fireEvent.click(screen.getByRole('button', { name: '退出登录' }));
     expect(options.signal?.aborted).toBe(true);
     expect((screen.getByLabelText('访问令牌') as HTMLInputElement).value).toBe('');
     expect(storageRead).not.toHaveBeenCalled(); expect(storageWrite).not.toHaveBeenCalled(); expect(cookieWrite).not.toHaveBeenCalled();
@@ -39,7 +39,7 @@ describe('session boundary', () => {
     installFetch(path => path === '/v1/topics' ? response({ error: { code: 'unauthorized' } }, 401) : undefined);
     render(<App />); connect();
     await screen.findByText('凭据无效或已过期，连接已退出，页面状态已清空。');
-    expect(screen.queryByRole('button', { name: '退出并清空' })).toBe(null);
+    expect(screen.queryByRole('button', { name: '退出登录' })).toBe(null);
   });
 });
 

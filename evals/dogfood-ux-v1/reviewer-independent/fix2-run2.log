@@ -1,0 +1,145 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > accepts absent/disabled, exhausted, expired and bounded policies without mutation 2ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 0 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 1 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 2 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 3 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 4 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 5 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 6 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 7 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 8 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 9 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 10 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 11 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 12 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 13 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 14 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 15 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 16 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 17 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 18 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 19 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 20 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 21 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 22 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 23 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 24 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 25 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 26 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 27 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 28 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 29 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 30 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 31 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 32 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 33 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 34 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 35 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 36 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 37 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 38 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > validates exact PUT bodies and the independent CAS acknowledgement 1ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > reuses existing collection validation, including supplemental/index phases 1ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 0 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 1 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 2 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 3 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 4 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 5 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 6 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 7 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 8 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 9 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 10 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 11 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 12 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 13 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 14 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 15 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 16 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 17 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 18 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects response/run/collection rebinding and null recovery for a known decision 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > enforces recent 20 exact envelope, uniqueness and microsecond descending ordering 1ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > every frozen stop reason is valid and unknown ones stay rejected 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > keeps session locks isolated by actual Api object and topic identity 0ms
+ ✓ apps/client/src/research.test.tsx > initial reads never authorize, collect, search or generate; preview explains reservations 31ms
+ ✓ apps/client/src/workspace-experience.test.tsx > complete-snapshot import is opt-in, remains mounted, and pending recovery opens it 101ms
+ ✓ apps/client/src/workspace-experience.test.tsx > completed source publication clears visible old evidence and refreshes jobs 37ms
+ ✓ apps/client/src/workspace-experience.test.tsx > completed source publication clears late old evidence and refreshes jobs 27ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 panel: pending to complete uses latest callback once across rereads 115ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome: pending to complete uses latest callback once across rereads 15ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 panel: decode pending across topic switch cannot notify either topic 13ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome: decode pending across topic switch cannot notify either topic 4ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome malformed must not notify 3ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome cross-topic must not notify 3ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome wrong-response must not notify 3ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome queued must not notify 2ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome stale must not notify 2ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 panel cancellation race returning complete notifies once without retry 15ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome cancellation race returning complete notifies once without retry 6ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 real Workspace research wiring refreshes sources without read loop or extra paid answer 21ms
+ ✓ apps/client/src/research.test.tsx > explicitly saves canonical selected URLs and CAS numeric limits with PUT 92ms
+ ✓ apps/client/src/research.test.tsx > explicit disable zeros every configurable limit, URL and TTL with original revision 21ms
+ ✓ apps/client/src/research.test.tsx > closed source network gate stays unavailable without a hidden enabling write 0 10ms
+ ✓ apps/client/src/research.test.tsx > closed source network gate stays unavailable without a hidden enabling write 1 11ms
+ ✓ apps/client/src/research.test.tsx > closed source network gate stays unavailable without a hidden enabling write 2 8ms
+ ✓ apps/client/src/research.test.tsx > sources HTTP gate 403 is clearly unavailable and keeps all writes disabled 5ms
+ ✓ apps/client/src/research.test.tsx > sources HTTP gate 404 is clearly unavailable and keeps all writes disabled 5ms
+ ✓ apps/client/src/research.test.tsx > sources HTTP gate 503 is clearly unavailable and keeps all writes disabled 5ms
+ ✓ apps/client/src/research.test.tsx > URL authorization and limits reject unchosen hosts, too few requests and fractional numbers 17ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 real Workspace chat wiring refreshes sources without read loop or extra paid answer 32ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 static failure guidance grant_scope_denied never grants or resends 26ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 static failure guidance PRIVATE_UNKNOWN_CODE never grants or resends 20ms
+ ✓ apps/client/src/chat.test.tsx > Chinese chat persists one POST, displays current citations as text and clears on 409 193ms
+ ✓ apps/client/src/research.test.tsx > CAS 409 does not retry and requires a fresh read before another explicit save 35ms
+ ✓ apps/client/src/research.test.tsx > unknown policy save survives remount; equal revision stays locked and advanced GET reconciles without PUT 21ms
+ ✓ apps/client/src/research.test.tsx > invalid successful PUT acknowledgement locks recovery rather than retrying 0 9ms
+ ✓ apps/client/src/research.test.tsx > invalid successful PUT acknowledgement locks recovery rather than retrying 1 9ms
+ ✓ apps/client/src/research.test.tsx > invalid successful PUT acknowledgement locks recovery rather than retrying 2 9ms
+ ✓ apps/client/src/research.test.tsx > late PUT after topic switch cannot populate another topic; original topic remains read-only until reconciled 10ms
+ ✓ apps/client/src/research.test.tsx > late initial GETs are isolated on API object change as well as topic change 4ms
+ ✓ apps/client/src/research.test.tsx > recent decisions show reservation usage, stops and exact run cancellation; no manual collection endpoint 8ms
+ ✓ apps/client/src/chat.test.tsx > unknown response keeps original key through 404 and tab changes, without reposting 126ms
+ ✓ apps/client/src/chat.test.tsx > original key query runs alongside pending POST; cancellation ignores late answer 72ms
+ ✓ apps/client/src/research.test.tsx > cancel failure 0 survives remount, only original-response GET recovery is offered 17ms
+ ✓ apps/client/src/research.test.tsx > cancel failure 502 survives remount, only original-response GET recovery is offered 17ms
+ ✓ apps/client/src/research.test.tsx > cancel failure 404 survives remount, only original-response GET recovery is offered 16ms
+ ✓ apps/client/src/research.test.tsx > mismatched cancellation acknowledgement cannot adopt a different response or child task 9ms
+ ✓ apps/client/src/research.test.tsx > recent list rejects identity changes and does not invent a replacement run 8ms
+ ✓ apps/client/src/research.test.tsx > outcome renders persisted state without a new search, answer or collection 0 3ms
+ ✓ apps/client/src/research.test.tsx > outcome renders persisted state without a new search, answer or collection 1 2ms
+ ✓ apps/client/src/research.test.tsx > outcome renders persisted state without a new search, answer or collection 2 2ms
+ ✓ apps/client/src/research.test.tsx > outcome renders persisted state without a new search, answer or collection 3 2ms
+ ✓ apps/client/src/research.test.tsx > outcome null is read-only; saved response state transition refreshes original binding 5ms
+ ✓ apps/client/src/research.test.tsx > outcome clears progress on an invalid or null read for the known original response 6ms
+ ✓ apps/client/src/research.test.tsx > late outcome read cannot cross changed response identity 3ms
+ ✓ apps/client/src/research.test.tsx > late outcome read cannot cross changed topic identity 2ms
+ ✓ apps/client/src/research.test.tsx > late outcome read cannot cross changed api identity 2ms
+ ✓ apps/client/src/research.test.tsx > outcome refuses a different response binding even on the first read 3ms
+ ✓ apps/client/src/research.test.tsx > workspace tab and saved chat response GET integrate without an extra paid answer 80ms
+ ✓ apps/client/src/research.test.tsx > source authorization expiry disables a filled form without issuing any write 9ms
+ ✓ apps/client/src/research.test.tsx > recent directory advertises its 20-record bound and rejects an invalid envelope 17ms
+ ✓ apps/client/src/research.test.tsx > policy expiry followed by source expiry schedules both UI updates 7ms
+ ✓ apps/client/src/research.test.tsx > DEV023 independent review regressions > requires the automatic supplement metadata 0ms
+ ✓ apps/client/src/research.test.tsx > DEV023 independent review regressions > rejects a child index belonging to another topic 1ms
+ ✓ apps/client/src/research.test.tsx > published panel refreshes facts once without writes or a notification loop 7ms
+ ✓ apps/client/src/research.test.tsx > published outcome refreshes facts once without writes or a notification loop 3ms
+ ✓ apps/client/src/chat.test.tsx > topic change and logout abort pending chat and ignore private late replies 66ms
+ ✓ apps/client/src/chat.test.tsx > not configured models keep history usable and prevent sending with no mock answer 49ms
+ ✓ apps/client/src/chat.test.tsx > unregistered chat router 404 has a final disabled notice and can be refreshed after enablement 49ms
+ ✓ apps/client/src/chat.test.tsx > malformed successful receipt remains unknown instead of crashing or exposing object fields 51ms
+ ✓ apps/client/src/chat.test.tsx > uncertain conversation creation retains UUID and never repeats creation 62ms
+ ✓ apps/client/src/chat.test.tsx > reading an older historical answer cannot unlock a different unknown submission 72ms
+ ✓ apps/client/src/chat.test.tsx > R1: previously linked success must not unlock a newer unknown operation via old history 141ms
+ ✓ apps/client/src/chat.test.tsx > switching recovery key after A success clears its association and 404 keeps the new key pending 84ms
+ ✓ apps/client/src/chat.test.tsx > conversation and audit history pagination use server cursors; history never auto-validates 57ms
+
+ Test Files  4 passed (4)
+      Tests  136 passed (136)
+   Start at  06:25:05
+   Duration  1.71s (tests 45%, environment 45%, setup 7%, transform 2%, import 2%)
+

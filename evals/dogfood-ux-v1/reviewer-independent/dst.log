@@ -1,0 +1,26 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+
+ × evals/dogfood-ux-v1/reviewer-independent/expiry-dst.test.tsx > one hour shortcut remains future through local DST repeated hour 58ms
+   → TZ=America/New_York, field=2026-11-01T01:30: expected -32000 to be greater than or equal to 3540000
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  evals/dogfood-ux-v1/reviewer-independent/expiry-dst.test.tsx > one hour shortcut remains future through local DST repeated hour
+AssertionError: TZ=America/New_York, field=2026-11-01T01:30: expected -32000 to be greater than or equal to 3540000
+ ❯ evals/dogfood-ux-v1/reviewer-independent/expiry-dst.test.tsx:14:87
+     12|   const value=(screen.getByLabelText('授权到期时间（本地时间，31 天内）') as HTMLInpu…
+     13|   expect(f.mock.calls.filter(([,i])=>i.method==='POST')).toHaveLength(…
+     14|   expect(new Date(value).getTime()-Date.now(),`TZ=${process.env.TZ}, f…
+       |                                                                                       ^
+     15| });
+     16|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  17:18:05
+   Duration  388ms (environment 62%, tests 18%, setup 9%, transform 6%, import 4%, worker 1%)
+

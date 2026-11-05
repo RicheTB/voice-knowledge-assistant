@@ -1,0 +1,6 @@
+{
+  "guidance": [
+    "问题或上下文包含未授权的数据类别。请到“模型与授权”核对数据类别（包括新保存的个人或主题记忆），或到“记忆管理”调整记忆，再手动提问。不会自动扩大授权或重发。"
+  ],
+  "action": "explicit new question after saved personal memory; no consent change"
+}

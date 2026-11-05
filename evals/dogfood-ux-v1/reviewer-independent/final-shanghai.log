@@ -1,0 +1,115 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+
+ ✓ evals/dogfood-ux-v1/reviewer-independent/expiry-dst.test.tsx > one hour shortcut remains future through local DST repeated hour 177ms
+ ✓ apps/client/src/search.test.tsx > query edit discards a delayed search result even if fetch ignores abort 178ms
+ ✓ apps/client/src/search.test.tsx > conflict resolve clears every stale candidate and selected body 36ms
+ ✓ apps/client/src/search.test.tsx > missing resolve clears every stale candidate and selected body 25ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/adversarial.test.tsx > decoder pending across repeated hide/show cannot publish stale completion or overlap 210ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/adversarial.test.tsx > invalid decoded response halts and preserves lock: null 25ms
+ ✓ apps/client/src/source-visibility.test.tsx > hidden start pauses, visible resumes and terminal notifies only once 216ms
+ ✓ apps/client/src/source-visibility.test.tsx > first GET at 500ms and subsequent healthy GET at 2s 26ms
+ ✓ apps/client/src/source-visibility.test.tsx > hidden aborts in-flight GET, waits for settlement and ignores late terminal 40ms
+ ✓ apps/client/src/search.test.tsx > every selection re-resolves, and literal HTML remains text 95ms
+ ✓ apps/client/src/search.test.tsx > query change during slow resolve clears the selected excerpt and rejects late text 19ms
+ ✓ apps/client/src/source.test.tsx > default is local only; policy route 404 stays unconfigured and performs no automatic writes 226ms
+ ✓ apps/client/src/source.test.tsx > file f.txt reaches fetch as a prepared Blob with exact bytes and media text/plain 87ms
+ ✓ apps/client/src/workspace-experience.test.tsx > complete-snapshot import is opt-in, remains mounted, and pending recovery opens it 244ms
+ ✓ apps/client/src/session.test.tsx > session boundary > uses masked memory credential in Authorization only; logout aborts and clears it 197ms
+ ✓ apps/client/src/source-visibility.test.tsx > visibility cannot erase failure backoff or restart after five failures 39ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/adversarial.test.tsx > invalid decoded response halts and preserves lock: {"job":{"task_id":"11111111-1111-1111-1111-111111111111","state":"succeeded","phase":"complete","request_count":0,"error_code":null,"source_ids":["source-one"],"index":{"task_id":"12345678-1234-1234-1234-123456789012","state":"succeeded","attempts":0,"owner_id":"local","scope_id":"topic-b","profile_id":"test-profile","base_data_revision":0,"base_index_revision":0,"result_generation_id":"11111111-1111-1111-1111-111111111111","result_index_revision":1,"result_current":true,"error_code":null,"inputs":[{"source_id":"source-one","raw_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","raw_size":12,"version_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}}} 25ms
+ ✓ apps/client/src/workspace-experience.test.tsx > completed source publication clears visible old evidence and refreshes jobs 107ms
+ ✓ apps/client/src/workspace-experience.test.tsx > completed source publication clears late old evidence and refreshes jobs 82ms
+ ✓ apps/client/src/source.test.tsx > file f.md reaches fetch as a prepared Blob with exact bytes and media text/markdown 44ms
+ ✓ apps/client/src/source.test.tsx > file f.html reaches fetch as a prepared Blob with exact bytes and media text/html 26ms
+ ✓ apps/client/src/source.test.tsx > file f.pdf reaches fetch as a prepared Blob with exact bytes and media application/pdf 56ms
+ ✓ apps/client/src/session.test.tsx > session boundary > does not let old topic source reads overwrite the selected topic 182ms
+ ✓ apps/client/src/session.test.tsx > session boundary > 401 exits the session and drops all authenticated content 14ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/adversarial.test.tsx > cancel during decoding then remount retains cancel-unknown and ignores late success 118ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/adversarial.test.tsx > real SourcePanel completion refreshes Jobs once, drops decoding search, no notification loop 63ms
+ ✓ apps/client/src/chat-settings.test.tsx > explicit authorization defaults empty and converts six decimal USD exactly to microUSD 413ms
+ ✓ apps/client/src/chat-settings.test.tsx > USD input "" cannot authorize or silently round 1ms
+ ✓ apps/client/src/chat-settings.test.tsx > USD input "0" cannot authorize or silently round 0ms
+ ✓ apps/client/src/chat-settings.test.tsx > USD input "0.0000001" cannot authorize or silently round 0ms
+ ✓ apps/client/src/chat-settings.test.tsx > USD input "1e-6" cannot authorize or silently round 0ms
+ ✓ apps/client/src/chat-settings.test.tsx > USD input "-1" cannot authorize or silently round 0ms
+ ✓ apps/client/src/chat-settings.test.tsx > USD input "1.0000001" cannot authorize or silently round 0ms
+ ✓ apps/client/src/chat-settings.test.tsx > USD input "1000000.000001" cannot authorize or silently round 0ms
+ ✓ apps/client/src/chat-settings.test.tsx > USD input "NaN" cannot authorize or silently round 2ms
+ ✓ apps/client/src/chat-settings.test.tsx > USD input " 1" cannot authorize or silently round 0ms
+ ✓ apps/client/src/chat-settings.test.tsx > USD input ".1" cannot authorize or silently round 0ms
+ ✓ apps/client/src/chat-settings.test.tsx > decimal conversion retains exact smallest unit and maximum supported budget 0ms
+ ✓ apps/client/src/chat-settings.test.tsx > unsafe integer monetary values are unavailable rather than rounded USD 0ms
+ ✓ apps/client/src/chat-settings.test.tsx > unregistered router config404 is explicit even when policy request also returns404 78ms
+ ✓ apps/client/src/session.test.tsx > topic creation and pagination > creates from Chinese name with generated ID and keeps uncertain ID until directory confirms 95ms
+ ✓ apps/client/src/session.test.tsx > topic creation and pagination > rejects category C name suffix "​" 46ms
+ ✓ apps/client/src/session.test.tsx > topic creation and pagination > rejects category C name suffix "" 35ms
+ ✓ apps/client/src/source.test.tsx > empty, unsupported and over-20MiB files cannot be submitted; exactly 20MiB is accepted locally 29ms
+ ✓ apps/client/src/source.test.tsx > URL authorization requires explicit hosts, duration and unchecked consent; URL POST preserves user IDs and query 81ms
+ ✓ apps/client/src/source.test.tsx > local policy save sends [] and zero; expired authorization and unauthorized subdomains block URLs 18ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/adversarial.test.tsx > collapse during unknown import preserves mounted node, key and exactly one submit 95ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/adversarial.test.tsx > shortcut 1 when otherwise valid does not submit or alter selections 22ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/adversarial.test.tsx > shortcut 24 when otherwise valid does not submit or alter selections 25ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/adversarial.test.tsx > shortcut 168 when otherwise valid does not submit or alter selections 22ms
+ ✓ apps/client/src/import.test.tsx > unknown upload keeps original key across topic switches and recovers by GET without POST retry 515ms
+ ✓ apps/client/src/import.test.tsx > 404 recovery preserves the original key and does not enable a new batch 84ms
+ ✓ apps/client/src/chat-settings.test.tsx > a grant with active marker but past deadline is labelled expired on settings read 76ms
+ ✓ apps/client/src/session.test.tsx > topic creation and pagination > rejects category C name suffix "\u0000" 29ms
+ ✓ apps/client/src/session.test.tsx > topic creation and pagination > loads another directory page using only the server cursor 56ms
+ ✓ apps/client/src/import.test.tsx > a file read finishing after logout cannot reveal the filename or batch in the next session 120ms
+ ✓ apps/client/src/import.test.tsx > UTF8 batch validation enforces existing sources, duplicate IDs and total/chunk limits 2ms
+ ✓ apps/client/src/session.test.tsx > a successful import refreshes topic counts and index status in the directory 65ms
+ ✓ apps/client/src/chat-settings.test.tsx > extreme overrun unsafe JSON numbers render unavailable in summary and operation costs 58ms
+ ✓ apps/client/src/jobs.test.tsx > polling has one in-flight request, pauses while hidden, then resumes after visibility pause 26ms
+ ✓ apps/client/src/jobs.test.tsx > uncertain cancellation uses the existing empty POST route, then requires a state read 62ms
+ ✓ apps/client/src/chat-settings.test.tsx > policy revoke sends exact grant version, uncertain receipt requires refresh 105ms
+ ✓ apps/client/src/chat-settings.test.tsx > unknown operation shows reserved estimate labels, excludes private extras and reconciles only explicitly 74ms
+ ✓ apps/client/src/source-visibility.test.tsx > 300 completed polls remain the limit across visibility changes 555ms
+ ✓ apps/client/src/source-visibility.test.tsx > unknown cancellation remains stopped across visibility changes 11ms
+ ✓ apps/client/src/source-visibility.test.tsx > missing stops permanently through visibility changes and preserves the original lock 8ms
+ ✓ apps/client/src/source-visibility.test.tsx > wrong task stops permanently through visibility changes and preserves the original lock 8ms
+ ✓ apps/client/src/source.test.tsx > switching topics aborts a pending upload, retains its original key, ignores late success, and GET404 cannot unlock it 184ms
+ ✓ apps/client/src/source.test.tsx > a historical successful task cannot unlock a newer unknown key or change its GET target 32ms
+ ✓ apps/client/src/source.test.tsx > collection polling is serial; collection success waits for index complete before facts notification 17ms
+ ✓ apps/client/src/source.test.tsx > poll failures use bounded backoff and stop; no repeated POST 12ms
+ ✓ apps/client/src/source.test.tsx > terminal index_failed is clear and never notifies success 12ms
+ ✓ apps/client/src/source.test.tsx > terminal index_stale is clear and never notifies success 12ms
+ ✓ apps/client/src/source.test.tsx > cancel sends one empty POST for the collection, keeps the lock until child index is terminal 16ms
+ ✓ apps/client/src/source.test.tsx > switching provenance aborts previous read; title is plain text and an old-version 404 clears displayed metadata 24ms
+ ✓ apps/client/src/source.test.tsx > unknown policy write disables collection until explicit GET verifies authorization; no replay 15ms
+ ✓ apps/client/src/source.test.tsx > source failure content_limit provides understandable feedback and retains its key 9ms
+ ✓ apps/client/src/source.test.tsx > source failure no_text provides understandable feedback and retains its key 8ms
+ ✓ apps/client/src/source.test.tsx > source failure encrypted_pdf provides understandable feedback and retains its key 7ms
+ ✓ apps/client/src/source.test.tsx > source failure host_denied provides understandable feedback and retains its key 9ms
+ ✓ apps/client/src/source.test.tsx > source failure authorization_required provides understandable feedback and retains its key 9ms
+ ✓ apps/client/src/source.test.tsx > malformed collection receipt cannot release unknown lock or show success 8ms
+ ✓ apps/client/src/source.test.tsx > unmount aborts poll and suppresses late completion, and logout clears collection keys without storage writes 6ms
+ ✓ apps/client/src/source.test.tsx > strict runtime contracts reject malformed policies, indexes, phases, provenance and envelopes 1ms
+ ✓ apps/client/src/source.test.tsx > URL and exact-host validation rejects implicit authorization, malformed targets and duplicate IDs 0ms
+ ✓ apps/client/src/chat-settings.test.tsx > settle usage requires real integer counts and uncertain reconcile never repeats 74ms
+ ✓ apps/client/src/chat-settings.test.tsx > expiry shortcut 1 hours fills a local minute without authorizing 40ms
+ ✓ apps/client/src/chat-settings.test.tsx > expiry shortcut 24 hours fills a local minute without authorizing 43ms
+ ✓ apps/client/src/chat-settings.test.tsx > expiry shortcut 168 hours fills a local minute without authorizing 42ms
+ ✓ apps/client/src/source.test.tsx > authorization naturally expires and does not authorize a subdomain or automatically extend itself 10ms
+ ✓ apps/client/src/source.test.tsx > malformed or unconfirmed policy never enables collection, and invalid hosts or TTL never save 26ms
+ ✓ apps/client/src/source.test.tsx > late successful policy from an abandoned topic cannot enable its replacement 10ms
+ ✓ apps/client/src/source.test.tsx > unrelated task returned by a poll cannot release the pending key 6ms
+ ✓ apps/client/src/source.test.tsx > unknown cancellation keeps its key, stops polling, and is never automatically retried 9ms
+ ✓ apps/client/src/source.test.tsx > upload 401 exits and erases authenticated source UI and key before a new session 62ms
+ ✓ apps/client/src/source.test.tsx > a provenance response with the wrong version is rejected and cannot display metadata 12ms
+ ✓ apps/client/src/source.test.tsx > original-key recovery accepts SQL terminal cancelled, explains it and releases only that pending key 14ms
+ ✓ apps/client/src/source.test.tsx > original-key recovery accepts SQL terminal lease_expired, explains it and releases only that pending key 14ms
+ ✓ apps/client/src/source.test.tsx > cancel true stays query-only through recovery, topic switches and remount until the matching terminal 46ms
+ ✓ apps/client/src/source.test.tsx > cancel false stays query-only through recovery, topic switches and remount until the matching terminal 44ms
+ ✓ apps/client/src/source.test.tsx > cancel unknown stays query-only through recovery, topic switches and remount until the matching terminal 43ms
+ ✓ apps/client/src/source.test.tsx > an in-flight cancellation retains its marker across unmount and rejects a late reply 14ms
+ ✓ apps/client/src/source.test.tsx > known UUID rejects repeated wrong historical terminals after mounted, then accepts its own terminal 22ms
+ ✓ apps/client/src/source.test.tsx > known UUID rejects repeated wrong historical terminals after topic-switch, then accepts its own terminal 25ms
+ ✓ apps/client/src/source.test.tsx > known UUID rejects repeated wrong historical terminals after remount, then accepts its own terminal 24ms
+ ✓ apps/client/src/source.test.tsx > unknown initial submission learns its UUID from the original key and rejects a later mismatched poll 8ms
+
+ Test Files  10 passed (10)
+      Tests  106 passed (106)
+   Start at  06:18:16
+   Duration  2.28s (tests 45%, environment 44%, setup 7%, transform 3%, import 2%)
+

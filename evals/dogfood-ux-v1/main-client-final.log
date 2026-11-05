@@ -1,0 +1,17 @@
+
+> vka-local-workspace@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  21 passed (21)
+      Tests  458 passed (458)
+   Start at  06:24:12
+   Duration  4.78s (tests 63%, environment 27%, setup 5%, transform 3%, import 2%)
+
+Environment  jsdom was created 21 times · 10.86s total, 27% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

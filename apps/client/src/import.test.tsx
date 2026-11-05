@@ -49,7 +49,7 @@ test('a file read finishing after logout cannot reveal the filename or batch in 
   Object.defineProperty(file, 'arrayBuffer', { value: () => new Promise<ArrayBuffer>(done => { finish = done; }) });
   installFetch(); render(<App />); connect(); await chooseTopic();
   fireEvent.change(screen.getByLabelText(/选择 TXT 完整批次/), { target: { files: [file] } });
-  fireEvent.click(screen.getByRole('button', { name: '退出并清空' }));
+  fireEvent.click(screen.getByRole('button', { name: '退出登录' }));
   connect('second-token'); await chooseTopic();
   await act(async () => finish(new TextEncoder().encode('abc').buffer));
   expect(document.body.textContent).not.toContain('PRIVATE_FILE_SENTINEL');

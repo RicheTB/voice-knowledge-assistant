@@ -1,0 +1,13 @@
+
+> vka-local-workspace@0.0.0 test
+> vitest run --run src/chat.test.tsx
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  06:30:12
+   Duration  1.75s (tests 62%, environment 30%, setup 4%, transform 3%, import 1%)
+

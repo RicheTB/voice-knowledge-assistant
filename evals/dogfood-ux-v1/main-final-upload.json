@@ -1,0 +1,41 @@
+{
+  "observedCompletionMs": 720.7,
+  "measurement": "start before click; wait for rendered terminal then evaluate; single synthetic sample",
+  "requests": [
+    {
+      "path": "/v1/topics/synthetic-chat/source-uploads/dogfood-note/source-2c63d8ef-e9f8-4ade-bd46-bc40aadd9a1f",
+      "start": 122.19999998807907,
+      "ms": 24.599999994039536
+    },
+    {
+      "path": "/v1/topics/synthetic-chat/collections/35b8428b-2b63-4f19-9aa0-b618f619a825",
+      "start": 649.5999999940395,
+      "ms": 15.799999982118607
+    },
+    {
+      "path": "/v1/topics/synthetic-chat/sources",
+      "start": 666.7999999821186,
+      "ms": 13
+    },
+    {
+      "path": "/v1/topics",
+      "start": 673.5,
+      "ms": 10.199999988079071
+    },
+    {
+      "path": "/v1/topics/synthetic-chat/jobs",
+      "start": 673.7999999821186,
+      "ms": 10.200000017881393
+    },
+    {
+      "path": "/v1/topics/synthetic-chat/sources",
+      "start": 685.3999999761581,
+      "ms": 9
+    },
+    {
+      "path": "/v1/topics",
+      "start": 687.5999999940395,
+      "ms": 6.9000000059604645
+    }
+  ]
+}

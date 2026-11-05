@@ -27,7 +27,7 @@ export function App() {
     <a className="skip-link" href="#main">跳至工作区</a>
     <header className="topbar">
       <a className="brand" href="#main" aria-label="知序工作区"><span className="brand-mark" aria-hidden="true">知</span><span>知序<span className="brand-subtitle">本机知识工作区</span></span></a>
-      <div className="header-actions"><span className="local-tag">本机 · 同源连接</span>{api && <button className="button-quiet" onClick={logout}>退出并清空</button>}</div>
+      <div className="header-actions"><span className="local-tag">本机 · 同源连接</span>{api && <button className="button-quiet" title="退出当前页面，保留本机资料和后台任务" onClick={logout}>退出登录</button>}</div>
     </header>
     {api ? <Session api={api} /> : <main id="main" className="login-layout">
       <section className="intro"><p className="eyebrow">LOCAL KNOWLEDGE / 01</p><h1>让资料有序，<br />让证据可寻。</h1><p className="intro-copy">把本机文件或明确指定的静态网页整理为独立主题，从原文中检索线索，在使用前重新核验来源。</p><div className="intro-steps"><span>01 建立主题</span><span>02 采集资料</span><span>03 检索与问答</span></div><p className="muted">网页采集与模型问答各需明确授权；资料检索与记忆可独立使用。</p></section>

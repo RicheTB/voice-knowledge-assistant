@@ -1023,12 +1023,9 @@ details p {
   .workbench {
     grid-template-columns:minmax(0,1fr);
   }
-  .search-panel {
-    grid-row:2;
-  }
-  .materials-column {
-    grid-row:1;
-  }
+  .search-slot { grid-row:2; }
+  .materials-column { display:contents; }
+  .upload-slot { grid-row:1; }
   .workspace-heading>.pill {
     display:none;
   }
@@ -1223,3 +1220,11 @@ details p {
   .getting-started-steps button { padding:14px 12px; gap:9px; }
   .getting-started-content { padding:0 14px 16px; }
 }
+
+/* DEV031: keep routine upload/search ahead of complete-snapshot maintenance. */
+.workbench-jumps { display:flex; gap:16px; margin:0 0 16px; }
+.workbench-jumps a { color:var(--accent); text-underline-offset:3px; }
+.search-slot,.upload-slot { min-width:0; scroll-margin-top:20px; }
+.advanced-import { min-width:0; border:1px solid var(--line); border-radius:8px; background:#fff; }
+.advanced-import > summary { padding:16px 20px; color:var(--muted); cursor:pointer; font-weight:600; }
+.advanced-import > .panel { border:0; border-top:1px solid var(--line); border-radius:0 0 8px 8px; }

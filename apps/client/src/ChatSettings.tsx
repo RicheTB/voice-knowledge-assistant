@@ -72,18 +72,25 @@ function PolicyForm({ config, summary, disabled, save }: { config: ModelConfig; 
   const [topic, setTopic] = useState('');
   const [call, setCall] = useState('');
   const [expires, setExpires] = useState('');
+  const [shortcutExpiry, setShortcutExpiry] = useState<number | null>(null);
   const [allowed, setAllowed] = useState<DataKind[]>([]);
   const [consent, setConsent] = useState(false);
   const profile = config.profile;
   const amounts = [monthly, topic, call].map(usdToMicro);
-  const expiry = new Date(expires).getTime();
+  const expiry = shortcutExpiry ?? new Date(expires).getTime();
   const validExpiry = Number.isFinite(expiry) && expiry > Date.now() && expiry <= Date.now() + 31 * 86400_000;
   const valid = !!profile && !!config.model_id && config.enabled && config.configured && amounts.every(amount => amount !== null) && validExpiry && allowed.length > 0 && consent && !summary.frozen;
+  function chooseExpiry(hours: number) {
+    const date = new Date(Math.floor((Date.now() + hours * 3600_000) / 60_000) * 60_000);
+    setShortcutExpiry(date.getTime());
+    const two = (value: number) => String(value).padStart(2, '0');
+    setExpires(`${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`);
+  }
   function submit(event: FormEvent) {
     event.preventDefault(); if (!valid || !profile || !config.model_id || disabled) return;
     void save({ ...profile, provider: 'deepseek', model_id: config.model_id, output_token_limit: config.max_output_tokens,
       monthly_limit_microusd: amounts[0], topic_limit_microusd: amounts[1], call_limit_microusd: amounts[2],
-      allowed_data: allowed, expires_at: new Date(expires).toISOString() });
+      allowed_data: allowed, expires_at: new Date(expiry).toISOString() });
   }
   return <form onSubmit={submit} className="policy-form"><h3>明确设置一次授权</h3>
     {profile && <p className="field-help">端点 {profile.endpoint} · 价格版本 {profile.price_version}<br />每百万输入 {microToUsd(profile.input_price_microusd_per_million)} / 输出 {microToUsd(profile.output_price_microusd_per_million)}；保守输入边界 {profile.input_token_limit}，输出边界 {config.max_output_tokens}。预算过低会被拒绝，不自动调高。</p>}
@@ -92,7 +99,10 @@ function PolicyForm({ config, summary, disabled, save }: { config: ModelConfig; 
       <label htmlFor="budget-topic">本主题预算 USD</label><input id="budget-topic" inputMode="decimal" value={topic} onChange={event => setTopic(event.target.value)} placeholder="未授权" />
       <label htmlFor="budget-call">单次预算 USD</label><input id="budget-call" inputMode="decimal" value={call} onChange={event => setCall(event.target.value)} placeholder="未授权" />
       {[monthly, topic, call].some(value => value !== '' && usdToMicro(value) === null) && <Notice error>预算须为大于零的普通十进制，最多六位小数且不超过 1000000 USD；不做舍入。</Notice>}
-      <label htmlFor="grant-expiry">授权到期时间（本地时间，31 天内）</label><input id="grant-expiry" type="datetime-local" value={expires} onChange={event => setExpires(event.target.value)} />
+      <label htmlFor="grant-expiry">授权到期时间（本地时间，31 天内）</label><input id="grant-expiry" type="datetime-local" value={expires} onChange={event => { setShortcutExpiry(null); setExpires(event.target.value); }} />
+      <div className="inline-controls" aria-label="快捷选择授权期限">{[[1, '1 小时'], [24, '24 小时'], [168, '7 天']].map(([hours, label]) => <button type="button" className="button-quiet" key={hours} onClick={() => chooseExpiry(Number(hours))}>{label}</button>)}</div>
+      <p className="field-help">快捷选项只填写到期时间；仍须确认数据类别、预算并点击保存。</p>
+      {shortcutExpiry !== null && <p className="field-help">实际到期：{new Date(shortcutExpiry).toLocaleString('zh-CN', { timeZoneName: 'short' })}</p>}
       {expires && !validExpiry && <Notice error>请选择未来 31 天内的有效时间。</Notice>}
       <fieldset><legend>允许外发的数据类别（逐项明确选择）</legend>{(Object.keys(dataLabels) as DataKind[]).map(kind => <label className="check-label" key={kind}><input type="checkbox" checked={allowed.includes(kind)} onChange={event => setAllowed(previous => event.target.checked ? [...previous, kind] : previous.filter(value => value !== kind))} />{dataLabels[kind]}</label>)}</fieldset>
       <label className="check-label"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />我同意向上述端点发送勾选数据，并按上述期限与三层预算调用指定模型</label>

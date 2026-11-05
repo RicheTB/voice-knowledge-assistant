@@ -361,3 +361,18 @@ describe('DEV023 independent review regressions', () => {
     expect(screen.queryByText('资料索引已可用')).toBeNull();
   });
 });
+
+test.each(['panel', 'outcome'] as const)('published %s refreshes facts once without writes or a notification loop', async kind => {
+  let current: ResearchRun = queued;
+  const fetcher = install(path => path.endsWith('/research') ? response({ run: current }) : path.endsWith('/research-runs') ? response({ runs: [current], has_more: false }) : undefined);
+  const changed = vi.fn(), connection = api();
+  const view = render(kind === 'panel' ? <ResearchPanel api={connection} topicId="topic-a" onIndexed={changed} /> : <ResearchOutcome api={connection} topicId="topic-a" responseId={responseId} onIndexed={changed} />);
+  await act(async () => {}); expect(changed).not.toHaveBeenCalled();
+  current = complete;
+  const label = kind === 'panel' ? '刷新最近补采决定' : '刷新此响应补采';
+  fireEvent.click(button(label)); await act(async () => {});
+  expect(changed).toHaveBeenCalledOnce();
+  fireEvent.click(button(label)); await act(async () => {});
+  expect(changed).toHaveBeenCalledOnce(); expect(writes(fetcher)).toHaveLength(0);
+  view.unmount();
+});

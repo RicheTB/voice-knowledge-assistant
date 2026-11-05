@@ -174,7 +174,7 @@ test.each(['unmount', 'topic-change', 'logout'] as const)('%s aborts a reader an
   else if (lifetime === 'topic-change') {
     view.rerender(<SourcePanel api={api!} topicId="topic-b" onFactsChanged={changed} />);
     await screen.findByText('精确主机：无');
-  } else fireEvent.click(button('退出并清空'));
+  } else fireEvent.click(button('退出登录'));
   expect(reader.abort).toHaveBeenCalledTimes(1);
   await act(async () => reader.complete());
   expect(posts(fetcher)).toHaveLength(0); expect(uuid).not.toHaveBeenCalled(); expect(changed).not.toHaveBeenCalled();

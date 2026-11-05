@@ -119,3 +119,16 @@ test('settle usage requires real integer counts and uncertain reconcile never re
   expect(posts).toHaveLength(1);
   expect(JSON.parse(String(posts[0][1].body))).toMatchObject({ action: 'settle_usage', input_tokens: 12, output_tokens: 5 });
 });
+
+test.each([[1, '1 小时'], [24, '24 小时'], [168, '7 天']] as const)('expiry shortcut %s hours fills a local minute without authorizing', async (hours, label) => {
+  const fetcher = chatFetch(); await settings();
+  const field = screen.getByLabelText('授权到期时间（本地时间，31 天内）') as HTMLInputElement;
+  expect(field.value).toBe('');
+  const before = Date.now(); fireEvent.click(screen.getByRole('button', { name: label }));
+  const elapsed = new Date(field.value).getTime() - before;
+  expect(elapsed).toBeGreaterThanOrEqual(hours * 3600_000 - 60_000);
+  expect(elapsed).toBeLessThanOrEqual(hours * 3600_000 + 1000);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+  expect((screen.getByRole('button', { name: '保存明确授权' }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByLabelText('当前问题') as HTMLInputElement).checked).toBe(false);
+});

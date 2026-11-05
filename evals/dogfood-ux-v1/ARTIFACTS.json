@@ -1,0 +1,390 @@
+{
+  "format": "vka-task-artifacts-v1",
+  "task": "DEV-031",
+  "source_sha256": {
+    "apps/api/vka_api/main.py": "7d125d56445ed1d76defd604f2fde7deb2bc7f27bb7e900635ece5cb0e996826",
+    "apps/client/src/App.tsx": "7e791cf363b121e6f7c84f2a4cd3c1d9a1e4ea7afafd221532450c3c01414b67",
+    "apps/client/src/ChatPanel.tsx": "e089ac0cdb37c789c81a1e0c7d0414c73e680618a9b046f43885bc45812655a9",
+    "apps/client/src/ChatSettings.tsx": "f9546b0dd680b1f908d7d368f1a298b99be1ef43b5f0a5a72c626d4baccf3211",
+    "apps/client/src/ResearchPanel.tsx": "42a211cefb45f3508900199cac5a9b559116c3cd623c26c6aadc461311e72799",
+    "apps/client/src/SourcePanel.tsx": "500dca6fdfe5188c524d72f46fcbca5edeca0c8642e38fba149e999be56d0687",
+    "apps/client/src/Workspace.tsx": "cafd9e80c7ae2b1d0b1cc5443fd56c0f9a38318b7fd26d5402e6e4efe43c412a",
+    "apps/client/src/chat-settings.test.tsx": "28564acef9235d58f1960913688a02892fca17d1f7a0537c5a66dad2e2bf9772",
+    "apps/client/src/chat.test.tsx": "c828d5d2c7453052818cc3325e11903fb8471129fb3fbf27388c7933924d7c6a",
+    "apps/client/src/import.test.tsx": "e5d5c15fe60951334f977318595ce247086ce552389089fcba1bae0540c14d7c",
+    "apps/client/src/research.test.tsx": "9b2104f4495b1eb0d661f48aaf0782bbbc6f79c7c3fc04d1419fe5e205559670",
+    "apps/client/src/session.test.tsx": "6c2400263865b74ecc99e03e43371ccfc149a852919dc1a14027c2e3d3894092",
+    "apps/client/src/styles.css": "d0ac3b6ad7a61bca3748511f67f12ca249efe8397d6768053be14550d10c1789",
+    "apps/client/src/test-utils.ts": "4cdea529b16f4e1316129259100aee98cc4936c22724b274d2aae28861e4dbab",
+    "apps/client/src/upload-readiness.test.tsx": "7049da275dc69cea5cc5b0e1072c56605e44f7ff668c5c0decc3d7581a5f529f",
+    "pyproject.toml": "c5d63de54cfe05026af68e627ed3d45f59a546cbf0e9e710506117ed4cea0f3d",
+    "uv.lock": "69ed85a5b29a6c876dd3a1e10a8b0cc1174b6f317b73661911c51a856b43709c",
+    "apps/client/src/source-visibility.test.tsx": "914905271725782c4a943fcb2ccd85bbdce56cc41f6accc8efc6bf1c9f8082d7",
+    "apps/client/src/workspace-experience.test.tsx": "7e9dc9044a7a210569d1b694fe0406d3376d2dbe371869bdc571d95aa4ef85eb"
+  },
+  "evidence": [
+    {
+      "path": "evals/dogfood-ux-v1/REPORT.md",
+      "bytes": 5659,
+      "sha256": "8f7d618cfe25c16d06007e7788599b7384b0ac2390b4fd7c33c8f1413f7f9045"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/author-tests-final.log",
+      "bytes": 342,
+      "sha256": "ce26be7a119e681a74502606e967384b0762bee22f12a72446eb606543e35a24"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/author-tests.log",
+      "bytes": 342,
+      "sha256": "85e1d91799c9e4558c0079c645ce4fe2d3ee632bac8bb1cd13cd19d81b90f216"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/author-typecheck-final.log",
+      "bytes": 55,
+      "sha256": "2efc1be8cb39e5e6a595d2538f1665cb68c750b52dca0fa98cdeae3f560d81c6"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/author-typecheck.log",
+      "bytes": 55,
+      "sha256": "2efc1be8cb39e5e6a595d2538f1665cb68c750b52dca0fa98cdeae3f560d81c6"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-baseline-answer.json",
+      "bytes": 508,
+      "sha256": "09249b27850238a90ddef98e92282a0974b8b4754389f85190fb00a4698416ce"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-baseline-history.txt",
+      "bytes": 574,
+      "sha256": "03b8dda1671698a08421ea61e76b3aa52a0e14968bd8b489fe0e1e0f138399d7"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-baseline-mobile.json",
+      "bytes": 115,
+      "sha256": "ca3724a6f6d73371a9f9893b0eaee04d9d7a41dda8fea20f53a4454286872533"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-baseline-purge.txt",
+      "bytes": 619,
+      "sha256": "a7004529fa99ea71f4db66127f01185eb494bb7b1990d4d370b01695e81adb16"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-baseline-reopen.json",
+      "bytes": 3017,
+      "sha256": "f72fded84bc27c13877e82c5f4d5cefcfa40ab7c104295b2e866dbb179062942"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-baseline-research.txt",
+      "bytes": 460,
+      "sha256": "28e9a8595eebe298c9600e4f698240d88837d7d02c9135625d6f80f25221ecbc"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-baseline-upload.json",
+      "bytes": 695,
+      "sha256": "1cbcb37f886c0f28661a882f4ae051c3b23de4612ae7e9370689685d4ad6295a"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-build.log",
+      "bytes": 476,
+      "sha256": "a30fe53d11010a74c742217abfe2ea01d4626391d51741ae0934015ddb53cf1a"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-chat-guidance-fixed.log",
+      "bytes": 309,
+      "sha256": "648308a801b4c862c7843d299ef43d75eb61bb2f35de832d64387c7b65516935"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-chat-guidance.log",
+      "bytes": 21165,
+      "sha256": "22ac59465fd5f9436ea05c70819c64f74bdb0f5a4a77725490a4fd9b2cc2bf95"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-client-final.log",
+      "bytes": 589,
+      "sha256": "4772adeaadd6cd2270b1d1403bc34e539d6eddda95ecf19adbd3ee432c43ff5d"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-editable-retry.log",
+      "bytes": 502,
+      "sha256": "cdc0636301809224f31bd8554d2ac7751f538e6f4f50be093bd69719ab1b2a40"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-editable.log",
+      "bytes": 165,
+      "sha256": "bab2dbd807a7b8706b5aa7a4dff80d0c217ad52371aa172ba61bd18083906074"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-final-guidance.json",
+      "bytes": 351,
+      "sha256": "86a120ca1c7aac4ce0a755a17ef7be793e60c868f2e6d918d9bd136191d7a93c"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-final-logout.json",
+      "bytes": 112,
+      "sha256": "85c9ae1ada527bbf5579902acc8a22de47d02a9bc3c36eee5067afea50a52998"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-final-mobile.json",
+      "bytes": 374,
+      "sha256": "343261e85657f7c5d171a7e82b759b2851d175e66baac14929b5b508f6469a93"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-final-research.json",
+      "bytes": 657,
+      "sha256": "a43049617ac3c46e248193e2c05ea2b17dea6663842386db8d1310c5a682e7c9"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-final-shortcut.json",
+      "bytes": 145,
+      "sha256": "f8504f1d722abb5bdb321ef3cb09dd8e462d91f4496893a1051811c78e076259"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-final-upload.json",
+      "bytes": 1076,
+      "sha256": "5af966ac87ee3c6294d98adae3a6b2c41d15ee452ba3059ce276d43b70f22a72"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-package.json",
+      "bytes": 152,
+      "sha256": "9bce8c04ad61d620c432aa1511ad4ac8d81474e0858ea681328ecf686159d364"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-tests-fix1.log",
+      "bytes": 346,
+      "sha256": "40b8fe1fcdb48519cf910a3c70e69bcdbf529d9c2938bf6af25021553e528e7f"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-tests-initial.log",
+      "bytes": 456,
+      "sha256": "41c8c33dfe7603cc91d93434c59a387ea7093149d9870f2fc22db8f678fee49a"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-typecheck-final.log",
+      "bytes": 55,
+      "sha256": "2efc1be8cb39e5e6a595d2538f1665cb68c750b52dca0fa98cdeae3f560d81c6"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-typecheck-fix2.log",
+      "bytes": 583,
+      "sha256": "7a154a4b684761f9f3f12d56075b196bce2f46f2c36fcfc0af5e6824659b4ec5"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-wheel-retry.log",
+      "bytes": 92,
+      "sha256": "00f2259d79e37c8729fe56dcb47a1b996a27b5d924dc3dac56c25d619d9151df"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-wheel.log",
+      "bytes": 165,
+      "sha256": "bab2dbd807a7b8706b5aa7a4dff80d0c217ad52371aa172ba61bd18083906074"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/adversarial.test.tsx",
+      "bytes": 8691,
+      "sha256": "17c8ccb07c792ab639fdfa0db68f3849d23dd7ead54b53af5359b46024d6e7aa"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/dst.log",
+      "bytes": 1343,
+      "sha256": "c0969c14eee559b7e356f91fb497c6a056441655fa5b973d22dd1b5f1dc6d51d"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/expiry-dst.test.tsx",
+      "bytes": 1259,
+      "sha256": "0d8da04afd7a3beaf3b54534e7006447b610f04a6a716295619a6f2240a51b29"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/expiry-fix1.test.tsx",
+      "bytes": 5243,
+      "sha256": "212dc28c8e8990f57e6a6509fb2efd8466e352ec8143d8cfeeb9f2e0fbc9afb8"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/final-before.sha256",
+      "bytes": 672,
+      "sha256": "e21b2a28dba4344cdb6f1b39dcabd8d83d17238caafe0d0df96e0f3fd9544cf2"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/final-dst-new-york.log",
+      "bytes": 1310,
+      "sha256": "68ff8827677a4e33ef20d1dc354b0ab884dc036b8df4be9115908419d0f1da22"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/final-dst-shanghai.log",
+      "bytes": 1309,
+      "sha256": "427456f20bba1582e5ca807c53dd35e63ed8a8e986d1591cc87128d2aebaa32a"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/final-product.sha256",
+      "bytes": 672,
+      "sha256": "e21b2a28dba4344cdb6f1b39dcabd8d83d17238caafe0d0df96e0f3fd9544cf2"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/final-research-chat.log",
+      "bytes": 17658,
+      "sha256": "027f06795cd0ef1c949051b6172e5fe6ad734a3cff25aa343db013e3c77a7d87"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/final-review.md",
+      "bytes": 4629,
+      "sha256": "ba282ee6358ab63b2c9fa5b22133c2def40e80b535598ddfd77d48a542e024b0"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/final-shanghai.log",
+      "bytes": 14692,
+      "sha256": "c8fc38f70baa229045eea65f174122ecf6e6ab71a187182431b4689a52fdc9f1"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/final-test.sha256",
+      "bytes": 566,
+      "sha256": "ea1bf7629d4a78fe22ff410fe5995e275adfcb39d2feadc2839bb04148426b89"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix1-all-client-source.sha256",
+      "bytes": 5237,
+      "sha256": "3c407cffe60f601eda3847c631baa7aabc768ad12fd7f0349221e1ed5ccc8337"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix1-new-york.log",
+      "bytes": 1311,
+      "sha256": "a74b494954935c5527a43a5de63954340d1ee6fad383676756bf33ac2c1f20cd"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix1-original-evidence.sha256",
+      "bytes": 320,
+      "sha256": "d9dd1a960888e3993cae9fe517f12c98e5271c7a78825bbdec9b84bdabb6afb7"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix1-report.md",
+      "bytes": 4828,
+      "sha256": "a708362f6b98b3e9bae3fdd17ecdbda6dd3393e07dd532daa323ded0f851ecdb"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix1-shanghai.log",
+      "bytes": 1309,
+      "sha256": "27079a1dc20f877a6f3c80d112eca8efba360ff86b54961e5495279d4d7990d8"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix1-source-after.sha256",
+      "bytes": 763,
+      "sha256": "3f410454f89818bffc6ea37711bd62c3ffa0625362044ba45aedef7862f5f633"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix1-source-before.sha256",
+      "bytes": 763,
+      "sha256": "3f410454f89818bffc6ea37711bd62c3ffa0625362044ba45aedef7862f5f633"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix2-after.sha256",
+      "bytes": 672,
+      "sha256": "e21b2a28dba4344cdb6f1b39dcabd8d83d17238caafe0d0df96e0f3fd9544cf2"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix2-all-client-source.sha256",
+      "bytes": 5237,
+      "sha256": "ec7e4d6ee569035e69fd406c4c74a17a7d4cf1bf4ef9a290caed085766e95253"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix2-before.sha256",
+      "bytes": 672,
+      "sha256": "e21b2a28dba4344cdb6f1b39dcabd8d83d17238caafe0d0df96e0f3fd9544cf2"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix2-chat-latest.log",
+      "bytes": 42311,
+      "sha256": "302de6f03c6e73270fa63fe96c7a193bf4c3508d984a9fad531616c45dd5420e"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix2-chat-latest.test.tsx.txt",
+      "bytes": 19155,
+      "sha256": "35d197dfc1489024190c51622385af641d7b0aa9064077d5213bd641ebddafb5"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix2-report.md",
+      "bytes": 6397,
+      "sha256": "0fbff6132753a4439b73473a84a4241f9dc78ddc5da82bc0707fe3031659e54d"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix2-run1-fixture.tsx.txt",
+      "bytes": 7838,
+      "sha256": "0c94eb55a1108f8b5002ff7cf3ca71fed4bd3a0af3f3c55b9703975148dc9a0d"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix2-run1.log",
+      "bytes": 52009,
+      "sha256": "db01d9b31e10d37d6cb3604c67c23467066146ac28c1ad89131c94dcb129b581"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix2-run2.log",
+      "bytes": 17514,
+      "sha256": "3307806c0fe50ce5380383f7c91423ea6c672d4a3696f0e1a5dbad08a23ff634"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/fix2.config.mts",
+      "bytes": 450,
+      "sha256": "affc82f104fccbeae3bb329de4bd2224a4c42c34cf49aef0c2966c02cc3d20ef"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/merge-before.sha256",
+      "bytes": 672,
+      "sha256": "e21b2a28dba4344cdb6f1b39dcabd8d83d17238caafe0d0df96e0f3fd9544cf2"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/merge-conclusion.md",
+      "bytes": 2120,
+      "sha256": "14f9a2912a7b9c01480667ceaeea1183ded733247f2aa50d7a09720153baffc2"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/merge-final.log",
+      "bytes": 3992,
+      "sha256": "cf3f0b2fe8495fcc56e3b68b427a8ecf58604db411006ccfcdcce83165bc06f0"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/merge-product.sha256",
+      "bytes": 672,
+      "sha256": "e21b2a28dba4344cdb6f1b39dcabd8d83d17238caafe0d0df96e0f3fd9544cf2"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/report.md",
+      "bytes": 6150,
+      "sha256": "7be8ed2fb311d1ee61c6b405dff14d77c1b06dcbe800c94f7728d03b5cc304c0"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx",
+      "bytes": 7909,
+      "sha256": "2e64655096760ec9ca0b5a3727ce26f346c29d02adf8ae505d74bf2d04ded1ff"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/reviewed.diff",
+      "bytes": 21804,
+      "sha256": "ae3943fe44b69f6b9ec54614f343fe8e5ecfda78767da2e1494ea24ea69a2e5f"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/run.log",
+      "bytes": 228,
+      "sha256": "76a2f60cb8618c2e3b1e23308d3309a3e7a143d96198292b6325ada46b6c75df"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/source-sha256.txt",
+      "bytes": 1667,
+      "sha256": "3f11e7049c3ce2d9745458c877b67bfc37af625103cd0c7e3f8c884b7fb83cd2"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/reviewer-independent/vitest.config.mts",
+      "bytes": 489,
+      "sha256": "a081635f9203d263c2583e5b81dde07d40489bd4a2d4f19daf5d14b2463466b0"
+    },
+    {
+      "path": "evals/dogfood-ux-v1/main-cleanup.json",
+      "bytes": 563,
+      "sha256": "28458f5849f84b690c938056ed7c9fe7fdb21f4592c20bdd7461d35aaaa2375e"
+    }
+  ],
+  "excluded": [
+    "node_modules symlink",
+    "reviewer caches",
+    "DB/token/control files",
+    "old reviewer tmp",
+    "temporary screenshots"
+  ],
+  "scope": "synthetic business data; real normal PG/API/Worker/browser; no real provider quality claim"
+}

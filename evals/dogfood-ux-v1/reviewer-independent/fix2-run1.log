@@ -1,0 +1,1152 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+
+ × evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 panel: pending to complete uses latest callback once across rereads 75ms
+   → expected "vi.fn()" to be called 1 times, but got 0 times
+ × evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome: pending to complete uses latest callback once across rereads 5ms
+   → expected "vi.fn()" to be called 1 times, but got 0 times
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 panel: decode pending across topic switch cannot notify either topic 18ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > accepts absent/disabled, exhausted, expired and bounded policies without mutation 2ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 0 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 1 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 2 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 3 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 4 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 5 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 6 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 7 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 8 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 9 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 10 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 11 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 12 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 13 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 14 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 15 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 16 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 17 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 18 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 19 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 20 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 21 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 22 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 23 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 24 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 25 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 26 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 27 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 28 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 29 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 30 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 31 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 32 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 33 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 34 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 35 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 36 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 37 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > rejects malformed policy 38 0ms
+ ✓ apps/client/src/research.test.tsx > frozen strict research policy boundary > validates exact PUT bodies and the independent CAS acknowledgement 1ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > reuses existing collection validation, including supplemental/index phases 1ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 0 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 1 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 2 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 3 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 4 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 5 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 6 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 7 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 8 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 9 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 10 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 11 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 12 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 13 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 14 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 15 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 16 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 17 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects malformed decision/child 18 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > rejects response/run/collection rebinding and null recovery for a known decision 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > enforces recent 20 exact envelope, uniqueness and microsecond descending ordering 1ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > every frozen stop reason is valid and unknown ones stay rejected 0ms
+ ✓ apps/client/src/research.test.tsx > strict run, collection and read identity boundary > keeps session locks isolated by actual Api object and topic identity 0ms
+ ✓ apps/client/src/research.test.tsx > initial reads never authorize, collect, search or generate; preview explains reservations 27ms
+ ✓ apps/client/src/workspace-experience.test.tsx > complete-snapshot import is opt-in, remains mounted, and pending recovery opens it 108ms
+ ✓ apps/client/src/workspace-experience.test.tsx > completed source publication clears visible old evidence and refreshes jobs 44ms
+ ✓ apps/client/src/workspace-experience.test.tsx > completed source publication clears late old evidence and refreshes jobs 23ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome: decode pending across topic switch cannot notify either topic 3ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome malformed must not notify 5ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome cross-topic must not notify 5ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome wrong-response must not notify 3ms
+ × evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome queued must not notify 3ms
+   → invalid_response
+ × evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome stale must not notify 2ms
+   → invalid_response
+ × evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 panel cancellation race returning complete notifies once without retry 25ms
+   → Unable to find an accessible element with the role "button" and name "取消此自动补采"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "自动补采设置":
+  [36m<section[39m
+    [33maria-label[39m=[32m"自动补采设置"[39m
+    [33mclass[39m=[32m"panel research-panel"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"eyebrow"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"field-help"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"field-help"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p />[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "自动补采":
+  [36m<h2 />[39m
+
+  Name "最近 20 条补采决定":
+  [36m<h3 />[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "只读刷新补采策略":
+  [36m<button />[39m
+
+  Name "确认停用自动补采":
+  [36m<button[39m
+    [33mclass[39m=[32m"button-primary"[39m
+  [36m/>[39m
+
+  Name "刷新最近补采决定":
+  [36m<button />[39m
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"notice "[39m
+    [33mrole[39m=[32m"status"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  [36m<strong />[39m
+
+  Name "":
+  [36m<strong />[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ul[39m
+    [33mclass[39m=[32m"mono break-word"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  group:
+
+  Name "":
+  [36m<fieldset />[39m
+
+  --------------------------------------------------
+  checkbox:
+
+  Name "启用已登记网址的自动补采":
+  [36m<input[39m
+    [33mtype[39m=[32m"checkbox"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "精确 HTTPS 网址（每行一个，1–5 个）":
+  [36m<textarea[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"research-urls"[39m
+    [33mmaxlength[39m=[32m"10300"[39m
+    [33mplaceholder[39m=[32m"https://docs.example.org/chosen-page"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "最多自动补采次数（1–5）":
+  [36m<input[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"research-runs"[39m
+    [33mmax[39m=[32m"5"[39m
+    [33mmin[39m=[32m"1"[39m
+    [33mstep[39m=[32m"1"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"1"[39m
+  [36m/>[39m
+
+  Name "每轮请求预留（1–20，至少为网址数）":
+  [36m<input[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"research-per-run"[39m
+    [33mmax[39m=[32m"20"[39m
+    [33mmin[39m=[32m"1"[39m
+    [33mstep[39m=[32m"1"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"3"[39m
+  [36m/>[39m
+
+  Name "本版本请求总预留上限（1–20）":
+  [36m<input[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"research-total"[39m
+    [33mmax[39m=[32m"20"[39m
+    [33mmin[39m=[32m"1"[39m
+    [33mstep[39m=[32m"1"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"6"[39m
+  [36m/>[39m
+
+  Name "每轮耗时上限（30–600 秒）":
+  [36m<input[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"research-seconds"[39m
+    [33mmax[39m=[32m"600"[39m
+    [33mmin[39m=[32m"30"[39m
+    [33mstep[39m=[32m"1"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"120"[39m
+  [36m/>[39m
+
+  Name "新授权有效期（1–86400 秒）":
+  [36m<input[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"research-ttl"[39m
+    [33mmax[39m=[32m"86400"[39m
+    [33mmin[39m=[32m"1"[39m
+    [33mstep[39m=[32m"1"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"3600"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  alert:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"notice notice-error"[39m
+    [33mrole[39m=[32m"alert"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"自动补采设置"[39m
+      [33mclass[39m=[32m"panel research-panel"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"eyebrow"[39m
+          [36m>[39m
+            [0mBOUNDED RESEARCH[0m
+          [36m</p>[39m
+          [36m<h2>[39m
+            [0m自动补采[0m
+          [36m</h2>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [0m只读刷新补采策略[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p>[39m
+        [0m先授权精确网址。已保存回答确实没有候选证据时，服务端最多安排一轮采集与本机索引；本页只读取决定，不会触发补采。[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m不搜索开放网络，不外发问题、历史或记忆；每轮固定 1 轮、0 次模型调用。模型主动拒答或已有候选不会自动触发。索引完成后，请自行再次提问。[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"notice "[39m
+        [33mrole[39m=[32m"status"[39m
+      [36m>[39m
+        [0m来源网络授权未开放或已到期，自动补采不可用。请在“资料与检索”明确授权，页面不会静默启用。[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"research-budget"[39m
+      [36m>[39m
+        [36m<strong>[39m
+          [0m当前授权版本 [0m
+          [0m0[0m
+          [0m · [0m
+          [0m未启用[0m
+        [36m</strong>[39m
+        [36m<p>[39m
+          [0m已安排 [0m
+          [0m0[0m
+          [0m / [0m
+          [0m0[0m
+          [0m 次；已分配请求预留 [0m
+          [0m0[0m
+          [0m / [0m
+          [0m0[0m
+          [0m。[0m
+        [36m</p>[39m
+        [36m<ul[39m
+          [33mclass[39m=[32m"mono break-word"[39m
+        [36m/>[39m
+      [36m</div>[39m
+      [36m<form>[39m
+        [36m<fieldset>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"checkbox-label"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33mtype[39m=[32m"checkbox"[39m
+            [36m/>[39m
+            [0m启用已登记网址的自动补采[0m
+          [36m</label>[39m
+          [36m<label[39m
+            [33mfor[39m=[32m"research-urls"[39m
+          [36m>[39m
+            [0m精确 HTTPS 网址（每行一个，1–5 个）[0m
+          [36m</label>[39m
+          [36m<textarea[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mid[39m=[32m"research-urls"[39m
+            [33mmaxlength[39m=[32m"10300"[39m
+            [33mplaceholder[39m=[32m"https://docs.example.org/chosen-page"[39m
+          [36m/>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help"[39m
+          [36m>[39m
+            [0m只使用你登记的路径与查询参数，网址主机须在现行来源授权内。不会替你选择网址或供应商。[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"research-limits"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<label[39m
+                [33mfor[39m=[32m"research-runs"[39m
+              [36m>[39m
+                [0m最多自动补采次数（1–5）[0m
+              [36m</label>[39m
+              [36m<input[39m
+                [33mdisabled[39m=[32m""[39m
+                [33mid[39m=[32m"research-runs"[39m
+                [33mmax[39m=[32m"5"[39m
+                [33mmin[39m=[32m"1"[39m
+                [33mstep[39m=[32m"1"[39m
+                [33mtype[39m=[32m"number"[39m
+                [33mvalue[39m=[32m"1"[39m
+              [36m/>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<label[39m
+                [33mfor[39m=[32m"research-per-run"[39m
+              [36m>[39m
+                [0m每轮请求预留（1–20，至少为网址数）[0m
+              [36m</label>[39m
+              [36m<input[39m
+                [33mdisabled[39m=[32m""[39m
+                [33mid[39m=[32m"research-per-run"[39m
+                [33mmax[39m=[32m"20"[39m
+                [33mmin[39m=[32m"1"[39m
+                [33mstep[39m=[32m"1"[39m
+                [33mtype[39m=[32m"number"[39m
+                [33mvalue[39m=[32m"3"[39m
+              [36m/>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<label[39m
+                [33mfor[39m=[32m"research-total"[39m
+              [36m>[39m
+                [0m本版本请求总预留上限（1–20）[0m
+              [36m</label>[39m
+              [36m<input[39m
+                [33mdisabled[39m=[32m""[39m
+                [33mid[39m=[32m"research-total"[39m
+                [33mmax[39m=[32m"20"[39m
+                [33mmin[39m=[32m"1"[39m
+                [33mstep[39m=[32m"1"[39m
+                [33mtype[39m=[32m"number"[39m
+                [33mvalue[39m=[32m"6"[39m
+              [36m/>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<label[39m
+                [33mfor[39m=[32m"research-seconds"[39m
+              [36m>[39m
+                [0m每轮耗时上限（30–600 秒）[0m
+              [36m</label>[39m
+              [36m<input[39m
+                [33mdisabled[39m=[32m""[39m
+                [33mid[39m=[32m"research-seconds"[39m
+                [33mmax[39m=[32m"600"[39m
+                [33mmin[39m=[32m"30"[39m
+                [33mstep[39m=[32m"1"[39m
+                [33mtype[39m=[32m"number"[39m
+                [33mvalue[39m=[32m"120"[39m
+              [36m/>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<label[39m
+                [33mfor[39m=[32m"research-ttl"[39m
+              [36m>[39m
+                [0m新授权有效期（1–86400 秒）[0m
+              [36m</label>[39m
+              [36m<input[39m
+                [33mdisabled[39m=[32m""[39m
+                [33mid[39m=[32m"research-ttl"[39m
+                [33mmax[39m=[32m"86400"[39m
+                [33mmin[39m=[32m"1"[39m
+                [33mstep[39m=[32m"1"[39m
+                [33mtype[39m=[32m"number"[39m
+                [33mvalue[39m=[32m"3600"[39m
+              [36m/>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33maria-label[39m=[32m"新授权预览"[39m
+            [33mclass[39m=[32m"research-preview"[39m
+          [36m>[39m
+            [36m<strong>[39m
+              [0m保存即明确替换授权[0m
+            [36m</strong>[39m
+            [36m<p>[39m
+              [0m将停用自动补采。[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0m预留是分配的请求上限，不是实际请求数。每次创建任务完整预占每轮额度，未用额度与未知结果均不退还；总额不足一轮时停止。[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0m替换策略会产生新版本并重新授予额度、期限，同时仅取消此功能关联的在途自动采集与子索引，人工采集不受影响。不会自动再答或产生额外模型调用。[0m
+            [36m</p>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-primary"[39m
+          [36m>[39m
+            [0m确认停用自动补采[0m
+          [36m</button>[39m
+        [36m</fieldset>[39m
+      [36m</form>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<h3>[39m
+          [0m最近 20 条补采决定[0m
+        [36m</h3>[39m
+        [36m<button>[39m
+          [0m刷新最近补采决定[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"notice notice-error"[39m
+        [33mrole[39m=[32m"alert"[39m
+      [36m>[39m
+        [0m服务端响应格式不可用；写入结果可能未知，请查询状态。[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ × evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome cancellation race returning complete notifies once without retry 4ms
+   → Unable to find an accessible element with the role "button" and name "取消此自动补采"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "此响应的自动补采":
+  [36m<section[39m
+    [33maria-label[39m=[32m"此响应的自动补采"[39m
+    [33mclass[39m=[32m"research-outcome"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "此响应的自动补采":
+  [36m<h3 />[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "刷新此响应补采":
+  [36m<button />[39m
+
+  --------------------------------------------------
+  alert:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"notice notice-error"[39m
+    [33mrole[39m=[32m"alert"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"此响应的自动补采"[39m
+      [33mclass[39m=[32m"research-outcome"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<h3>[39m
+          [0m此响应的自动补采[0m
+        [36m</h3>[39m
+        [36m<button>[39m
+          [0m刷新此响应补采[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"notice notice-error"[39m
+        [33mrole[39m=[32m"alert"[39m
+      [36m>[39m
+        [0m服务端响应格式不可用；写入结果可能未知，请查询状态。[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ × evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 real Workspace research wiring refreshes sources without read loop or extra paid answer 23ms
+   → expected "vi.fn()" to be called 1 times, but got 0 times
+ ✓ apps/client/src/research.test.tsx > explicitly saves canonical selected URLs and CAS numeric limits with PUT 73ms
+ ✓ apps/client/src/research.test.tsx > explicit disable zeros every configurable limit, URL and TTL with original revision 15ms
+ ✓ apps/client/src/research.test.tsx > closed source network gate stays unavailable without a hidden enabling write 0 9ms
+ ✓ apps/client/src/research.test.tsx > closed source network gate stays unavailable without a hidden enabling write 1 14ms
+ ✓ apps/client/src/research.test.tsx > closed source network gate stays unavailable without a hidden enabling write 2 10ms
+ ✓ apps/client/src/research.test.tsx > sources HTTP gate 403 is clearly unavailable and keeps all writes disabled 6ms
+ ✓ apps/client/src/research.test.tsx > sources HTTP gate 404 is clearly unavailable and keeps all writes disabled 7ms
+ ✓ apps/client/src/research.test.tsx > sources HTTP gate 503 is clearly unavailable and keeps all writes disabled 6ms
+ ✓ apps/client/src/research.test.tsx > URL authorization and limits reject unchosen hosts, too few requests and fractional numbers 22ms
+ × evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 real Workspace chat wiring refreshes sources without read loop or extra paid answer 39ms
+   → expected "vi.fn()" to be called 1 times, but got 0 times
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 static failure guidance grant_scope_denied never grants or resends 27ms
+ ✓ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 static failure guidance PRIVATE_UNKNOWN_CODE never grants or resends 20ms
+ ✓ apps/client/src/chat.test.tsx > Chinese chat persists one POST, displays current citations as text and clears on 409 191ms
+ ✓ apps/client/src/research.test.tsx > CAS 409 does not retry and requires a fresh read before another explicit save 33ms
+ ✓ apps/client/src/research.test.tsx > unknown policy save survives remount; equal revision stays locked and advanced GET reconciles without PUT 21ms
+ ✓ apps/client/src/research.test.tsx > invalid successful PUT acknowledgement locks recovery rather than retrying 0 10ms
+ ✓ apps/client/src/research.test.tsx > invalid successful PUT acknowledgement locks recovery rather than retrying 1 10ms
+ ✓ apps/client/src/research.test.tsx > invalid successful PUT acknowledgement locks recovery rather than retrying 2 9ms
+ ✓ apps/client/src/research.test.tsx > late PUT after topic switch cannot populate another topic; original topic remains read-only until reconciled 10ms
+ ✓ apps/client/src/research.test.tsx > late initial GETs are isolated on API object change as well as topic change 4ms
+ ✓ apps/client/src/research.test.tsx > recent decisions show reservation usage, stops and exact run cancellation; no manual collection endpoint 9ms
+ ✓ apps/client/src/chat.test.tsx > unknown response keeps original key through 404 and tab changes, without reposting 118ms
+ ✓ apps/client/src/chat.test.tsx > original key query runs alongside pending POST; cancellation ignores late answer 72ms
+ ✓ apps/client/src/research.test.tsx > cancel failure 0 survives remount, only original-response GET recovery is offered 17ms
+ ✓ apps/client/src/research.test.tsx > cancel failure 502 survives remount, only original-response GET recovery is offered 17ms
+ ✓ apps/client/src/research.test.tsx > cancel failure 404 survives remount, only original-response GET recovery is offered 16ms
+ ✓ apps/client/src/research.test.tsx > mismatched cancellation acknowledgement cannot adopt a different response or child task 8ms
+ ✓ apps/client/src/research.test.tsx > recent list rejects identity changes and does not invent a replacement run 7ms
+ ✓ apps/client/src/research.test.tsx > outcome renders persisted state without a new search, answer or collection 0 2ms
+ ✓ apps/client/src/research.test.tsx > outcome renders persisted state without a new search, answer or collection 1 3ms
+ ✓ apps/client/src/research.test.tsx > outcome renders persisted state without a new search, answer or collection 2 3ms
+ ✓ apps/client/src/research.test.tsx > outcome renders persisted state without a new search, answer or collection 3 2ms
+ ✓ apps/client/src/research.test.tsx > outcome null is read-only; saved response state transition refreshes original binding 5ms
+ ✓ apps/client/src/research.test.tsx > outcome clears progress on an invalid or null read for the known original response 6ms
+ ✓ apps/client/src/research.test.tsx > late outcome read cannot cross changed response identity 3ms
+ ✓ apps/client/src/research.test.tsx > late outcome read cannot cross changed topic identity 2ms
+ ✓ apps/client/src/research.test.tsx > late outcome read cannot cross changed api identity 2ms
+ ✓ apps/client/src/research.test.tsx > outcome refuses a different response binding even on the first read 3ms
+ ✓ apps/client/src/research.test.tsx > workspace tab and saved chat response GET integrate without an extra paid answer 73ms
+ ✓ apps/client/src/research.test.tsx > source authorization expiry disables a filled form without issuing any write 8ms
+ ✓ apps/client/src/research.test.tsx > recent directory advertises its 20-record bound and rejects an invalid envelope 16ms
+ ✓ apps/client/src/research.test.tsx > policy expiry followed by source expiry schedules both UI updates 5ms
+ ✓ apps/client/src/research.test.tsx > DEV023 independent review regressions > requires the automatic supplement metadata 0ms
+ ✓ apps/client/src/research.test.tsx > DEV023 independent review regressions > rejects a child index belonging to another topic 1ms
+ ✓ apps/client/src/research.test.tsx > published panel refreshes facts once without writes or a notification loop 7ms
+ ✓ apps/client/src/research.test.tsx > published outcome refreshes facts once without writes or a notification loop 3ms
+ ✓ apps/client/src/chat.test.tsx > topic change and logout abort pending chat and ignore private late replies 66ms
+ ✓ apps/client/src/chat.test.tsx > not configured models keep history usable and prevent sending with no mock answer 44ms
+ ✓ apps/client/src/chat.test.tsx > unregistered chat router 404 has a final disabled notice and can be refreshed after enablement 44ms
+ ✓ apps/client/src/chat.test.tsx > malformed successful receipt remains unknown instead of crashing or exposing object fields 53ms
+ ✓ apps/client/src/chat.test.tsx > uncertain conversation creation retains UUID and never repeats creation 60ms
+ ✓ apps/client/src/chat.test.tsx > reading an older historical answer cannot unlock a different unknown submission 71ms
+ ✓ apps/client/src/chat.test.tsx > R1: previously linked success must not unlock a newer unknown operation via old history 136ms
+ ✓ apps/client/src/chat.test.tsx > switching recovery key after A success clears its association and 404 keeps the new key pending 75ms
+ ✓ apps/client/src/chat.test.tsx > conversation and audit history pagination use server cursors; history never auto-validates 54ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 panel: pending to complete uses latest callback once across rereads
+ FAIL  evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome: pending to complete uses latest callback once across rereads
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx:26:19
+     24|   const view=render(component(mode,a,'topic-a',old));await flush();exp…
+     25|   view.rerender(component(mode,a,'topic-a',current));run=complete;awai…
+     26|   expect(current).toHaveBeenCalledTimes(1);expect(old).not.toHaveBeenC…
+       |                   ^
+     27|   await click(refresh(mode));await click(refresh(mode));expect(current…
+     28|   expect(f.mock.calls.every(([,i])=>i.method==='GET')).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome queued must not notify
+ FAIL  evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome stale must not notify
+Error: invalid_response
+ ❯ invalid apps/client/src/research-contracts.ts:50:38
+
+ ❯ researchOutcome apps/client/src/research-contracts.ts:65:145
+ ❯ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx:41:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { status: 502, code: 'invalid_response' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 panel cancellation race returning complete notifies once without retry
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "取消此自动补采"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "自动补采设置":
+  [36m<section[39m
+    [33maria-label[39m=[32m"自动补采设置"[39m
+    [33mclass[39m=[32m"panel research-panel"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"eyebrow"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"field-help"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"field-help"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p />[39m
+
+  Name "":
+  [36m<p />[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "自动补采":
+  [36m<h2 />[39m
+
+  Name "最近 20 条补采决定":
+  [36m<h3 />[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "只读刷新补采策略":
+  [36m<button />[39m
+
+  Name "确认停用自动补采":
+  [36m<button[39m
+    [33mclass[39m=[32m"button-primary"[39m
+  [36m/>[39m
+
+  Name "刷新最近补采决定":
+  [36m<button />[39m
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"notice "[39m
+    [33mrole[39m=[32m"status"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  [36m<strong />[39m
+
+  Name "":
+  [36m<strong />[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ul[39m
+    [33mclass[39m=[32m"mono break-word"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  group:
+
+  Name "":
+  [36m<fieldset />[39m
+
+  --------------------------------------------------
+  checkbox:
+
+  Name "启用已登记网址的自动补采":
+  [36m<input[39m
+    [33mtype[39m=[32m"checkbox"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "精确 HTTPS 网址（每行一个，1–5 个）":
+  [36m<textarea[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"research-urls"[39m
+    [33mmaxlength[39m=[32m"10300"[39m
+    [33mplaceholder[39m=[32m"https://docs.example.org/chosen-page"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "最多自动补采次数（1–5）":
+  [36m<input[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"research-runs"[39m
+    [33mmax[39m=[32m"5"[39m
+    [33mmin[39m=[32m"1"[39m
+    [33mstep[39m=[32m"1"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"1"[39m
+  [36m/>[39m
+
+  Name "每轮请求预留（1–20，至少为网址数）":
+  [36m<input[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"research-per-run"[39m
+    [33mmax[39m=[32m"20"[39m
+    [33mmin[39m=[32m"1"[39m
+    [33mstep[39m=[32m"1"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"3"[39m
+  [36m/>[39m
+
+  Name "本版本请求总预留上限（1–20）":
+  [36m<input[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"research-total"[39m
+    [33mmax[39m=[32m"20"[39m
+    [33mmin[39m=[32m"1"[39m
+    [33mstep[39m=[32m"1"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"6"[39m
+  [36m/>[39m
+
+  Name "每轮耗时上限（30–600 秒）":
+  [36m<input[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"research-seconds"[39m
+    [33mmax[39m=[32m"600"[39m
+    [33mmin[39m=[32m"30"[39m
+    [33mstep[39m=[32m"1"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"120"[39m
+  [36m/>[39m
+
+  Name "新授权有效期（1–86400 秒）":
+  [36m<input[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"research-ttl"[39m
+    [33mmax[39m=[32m"86400"[39m
+    [33mmin[39m=[32m"1"[39m
+    [33mstep[39m=[32m"1"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"3600"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  alert:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"notice notice-error"[39m
+    [33mrole[39m=[32m"alert"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"自动补采设置"[39m
+      [33mclass[39m=[32m"panel research-panel"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"eyebrow"[39m
+          [36m>[39m
+            [0mBOUNDED RESEARCH[0m
+          [36m</p>[39m
+          [36m<h2>[39m
+            [0m自动补采[0m
+          [36m</h2>[39m
+        [36m</div>[39m
+        [36m<button>[39m
+          [0m只读刷新补采策略[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p>[39m
+        [0m先授权精确网址。已保存回答确实没有候选证据时，服务端最多安排一轮采集与本机索引；本页只读取决定，不会触发补采。[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"field-help"[39m
+      [36m>[39m
+        [0m不搜索开放网络，不外发问题、历史或记忆；每轮固定 1 轮、0 次模型调用。模型主动拒答或已有候选不会自动触发。索引完成后，请自行再次提问。[0m
+      [36m</p>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"notice "[39m
+        [33mrole[39m=[32m"status"[39m
+      [36m>[39m
+        [0m来源网络授权未开放或已到期，自动补采不可用。请在“资料与检索”明确授权，页面不会静默启用。[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"research-budget"[39m
+      [36m>[39m
+        [36m<strong>[39m
+          [0m当前授权版本 [0m
+          [0m0[0m
+          [0m · [0m
+          [0m未启用[0m
+        [36m</strong>[39m
+        [36m<p>[39m
+          [0m已安排 [0m
+          [0m0[0m
+          [0m / [0m
+          [0m0[0m
+          [0m 次；已分配请求预留 [0m
+          [0m0[0m
+          [0m / [0m
+          [0m0[0m
+          [0m。[0m
+        [36m</p>[39m
+        [36m<ul[39m
+          [33mclass[39m=[32m"mono break-word"[39m
+        [36m/>[39m
+      [36m</div>[39m
+      [36m<form>[39m
+        [36m<fieldset>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"checkbox-label"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33mtype[39m=[32m"checkbox"[39m
+            [36m/>[39m
+            [0m启用已登记网址的自动补采[0m
+          [36m</label>[39m
+          [36m<label[39m
+            [33mfor[39m=[32m"research-urls"[39m
+          [36m>[39m
+            [0m精确 HTTPS 网址（每行一个，1–5 个）[0m
+          [36m</label>[39m
+          [36m<textarea[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mid[39m=[32m"research-urls"[39m
+            [33mmaxlength[39m=[32m"10300"[39m
+            [33mplaceholder[39m=[32m"https://docs.example.org/chosen-page"[39m
+          [36m/>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"field-help"[39m
+          [36m>[39m
+            [0m只使用你登记的路径与查询参数，网址主机须在现行来源授权内。不会替你选择网址或供应商。[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"research-limits"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<label[39m
+                [33mfor[39m=[32m"research-runs"[39m
+              [36m>[39m
+                [0m最多自动补采次数（1–5）[0m
+              [36m</label>[39m
+              [36m<input[39m
+                [33mdisabled[39m=[32m""[39m
+                [33mid[39m=[32m"research-runs"[39m
+                [33mmax[39m=[32m"5"[39m
+                [33mmin[39m=[32m"1"[39m
+                [33mstep[39m=[32m"1"[39m
+                [33mtype[39m=[32m"number"[39m
+                [33mvalue[39m=[32m"1"[39m
+              [36m/>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<label[39m
+                [33mfor[39m=[32m"research-per-run"[39m
+              [36m>[39m
+                [0m每轮请求预留（1–20，至少为网址数）[0m
+              [36m</label>[39m
+              [36m<input[39m
+                [33mdisabled[39m=[32m""[39m
+                [33mid[39m=[32m"research-per-run"[39m
+                [33mmax[39m=[32m"20"[39m
+                [33mmin[39m=[32m"1"[39m
+                [33mstep[39m=[32m"1"[39m
+                [33mtype[39m=[32m"number"[39m
+                [33mvalue[39m=[32m"3"[39m
+              [36m/>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<label[39m
+                [33mfor[39m=[32m"research-total"[39m
+              [36m>[39m
+                [0m本版本请求总预留上限（1–20）[0m
+              [36m</label>[39m
+              [36m<input[39m
+                [33mdisabled[39m=[32m""[39m
+                [33mid[39m=[32m"research-total"[39m
+                [33mmax[39m=[32m"20"[39m
+                [33mmin[39m=[32m"1"[39m
+                [33mstep[39m=[32m"1"[39m
+                [33mtype[39m=[32m"number"[39m
+                [33mvalue[39m=[32m"6"[39m
+              [36m/>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<label[39m
+                [33mfor[39m=[32m"research-seconds"[39m
+              [36m>[39m
+                [0m每轮耗时上限（30–600 秒）[0m
+              [36m</label>[39m
+              [36m<input[39m
+                [33mdisabled[39m=[32m""[39m
+                [33mid[39m=[32m"research-seconds"[39m
+                [33mmax[39m=[32m"600"[39m
+                [33mmin[39m=[32m"30"[39m
+                [33mstep[39m=[32m"1"[39m
+                [33mtype[39m=[32m"number"[39m
+                [33mvalue[39m=[32m"120"[39m
+              [36m/>[39m
+            [36m</div>[39m
+            [36m<div>[39m
+              [36m<label[39m
+                [33mfor[39m=[32m"research-ttl"[39m
+              [36m>[39m
+                [0m新授权有效期（1–86400 秒）[0m
+              [36m</label>[39m
+              [36m<input[39m
+                [33mdisabled[39m=[32m""[39m
+                [33mid[39m=[32m"research-ttl"[39m
+                [33mmax[39m=[32m"86400"[39m
+                [33mmin[39m=[32m"1"[39m
+                [33mstep[39m=[32m"1"[39m
+                [33mtype[39m=[32m"number"[39m
+                [33mvalue[39m=[32m"3600"[39m
+              [36m/>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33maria-label[39m=[32m"新授权预览"[39m
+            [33mclass[39m=[32m"research-preview"[39m
+          [36m>[39m
+            [36m<strong>[39m
+              [0m保存即明确替换授权[0m
+            [36m</strong>[39m
+            [36m<p>[39m
+              [0m将停用自动补采。[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0m预留是分配的请求上限，不是实际请求数。每次创建任务完整预占每轮额度，未用额度与未知结果均不退还；总额不足一轮时停止。[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0m替换策略会产生新版本并重新授予额度、期限，同时仅取消此功能关联的在途自动采集与子索引，人工采集不受影响。不会自动再答或产生额外模型调用。[0m
+            [36m</p>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"button-primary"[39m
+          [36m>[39m
+            [0m确认停用自动补采[0m
+          [36m</button>[39m
+        [36m</fieldset>[39m
+      [36m</form>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<h3>[39m
+          [0m最近 20 条补采决定[0m
+        [36m</h3>[39m
+        [36m<button>[39m
+          [0m刷新最近补采决定[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"notice notice-error"[39m
+        [33mrole[39m=[32m"alert"[39m
+      [36m>[39m
+        [0m服务端响应格式不可用；写入结果可能未知，请查询状态。[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError apps/client/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ apps/client/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ apps/client/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ apps/client/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ click evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx:16:57
+     14| const local={mode:'local_only',allowed_hosts:[],revision:1,expires_at:…
+     15| const flush=async()=>{await act(async()=>{});};
+     16| const click=async(name:string)=>{fireEvent.click(screen.getByRole('but…
+       |                                                         ^
+     17| const api=()=>new Api('synthetic',vi.fn());
+     18| function defaults(path:string){return path.endsWith('/collection-polic…
+ ❯ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx:45:66
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 outcome cancellation race returning complete notifies once without retry
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "取消此自动补采"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "此响应的自动补采":
+  [36m<section[39m
+    [33maria-label[39m=[32m"此响应的自动补采"[39m
+    [33mclass[39m=[32m"research-outcome"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "此响应的自动补采":
+  [36m<h3 />[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "刷新此响应补采":
+  [36m<button />[39m
+
+  --------------------------------------------------
+  alert:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"notice notice-error"[39m
+    [33mrole[39m=[32m"alert"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"此响应的自动补采"[39m
+      [33mclass[39m=[32m"research-outcome"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"section-heading"[39m
+      [36m>[39m
+        [36m<h3>[39m
+          [0m此响应的自动补采[0m
+        [36m</h3>[39m
+        [36m<button>[39m
+          [0m刷新此响应补采[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"notice notice-error"[39m
+        [33mrole[39m=[32m"alert"[39m
+      [36m>[39m
+        [0m服务端响应格式不可用；写入结果可能未知，请查询状态。[0m
+      [36m</p>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError apps/client/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ apps/client/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ apps/client/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ apps/client/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ click evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx:16:57
+     14| const local={mode:'local_only',allowed_hosts:[],revision:1,expires_at:…
+     15| const flush=async()=>{await act(async()=>{});};
+     16| const click=async(name:string)=>{fireEvent.click(screen.getByRole('but…
+       |                                                         ^
+     17| const api=()=>new Api('synthetic',vi.fn());
+     18| function defaults(path:string){return path.endsWith('/collection-polic…
+ ❯ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx:45:66
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 real Workspace research wiring refreshes sources without read loop or extra paid answer
+ FAIL  evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx > fix2 real Workspace chat wiring refreshes sources without read loop or extra paid answer
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ evals/dogfood-ux-v1/reviewer-independent/research-fix2.test.tsx:52:14
+     50|   const cb=vi.fn();render(<Workspace api={api()} topic={topicA} recove…
+     51|   if(mode==='research')await click('自动补采');else {await click('会话与聊天');…
+     52|   expect(cb).toHaveBeenCalledTimes(1);expect(f.mock.calls.filter(([p])…
+       |              ^
+     53|   const count=f.mock.calls.length;await act(async()=>{await vi.advance…
+     54|   expect(f.mock.calls.filter(([,i])=>i.method==='POST')).toHaveLength(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  8 failed | 128 passed (136)
+   Start at  06:24:45
+   Duration  1.69s (environment 43%, tests 43%, setup 6%, transform 6%, import 2%)
+
