@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "status": "failed",
+  "stage": "source_after_restart",
+  "error_code": "verification_failed",
+  "model_approval": false
+}

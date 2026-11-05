@@ -1,0 +1,76 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.0 /private/tmp/vka-dev014-review-ui
+
+ ❯ adversarial.test.tsx (30 tests | 3 failed) 383ms
+   × R1 unknown cancellation must prevent a second manual cancel POST 147ms
+   × R2 acknowledged cancellation awaiting terminal must prevent another cancel POST 27ms
+   × R3 by-key recovery of known task must reject unrelated historical terminal 25ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  adversarial.test.tsx > R1 unknown cancellation must prevent a second manual cancel POST
+AssertionError: cancel count after repeated manual click with unknown outcome: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ adversarial.test.tsx:25:91
+     23|  expect(screen.getByRole('alert').textContent).toContain('取消结果未知');exp…
+     24|  fireEvent.click(button('取消采集及未完成索引'));await act(async()=>{});
+     25|  expect(cancels(fetcher),'cancel count after repeated manual click wit…
+       |                                                                                           ^
+     26| });
+     27| test('R2 acknowledged cancellation awaiting terminal must prevent anot…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  adversarial.test.tsx > R2 acknowledged cancellation awaiting terminal must prevent another cancel POST
+AssertionError: cancel count before terminal GET: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ adversarial.test.tsx:32:62
+     30|  expect(screen.getByText(/已请求取消采集及未完成的子索引/)).toBeTruthy();
+     31|  fireEvent.click(button('取消采集及未完成索引'));await act(async()=>{});
+     32|  expect(cancels(fetcher),'cancel count before terminal GET').toBe(1);
+       |                                                              ^
+     33| });
+     34| test('R3 by-key recovery of known task must reject unrelated historica…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  adversarial.test.tsx > R3 by-key recovery of known task must reject unrelated historical terminal
+AssertionError: unrelated terminal must not unlock known task: expected undefined to be 'source-bb9057eb-6add-4f57-b0dc-05aa6a…' // Object.is equality
+
+- Expected:
+"source-bb9057eb-6add-4f57-b0dc-05aa6a5e2090"
+
++ Received:
+undefined
+
+ ❯ adversarial.test.tsx:38:92
+     36|  await submit();const original=api.collectionKeys.get('topic-a');expec…
+     37|  fireEvent.click(button('仅查询原采集任务'));await act(async()=>{});
+     38|  expect(api.collectionKeys.get('topic-a'),'unrelated terminal must not…
+       |                                                                                            ^
+     39|  expect(changed).not.toHaveBeenCalled();
+     40| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 27 passed (30)
+   Start at  13:46:12
+   Duration  1.26s (environment 51%, tests 33%, setup 8%, transform 7%, import 1%)
+

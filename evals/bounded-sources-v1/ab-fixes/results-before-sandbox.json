@@ -1,0 +1,757 @@
+{
+  "summary": {
+    "total": 85,
+    "passed": 36,
+    "failed": [
+      "fetch_static_exception_no_output",
+      "tls_real_pin_sni_single_dns_anonymous",
+      "tls_untrusted",
+      "tls_wrong_hostname",
+      "redirect_allowed",
+      "redirect_denied_host",
+      "redirect_denied_second_admission",
+      "redirect_same_host_private",
+      "dns_mixed_127.0.0.1",
+      "dns_mixed_10.0.0.1",
+      "dns_mixed_169.254.169.254",
+      "dns_mixed_::1",
+      "dns_mixed_::ffff:93.184.216.34",
+      "dns_mixed_2002:0808:0808::1",
+      "dns_mixed_ff02::1",
+      "deadline_real_headers",
+      "deadline_real_body",
+      "deadline_real_chunks",
+      "cancel_real_body",
+      "attempt_one_no_second_get",
+      "url_explicit_port",
+      "url_userinfo",
+      "url_literal",
+      "url_control",
+      "url_backslash",
+      "url_subdomain",
+      "chunk_valid",
+      "chunk_te_trailing_space",
+      "chunk_bad_data_separator",
+      "chunk_missing_final_blank",
+      "chunk_truncated_payload",
+      "chunk_nonhex_plus",
+      "cl_understated",
+      "cl_truncated",
+      "cl_duplicate",
+      "te_cl_conflict",
+      "gzip_reject",
+      "chunk_oversize",
+      "real_20mib_0",
+      "real_20mib_1",
+      "pdf_field_aa",
+      "pdf_outline_js",
+      "html_selfclose_script",
+      "html_selfclose_style",
+      "html_selfclose_iframe",
+      "html_selfclose_object",
+      "html_selfclose_template",
+      "html_selfclose_noscript",
+      "cli_pdf_field_aa"
+    ]
+  },
+  "results": [
+    {
+      "name": "production_tls_context_no_keylog",
+      "passed": true,
+      "detail": {
+        "check_hostname": true,
+        "verify_mode": 2,
+        "keylog": null
+      },
+      "elapsed_s": 0.0044
+    },
+    {
+      "name": "fetch_static_exception_no_output",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 378, in static_fetch_failure\n    with Fixture([]) as f, contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0004
+    },
+    {
+      "name": "pdf_field_graph_validated",
+      "passed": true,
+      "detail": {
+        "field_type": "/Tx",
+        "action": "/JavaScript",
+        "widget_parent_verified": true
+      },
+      "elapsed_s": 0.0005
+    },
+    {
+      "name": "tls_real_pin_sni_single_dns_anonymous",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 212, in tls_success\n    with Fixture([wire(headers=b'Content-Length: 5\\r\\n')]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "tls_untrusted",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 411, in <lambda>\n    record('tls_' + kind, lambda kind=kind: cert_case(kind))\n                                            ^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 259, in cert_case\n    with Fixture([wire()], trusted=kind != 'untrusted') as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "tls_wrong_hostname",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 411, in <lambda>\n    record('tls_' + kind, lambda kind=kind: cert_case(kind))\n                                            ^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 259, in cert_case\n    with Fixture([wire()], trusted=kind != 'untrusted') as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "redirect_allowed",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 413, in <lambda>\n    record('redirect_' + kind, lambda kind=kind: redirect_case(kind))\n                                                 ^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 228, in redirect_case\n    with Fixture(plans, answers=answers) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "redirect_denied_host",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 413, in <lambda>\n    record('redirect_' + kind, lambda kind=kind: redirect_case(kind))\n                                                 ^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 228, in redirect_case\n    with Fixture(plans, answers=answers) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "redirect_denied_second_admission",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 413, in <lambda>\n    record('redirect_' + kind, lambda kind=kind: redirect_case(kind))\n                                                 ^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 228, in redirect_case\n    with Fixture(plans, answers=answers) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "redirect_same_host_private",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 413, in <lambda>\n    record('redirect_' + kind, lambda kind=kind: redirect_case(kind))\n                                                 ^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 228, in redirect_case\n    with Fixture(plans, answers=answers) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "dns_mixed_127.0.0.1",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 415, in <lambda>\n    record('dns_mixed_' + ip, lambda ip=ip: mixed_dns(ip))\n                                            ^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 253, in mixed_dns\n    with Fixture([], answers=lambda n,h: [PUBLIC, ip]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "dns_mixed_10.0.0.1",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 415, in <lambda>\n    record('dns_mixed_' + ip, lambda ip=ip: mixed_dns(ip))\n                                            ^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 253, in mixed_dns\n    with Fixture([], answers=lambda n,h: [PUBLIC, ip]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "dns_mixed_169.254.169.254",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 415, in <lambda>\n    record('dns_mixed_' + ip, lambda ip=ip: mixed_dns(ip))\n                                            ^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 253, in mixed_dns\n    with Fixture([], answers=lambda n,h: [PUBLIC, ip]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "dns_mixed_::1",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 415, in <lambda>\n    record('dns_mixed_' + ip, lambda ip=ip: mixed_dns(ip))\n                                            ^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 253, in mixed_dns\n    with Fixture([], answers=lambda n,h: [PUBLIC, ip]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "dns_mixed_::ffff:93.184.216.34",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 415, in <lambda>\n    record('dns_mixed_' + ip, lambda ip=ip: mixed_dns(ip))\n                                            ^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 253, in mixed_dns\n    with Fixture([], answers=lambda n,h: [PUBLIC, ip]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "dns_mixed_2002:0808:0808::1",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 415, in <lambda>\n    record('dns_mixed_' + ip, lambda ip=ip: mixed_dns(ip))\n                                            ^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 253, in mixed_dns\n    with Fixture([], answers=lambda n,h: [PUBLIC, ip]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "dns_mixed_ff02::1",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 415, in <lambda>\n    record('dns_mixed_' + ip, lambda ip=ip: mixed_dns(ip))\n                                            ^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 253, in mixed_dns\n    with Fixture([], answers=lambda n,h: [PUBLIC, ip]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "deadline_real_headers",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 417, in <lambda>\n    record('deadline_real_' + kind, lambda kind=kind: slow_case(kind))\n                                                      ^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 272, in slow_case\n    with Fixture([plan]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "deadline_real_body",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 417, in <lambda>\n    record('deadline_real_' + kind, lambda kind=kind: slow_case(kind))\n                                                      ^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 272, in slow_case\n    with Fixture([plan]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "deadline_real_chunks",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 417, in <lambda>\n    record('deadline_real_' + kind, lambda kind=kind: slow_case(kind))\n                                                      ^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 272, in slow_case\n    with Fixture([plan]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "cancel_real_body",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 284, in cancellation\n    with Fixture([plan]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "attempt_one_no_second_get",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 391, in attempt_boundary\n    with Fixture([wire(b'', b'Location: /next\\r\\n', b'302 Found')]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "url_explicit_port",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 428, in <lambda>\n    record('url_' + name, lambda url=url,code=code: url_rejection(url,code))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 385, in url_rejection\n    with Fixture([]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "url_userinfo",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 428, in <lambda>\n    record('url_' + name, lambda url=url,code=code: url_rejection(url,code))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 385, in url_rejection\n    with Fixture([]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "url_literal",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 428, in <lambda>\n    record('url_' + name, lambda url=url,code=code: url_rejection(url,code))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 385, in url_rejection\n    with Fixture([]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "url_control",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 428, in <lambda>\n    record('url_' + name, lambda url=url,code=code: url_rejection(url,code))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 385, in url_rejection\n    with Fixture([]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "url_backslash",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 428, in <lambda>\n    record('url_' + name, lambda url=url,code=code: url_rejection(url,code))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 385, in url_rejection\n    with Fixture([]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "url_subdomain",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 428, in <lambda>\n    record('url_' + name, lambda url=url,code=code: url_rejection(url,code))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 385, in url_rejection\n    with Fixture([]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "chunk_valid",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 445, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "chunk_te_trailing_space",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 445, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "chunk_bad_data_separator",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 445, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "chunk_missing_final_blank",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 445, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "chunk_truncated_payload",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 445, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "chunk_nonhex_plus",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 445, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "cl_understated",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 445, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "cl_truncated",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 445, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "cl_duplicate",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 445, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "te_cl_conflict",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 445, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "gzip_reject",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 445, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "chunk_oversize",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 445, in <lambda>\n    record(name, lambda headers=headers,body=body,code=code,expected=expected,limit=limit: http_case(wire(body, headers), code, expected, max_bytes=limit))\n                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "real_20mib_0",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 448, in <lambda>\n    record('real_20mib_' + str(extra), lambda body=body,extra=extra: http_case(wire(body), 'byte_limit' if extra else 'success', body))\n                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0059
+    },
+    {
+      "name": "real_20mib_1",
+      "passed": false,
+      "error": "[Errno 1] Operation not permitted",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 448, in <lambda>\n    record('real_20mib_' + str(extra), lambda body=body,extra=extra: http_case(wire(body), 'byte_limit' if extra else 'success', body))\n                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 203, in http_case\n    with Fixture([raw]) as f:\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 88, in __enter__\n    self.listener.bind(('127.0.0.1', 0))\nPermissionError: [Errno 1] Operation not permitted\n",
+      "elapsed_s": 0.0018
+    },
+    {
+      "name": "pdf_None",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "--- Page 1 ---\nfixture body",
+        "text_bytes": 27,
+        "page_count": 1
+      },
+      "elapsed_s": 0.0014
+    },
+    {
+      "name": "pdf_open_action",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "pdf_encrypted",
+      "passed": true,
+      "detail": {
+        "code": "encrypted_pdf"
+      },
+      "elapsed_s": 0.0009
+    },
+    {
+      "name": "pdf_attachment",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0002
+    },
+    {
+      "name": "pdf_field_aa",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': '--- Page 1 ---\\nfixture body', 'text_bytes': 27, 'page_count': 1}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 452, in <lambda>\n    record('pdf_' + str(feature), lambda raw=raw,code=code: extract_case(raw, 'application/pdf', code))\n                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 342, in extract_case\n    assert actual == expected, detail\n           ^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': '--- Page 1 ---\\nfixture body', 'text_bytes': 27, 'page_count': 1}\n",
+      "elapsed_s": 0.0014
+    },
+    {
+      "name": "pdf_outline_js",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': '--- Page 1 ---\\nfixture body', 'text_bytes': 27, 'page_count': 1}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 452, in <lambda>\n    record('pdf_' + str(feature), lambda raw=raw,code=code: extract_case(raw, 'application/pdf', code))\n                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 342, in extract_case\n    assert actual == expected, detail\n           ^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': '--- Page 1 ---\\nfixture body', 'text_bytes': 27, 'page_count': 1}\n",
+      "elapsed_s": 0.0012
+    },
+    {
+      "name": "pdf_pages_200",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "--- Page 1 ---\nfixture body\n\n--- Page 2 ---\nfixture body\n\n--- Page 3 ---\nfixture body\n\n--- Page 4 --",
+        "text_bytes": 6090,
+        "page_count": 200
+      },
+      "elapsed_s": 0.0458
+    },
+    {
+      "name": "pdf_pages_201",
+      "passed": true,
+      "detail": {
+        "code": "page_limit"
+      },
+      "elapsed_s": 0.0098
+    },
+    {
+      "name": "pdf_compressed_text_0",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "--- Page 1 ---\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "text_bytes": 65536,
+        "page_count": 1
+      },
+      "elapsed_s": 0.019
+    },
+    {
+      "name": "html_raw_20mib_0",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "ok",
+        "text_bytes": 2,
+        "page_count": null
+      },
+      "elapsed_s": 0.0115
+    },
+    {
+      "name": "html_entities_text_0",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "text_bytes": 65536,
+        "page_count": null
+      },
+      "elapsed_s": 0.0058
+    },
+    {
+      "name": "pdf_compressed_text_1",
+      "passed": true,
+      "detail": {
+        "code": "content_limit"
+      },
+      "elapsed_s": 0.0142
+    },
+    {
+      "name": "html_raw_20mib_1",
+      "passed": true,
+      "detail": {
+        "code": "content_limit"
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "html_entities_text_1",
+      "passed": true,
+      "detail": {
+        "code": "content_limit"
+      },
+      "elapsed_s": 0.0048
+    },
+    {
+      "name": "utf8_limit_exact",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中",
+        "text_bytes": 65536,
+        "page_count": null
+      },
+      "elapsed_s": 0.001
+    },
+    {
+      "name": "utf8_limit_over",
+      "passed": true,
+      "detail": {
+        "code": "content_limit"
+      },
+      "elapsed_s": 0.001
+    },
+    {
+      "name": "nfc_shrink_exact",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "text_bytes": 65536,
+        "page_count": null
+      },
+      "elapsed_s": 0.0018
+    },
+    {
+      "name": "nfc_expand_over",
+      "passed": true,
+      "detail": {
+        "code": "content_limit"
+      },
+      "elapsed_s": 0.0019
+    },
+    {
+      "name": "surrogate_utf8",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "control_nul",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "control_c1",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "normalization",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "é\nx\ny",
+        "text_bytes": 6,
+        "page_count": null
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "html_selfclose_script",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 477, in <lambda>\n    record('html_selfclose_' + tag, lambda raw=raw: extract_case(raw, 'text/html', text='before\\nafter'))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 344, in extract_case\n    assert result['text'] == text, detail\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}\n",
+      "elapsed_s": 0.0002
+    },
+    {
+      "name": "html_selfclose_style",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 477, in <lambda>\n    record('html_selfclose_' + tag, lambda raw=raw: extract_case(raw, 'text/html', text='before\\nafter'))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 344, in extract_case\n    assert result['text'] == text, detail\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "html_selfclose_iframe",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 477, in <lambda>\n    record('html_selfclose_' + tag, lambda raw=raw: extract_case(raw, 'text/html', text='before\\nafter'))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 344, in extract_case\n    assert result['text'] == text, detail\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "html_selfclose_object",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 477, in <lambda>\n    record('html_selfclose_' + tag, lambda raw=raw: extract_case(raw, 'text/html', text='before\\nafter'))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 344, in extract_case\n    assert result['text'] == text, detail\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "html_selfclose_template",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 477, in <lambda>\n    record('html_selfclose_' + tag, lambda raw=raw: extract_case(raw, 'text/html', text='before\\nafter'))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 344, in extract_case\n    assert result['text'] == text, detail\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "html_selfclose_noscript",
+      "passed": false,
+      "error": "{'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 477, in <lambda>\n    record('html_selfclose_' + tag, lambda raw=raw: extract_case(raw, 'text/html', text='before\\nafter'))\n                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 344, in extract_case\n    assert result['text'] == text, detail\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'text_prefix': 'before\\nSYNTHETIC_HIDDEN\\nafter', 'text_bytes': 29, 'page_count': None}\n",
+      "elapsed_s": 0.0001
+    },
+    {
+      "name": "html_svg_selfclose_is_outside",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "before\nSYNTHETIC_VISIBLE\nafter",
+        "text_bytes": 30,
+        "page_count": null
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "html_bogus_declaration_ignored",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "text_prefix": "body",
+        "text_bytes": 4,
+        "page_count": null
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "html_illegal_output_control",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source"
+      },
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "cli_malformed_pdf",
+      "passed": true,
+      "detail": {
+        "code": "parse_failed",
+        "exit": 2,
+        "stdout_bytes": 34,
+        "stderr": "parse_failed\n"
+      },
+      "elapsed_s": 0.0875
+    },
+    {
+      "name": "cli_active_pdf",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source",
+        "exit": 2,
+        "stdout_bytes": 36,
+        "stderr": "invalid_source\n"
+      },
+      "elapsed_s": 0.0635
+    },
+    {
+      "name": "cli_bogus_declaration",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "exit": 0,
+        "stdout_bytes": 116,
+        "stderr": ""
+      },
+      "elapsed_s": 0.0217
+    },
+    {
+      "name": "cli_control_html",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source",
+        "exit": 2,
+        "stdout_bytes": 36,
+        "stderr": "invalid_source\n"
+      },
+      "elapsed_s": 0.0224
+    },
+    {
+      "name": "cli_encrypted_pdf",
+      "passed": true,
+      "detail": {
+        "code": "encrypted_pdf",
+        "exit": 2,
+        "stdout_bytes": 35,
+        "stderr": "encrypted_pdf\n"
+      },
+      "elapsed_s": 0.0671
+    },
+    {
+      "name": "cli_empty",
+      "passed": true,
+      "detail": {
+        "code": "no_text",
+        "exit": 2,
+        "stdout_bytes": 29,
+        "stderr": "no_text\n"
+      },
+      "elapsed_s": 0.0227
+    },
+    {
+      "name": "cli_pages_over",
+      "passed": true,
+      "detail": {
+        "code": "page_limit",
+        "exit": 2,
+        "stdout_bytes": 32,
+        "stderr": "page_limit\n"
+      },
+      "elapsed_s": 0.0764
+    },
+    {
+      "name": "cli_content_over",
+      "passed": true,
+      "detail": {
+        "code": "content_limit",
+        "exit": 2,
+        "stdout_bytes": 35,
+        "stderr": "content_limit\n"
+      },
+      "elapsed_s": 0.0258
+    },
+    {
+      "name": "cli_invalid_arg",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source",
+        "exit": 2,
+        "stdout_bytes": 36,
+        "stderr": "invalid_source\n"
+      },
+      "elapsed_s": 0.021
+    },
+    {
+      "name": "cli_bad_utf8",
+      "passed": true,
+      "detail": {
+        "code": "invalid_source",
+        "exit": 2,
+        "stdout_bytes": 36,
+        "stderr": "invalid_source\n"
+      },
+      "elapsed_s": 0.0215
+    },
+    {
+      "name": "cli_unicode_success",
+      "passed": true,
+      "detail": {
+        "code": "success",
+        "exit": 0,
+        "stdout_bytes": 196721,
+        "stderr": ""
+      },
+      "elapsed_s": 0.025
+    },
+    {
+      "name": "cli_pdf_field_aa",
+      "passed": false,
+      "error": "{'code': 'success', 'stdout': 'b\\'{\"text\":\"--- Page 1 ---\\\\\\\\nfixture body\",\"title\":\"\",\"page_count\":1,\"media_type\":\"application/pdf\",\"parser_version\":\"vka-source-v1/pypdf-6.21.4\"}\\\\n\\'', 'stderr': \"b''\"}",
+      "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 59, in record\n    detail = function()\n             ^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 497, in <lambda>\n    record(name, lambda raw=raw,media=media,code=code,extra=extra: cli_case(raw,media,code,extra))\n                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-ab-fixes/probes.py\", line 358, in cli_case\n    assert code == expected, dict(code=code, stdout=repr(p.stdout[:300]), stderr=repr(p.stderr))\n           ^^^^^^^^^^^^^^^^\nAssertionError: {'code': 'success', 'stdout': 'b\\'{\"text\":\"--- Page 1 ---\\\\\\\\nfixture body\",\"title\":\"\",\"page_count\":1,\"media_type\":\"application/pdf\",\"parser_version\":\"vka-source-v1/pypdf-6.21.4\"}\\\\n\\'', 'stderr': \"b''\"}\n",
+      "elapsed_s": 0.0659
+    }
+  ]
+}

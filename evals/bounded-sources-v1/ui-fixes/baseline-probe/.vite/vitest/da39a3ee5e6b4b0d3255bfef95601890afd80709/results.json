@@ -1,0 +1,1 @@
+{"version":1,"projects":{"":{"files":{"adversarial.test.tsx":{"failed":true,"duration":1126.470792,"lastRun":1793858079391,"failedTests":["R1 unknown cancellation must prevent a second manual cancel POST","R2 acknowledged cancellation awaiting terminal must prevent another cancel POST","R3 by-key recovery of known task must reject unrelated historical terminal"]}}}}}

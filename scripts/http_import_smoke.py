@@ -37,7 +37,15 @@ def upload(key):
 
 @contextmanager
 def local_api(
-    dsn, *, model_root=None, assets=None, mode="dense", cache_socket=None, token=None, web_dist=None
+    dsn,
+    *,
+    model_root=None,
+    assets=None,
+    mode="dense",
+    cache_socket=None,
+    token=None,
+    web_dist=None,
+    sources=False,
 ):
     # Reserve then release an ephemeral local port; a rare bind race fails the smoke.
     with socket.socket() as sock:
@@ -52,6 +60,8 @@ def local_api(
         VKA_API_OWNER_ID="http-owner",
         VKA_LOG_LEVEL="CRITICAL",
     )
+    if sources:
+        env["VKA_API_SOURCES_ENABLED"] = "true"
     if model_root is not None:
         env.update(
             VKA_API_SEARCH_ENABLED="true",

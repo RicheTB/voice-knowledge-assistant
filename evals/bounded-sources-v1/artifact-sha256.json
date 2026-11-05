@@ -1,0 +1,2047 @@
+{
+  "extract/RECEIPT.md": {
+    "sha256": "9268158fce0d983d54a359bf1d7785f0dc05e5b00e892818fd2d6a6e3fd447d0",
+    "source": "/private/tmp/vka-dev014-extract/RECEIPT.md",
+    "bytes": 9479
+  },
+  "extract/collection-final.log": {
+    "sha256": "63c273b6e66dd10c22fb6c7d392a35b7acd433fc5bd9a784e020358dff310062",
+    "source": "/private/tmp/vka-dev014-extract/collection-final.log",
+    "bytes": 14560
+  },
+  "extract/format-final.log": {
+    "sha256": "f114d83b30c5c657ee43a847a45bafccaea255d82673feb87c26d252c61e29c1",
+    "source": "/private/tmp/vka-dev014-extract/format-final.log",
+    "bytes": 26
+  },
+  "extract/lint-final.log": {
+    "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "source": "/private/tmp/vka-dev014-extract/lint-final.log",
+    "bytes": 19
+  },
+  "extract/test-final.log": {
+    "sha256": "4f97893cdd6b30be53651dbe6a1b9ee05006158174d35fb2c163389de100ba18",
+    "source": "/private/tmp/vka-dev014-extract/test-final.log",
+    "bytes": 260
+  },
+  "extract/test-initial.log": {
+    "sha256": "9391b42f482b328bd5e8905522c9f0477a4833dfcc081ee8d297883a5e933859",
+    "source": "/private/tmp/vka-dev014-extract/test-initial.log",
+    "bytes": 4224
+  },
+  "extract/test-targeted.log": {
+    "sha256": "8b80a57cdffca93e287423c629227871241fa3818e85930aedbf36380e4910f3",
+    "source": "/private/tmp/vka-dev014-extract/test-targeted.log",
+    "bytes": 260
+  },
+  "fetch/RECEIPT.md": {
+    "sha256": "fabc856513811872a356d4069f292208f0f7e1a294db798749a989cd424c0bf0",
+    "source": "/private/tmp/vka-dev014-fetch/RECEIPT.md",
+    "bytes": 7373
+  },
+  "ab-review/BRIEF.md": {
+    "sha256": "684574c23be178a3f389a69d9034941d1fc2f4937c96a3b06c9398ed3b24ad9b",
+    "source": "/private/tmp/vka-dev014-review-ab/BRIEF.md",
+    "bytes": 2186
+  },
+  "ab-review/REVIEW.md": {
+    "sha256": "380ebbc20e7d66a38b918aebc3b8b1086a344eaf41cf8532e2aed49c5281a327",
+    "source": "/private/tmp/vka-dev014-review-ab/REVIEW.md",
+    "bytes": 16931
+  },
+  "ab-review/cert.log": {
+    "sha256": "bde031eeb7e1364807dbd195542f3a938a59f3094ba0a6e05e493d071f084bc5",
+    "source": "/private/tmp/vka-dev014-review-ab/cert.log",
+    "bytes": 199
+  },
+  "ab-review/evidence-manifest.json": {
+    "sha256": "ffa19cf8fe82686e5962ac1fd3e2f74cd31dae2cb7067c4b52043940f8055652",
+    "source": "/private/tmp/vka-dev014-review-ab/evidence-manifest.json",
+    "bytes": 2010
+  },
+  "ab-review/existing-final.log": {
+    "sha256": "dc31d63e64f0bc795322efb66029c7f9481e68410fd904d3041f51736105b85c",
+    "source": "/private/tmp/vka-dev014-review-ab/existing-final.log",
+    "bytes": 500
+  },
+  "ab-review/existing.log": {
+    "sha256": "a7857dc9541eb83a0741159797f4fa40bc2e573e8f673bd5ed69f52bc229930e",
+    "source": "/private/tmp/vka-dev014-review-ab/existing.log",
+    "bytes": 3016
+  },
+  "ab-review/fixture.crt": {
+    "sha256": "f4a868bdacec378640e940252c8f58ba05eaf4344115d066ac22f6b7a3460bab",
+    "source": "/private/tmp/vka-dev014-review-ab/fixture.crt",
+    "bytes": 1159
+  },
+  "ab-review/frozen-hashes.json": {
+    "sha256": "83a7ba3d66936f0ce8bc3ad2fd3a1f0b9e4554326b3a17427f6daede2498341a",
+    "source": "/private/tmp/vka-dev014-review-ab/frozen-hashes.json",
+    "bytes": 1495
+  },
+  "ab-review/hash-check.log": {
+    "sha256": "83a7ba3d66936f0ce8bc3ad2fd3a1f0b9e4554326b3a17427f6daede2498341a",
+    "source": "/private/tmp/vka-dev014-review-ab/hash-check.log",
+    "bytes": 1495
+  },
+  "ab-review/probes-final.log": {
+    "sha256": "953179078ad566db0f9eb5945fbfb5b110f026c75ac233e021294b113ad7d931",
+    "source": "/private/tmp/vka-dev014-review-ab/probes-final.log",
+    "bytes": 35742
+  },
+  "ab-review/probes-sandbox.log": {
+    "sha256": "b9a7cee4390410c0e822d14f63fbeda23fc189c014f77c6500dbd7b615e59855",
+    "source": "/private/tmp/vka-dev014-review-ab/probes-sandbox.log",
+    "bytes": 44350
+  },
+  "ab-review/probes-tls.log": {
+    "sha256": "822ff7656db8e509e38fdad7b6b780dab26e7b7a010a5713f12ad7171b956052",
+    "source": "/private/tmp/vka-dev014-review-ab/probes-tls.log",
+    "bytes": 33429
+  },
+  "ab-review/probes.log": {
+    "sha256": "b9a7cee4390410c0e822d14f63fbeda23fc189c014f77c6500dbd7b615e59855",
+    "source": "/private/tmp/vka-dev014-review-ab/probes.log",
+    "bytes": 44350
+  },
+  "ab-review/probes.py": {
+    "sha256": "0a258cde319b9edece96ae7cca52d813704a27fe9566d2542664f53dbb93313a",
+    "source": "/private/tmp/vka-dev014-review-ab/probes.py",
+    "bytes": 25967
+  },
+  "ab-review/pytest-existing.log": {
+    "sha256": "72b9381dabcec37a1171cb2b329d23c069f3027301384f072d4874fbadd2e68c",
+    "source": "/private/tmp/vka-dev014-review-ab/pytest-existing.log",
+    "bytes": 80
+  },
+  "ab-review/results-final.json": {
+    "sha256": "8c546f8ce8dcad505f3c55f7b3a63a62ed9c1933d6205e1fd8dfa37e2bc0da61",
+    "source": "/private/tmp/vka-dev014-review-ab/results-final.json",
+    "bytes": 47862
+  },
+  "ab-review/results-sandbox.json": {
+    "sha256": "83dde51be8ed69d48a801ed5289518694180703fee86886c401029964756f4c3",
+    "source": "/private/tmp/vka-dev014-review-ab/results-sandbox.json",
+    "bytes": 46972
+  },
+  "ab-review/results-tls-initial.json": {
+    "sha256": "7a8755192daec93ff8d2138530f99fd4429aa69888fdf752f46c11e5e5c7f648",
+    "source": "/private/tmp/vka-dev014-review-ab/results-tls-initial.json",
+    "bytes": 44283
+  },
+  "ab-review/results.json": {
+    "sha256": "8c546f8ce8dcad505f3c55f7b3a63a62ed9c1933d6205e1fd8dfa37e2bc0da61",
+    "source": "/private/tmp/vka-dev014-review-ab/results.json",
+    "bytes": 47862
+  },
+  "ab-review/run_existing.py": {
+    "sha256": "324a800acb2387f4ba3b0c19ba646825dcbfc7ab52f3feb76097b33da78b38b2",
+    "source": "/private/tmp/vka-dev014-review-ab/run_existing.py",
+    "bytes": 1740
+  },
+  "ab-review/tls.cnf": {
+    "sha256": "4bdf92618197b349cf1dab0aed3d59ff4ac7061457680cf8acc84613bfb635b6",
+    "source": "/private/tmp/vka-dev014-review-ab/tls.cnf",
+    "bytes": 308
+  },
+  "ab-review/verify_hashes.py": {
+    "sha256": "0f25645e873c483749b008d8689441e24c1c1bdeb7b7507121df2d1f9e2a8b88",
+    "source": "/private/tmp/vka-dev014-review-ab/verify_hashes.py",
+    "bytes": 1695
+  },
+  "ab-fixes/COMMANDS.md": {
+    "sha256": "70c3fcbf1eb33f059eb929e88c9f47fcdcd948597b5bbaaa41cb25c307ac6b05",
+    "source": "/private/tmp/vka-dev014-ab-fixes/COMMANDS.md",
+    "bytes": 5588
+  },
+  "ab-fixes/RECEIPT.md": {
+    "sha256": "5e02c300a3645ab058fc6c0291436a10ff013eb71c7159c086e2fb6817f6e913",
+    "source": "/private/tmp/vka-dev014-ab-fixes/RECEIPT.md",
+    "bytes": 7608
+  },
+  "ab-fixes/baseline/packages/core/vka_core/source_extract.py": {
+    "sha256": "8e8e43ff1e1b2200ad6dcb4f20d80728c1445d47bf895d3d157d7e8589a9bd43",
+    "source": "/private/tmp/vka-dev014-ab-fixes/baseline/packages/core/vka_core/source_extract.py",
+    "bytes": 9498
+  },
+  "ab-fixes/baseline/packages/core/vka_core/source_fetch.py": {
+    "sha256": "a8ee276f2c538b2b2c6399f9d731e30e83d17e29ce0b754b7f969b01208a93e8",
+    "source": "/private/tmp/vka-dev014-ab-fixes/baseline/packages/core/vka_core/source_fetch.py",
+    "bytes": 16347
+  },
+  "ab-fixes/baseline/packages/core/vka_core/source_parser.py": {
+    "sha256": "73e514008d7b75dc23f251ec23484367ffdd3a6e55c80ee77496c6e0ea325752",
+    "source": "/private/tmp/vka-dev014-ab-fixes/baseline/packages/core/vka_core/source_parser.py",
+    "bytes": 2982
+  },
+  "ab-fixes/baseline/tests/helpers/dev014_pdf.py": {
+    "sha256": "e34f21c7e917427f98d284b7d30738fb6fd1211ae9ad55c724475319aa686cb0",
+    "source": "/private/tmp/vka-dev014-ab-fixes/baseline/tests/helpers/dev014_pdf.py",
+    "bytes": 6066
+  },
+  "ab-fixes/baseline/tests/test_source_extract.py": {
+    "sha256": "82057669f1992f0ef22f92dd4da77b8e8e95bcd5722bafe864d7914b431ddf9d",
+    "source": "/private/tmp/vka-dev014-ab-fixes/baseline/tests/test_source_extract.py",
+    "bytes": 11282
+  },
+  "ab-fixes/baseline/tests/test_source_fetch.py": {
+    "sha256": "53a8c0e30d44ffbd013df3cecf0a02eb981fa6e3e9d5f64cdd1ca3ad0a6ae951",
+    "source": "/private/tmp/vka-dev014-ab-fixes/baseline/tests/test_source_fetch.py",
+    "bytes": 27319
+  },
+  "ab-fixes/baseline/tests/test_source_parser.py": {
+    "sha256": "5286eaf22d1d583de02e9984b7ceb2a253557fdd97e8343f86344338bd4f657f",
+    "source": "/private/tmp/vka-dev014-ab-fixes/baseline/tests/test_source_parser.py",
+    "bytes": 10265
+  },
+  "ab-fixes/baseline-manifest.json": {
+    "sha256": "9225664ebdae5588811fa5c1d0d8827e4cc2ccea874e29cfa6b0483341ba5934",
+    "source": "/private/tmp/vka-dev014-ab-fixes/baseline-manifest.json",
+    "bytes": 1303
+  },
+  "ab-fixes/cert.log": {
+    "sha256": "b72e32f6e30bb391d95a2052087b67d12fb4c06422cba8e7423d6e04267bd0cd",
+    "source": "/private/tmp/vka-dev014-ab-fixes/cert.log",
+    "bytes": 187
+  },
+  "ab-fixes/changes.patch": {
+    "sha256": "c44741aa71d37f4a03221fde3fd3156f830b915ac6d6450ecb1f7336f507c398",
+    "source": "/private/tmp/vka-dev014-ab-fixes/changes.patch",
+    "bytes": 24924
+  },
+  "ab-fixes/environment.json": {
+    "sha256": "62e4b926b9e705286c061702114163abe727208f17ec45248be250fec5d07d72",
+    "source": "/private/tmp/vka-dev014-ab-fixes/environment.json",
+    "bytes": 200
+  },
+  "ab-fixes/evidence-manifest.json": {
+    "sha256": "5434afdd0165cc0b0a843f7623b8678552e03262673e610496caf45564b74fb8",
+    "source": "/private/tmp/vka-dev014-ab-fixes/evidence-manifest.json",
+    "bytes": 4824
+  },
+  "ab-fixes/existing-after-first.log": {
+    "sha256": "c45c300068f7f73efdd7dc1f2d829a547ee91c139641e1687d6d0070de2ae5a1",
+    "source": "/private/tmp/vka-dev014-ab-fixes/existing-after-first.log",
+    "bytes": 2047315
+  },
+  "ab-fixes/existing-after-second.log": {
+    "sha256": "f3a65d5a955096da5ca2d83b99a5bfca1642c44877a0c497901d0e4acb4a950f",
+    "source": "/private/tmp/vka-dev014-ab-fixes/existing-after-second.log",
+    "bytes": 660
+  },
+  "ab-fixes/existing-before.log": {
+    "sha256": "ae83ca27381df4c2e21dac8b3b45b2817f808165415df01427311ebbac0b248f",
+    "source": "/private/tmp/vka-dev014-ab-fixes/existing-before.log",
+    "bytes": 500
+  },
+  "ab-fixes/existing-tmp-32991/test_real_cli_never_reads_dote0/sitecustomize.py": {
+    "sha256": "a186425d4dac0f8d678ee037337bff6cb656ebc97ace3f3421291aa321cc1b44",
+    "source": "/private/tmp/vka-dev014-ab-fixes/existing-tmp-32991/test_real_cli_never_reads_dote0/sitecustomize.py",
+    "bytes": 37
+  },
+  "ab-fixes/fixture.crt": {
+    "sha256": "c89727dd1be13ec9f606e5eef496464c6ccc5572ef9f491487a61a6f2079c3cd",
+    "source": "/private/tmp/vka-dev014-ab-fixes/fixture.crt",
+    "bytes": 1159
+  },
+  "ab-fixes/format-final.log": {
+    "sha256": "f114d83b30c5c657ee43a847a45bafccaea255d82673feb87c26d252c61e29c1",
+    "source": "/private/tmp/vka-dev014-ab-fixes/format-final.log",
+    "bytes": 26
+  },
+  "ab-fixes/format-write.log": {
+    "sha256": "0e3227a0576bf4b1300048e70321b65f0c0078106a8c61ad1f3e4e7a641e0bd2",
+    "source": "/private/tmp/vka-dev014-ab-fixes/format-write.log",
+    "bytes": 43
+  },
+  "ab-fixes/frozen/packages/core/vka_core/source_extract.py": {
+    "sha256": "2990a37445a8e28b6a35d913129b92cff4674f3acf2ea604d3dd32d02f57af65",
+    "source": "/private/tmp/vka-dev014-ab-fixes/frozen/packages/core/vka_core/source_extract.py",
+    "bytes": 12731
+  },
+  "ab-fixes/frozen/packages/core/vka_core/source_fetch.py": {
+    "sha256": "82bb9e6d8cec9d3060410d6c9e1dc6638ef809b76ade9dc6089c5ef3c83cae71",
+    "source": "/private/tmp/vka-dev014-ab-fixes/frozen/packages/core/vka_core/source_fetch.py",
+    "bytes": 18935
+  },
+  "ab-fixes/frozen/tests/helpers/dev014_pdf.py": {
+    "sha256": "eb65ce80a63bfb54021a6de00ba33bfa6f2dd437eaf1e1bf62d7b189ab55b125",
+    "source": "/private/tmp/vka-dev014-ab-fixes/frozen/tests/helpers/dev014_pdf.py",
+    "bytes": 9868
+  },
+  "ab-fixes/frozen/tests/test_source_extract.py": {
+    "sha256": "1b182a5d9271c4decbf713448fcc69b1a402dfb918747c1d21b17df62eb8667e",
+    "source": "/private/tmp/vka-dev014-ab-fixes/frozen/tests/test_source_extract.py",
+    "bytes": 16309
+  },
+  "ab-fixes/frozen/tests/test_source_fetch.py": {
+    "sha256": "ecafe83a423c9f7b35a041dc4c4b64cc3e2d44c48809117cd34db2225670c70b",
+    "source": "/private/tmp/vka-dev014-ab-fixes/frozen/tests/test_source_fetch.py",
+    "bytes": 30120
+  },
+  "ab-fixes/frozen-hashes.json": {
+    "sha256": "b8f59ebb788c323208fde43277d388806c75dd5ceb007a3eab7e6cc7bb885db8",
+    "source": "/private/tmp/vka-dev014-ab-fixes/frozen-hashes.json",
+    "bytes": 1024
+  },
+  "ab-fixes/hash-check-final.log": {
+    "sha256": "cff40c97b0c42b6081bc3667e2a47819215cad39a0d461c542391d189572ddb1",
+    "source": "/private/tmp/vka-dev014-ab-fixes/hash-check-final.log",
+    "bytes": 150
+  },
+  "ab-fixes/lint-final.log": {
+    "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "source": "/private/tmp/vka-dev014-ab-fixes/lint-final.log",
+    "bytes": 19
+  },
+  "ab-fixes/lint-first.log": {
+    "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "source": "/private/tmp/vka-dev014-ab-fixes/lint-first.log",
+    "bytes": 19
+  },
+  "ab-fixes/probes-after-first.log": {
+    "sha256": "03a016794abd7c905d2b3096e7589ffaa1cdda5a7bf095033a5e45d16fdae62c",
+    "source": "/private/tmp/vka-dev014-ab-fixes/probes-after-first.log",
+    "bytes": 22662
+  },
+  "ab-fixes/probes-before-sandbox.log": {
+    "sha256": "fed52a4b80c29d67dcb165854635cb9b886594b06a738ee110cf8d0100aa65fa",
+    "source": "/private/tmp/vka-dev014-ab-fixes/probes-before-sandbox.log",
+    "bytes": 51212
+  },
+  "ab-fixes/probes-before.log": {
+    "sha256": "cbac1b5ddd4b69913beeb2892d8d14092ab7b0fe734a76c72295c3187b1ec67c",
+    "source": "/private/tmp/vka-dev014-ab-fixes/probes-before.log",
+    "bytes": 35690
+  },
+  "ab-fixes/probes.py": {
+    "sha256": "42e543486c3a4e69cf565f17bbae2f8d18d7dea8314003be95197e930a8a9f49",
+    "source": "/private/tmp/vka-dev014-ab-fixes/probes.py",
+    "bytes": 25966
+  },
+  "ab-fixes/pytest-existing-32991.log": {
+    "sha256": "72b9381dabcec37a1171cb2b329d23c069f3027301384f072d4874fbadd2e68c",
+    "source": "/private/tmp/vka-dev014-ab-fixes/pytest-existing-32991.log",
+    "bytes": 80
+  },
+  "ab-fixes/pytest-existing.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "/private/tmp/vka-dev014-ab-fixes/pytest-existing.log",
+    "bytes": 0
+  },
+  "ab-fixes/results-after-first.json": {
+    "sha256": "55f607d3227f35c100e99bec25e604aa500197f636131616991b66be0dab9db6",
+    "source": "/private/tmp/vka-dev014-ab-fixes/results-after-first.json",
+    "bytes": 36358
+  },
+  "ab-fixes/results-before-sandbox.json": {
+    "sha256": "785fe79fbd5febc0394942c7dc717a9b143384a95a73d6fb9b5bac6590b6f8de",
+    "source": "/private/tmp/vka-dev014-ab-fixes/results-before-sandbox.json",
+    "bytes": 54432
+  },
+  "ab-fixes/results-before.json": {
+    "sha256": "20dba539db1c2abe0bb9faaacaa91c80bd854511164c43240afd68e110c4c281",
+    "source": "/private/tmp/vka-dev014-ab-fixes/results-before.json",
+    "bytes": 47810
+  },
+  "ab-fixes/results.json": {
+    "sha256": "55f607d3227f35c100e99bec25e604aa500197f636131616991b66be0dab9db6",
+    "source": "/private/tmp/vka-dev014-ab-fixes/results.json",
+    "bytes": 36358
+  },
+  "ab-fixes/run_existing.py": {
+    "sha256": "bfc08eeba58532ffd6845b6fb1ce701713df11b602a18171d5bf90bf140b5fa0",
+    "source": "/private/tmp/vka-dev014-ab-fixes/run_existing.py",
+    "bytes": 1739
+  },
+  "ab-fixes/run_regression.py": {
+    "sha256": "f6ecfde630e3369872932479b3bf9c1b9e93b239032eb90ca914f8fa880a6392",
+    "source": "/private/tmp/vka-dev014-ab-fixes/run_regression.py",
+    "bytes": 1788
+  },
+  "ab-fixes/tls.cnf": {
+    "sha256": "4bdf92618197b349cf1dab0aed3d59ff4ac7061457680cf8acc84613bfb635b6",
+    "source": "/private/tmp/vka-dev014-ab-fixes/tls.cnf",
+    "bytes": 308
+  },
+  "ab-fixes/verification.json": {
+    "sha256": "03c18a5ec84882c335d6961ae348106868320f2d16cab48db0d990bf6d87b886",
+    "source": "/private/tmp/vka-dev014-ab-fixes/verification.json",
+    "bytes": 852
+  },
+  "ab-fixes/verify_frozen.py": {
+    "sha256": "de0fa20a7402ebd7a2a7eec3a5f8f443791125d725a3d567fe0831160b9d6f4e",
+    "source": "/private/tmp/vka-dev014-ab-fixes/verify_frozen.py",
+    "bytes": 1067
+  },
+  "fetch-supervisor/RECEIPT.md": {
+    "sha256": "2fc25983affa6d40c1f7804ff869c588c23b3100add7f7902392ba9009cd83fb",
+    "source": "/private/tmp/vka-dev014-fetch-supervisor/RECEIPT.md",
+    "bytes": 9342
+  },
+  "http-author/RECEIPT.md": {
+    "sha256": "cd41a2c212dd66974ba23b1b46008406e98fd6fad5b7b3f471cd48fb307d12b3",
+    "source": "/private/tmp/vka-dev014-http/RECEIPT.md",
+    "bytes": 7182
+  },
+  "http-review/REVIEW.md": {
+    "sha256": "f9c2f3c3284cce7f4f68122043054261d7e7852cfc0e0c76bcce274c843bb450",
+    "source": "/private/tmp/vka-dev014-review-http/REVIEW.md",
+    "bytes": 14984
+  },
+  "http-review/hashes-after.json": {
+    "sha256": "b00e7d4b794c6e1d100d0b13a7dcb7cfc02386870e43fa4dc2048c532c8230c9",
+    "source": "/private/tmp/vka-dev014-review-http/hashes-after.json",
+    "bytes": 1182
+  },
+  "http-review/hashes-before.json": {
+    "sha256": "b00e7d4b794c6e1d100d0b13a7dcb7cfc02386870e43fa4dc2048c532c8230c9",
+    "source": "/private/tmp/vka-dev014-review-http/hashes-before.json",
+    "bytes": 1182
+  },
+  "http-review/hashes-final-observed.json": {
+    "sha256": "b00e7d4b794c6e1d100d0b13a7dcb7cfc02386870e43fa4dc2048c532c8230c9",
+    "source": "/private/tmp/vka-dev014-review-http/hashes-final-observed.json",
+    "bytes": 1182
+  },
+  "http-review/hashes-second-pass.json": {
+    "sha256": "ce142ec3f3c78a86c98f60a5ee70fd5820d4bcf1652ec751beb61ac590e6584f",
+    "source": "/private/tmp/vka-dev014-review-http/hashes-second-pass.json",
+    "bytes": 1182
+  },
+  "http-review/independent-first-pass.log": {
+    "sha256": "6c8b1a0c3f4fa33b78ecf239ec106c5c108fecec8052ce3df05dcf1d54ab870a",
+    "source": "/private/tmp/vka-dev014-review-http/independent-first-pass.log",
+    "bytes": 99
+  },
+  "http-review/independent-second-pass.log": {
+    "sha256": "5f42c10a19244c90bae664d4af1e760640ba1b0a6fbbe08a38fcc432b9757387",
+    "source": "/private/tmp/vka-dev014-review-http/independent-second-pass.log",
+    "bytes": 99
+  },
+  "http-review/independent.log": {
+    "sha256": "372c1c0c21abfaa7b0d2fc428e6a309d469b5acd8f6dd72dd0968c43871aa097",
+    "source": "/private/tmp/vka-dev014-review-http/independent.log",
+    "bytes": 99
+  },
+  "http-review/initdb-sandbox-denied.log": {
+    "sha256": "96c40b40deeb1484a13b1122c59f4a60080ff170a5394e81d4198def6636710a",
+    "source": "/private/tmp/vka-dev014-review-http/initdb-sandbox-denied.log",
+    "bytes": 980
+  },
+  "http-review/initdb.log": {
+    "sha256": "46f8a509b4170ae6186798a47dec756ba9d1b66dbc72724dd140f01cfa4c5f16",
+    "source": "/private/tmp/vka-dev014-review-http/initdb.log",
+    "bytes": 901
+  },
+  "http-review/pg-start.log": {
+    "sha256": "66afd0411ccc09366e99fdd99b85f21899c8d2d064f5835126859618802153ad",
+    "source": "/private/tmp/vka-dev014-review-http/pg-start.log",
+    "bytes": 52
+  },
+  "http-review/pg-stop.log": {
+    "sha256": "ca19178a35ab4153b75b494963b66ce8243e1b94c173107c87b44d09db23652d",
+    "source": "/private/tmp/vka-dev014-review-http/pg-stop.log",
+    "bytes": 56
+  },
+  "http-review/pipeline-first-pass.log": {
+    "sha256": "6b48ab69b8026bf5046aa8ee029bbae67c7d08fc9abbdfd26157cbe4523bb611",
+    "source": "/private/tmp/vka-dev014-review-http/pipeline-first-pass.log",
+    "bytes": 98
+  },
+  "http-review/pipeline-second-pass.log": {
+    "sha256": "0ada2f5be2fec1d33e7de48eeb2c35d5b28217fabe8e7b3929e6227ac257e9f1",
+    "source": "/private/tmp/vka-dev014-review-http/pipeline-second-pass.log",
+    "bytes": 98
+  },
+  "http-review/pipeline.log": {
+    "sha256": "33cf0287e24734f1033854c35b43302e418a29201db0592b690aa8f5cf0b95ff",
+    "source": "/private/tmp/vka-dev014-review-http/pipeline.log",
+    "bytes": 98
+  },
+  "http-review/postgres-latest.log": {
+    "sha256": "c3d0dc46015b86619932ee137355de928f4595bfa7ea9db1ed64162fb0784480",
+    "source": "/private/tmp/vka-dev014-review-http/postgres-latest.log",
+    "bytes": 7667
+  },
+  "http-review/postgres-locale-failed.log": {
+    "sha256": "ad7eae6311db771fd9aa81b6741928234b3dc526cdd646f753e473bb0cab3100",
+    "source": "/private/tmp/vka-dev014-review-http/postgres-locale-failed.log",
+    "bytes": 576
+  },
+  "http-review/response-uri-boundary.json": {
+    "sha256": "679b9e6da0fd161ce5062599a0230252cbc2dbc63afd9a5d32bbb5ab35cf6831",
+    "source": "/private/tmp/vka-dev014-review-http/response-uri-boundary.json",
+    "bytes": 329
+  },
+  "http-review/run_review.py": {
+    "sha256": "b080f2169f6919f6421b1f145a5e75a26c62cf44f78c2f2c7ca24e3f4dd3dc9e",
+    "source": "/private/tmp/vka-dev014-review-http/run_review.py",
+    "bytes": 3130
+  },
+  "http-review/test_asgi_boundaries.py": {
+    "sha256": "94383d333c7949e57476b5010eb51db9acd0c45a98847d44268836a1bbb1ad77",
+    "source": "/private/tmp/vka-dev014-review-http/test_asgi_boundaries.py",
+    "bytes": 7330
+  },
+  "http-review/test_independent.py": {
+    "sha256": "8b726a9a265b37ef16c908aca31a1dfcdb60f4b930271cdf84663be219cbadc9",
+    "source": "/private/tmp/vka-dev014-review-http/test_independent.py",
+    "bytes": 15165
+  },
+  "pg-review/RETEST.md": {
+    "sha256": "2fb43b830c7abd6318545b4b85a3dadf1bbd74b112637a83d5c6b96c70cdd135",
+    "source": "/private/tmp/vka-dev014-review-pg/RETEST.md",
+    "bytes": 8287
+  },
+  "pg-review/REVIEW.md": {
+    "sha256": "cf1aa2fa6e8bbe750f12dc084a6b694a7eb62af0c35fedd514916ab6c51a6c1d",
+    "source": "/private/tmp/vka-dev014-review-pg/REVIEW.md",
+    "bytes": 11463
+  },
+  "pg-review/additional-and-pipeline-pg.log": {
+    "sha256": "46d855438dcc2f6adf5ad1efd7a7116e731aa0d27864b70f7f6d3f2a9c3da2d2",
+    "source": "/private/tmp/vka-dev014-review-pg/additional-and-pipeline-pg.log",
+    "bytes": 19002
+  },
+  "pg-review/corrected-pdf-exact.json": {
+    "sha256": "a7ab4588c1d5c9d44370cfcbde527ab65f909aa8ca4da38cdc7bf31aca7bf0dc",
+    "source": "/private/tmp/vka-dev014-review-pg/corrected-pdf-exact.json",
+    "bytes": 542
+  },
+  "pg-review/corrected-pdf-parser.json": {
+    "sha256": "8b89f1ff6ffced12f76cd37f42ca9b267bd1d63587853dd7dbbd5ad5bddffb30",
+    "source": "/private/tmp/vka-dev014-review-pg/corrected-pdf-parser.json",
+    "bytes": 34
+  },
+  "pg-review/evidence-sha256.json": {
+    "sha256": "b9f1bed0859cde6cc60661ec3b9edf628107921cb52a64dbf1025a750879d09a",
+    "source": "/private/tmp/vka-dev014-review-pg/evidence-sha256.json",
+    "bytes": 2790
+  },
+  "pg-review/hashes-after.json": {
+    "sha256": "3d1affb807f470795b03835d8de4a26981d7d6919b556f1bb251d026578b9ece",
+    "source": "/private/tmp/vka-dev014-review-pg/hashes-after.json",
+    "bytes": 570
+  },
+  "pg-review/hashes-before.json": {
+    "sha256": "3d1affb807f470795b03835d8de4a26981d7d6919b556f1bb251d026578b9ece",
+    "source": "/private/tmp/vka-dev014-review-pg/hashes-before.json",
+    "bytes": 570
+  },
+  "pg-review/independent-pg.log": {
+    "sha256": "75147b4bfae9c2058418d5cf298ace5432bcce2110efaf8d6bd07c8729e76689",
+    "source": "/private/tmp/vka-dev014-review-pg/independent-pg.log",
+    "bytes": 5371
+  },
+  "pg-review/original-regression-pg.log": {
+    "sha256": "e887870a8953e75d28768968829a3a7a3cf1654f3413437588c22cafbcefc429",
+    "source": "/private/tmp/vka-dev014-review-pg/original-regression-pg.log",
+    "bytes": 8993
+  },
+  "pg-review/original-regression-retry.log": {
+    "sha256": "64a6b37ccadbdd3ecd80119f5f9f7398cc8a750881a6561c59164a472ab7b6f6",
+    "source": "/private/tmp/vka-dev014-review-pg/original-regression-retry.log",
+    "bytes": 1246
+  },
+  "pg-review/original-regression.log": {
+    "sha256": "aa774abb0da3988cef9fa47b0fb47cf1a3b9ddeb4b4963fcb0aba1d211588515",
+    "source": "/private/tmp/vka-dev014-review-pg/original-regression.log",
+    "bytes": 751
+  },
+  "pg-review/retest/evidence-sha256.json": {
+    "sha256": "2a55342eca5d5df74faeb0847dae81a51dbf92f2af33fec24e660d2e91f70348",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/evidence-sha256.json",
+    "bytes": 2451
+  },
+  "pg-review/retest/extracted-probes-pg.log": {
+    "sha256": "56ce9f14ec9b38e540ac322a117b822bc90854284534b68c1bd9ff2b91118fc1",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/extracted-probes-pg.log",
+    "bytes": 1110
+  },
+  "pg-review/retest/full-96-pg.log": {
+    "sha256": "904481b9a4473215a3d32ecaec88533586b71a3521371363cfe62934713a5d66",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/full-96-pg.log",
+    "bytes": 11131
+  },
+  "pg-review/retest/hashes-after.json": {
+    "sha256": "d56ee4df2e5b1418a6a1d5fbc21110f947ce303f9e9d02cba0bc9934bafdda67",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/hashes-after.json",
+    "bytes": 570
+  },
+  "pg-review/retest/hashes-before.json": {
+    "sha256": "d56ee4df2e5b1418a6a1d5fbc21110f947ce303f9e9d02cba0bc9934bafdda67",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/hashes-before.json",
+    "bytes": 570
+  },
+  "pg-review/retest/original-tests-copy-check.json": {
+    "sha256": "2c2c2af0492b4f42e4560a32bb4aee25ccdefaa06105b47ff2d0edad0c168f51",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/original-tests-copy-check.json",
+    "bytes": 219
+  },
+  "pg-review/retest/probe-adaptation.diff": {
+    "sha256": "7e933af130587b6da803daf4da98aa522b1901a9ed85a23e7b09dd3e2431c94a",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/probe-adaptation.diff",
+    "bytes": 899
+  },
+  "pg-review/retest/snapshot/packages/core/vka_core/import_jobs.py": {
+    "sha256": "bb92423f510b59b37e91ea081397ab9e6e25eb6f94152abc7481dc7cb9942c95",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/snapshot/packages/core/vka_core/import_jobs.py",
+    "bytes": 21964
+  },
+  "pg-review/retest/snapshot/packages/core/vka_core/queue.py": {
+    "sha256": "a6891c1db5d0d245423b32644f2fe17efaaac21b04c62c893877c8a283c7c235",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/snapshot/packages/core/vka_core/queue.py",
+    "bytes": 10797
+  },
+  "pg-review/retest/snapshot/packages/core/vka_core/source_jobs.py": {
+    "sha256": "d05f9228ba770f3ed5cc547bbce67a9e698b8cd35f08715b9b133430c0e2df8a",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/snapshot/packages/core/vka_core/source_jobs.py",
+    "bytes": 28442
+  },
+  "pg-review/retest/snapshot/packages/core/vka_core/sql/003_source_collection.sql": {
+    "sha256": "16c5a255fe88ec95d36e07ca2d0bc0247cff21cef55a59505388db3558dc6ed2",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/snapshot/packages/core/vka_core/sql/003_source_collection.sql",
+    "bytes": 4029
+  },
+  "pg-review/retest/snapshot/tests/integration/test_source_jobs_pg.py": {
+    "sha256": "8bdb82e559bc246cf78636bd039bb0a837bdf35fb295551d221925cab57c9504",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/snapshot/tests/integration/test_source_jobs_pg.py",
+    "bytes": 12199
+  },
+  "pg-review/retest/tests/conftest.py": {
+    "sha256": "4cbe69fbf591e01221e88abbc5cde8f32fbb386ade0c4dc656e2db5c4bd755bb",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/tests/conftest.py",
+    "bytes": 1568
+  },
+  "pg-review/retest/tests/test_import_independent_pg.py": {
+    "sha256": "667d7829a90e085a6c81ec20d71698f77c030193ac1d78d474d4db822e961490",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/tests/test_import_independent_pg.py",
+    "bytes": 5656
+  },
+  "pg-review/retest/tests/test_import_jobs_pg.py": {
+    "sha256": "08adea557f22c7f4617c7f792c4b9b1656b2d2f21f090d5abc6e6e0e4920a1eb",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/tests/test_import_jobs_pg.py",
+    "bytes": 13708
+  },
+  "pg-review/retest/tests/test_import_remaining_boundaries_pg.py": {
+    "sha256": "4f798b8a68a667dd71a6c39072c934b5668d0fc401d837836d4552ed3f6edd6b",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/tests/test_import_remaining_boundaries_pg.py",
+    "bytes": 3225
+  },
+  "pg-review/retest/tests/test_queue.py": {
+    "sha256": "17ffc86d94bc5b6e9b008d572eaa677374bfd054d8a15d487dcdf27a4d67558b",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/tests/test_queue.py",
+    "bytes": 11656
+  },
+  "pg-review/retest/tests/test_queue_review.py": {
+    "sha256": "b20668a16195565b36eb0ba2e58e2598d21a852f373ffd7fb8c1e2209619a9cc",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/tests/test_queue_review.py",
+    "bytes": 4420
+  },
+  "pg-review/retest/tests/test_review_additional.py": {
+    "sha256": "eabdd683383ccaf43d2fa914f32bcc36b26cbff64e64cbf509d961b8ccc3b1c9",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/tests/test_review_additional.py",
+    "bytes": 5237
+  },
+  "pg-review/retest/tests/test_review_independent.py": {
+    "sha256": "d4cdf8f955c9cce5f5c5a91a62066ae755f4a62f9a739c44912b281a6ff0b4fd",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/tests/test_review_independent.py",
+    "bytes": 12553
+  },
+  "pg-review/retest/tests/test_source_fix_regressions_pg.py": {
+    "sha256": "bc054e118d01ccb5c094a27a6ebf4bba3a98124f67d0f91f186ba701ce3b3288",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/tests/test_source_fix_regressions_pg.py",
+    "bytes": 7517
+  },
+  "pg-review/retest/tests/test_source_jobs_pg.py": {
+    "sha256": "8bdb82e559bc246cf78636bd039bb0a837bdf35fb295551d221925cab57c9504",
+    "source": "/private/tmp/vka-dev014-review-pg/retest/tests/test_source_jobs_pg.py",
+    "bytes": 12199
+  },
+  "pg-review/run_pg.py": {
+    "sha256": "7c20f4bd3aa0b0e8fd7f330cf7a232d54b1ae31f9c6cf9cf8e9dbf5091b7ff53",
+    "source": "/private/tmp/vka-dev014-review-pg/run_pg.py",
+    "bytes": 2403
+  },
+  "pg-review/snapshot/packages/core/vka_core/import_jobs.py": {
+    "sha256": "2b196e40ddb048a718456322ca9bc7071c988a4732ad4a14c61cef29337bd4fd",
+    "source": "/private/tmp/vka-dev014-review-pg/snapshot/packages/core/vka_core/import_jobs.py",
+    "bytes": 21481
+  },
+  "pg-review/snapshot/packages/core/vka_core/queue.py": {
+    "sha256": "a6891c1db5d0d245423b32644f2fe17efaaac21b04c62c893877c8a283c7c235",
+    "source": "/private/tmp/vka-dev014-review-pg/snapshot/packages/core/vka_core/queue.py",
+    "bytes": 10797
+  },
+  "pg-review/snapshot/packages/core/vka_core/source_jobs.py": {
+    "sha256": "f520cf47340210aea61c67abc64d279e3e2161d65a55c060ed1ba3bc382d4d38",
+    "source": "/private/tmp/vka-dev014-review-pg/snapshot/packages/core/vka_core/source_jobs.py",
+    "bytes": 27982
+  },
+  "pg-review/snapshot/packages/core/vka_core/sql/003_source_collection.sql": {
+    "sha256": "16c5a255fe88ec95d36e07ca2d0bc0247cff21cef55a59505388db3558dc6ed2",
+    "source": "/private/tmp/vka-dev014-review-pg/snapshot/packages/core/vka_core/sql/003_source_collection.sql",
+    "bytes": 4029
+  },
+  "pg-review/snapshot/tests/integration/test_source_jobs_pg.py": {
+    "sha256": "8bdb82e559bc246cf78636bd039bb0a837bdf35fb295551d221925cab57c9504",
+    "source": "/private/tmp/vka-dev014-review-pg/snapshot/tests/integration/test_source_jobs_pg.py",
+    "bytes": 12199
+  },
+  "pg-review/tests/conftest.py": {
+    "sha256": "4cbe69fbf591e01221e88abbc5cde8f32fbb386ade0c4dc656e2db5c4bd755bb",
+    "source": "/private/tmp/vka-dev014-review-pg/tests/conftest.py",
+    "bytes": 1568
+  },
+  "pg-review/tests/helpers/dev014_pdf.py": {
+    "sha256": "eb65ce80a63bfb54021a6de00ba33bfa6f2dd437eaf1e1bf62d7b189ab55b125",
+    "source": "/private/tmp/vka-dev014-review-pg/tests/helpers/dev014_pdf.py",
+    "bytes": 9868
+  },
+  "pg-review/tests/test_import_independent_pg.py": {
+    "sha256": "667d7829a90e085a6c81ec20d71698f77c030193ac1d78d474d4db822e961490",
+    "source": "/private/tmp/vka-dev014-review-pg/tests/test_import_independent_pg.py",
+    "bytes": 5656
+  },
+  "pg-review/tests/test_import_jobs_pg.py": {
+    "sha256": "08adea557f22c7f4617c7f792c4b9b1656b2d2f21f090d5abc6e6e0e4920a1eb",
+    "source": "/private/tmp/vka-dev014-review-pg/tests/test_import_jobs_pg.py",
+    "bytes": 13708
+  },
+  "pg-review/tests/test_import_remaining_boundaries_pg.py": {
+    "sha256": "4f798b8a68a667dd71a6c39072c934b5668d0fc401d837836d4552ed3f6edd6b",
+    "source": "/private/tmp/vka-dev014-review-pg/tests/test_import_remaining_boundaries_pg.py",
+    "bytes": 3225
+  },
+  "pg-review/tests/test_queue.py": {
+    "sha256": "17ffc86d94bc5b6e9b008d572eaa677374bfd054d8a15d487dcdf27a4d67558b",
+    "source": "/private/tmp/vka-dev014-review-pg/tests/test_queue.py",
+    "bytes": 11656
+  },
+  "pg-review/tests/test_queue_review.py": {
+    "sha256": "b20668a16195565b36eb0ba2e58e2598d21a852f373ffd7fb8c1e2209619a9cc",
+    "source": "/private/tmp/vka-dev014-review-pg/tests/test_queue_review.py",
+    "bytes": 4420
+  },
+  "pg-review/tests/test_review_additional.py": {
+    "sha256": "d2e30354086d9fd232d0188c0656cc27f28b09e1c8b680fc093fbf0b17a43a3c",
+    "source": "/private/tmp/vka-dev014-review-pg/tests/test_review_additional.py",
+    "bytes": 5237
+  },
+  "pg-review/tests/test_review_independent.py": {
+    "sha256": "6b2ba20fc5cb6ad7173db7e80c8f6f93b3b695906870652ae02f15df7b4979a7",
+    "source": "/private/tmp/vka-dev014-review-pg/tests/test_review_independent.py",
+    "bytes": 12553
+  },
+  "pg-review/tests/test_source_jobs_pg.py": {
+    "sha256": "8bdb82e559bc246cf78636bd039bb0a837bdf35fb295551d221925cab57c9504",
+    "source": "/private/tmp/vka-dev014-review-pg/tests/test_source_jobs_pg.py",
+    "bytes": 12199
+  },
+  "pg-review/tests/test_source_pipeline_pg.py": {
+    "sha256": "53ddfc264478c5af69016ef8c915e7a4533d59e3fed1231b9c1765d9af8759b0",
+    "source": "/private/tmp/vka-dev014-review-pg/tests/test_source_pipeline_pg.py",
+    "bytes": 5545
+  },
+  "process-review/AB-RECHECK.md": {
+    "sha256": "92e0fbdb37c86c7e0bc83e7150611855f4a4abca2bda40c397a8f80b9a4f7e2d",
+    "source": "/private/tmp/vka-dev014-review-process/AB-RECHECK.md",
+    "bytes": 6197
+  },
+  "process-review/BRIEF.md": {
+    "sha256": "92c61ad1732c203e96e871d4bfc7d9edb589d12e566083765171ca840074727a",
+    "source": "/private/tmp/vka-dev014-review-process/BRIEF.md",
+    "bytes": 1501
+  },
+  "process-review/PROCESS-REVIEW.md": {
+    "sha256": "e702747ea527895ea64c423daf7f6ed65dcd31a3eab1d25560f92f816f8eb6b4",
+    "source": "/private/tmp/vka-dev014-review-process/PROCESS-REVIEW.md",
+    "bytes": 12680
+  },
+  "process-review/ab-hashes-before.json": {
+    "sha256": "b8f59ebb788c323208fde43277d388806c75dd5ceb007a3eab7e6cc7bb885db8",
+    "source": "/private/tmp/vka-dev014-review-process/ab-hashes-before.json",
+    "bytes": 1024
+  },
+  "process-review/ab-probe-copy.json": {
+    "sha256": "21b8c66e1b25a28af46220f2c4a04c0d2ba023a1c0384e756af3554c2a9981ad",
+    "source": "/private/tmp/vka-dev014-review-process/ab-probe-copy.json",
+    "bytes": 207
+  },
+  "process-review/ab-recheck/fixture.crt": {
+    "sha256": "f4a868bdacec378640e940252c8f58ba05eaf4344115d066ac22f6b7a3460bab",
+    "source": "/private/tmp/vka-dev014-review-process/ab-recheck/fixture.crt",
+    "bytes": 1159
+  },
+  "process-review/ab-recheck/probes.log": {
+    "sha256": "11e6f6f5a0c97811e7b2df2f6ef595dac282f5dd911f573b9febe64d947140fe",
+    "source": "/private/tmp/vka-dev014-review-process/ab-recheck/probes.log",
+    "bytes": 22650
+  },
+  "process-review/ab-recheck/probes.py": {
+    "sha256": "1417a83102c1127a7f3456518c34f36fc9c3a482fea84832ccef76d9b8e30e28",
+    "source": "/private/tmp/vka-dev014-review-process/ab-recheck/probes.py",
+    "bytes": 25983
+  },
+  "process-review/ab-recheck/results.json": {
+    "sha256": "64e615f311014db0eb524238cde465d08740cb0c91761b63cd31c9a1fa061694",
+    "source": "/private/tmp/vka-dev014-review-process/ab-recheck/results.json",
+    "bytes": 36346
+  },
+  "process-review/ab-recheck/tls.cnf": {
+    "sha256": "4bdf92618197b349cf1dab0aed3d59ff4ac7061457680cf8acc84613bfb635b6",
+    "source": "/private/tmp/vka-dev014-review-process/ab-recheck/tls.cnf",
+    "bytes": 308
+  },
+  "process-review/child_fixture.py": {
+    "sha256": "b06bc8fa7ae7d747f130606ad5b269d632453fe4051c03ca52e2fdb1b401fea3",
+    "source": "/private/tmp/vka-dev014-review-process/child_fixture.py",
+    "bytes": 4421
+  },
+  "process-review/evidence-manifest.json": {
+    "sha256": "d99e5476786bf03607b0ef0ac6cea6ebc75a083dcfb7d9306682ed4792a04fdc",
+    "source": "/private/tmp/vka-dev014-review-process/evidence-manifest.json",
+    "bytes": 3258
+  },
+  "process-review/existing-ab-hashes.json": {
+    "sha256": "5fa0c6b6cfac7fe2ad9923bdac72988131e52bbfeb8103fe9c5777e830f9689d",
+    "source": "/private/tmp/vka-dev014-review-process/existing-ab-hashes.json",
+    "bytes": 2303
+  },
+  "process-review/existing-ab-pytest.log": {
+    "sha256": "72b9381dabcec37a1171cb2b329d23c069f3027301384f072d4874fbadd2e68c",
+    "source": "/private/tmp/vka-dev014-review-process/existing-ab-pytest.log",
+    "bytes": 80
+  },
+  "process-review/existing-ab.log": {
+    "sha256": "c91ab8795fe2bdbf2261ba0d316a342e5957059089dd80dd24fa002f74edf4a2",
+    "source": "/private/tmp/vka-dev014-review-process/existing-ab.log",
+    "bytes": 660
+  },
+  "process-review/existing-hashes.json": {
+    "sha256": "fe7775c9d08912837611727b67c48a13eb71128f06134c08dd6ecba6a71b6e64",
+    "source": "/private/tmp/vka-dev014-review-process/existing-hashes.json",
+    "bytes": 2325
+  },
+  "process-review/existing-pytest.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "/private/tmp/vka-dev014-review-process/existing-pytest.log",
+    "bytes": 0
+  },
+  "process-review/existing.log": {
+    "sha256": "585413d8cac3f283d6e36128a0cec8cfa3058f5e23b3bb665b1e1b7266143239",
+    "source": "/private/tmp/vka-dev014-review-process/existing.log",
+    "bytes": 261
+  },
+  "process-review/probes.py": {
+    "sha256": "3e775ca7556690385f8aa1404d9a7951afed4bdfcc42007b1604fe8ed290be90",
+    "source": "/private/tmp/vka-dev014-review-process/probes.py",
+    "bytes": 16713
+  },
+  "process-review/process-probes-initial.log": {
+    "sha256": "0364a18124b2c67e663f11919c0a4ac0c658ebd952c45c0372de6e628f97c468",
+    "source": "/private/tmp/vka-dev014-review-process/process-probes-initial.log",
+    "bytes": 29281
+  },
+  "process-review/process-probes.log": {
+    "sha256": "b35272a341306b4ba8df3bcbcc728870f82ac212f3ac05644f6482af82df3e59",
+    "source": "/private/tmp/vka-dev014-review-process/process-probes.log",
+    "bytes": 30250
+  },
+  "process-review/process-results-initial.json": {
+    "sha256": "92804ad48802894158a6af370e146a267d529a1ee99fd9f8ef9aa1cd28453d17",
+    "source": "/private/tmp/vka-dev014-review-process/process-results-initial.json",
+    "bytes": 49940
+  },
+  "process-review/process-results.json": {
+    "sha256": "06156e91d1c7d5e166146322fcb3ab078b2c64bbe938d935119a35c3e213530a",
+    "source": "/private/tmp/vka-dev014-review-process/process-results.json",
+    "bytes": 51649
+  },
+  "process-review/retest-parser-20261105/RETEST.md": {
+    "sha256": "31f3b55bcd76b2d62c988eaeff714e09714eed18dc7c48a3a6a984cc128107cb",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/RETEST.md",
+    "bytes": 5526
+  },
+  "process-review/retest-parser-20261105/child_fixture.py": {
+    "sha256": "b06bc8fa7ae7d747f130606ad5b269d632453fe4051c03ca52e2fdb1b401fea3",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/child_fixture.py",
+    "bytes": 4421
+  },
+  "process-review/retest-parser-20261105/evidence-manifest.json": {
+    "sha256": "1f3796c5b8680040ea9f96d83958d36e29e17d9d58e6208817924883dc428c5a",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/evidence-manifest.json",
+    "bytes": 1821
+  },
+  "process-review/retest-parser-20261105/existing-hashes.json": {
+    "sha256": "a33c6088c39c74d1b7889c4d2de07d56cba79d0cbaa977a69115b7ea940c81e3",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/existing-hashes.json",
+    "bytes": 2325
+  },
+  "process-review/retest-parser-20261105/existing-pytest.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/existing-pytest.log",
+    "bytes": 0
+  },
+  "process-review/retest-parser-20261105/existing.log": {
+    "sha256": "fcbce4e7eef2ff88b69e83d8cf43868170be58f2af7f39473bfe1aa6833d8cbe",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/existing.log",
+    "bytes": 261
+  },
+  "process-review/retest-parser-20261105/probes.py": {
+    "sha256": "8783e79a75d8e24cd0e90f7076eab69828feff22da06c86e1596cb3cbc7098df",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/probes.py",
+    "bytes": 16736
+  },
+  "process-review/retest-parser-20261105/process-probes.log": {
+    "sha256": "8364489e4dbe198e50b1ec79ae17c806c34bb38fafd624e47b1e91a2b66a80d3",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/process-probes.log",
+    "bytes": 29558
+  },
+  "process-review/retest-parser-20261105/process-results.json": {
+    "sha256": "727fe76c8885849853d791288a33ac441fb8f30ce7b20c548aa8b4eb42ce3202",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/process-results.json",
+    "bytes": 51281
+  },
+  "process-review/retest-parser-20261105/run_existing.py": {
+    "sha256": "2d2a566cf5b20ac6e6e4691fae0eca373febd41941ee6fecf9bc7b9f539cad0f",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/run_existing.py",
+    "bytes": 2235
+  },
+  "process-review/retest-parser-20261105/verification-after.json": {
+    "sha256": "0c7c4c62b14bc7343634d9ee48a15597e0d74a7254813be667a4718bbe55e38e",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/verification-after.json",
+    "bytes": 3638
+  },
+  "process-review/retest-parser-20261105/verification-before.json": {
+    "sha256": "1488fec13f2e233a1b48f7c7ae40843b3342a518bcfdb8631e0b998ce00bb518",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/verification-before.json",
+    "bytes": 2419
+  },
+  "process-review/retest-parser-20261105/watchdog-fstat-results.json": {
+    "sha256": "a3fc2baee35c72ffe0c5522680ed48d883867c7aed155a216a6bd46f057d89a2",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/watchdog-fstat-results.json",
+    "bytes": 577
+  },
+  "process-review/retest-parser-20261105/watchdog-fstat.log": {
+    "sha256": "a3fc2baee35c72ffe0c5522680ed48d883867c7aed155a216a6bd46f057d89a2",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/watchdog-fstat.log",
+    "bytes": 577
+  },
+  "process-review/retest-parser-20261105/watchdog_repro.py": {
+    "sha256": "a95bbcfa87bc239426a3f6220ef750186ec978bd9c78071ab8781e21a51f101c",
+    "source": "/private/tmp/vka-dev014-review-process/retest-parser-20261105/watchdog_repro.py",
+    "bytes": 4187
+  },
+  "process-review/run_existing.py": {
+    "sha256": "168444622283b77c4267c35f8e92aacbcd08c8dab53acbb980fbad6ceff07380",
+    "source": "/private/tmp/vka-dev014-review-process/run_existing.py",
+    "bytes": 2212
+  },
+  "process-review/run_existing_ab.py": {
+    "sha256": "986fae78a543e63b5b7239312aab2bc3bc9f97223647d421d39f40ea8a51583b",
+    "source": "/private/tmp/vka-dev014-review-process/run_existing_ab.py",
+    "bytes": 2199
+  },
+  "process-review/verification-final.json": {
+    "sha256": "46c45fd85ec7823a16a126815c64a933d4c3c42a4871fbcf03fe1b714e61d0aa",
+    "source": "/private/tmp/vka-dev014-review-process/verification-final.json",
+    "bytes": 2395
+  },
+  "process-review/verification-final.log": {
+    "sha256": "46c45fd85ec7823a16a126815c64a933d4c3c42a4871fbcf03fe1b714e61d0aa",
+    "source": "/private/tmp/vka-dev014-review-process/verification-final.log",
+    "bytes": 2395
+  },
+  "process-review/verify_recheck.py": {
+    "sha256": "b5f600c936e80ee6b13f2092ee471e21038ab87fd6bfaf27d4f32c94155ca0ae",
+    "source": "/private/tmp/vka-dev014-review-process/verify_recheck.py",
+    "bytes": 2267
+  },
+  "process-review/watchdog-fstat-initial.json": {
+    "sha256": "20516ceacc2bed27a9a0f87f21ca412392b6b47d2dbe7f20556aa3fc68468aa7",
+    "source": "/private/tmp/vka-dev014-review-process/watchdog-fstat-initial.json",
+    "bytes": 1540
+  },
+  "process-review/watchdog-fstat-results.json": {
+    "sha256": "bb2d3364b8e8905a2f4e0e937e657ff3cff40fc265804741e2159d71c23adf5d",
+    "source": "/private/tmp/vka-dev014-review-process/watchdog-fstat-results.json",
+    "bytes": 1540
+  },
+  "process-review/watchdog-fstat.log": {
+    "sha256": "bb2d3364b8e8905a2f4e0e937e657ff3cff40fc265804741e2159d71c23adf5d",
+    "source": "/private/tmp/vka-dev014-review-process/watchdog-fstat.log",
+    "bytes": 1540
+  },
+  "process-review/watchdog_repro.py": {
+    "sha256": "58307381219137f7a7f44ad6fb6e97871c187541ea81ff4f8632b9567242fea5",
+    "source": "/private/tmp/vka-dev014-review-process/watchdog_repro.py",
+    "bytes": 4164
+  },
+  "ui-author/RECEIPT.md": {
+    "sha256": "569f505f3e54413df699cfd98fa2f6d8ec19f46abfe160da81eb948a21057809",
+    "source": "/private/tmp/vka-dev014-ui/RECEIPT.md",
+    "bytes": 9542
+  },
+  "ui-author/before.json": {
+    "sha256": "8a274204ce2528242c52db49e21a532c57e9ca85038a74f396ef552b03c1a864",
+    "source": "/private/tmp/vka-dev014-ui/before.json",
+    "bytes": 1024
+  },
+  "ui-author/npm-build-final.log": {
+    "sha256": "e6a21d06df1d41e88d7182b0aebb0300fd08ae5422097f8e602793e04d53264f",
+    "source": "/private/tmp/vka-dev014-ui/npm-build-final.log",
+    "bytes": 783
+  },
+  "ui-author/npm-build-initial.log": {
+    "sha256": "d0a56a4b603ac3f61c1d579144edadd0807e83db00d15a62a9e4cc5817ec5c11",
+    "source": "/private/tmp/vka-dev014-ui/npm-build-initial.log",
+    "bytes": 783
+  },
+  "ui-author/npm-test-final.log": {
+    "sha256": "931dc2926b2bcb0f3ee68c3d2def2348742e8a071cc058b70777c9bf10d8e44d",
+    "source": "/private/tmp/vka-dev014-ui/npm-test-final.log",
+    "bytes": 300
+  },
+  "ui-author/npm-test-initial.log": {
+    "sha256": "01ce9a76e763575a3d3c03a10dfedc303b4109c8860e4b74b4a9ef93e57599af",
+    "source": "/private/tmp/vka-dev014-ui/npm-test-initial.log",
+    "bytes": 589
+  },
+  "ui-author/source-api-tests-final.log": {
+    "sha256": "f367108c0a8e6f811e4b8c21c6df342ca232acdb57cb2aa2fd3ab772b45e6015",
+    "source": "/private/tmp/vka-dev014-ui/source-api-tests-final.log",
+    "bytes": 237
+  },
+  "ui-author/source-sha256.json": {
+    "sha256": "f606e8257176f150f15a151eabb10ec4c23fe43fa777d02a306f0c32f7d5060d",
+    "source": "/private/tmp/vka-dev014-ui/source-sha256.json",
+    "bytes": 1211
+  },
+  "ui-review/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json": {
+    "sha256": "368d00cd768cefcc5e8058d3a59c6ee0adbc484f164e2513d96407ffced6fcb1",
+    "source": "/private/tmp/vka-dev014-review-ui/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+    "bytes": 368
+  },
+  "ui-review/FIRST-FINDINGS.md": {
+    "sha256": "6ea1c0d06847b1462e67ae9df86513d48aba3b5257f2c40674bd75af224e20c4",
+    "source": "/private/tmp/vka-dev014-review-ui/FIRST-FINDINGS.md",
+    "bytes": 2009
+  },
+  "ui-review/R1.json": {
+    "sha256": "2909be0fdec675f330f7406f6ae5d297ff6ee35d2abd9bc5c47e84ff471d30e7",
+    "source": "/private/tmp/vka-dev014-review-ui/R1.json",
+    "bytes": 564
+  },
+  "ui-review/R2.json": {
+    "sha256": "9aba48a23bb416d24b42ed82ed2f35b68b8a620155c5914aa1a66862311be9f6",
+    "source": "/private/tmp/vka-dev014-review-ui/R2.json",
+    "bytes": 146
+  },
+  "ui-review/R3.json": {
+    "sha256": "ca74ce930cede9edcdd8546b8684f35580dfd28229f2092bf98f633b907f8380",
+    "source": "/private/tmp/vka-dev014-review-ui/R3.json",
+    "bytes": 281
+  },
+  "ui-review/RETEST.md": {
+    "sha256": "c95288c50b878312a5b5cbabee3ea8337b7773dfaed015490d51415fe0def548",
+    "source": "/private/tmp/vka-dev014-review-ui/RETEST.md",
+    "bytes": 8679
+  },
+  "ui-review/REVIEW.md": {
+    "sha256": "911fe02176c1f097215ce35ee42792e02bf6bc984d2dc306ad0e7304888b71d2",
+    "source": "/private/tmp/vka-dev014-review-ui/REVIEW.md",
+    "bytes": 11994
+  },
+  "ui-review/adversarial-final.log": {
+    "sha256": "e4e755d685484bc8d61f7416048adbe92f59c95ba26d39262cd5e9495dcf3f11",
+    "source": "/private/tmp/vka-dev014-review-ui/adversarial-final.log",
+    "bytes": 2561
+  },
+  "ui-review/adversarial-first.log": {
+    "sha256": "235647fa4c5626b95c3161d30e14bc1e1d0c06094bde8e6ec72af6d809eb15e9",
+    "source": "/private/tmp/vka-dev014-review-ui/adversarial-first.log",
+    "bytes": 853
+  },
+  "ui-review/adversarial-second.log": {
+    "sha256": "b4dde0c83fa25d900850da17b166af2365c771078eb944b8bf52ef5a00a63cea",
+    "source": "/private/tmp/vka-dev014-review-ui/adversarial-second.log",
+    "bytes": 884
+  },
+  "ui-review/adversarial-third.log": {
+    "sha256": "bedb8ff0a21a6a2d5b1a0aeabad84076d1ddc3bb896bad6ea45fdead106e6b79",
+    "source": "/private/tmp/vka-dev014-review-ui/adversarial-third.log",
+    "bytes": 3454
+  },
+  "ui-review/adversarial.test.tsx": {
+    "sha256": "210b3aaf5afcb84c00fb0da93eaea24b9ae0fabf43a08670c34c8312a8eefc00",
+    "source": "/private/tmp/vka-dev014-review-ui/adversarial.test.tsx",
+    "bytes": 14225
+  },
+  "ui-review/evidence-sha256.json": {
+    "sha256": "60e2852f1ee8c65478098f1b8f88a8f5c8f77f9ff3f3281ae899af02f19c46bc",
+    "source": "/private/tmp/vka-dev014-review-ui/evidence-sha256.json",
+    "bytes": 1355
+  },
+  "ui-review/npm-build.log": {
+    "sha256": "a08f37db73110810e8c8a17b0520acada7f20292285d9fb2a1ab52a03ff1906a",
+    "source": "/private/tmp/vka-dev014-review-ui/npm-build.log",
+    "bytes": 818
+  },
+  "ui-review/npm-test.log": {
+    "sha256": "bf62a259ca85c310bee6ec6cf092199eda0e07e00e66c561d8a62843a781f872",
+    "source": "/private/tmp/vka-dev014-review-ui/npm-test.log",
+    "bytes": 489
+  },
+  "ui-review/retest-f1f2/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json": {
+    "sha256": "7f490e0a6a51dc9fb2ca8aa95848ee6e33495d40f1c9a3b20347e650b4e7dcd2",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+    "bytes": 226
+  },
+  "ui-review/retest-f1f2/R1.json": {
+    "sha256": "fc8496609f97ae98cb01957a855a2287a9c64441d2352af4b320c60de82ad2a1",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/R1.json",
+    "bytes": 412
+  },
+  "ui-review/retest-f1f2/R2.json": {
+    "sha256": "0cd6fc6c9f94aac9ad379740d8d5d1f161d1472487039782182ff2486abb6fdd",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/R2.json",
+    "bytes": 147
+  },
+  "ui-review/retest-f1f2/R3.json": {
+    "sha256": "9fa003de64bf5d4efad1ac208c6bc79471692a3a7c4c7c27ba1ff1d058ee191a",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/R3.json",
+    "bytes": 324
+  },
+  "ui-review/retest-f1f2/SourcePanel.tsx.review.diff": {
+    "sha256": "c7adc1c388ccc331aef11770468196dbabbf1df34331175b7610530903fafd59",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/SourcePanel.tsx.review.diff",
+    "bytes": 3123
+  },
+  "ui-review/retest-f1f2/adversarial.test.tsx": {
+    "sha256": "e5404ca8c9c21d958dc55112e17ccb52b24b286bb9aca0b9613a100c0d4ac835",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/adversarial.test.tsx",
+    "bytes": 14237
+  },
+  "ui-review/retest-f1f2/api.test.ts.review.diff": {
+    "sha256": "4bef5fd4fa917ecf7afd498ea337894f4c4b7f6d69fe2b5a320f97053b9e430c",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/api.test.ts.review.diff",
+    "bytes": 3738
+  },
+  "ui-review/retest-f1f2/api.ts.review.diff": {
+    "sha256": "72cab0729727453eda20e6fe373ea147201e6781b8968ff57f1dcbacb4e74684",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/api.ts.review.diff",
+    "bytes": 2268
+  },
+  "ui-review/retest-f1f2/author-RECEIPT.md": {
+    "sha256": "85881c327deb248f3522fc5f63c756ce7adb7197d1c91dd5f76e3d92b7d1e1f2",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/author-RECEIPT.md",
+    "bytes": 7496
+  },
+  "ui-review/retest-f1f2/build-output-sha256.json": {
+    "sha256": "5883174a01a3e8ad68fdc4b155ab3715fe57ab543cf75bc23373de9453960f17",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/build-output-sha256.json",
+    "bytes": 299
+  },
+  "ui-review/retest-f1f2/client-inputs-sha256.json": {
+    "sha256": "7c4f99e038db4d76de529b3af6b2e1380b484855e7ff8c14a0d5707f655287f2",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/client-inputs-sha256.json",
+    "bytes": 4125
+  },
+  "ui-review/retest-f1f2/evidence-sha256.json": {
+    "sha256": "1115d1f168d28d7624a2180f37015361b5c3660a483f919692b47a8a488121e3",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/evidence-sha256.json",
+    "bytes": 2318
+  },
+  "ui-review/retest-f1f2/execution-results.json": {
+    "sha256": "556247d7c776ae612baf78c96b4fdc90b22fa8a186c194c0d53aa5d105103668",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/execution-results.json",
+    "bytes": 343
+  },
+  "ui-review/retest-f1f2/final-checks.json": {
+    "sha256": "f98dc92e2003c5d0e84ce38140983848086d984025dcb67d5bab2d31e97fed10",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/final-checks.json",
+    "bytes": 691
+  },
+  "ui-review/retest-f1f2/lifecycle.log": {
+    "sha256": "1d7d58f07b8d400b70f2e76224caa364761fafd468a9d64c81e862a340ab8ade",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/lifecycle.log",
+    "bytes": 595
+  },
+  "ui-review/retest-f1f2/lifecycle.test.tsx": {
+    "sha256": "fcb62b463a2aab2a683d3413b43ea59c90f70ebbe89705c0e7afd315bba025f5",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/lifecycle.test.tsx",
+    "bytes": 8099
+  },
+  "ui-review/retest-f1f2/npm-build.log": {
+    "sha256": "4cf3e89dffc381d922adb7000e18d59a28194661dc3530182deff1664dccc07b",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/npm-build.log",
+    "bytes": 878
+  },
+  "ui-review/retest-f1f2/npm-test.log": {
+    "sha256": "a14180b8b9e92416e8aa7fb80d403b7cd6f0126d901d6ab1f0c4de006e8f79b0",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/npm-test.log",
+    "bytes": 289
+  },
+  "ui-review/retest-f1f2/original-evidence-after.json": {
+    "sha256": "6f7b820c1ddbf40240e3fe6ca6f22e554d98c9297ddc80eea87c38df4c010205",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/original-evidence-after.json",
+    "bytes": 1449
+  },
+  "ui-review/retest-f1f2/original-evidence-before.json": {
+    "sha256": "6f7b820c1ddbf40240e3fe6ca6f22e554d98c9297ddc80eea87c38df4c010205",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/original-evidence-before.json",
+    "bytes": 1449
+  },
+  "ui-review/retest-f1f2/original34.log": {
+    "sha256": "3f68ca2f91b63cd97fb3cf769d73c523fd14bd2b2e020c1345b259af4e864617",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/original34.log",
+    "bytes": 597
+  },
+  "ui-review/retest-f1f2/snapshot-checks.json": {
+    "sha256": "4fc83ff78b619b73c05184de4a7cb7441e66a2a667387c23d9b5579e6dbcc47f",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/snapshot-checks.json",
+    "bytes": 390
+  },
+  "ui-review/retest-f1f2/source-sha256-after.json": {
+    "sha256": "7934900c2a3a1b879845f57c0062ebb3c292809db87a7bda523d549a14d044af",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/source-sha256-after.json",
+    "bytes": 819
+  },
+  "ui-review/retest-f1f2/source-sha256-before.json": {
+    "sha256": "7934900c2a3a1b879845f57c0062ebb3c292809db87a7bda523d549a14d044af",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/source-sha256-before.json",
+    "bytes": 819
+  },
+  "ui-review/retest-f1f2/source.test.tsx.review.diff": {
+    "sha256": "87db2dc0465393ff07c500c0486dca33115d3d10d14cadda0f3bb260a067cf33",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/source.test.tsx.review.diff",
+    "bytes": 9830
+  },
+  "ui-review/retest-f1f2/vitest.config.ts": {
+    "sha256": "dabc61f8d00094d36af354bda6391a4daffaf31757543739e4f89847ee5b76d6",
+    "source": "/private/tmp/vka-dev014-review-ui/retest-f1f2/vitest.config.ts",
+    "bytes": 498
+  },
+  "ui-review/source-sha256-after.json": {
+    "sha256": "1331f78f0106db1fd143319c1363dd5386fa8e1c96a842d8178b840852adf3fe",
+    "source": "/private/tmp/vka-dev014-review-ui/source-sha256-after.json",
+    "bytes": 1304
+  },
+  "ui-review/source-sha256-before.json": {
+    "sha256": "5403b259369f6335632591fdcc6c18e972aae8d40f1a779e07dc175f4bb4a34c",
+    "source": "/private/tmp/vka-dev014-review-ui/source-sha256-before.json",
+    "bytes": 1304
+  },
+  "ui-review/vitest.config.ts": {
+    "sha256": "56541503de5438561503000a86ecd70aeea3d5541fe711c21f606f2d0bca7f42",
+    "source": "/private/tmp/vka-dev014-review-ui/vitest.config.ts",
+    "bytes": 462
+  },
+  "ui-fixes/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json": {
+    "sha256": "309eee688e18ff3e72181bdac17987989215b726fc7a7dbb2e1f5e1b0c8e68c0",
+    "source": "/private/tmp/vka-dev014-ui-fixes/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+    "bytes": 214
+  },
+  "ui-fixes/R1-before.json": {
+    "sha256": "9cef12c29fc825d0591cfd627657ffaf7968cabc31f06fbdcd7fb55769bd359b",
+    "source": "/private/tmp/vka-dev014-ui-fixes/R1-before.json",
+    "bytes": 564
+  },
+  "ui-fixes/R1.json": {
+    "sha256": "5f8a3c66d08f9222584ceaa063d36ea9b281f950f9b34dcf122a37073060ed70",
+    "source": "/private/tmp/vka-dev014-ui-fixes/R1.json",
+    "bytes": 412
+  },
+  "ui-fixes/R2-before.json": {
+    "sha256": "9aba48a23bb416d24b42ed82ed2f35b68b8a620155c5914aa1a66862311be9f6",
+    "source": "/private/tmp/vka-dev014-ui-fixes/R2-before.json",
+    "bytes": 146
+  },
+  "ui-fixes/R2.json": {
+    "sha256": "0cd6fc6c9f94aac9ad379740d8d5d1f161d1472487039782182ff2486abb6fdd",
+    "source": "/private/tmp/vka-dev014-ui-fixes/R2.json",
+    "bytes": 147
+  },
+  "ui-fixes/R3-before.json": {
+    "sha256": "d0b85699ca5bbf21a624e3171a763d3baef8d920960d4e75de05398181b1045f",
+    "source": "/private/tmp/vka-dev014-ui-fixes/R3-before.json",
+    "bytes": 281
+  },
+  "ui-fixes/R3.json": {
+    "sha256": "67c02cbdb34cd3dd936db341567e558c6ad26d4dc97ee33333c1c8b4fd7ee53e",
+    "source": "/private/tmp/vka-dev014-ui-fixes/R3.json",
+    "bytes": 324
+  },
+  "ui-fixes/RECEIPT.md": {
+    "sha256": "85881c327deb248f3522fc5f63c756ce7adb7197d1c91dd5f76e3d92b7d1e1f2",
+    "source": "/private/tmp/vka-dev014-ui-fixes/RECEIPT.md",
+    "bytes": 7496
+  },
+  "ui-fixes/SourcePanel.tsx.patch": {
+    "sha256": "a7a2ca57af525d8547223048fc1051e3a73d1cd2e32e2385eb7fbe6b32a0a157",
+    "source": "/private/tmp/vka-dev014-ui-fixes/SourcePanel.tsx.patch",
+    "bytes": 3125
+  },
+  "ui-fixes/adversarial-before.log": {
+    "sha256": "ce2c1f155f9d3acfcd781c9c5d2c728bddfdfbaa7db2997a806b3a02767cfc9d",
+    "source": "/private/tmp/vka-dev014-ui-fixes/adversarial-before.log",
+    "bytes": 4609
+  },
+  "ui-fixes/adversarial-final.log": {
+    "sha256": "f5c46884ba66624e8706edd567b7a08e520e6743f7f25c9bbce7c2c2fbc06984",
+    "source": "/private/tmp/vka-dev014-ui-fixes/adversarial-final.log",
+    "bytes": 584
+  },
+  "ui-fixes/adversarial-first-after.log": {
+    "sha256": "d66e638d97d85d0a86370fe45d2843e500558d23cdef22c72c36bb3ee8a3b87b",
+    "source": "/private/tmp/vka-dev014-ui-fixes/adversarial-first-after.log",
+    "bytes": 584
+  },
+  "ui-fixes/adversarial-original-baseline.log": {
+    "sha256": "658ffc4f061aa9cbb44c4611ab3e348fcb5036ac636c7fbe7ae81fd61fa1f4a1",
+    "source": "/private/tmp/vka-dev014-ui-fixes/adversarial-original-baseline.log",
+    "bytes": 2588
+  },
+  "ui-fixes/adversarial.test.tsx": {
+    "sha256": "7b72648453809d721aa6d5b5595e09f28373c38d249d8539ed5a3fb4a24a3a4c",
+    "source": "/private/tmp/vka-dev014-ui-fixes/adversarial.test.tsx",
+    "bytes": 14224
+  },
+  "ui-fixes/api.test.ts.patch": {
+    "sha256": "4fb32533123773b2f17705497cae659b4b3a520ac1b6c71c3cee4af0ddf7f7c4",
+    "source": "/private/tmp/vka-dev014-ui-fixes/api.test.ts.patch",
+    "bytes": 3740
+  },
+  "ui-fixes/api.ts.patch": {
+    "sha256": "21771542f33b83d8506251dd4988cbc4b0b323d3269ca21fe65e1c499b866e5d",
+    "source": "/private/tmp/vka-dev014-ui-fixes/api.ts.patch",
+    "bytes": 2270
+  },
+  "ui-fixes/baseline-probe/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json": {
+    "sha256": "260ac3d941570b293034899ce899670d5b16c59ce2f31683dc1418a90917cb34",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-probe/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+    "bytes": 369
+  },
+  "ui-fixes/baseline-probe/R1.json": {
+    "sha256": "aa6e2303fd3182b1a27bf266f2fdc827146f189e6877a224025e51e5bac6c998",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-probe/R1.json",
+    "bytes": 564
+  },
+  "ui-fixes/baseline-probe/R2.json": {
+    "sha256": "9aba48a23bb416d24b42ed82ed2f35b68b8a620155c5914aa1a66862311be9f6",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-probe/R2.json",
+    "bytes": 146
+  },
+  "ui-fixes/baseline-probe/R3.json": {
+    "sha256": "dee0d9b195d5ca2b5868f242829689c67a99013c1f11e51cce85da8cc98c738a",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-probe/R3.json",
+    "bytes": 281
+  },
+  "ui-fixes/baseline-probe/adversarial.test.tsx": {
+    "sha256": "a5464f3ebff2887a57e80c627512fc7fea912c35466efd4021f647f2fdf71ee1",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-probe/adversarial.test.tsx",
+    "bytes": 14231
+  },
+  "ui-fixes/baseline-probe/vitest.config.ts": {
+    "sha256": "6f728f165454b40a9dee02a54ead446e04bc0a40ca606482f8dfaecd92f39b7b",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-probe/vitest.config.ts",
+    "bytes": 498
+  },
+  "ui-fixes/baseline-repo/apps/client/package.json": {
+    "sha256": "1ed1dc37b3653f56e58af52384f28b3353816bb40ff3d83d59ec45e3be4cc49d",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/package.json",
+    "bytes": 621
+  },
+  "ui-fixes/baseline-repo/apps/client/src/App.tsx": {
+    "sha256": "454bbfe49b9ecea610cfdcfbc20a142bccebf5c30778f7d0442ec6d9b9566b4d",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/App.tsx",
+    "bytes": 4606
+  },
+  "ui-fixes/baseline-repo/apps/client/src/ChatPanel.tsx": {
+    "sha256": "bc1c1f34ca3192cb40a7f18698af8b0ea148651b0e3bbc685b3429946e20476a",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/ChatPanel.tsx",
+    "bytes": 17668
+  },
+  "ui-fixes/baseline-repo/apps/client/src/ChatResult.tsx": {
+    "sha256": "59ed1e9ae9bea7bdcaa59792d86efcfd5d8d9f56e5dce31041c2981b8dc3eae5",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/ChatResult.tsx",
+    "bytes": 1763
+  },
+  "ui-fixes/baseline-repo/apps/client/src/ChatSettings.tsx": {
+    "sha256": "b8a85c398da7485e5d0d31784de303554ce028d0853ece0d31d2396b2ba2129f",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/ChatSettings.tsx",
+    "bytes": 9751
+  },
+  "ui-fixes/baseline-repo/apps/client/src/ImportPanel.tsx": {
+    "sha256": "c7438517a255d6b0b07f33c8cc5f44905cd1ff553acd277d9716f3b8c99a8ddf",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/ImportPanel.tsx",
+    "bytes": 7870
+  },
+  "ui-fixes/baseline-repo/apps/client/src/Jobs.tsx": {
+    "sha256": "93c4424ac5737ed90c99e197a1bc3e5f96eeaf5e3a2bf3d45021d3a7cfe2fa1a",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/Jobs.tsx",
+    "bytes": 5443
+  },
+  "ui-fixes/baseline-repo/apps/client/src/MemoryPanel.tsx": {
+    "sha256": "6db3b2317292b13c30c80b23c1ef6c1490511dd96ba0d9f548f1753db0bc2126",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/MemoryPanel.tsx",
+    "bytes": 5420
+  },
+  "ui-fixes/baseline-repo/apps/client/src/ModelOperations.tsx": {
+    "sha256": "2295a595c47a21368013fa8e935f733b14aa46cfd4c8bdd5901558d74e716483",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/ModelOperations.tsx",
+    "bytes": 7009
+  },
+  "ui-fixes/baseline-repo/apps/client/src/SearchPanel.tsx": {
+    "sha256": "c129715522caa7358582a644ecec4f8303e40177afac64cf63c4d3d2cd813fae",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/SearchPanel.tsx",
+    "bytes": 7255
+  },
+  "ui-fixes/baseline-repo/apps/client/src/SourcePanel.tsx": {
+    "sha256": "aad0dde21bc0006e8a319b186250b4c793ed136733d2bec4aaba22e03f18c19c",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/SourcePanel.tsx",
+    "bytes": 22053
+  },
+  "ui-fixes/baseline-repo/apps/client/src/Topics.tsx": {
+    "sha256": "7c303c769a9857eede0967fc62634a3c6ad753df337365fbc7ef946557e3b57e",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/Topics.tsx",
+    "bytes": 5662
+  },
+  "ui-fixes/baseline-repo/apps/client/src/Workspace.tsx": {
+    "sha256": "b3c2307933d134eb7400c2697670f469263e513f184d3bbfd3db2e129aee6284",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/Workspace.tsx",
+    "bytes": 4082
+  },
+  "ui-fixes/baseline-repo/apps/client/src/api.test.ts": {
+    "sha256": "89e3fac28617757f6bbb1500619878be80df8fed91803f0b65bfc22429595b55",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/api.test.ts",
+    "bytes": 11769
+  },
+  "ui-fixes/baseline-repo/apps/client/src/api.ts": {
+    "sha256": "0043aea54ec08b90e815d4b07655dde88a2478c819100fa6e6478023e81e26f8",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/api.ts",
+    "bytes": 9175
+  },
+  "ui-fixes/baseline-repo/apps/client/src/chat-contracts.ts": {
+    "sha256": "58f5a5d0b2bec4eae1a90d19e53aa7a55dc2a47ea96a5f019b6e475f8e40056c",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/chat-contracts.ts",
+    "bytes": 5618
+  },
+  "ui-fixes/baseline-repo/apps/client/src/chat-settings.test.tsx": {
+    "sha256": "0d6b5c8ebef51be555cac467eedb5b3b514087355780ac954665ee1ba46848b1",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/chat-settings.test.tsx",
+    "bytes": 9919
+  },
+  "ui-fixes/baseline-repo/apps/client/src/chat-stream.test.tsx": {
+    "sha256": "969b8c6d54206ae6ca7405f13917b864f0da7a3dd75b982290cc69a6d2c8492e",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/chat-stream.test.tsx",
+    "bytes": 14711
+  },
+  "ui-fixes/baseline-repo/apps/client/src/chat-stream.ts": {
+    "sha256": "c2bcc659963e4aa5cfb8a5cc79271add217f6ad7b98d8624768db8080399310d",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/chat-stream.ts",
+    "bytes": 3624
+  },
+  "ui-fixes/baseline-repo/apps/client/src/chat-test-utils.tsx": {
+    "sha256": "338eac5800887dc9f7343a638d7d6533c694cd2dff1bc8a883f0b1e2ee29158b",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/chat-test-utils.tsx",
+    "bytes": 4653
+  },
+  "ui-fixes/baseline-repo/apps/client/src/chat.test.tsx": {
+    "sha256": "3807fb0d3d042d941e7bca916869e488c8ff9f2a2dd19ea735f49e4d7b29cddf",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/chat.test.tsx",
+    "bytes": 18470
+  },
+  "ui-fixes/baseline-repo/apps/client/src/contracts.ts": {
+    "sha256": "e7fce292b02b31c12dc032c2f12c83c0f26d45470bec0c3c381060e4263bd391",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/contracts.ts",
+    "bytes": 1684
+  },
+  "ui-fixes/baseline-repo/apps/client/src/files.ts": {
+    "sha256": "acaa8fca866d39b9e3959fdee91bf3b72a16faac67e231f1ef29653a3969e3ec",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/files.ts",
+    "bytes": 3143
+  },
+  "ui-fixes/baseline-repo/apps/client/src/import.test.tsx": {
+    "sha256": "94081f24d91a5be59147ffcb4ee8c46bd6b6ca0706d267184a70e5b59caa09cc",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/import.test.tsx",
+    "bytes": 4863
+  },
+  "ui-fixes/baseline-repo/apps/client/src/jobs.test.tsx": {
+    "sha256": "31cdbc7efd12e82c6a5a75fc96df53df26f97b072e4fe76f5f86243e3ac7a882",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/jobs.test.tsx",
+    "bytes": 3021
+  },
+  "ui-fixes/baseline-repo/apps/client/src/main.tsx": {
+    "sha256": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/main.tsx",
+    "bytes": 162
+  },
+  "ui-fixes/baseline-repo/apps/client/src/memory.test.tsx": {
+    "sha256": "d76b58a4a467434f88db031567ee75b546b70decd71e18c2a5108e0ce60d3b63",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/memory.test.tsx",
+    "bytes": 4323
+  },
+  "ui-fixes/baseline-repo/apps/client/src/polling.test.tsx": {
+    "sha256": "3deccf906ee137f0bc344326e4f63db723bb18de752c118df3355850e653719a",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/polling.test.tsx",
+    "bytes": 1412
+  },
+  "ui-fixes/baseline-repo/apps/client/src/search.test.tsx": {
+    "sha256": "783c7a0bf340c76bac1089d15009f0cdc81c7cd0481e5bbba12e1658174abbd0",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/search.test.tsx",
+    "bytes": 4242
+  },
+  "ui-fixes/baseline-repo/apps/client/src/session.test.tsx": {
+    "sha256": "56be5bc7731483a5452a12251dc21d2dd2e57de2b533c42c0f74d6eb67d7a208",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/session.test.tsx",
+    "bytes": 6875
+  },
+  "ui-fixes/baseline-repo/apps/client/src/source-contracts.ts": {
+    "sha256": "0b99a8d1b249dffa60a26d4c467a67678c88932fda7cb7024de920925bf7050a",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/source-contracts.ts",
+    "bytes": 13100
+  },
+  "ui-fixes/baseline-repo/apps/client/src/source.test.tsx": {
+    "sha256": "cd24d5927009d219cad8af22a3e9e0f419e8bdcee53c6a405990c42822d0ec44",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/source.test.tsx",
+    "bytes": 42838
+  },
+  "ui-fixes/baseline-repo/apps/client/src/styles.css": {
+    "sha256": "53d0f236e9c911ab1cff0ffcdc862ee85f8d5b32b5c9d14e7dfde204489f6e97",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/styles.css",
+    "bytes": 19843
+  },
+  "ui-fixes/baseline-repo/apps/client/src/test-setup.ts": {
+    "sha256": "4bf03847ac7b4cf77de21feab353b2386fada1e476bd79e695a90ee5c45b9c64",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/test-setup.ts",
+    "bytes": 337
+  },
+  "ui-fixes/baseline-repo/apps/client/src/test-utils.ts": {
+    "sha256": "e17c4ad3587cf9e5d39c89c6c49df0d16b5a2eac0b2d2ab7c88904a1a8c38ded",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/test-utils.ts",
+    "bytes": 3109
+  },
+  "ui-fixes/baseline-repo/apps/client/src/ui.tsx": {
+    "sha256": "b12d605f26f1ca9abe382910d5969eec7e056b0a3ee8de8e8b23adb85233cbbd",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/ui.tsx",
+    "bytes": 669
+  },
+  "ui-fixes/baseline-repo/apps/client/tsconfig.json": {
+    "sha256": "77bcde0fab065aa696389f3a582c9f746ae1bdd951101d35f604db4aacf72296",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/tsconfig.json",
+    "bytes": 431
+  },
+  "ui-fixes/baseline-repo/apps/client/vite.config.ts": {
+    "sha256": "c75e09b0b1cd1a75d085a3e3cc6c82cc5ac5e9a3201d59d4b89bf3391d3a2e0b",
+    "source": "/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/vite.config.ts",
+    "bytes": 321
+  },
+  "ui-fixes/evidence-sha256.json": {
+    "sha256": "0cd7b470e318134576e2ab5d1fa9abc50c18add5533cf9baf81274e4979b8399",
+    "source": "/private/tmp/vka-dev014-ui-fixes/evidence-sha256.json",
+    "bytes": 4268
+  },
+  "ui-fixes/execution-results.json": {
+    "sha256": "205ee2a23d9c6893bf73fb5e1dcba1613d014c86f47954e3b8e0225796965c5e",
+    "source": "/private/tmp/vka-dev014-ui-fixes/execution-results.json",
+    "bytes": 1217
+  },
+  "ui-fixes/frozen/SourcePanel.tsx": {
+    "sha256": "a464dd610ebd1dc503d47d1dfe7fac903bde7d413b9009c67f3a84b374de26d7",
+    "source": "/private/tmp/vka-dev014-ui-fixes/frozen/SourcePanel.tsx",
+    "bytes": 22421
+  },
+  "ui-fixes/frozen/api.test.ts": {
+    "sha256": "89e3fac28617757f6bbb1500619878be80df8fed91803f0b65bfc22429595b55",
+    "source": "/private/tmp/vka-dev014-ui-fixes/frozen/api.test.ts",
+    "bytes": 11769
+  },
+  "ui-fixes/frozen/api.ts": {
+    "sha256": "a36361584fa313e62bbf5605a5453c85f53dffb76b592a12428be28cd74737cb",
+    "source": "/private/tmp/vka-dev014-ui-fixes/frozen/api.ts",
+    "bytes": 10590
+  },
+  "ui-fixes/frozen/source.test.tsx": {
+    "sha256": "cd24d5927009d219cad8af22a3e9e0f419e8bdcee53c6a405990c42822d0ec44",
+    "source": "/private/tmp/vka-dev014-ui-fixes/frozen/source.test.tsx",
+    "bytes": 42838
+  },
+  "ui-fixes/npm-build-final.log": {
+    "sha256": "19f14914bce207c956fd8227a44a4acb8b2383a4e91207bdf5d024ee5450ef48",
+    "source": "/private/tmp/vka-dev014-ui-fixes/npm-build-final.log",
+    "bytes": 813
+  },
+  "ui-fixes/npm-test-final.log": {
+    "sha256": "deb4fa174f5ec69224b3c1ee6e92a4f1e16a2585225f2144b0526e590777e8c0",
+    "source": "/private/tmp/vka-dev014-ui-fixes/npm-test-final.log",
+    "bytes": 300
+  },
+  "ui-fixes/original/SourcePanel.tsx": {
+    "sha256": "aad0dde21bc0006e8a319b186250b4c793ed136733d2bec4aaba22e03f18c19c",
+    "source": "/private/tmp/vka-dev014-ui-fixes/original/SourcePanel.tsx",
+    "bytes": 22053
+  },
+  "ui-fixes/original/api.test.ts": {
+    "sha256": "735a76cfa4be3edc15a917791e25922f79d6c28682e8ffaaf6aa96adfd21de9a",
+    "source": "/private/tmp/vka-dev014-ui-fixes/original/api.test.ts",
+    "bytes": 8213
+  },
+  "ui-fixes/original/api.ts": {
+    "sha256": "0043aea54ec08b90e815d4b07655dde88a2478c819100fa6e6478023e81e26f8",
+    "source": "/private/tmp/vka-dev014-ui-fixes/original/api.ts",
+    "bytes": 9175
+  },
+  "ui-fixes/original/source.test.tsx": {
+    "sha256": "5c7125d78e20845a62021d41188e5d31f36a6e139847b7a3f930bf09170c72e2",
+    "source": "/private/tmp/vka-dev014-ui-fixes/original/source.test.tsx",
+    "bytes": 33456
+  },
+  "ui-fixes/reference/original-author-RECEIPT.md": {
+    "sha256": "569f505f3e54413df699cfd98fa2f6d8ec19f46abfe160da81eb948a21057809",
+    "source": "/private/tmp/vka-dev014-ui-fixes/reference/original-author-RECEIPT.md",
+    "bytes": 9542
+  },
+  "ui-fixes/reference/review-R1.json": {
+    "sha256": "2909be0fdec675f330f7406f6ae5d297ff6ee35d2abd9bc5c47e84ff471d30e7",
+    "source": "/private/tmp/vka-dev014-ui-fixes/reference/review-R1.json",
+    "bytes": 564
+  },
+  "ui-fixes/reference/review-R2.json": {
+    "sha256": "9aba48a23bb416d24b42ed82ed2f35b68b8a620155c5914aa1a66862311be9f6",
+    "source": "/private/tmp/vka-dev014-ui-fixes/reference/review-R2.json",
+    "bytes": 146
+  },
+  "ui-fixes/reference/review-R3.json": {
+    "sha256": "ca74ce930cede9edcdd8546b8684f35580dfd28229f2092bf98f633b907f8380",
+    "source": "/private/tmp/vka-dev014-ui-fixes/reference/review-R3.json",
+    "bytes": 281
+  },
+  "ui-fixes/reference/review-REVIEW.md": {
+    "sha256": "911fe02176c1f097215ce35ee42792e02bf6bc984d2dc306ad0e7304888b71d2",
+    "source": "/private/tmp/vka-dev014-ui-fixes/reference/review-REVIEW.md",
+    "bytes": 11994
+  },
+  "ui-fixes/reference/review-adversarial-final.log": {
+    "sha256": "e4e755d685484bc8d61f7416048adbe92f59c95ba26d39262cd5e9495dcf3f11",
+    "source": "/private/tmp/vka-dev014-ui-fixes/reference/review-adversarial-final.log",
+    "bytes": 2561
+  },
+  "ui-fixes/regressions-original-baseline.log": {
+    "sha256": "2bb5be94288ebf0e3727da3db134c13f21638fbf0e41e7e4cddd82acfa41b66d",
+    "source": "/private/tmp/vka-dev014-ui-fixes/regressions-original-baseline.log",
+    "bytes": 47302
+  },
+  "ui-fixes/scope-verification.json": {
+    "sha256": "cbe17f33e38d64a87f58d986349ca6a42fdb8f8e718c6d44f02cae565c1d32d9",
+    "source": "/private/tmp/vka-dev014-ui-fixes/scope-verification.json",
+    "bytes": 1806
+  },
+  "ui-fixes/sha256-before.json": {
+    "sha256": "94f1f66ca96f4a48b18fbfd09aa9bac004fc94c2f52172bd72b82991c19278fb",
+    "source": "/private/tmp/vka-dev014-ui-fixes/sha256-before.json",
+    "bytes": 3201
+  },
+  "ui-fixes/source-api-first.log": {
+    "sha256": "8f3fb13c25b3c95e26a9f09bd8ee824c0fc89c1fb48c58ea5423c534f1bfaf68",
+    "source": "/private/tmp/vka-dev014-ui-fixes/source-api-first.log",
+    "bytes": 321
+  },
+  "ui-fixes/source-sha256.json": {
+    "sha256": "7934900c2a3a1b879845f57c0062ebb3c292809db87a7bda523d549a14d044af",
+    "source": "/private/tmp/vka-dev014-ui-fixes/source-sha256.json",
+    "bytes": 819
+  },
+  "ui-fixes/source.test.tsx.patch": {
+    "sha256": "039623120ffd2e727bcc80c23b90fa223a20936d6a9c063e2017e44ec63efb71",
+    "source": "/private/tmp/vka-dev014-ui-fixes/source.test.tsx.patch",
+    "bytes": 9832
+  },
+  "ui-fixes/typecheck-first.log": {
+    "sha256": "0c35fdd7722cf70052f6ea626cb1aa2c1692a98c264f2f6c13955fdfb74c671d",
+    "source": "/private/tmp/vka-dev014-ui-fixes/typecheck-first.log",
+    "bytes": 544
+  },
+  "ui-fixes/vitest.config.ts": {
+    "sha256": "012d3670050e499f0206e2c950779d0c8163b9ce3ae216198a50f76ebe17a851",
+    "source": "/private/tmp/vka-dev014-ui-fixes/vitest.config.ts",
+    "bytes": 459
+  },
+  "package-author/RECEIPT.md": {
+    "sha256": "b35e6f5a37dcf9044c24c65f8d1738fb4354acdba90f1e39006f6682b2ed1f57",
+    "source": "/private/tmp/vka-dev014-package-author/RECEIPT.md",
+    "bytes": 7165
+  },
+  "package-author/author-checks.json": {
+    "sha256": "a17ace66a765b1cbb3c37ad774b26aae43345bd775d1e069c1e83087449a52d8",
+    "source": "/private/tmp/vka-dev014-package-author/author-checks.json",
+    "bytes": 2512
+  },
+  "package-author/author-checks.log": {
+    "sha256": "491194a308be1ef77e62b7dfdd8bf6dee0210c157f2c434c67b1fee8442462ac",
+    "source": "/private/tmp/vka-dev014-package-author/author-checks.log",
+    "bytes": 75
+  },
+  "package-author/build-first.txt": {
+    "sha256": "bab2dbd807a7b8706b5aa7a4dff80d0c217ad52371aa172ba61bd18083906074",
+    "source": "/private/tmp/vka-dev014-package-author/build-first.txt",
+    "bytes": 165
+  },
+  "package-author/build-second.txt": {
+    "sha256": "3dda7d8d8e8d2fbe551b5bbf9cac77a9bcca68107e827c5b8cbf877b924ad22e",
+    "source": "/private/tmp/vka-dev014-package-author/build-second.txt",
+    "bytes": 92
+  },
+  "package-author/check_author.py": {
+    "sha256": "e5f7938100b12972fda14260aecb8ee58f076df9278c159a8a14f3e767d51810",
+    "source": "/private/tmp/vka-dev014-package-author/check_author.py",
+    "bytes": 2530
+  },
+  "package-author/format-final.txt": {
+    "sha256": "fd2299c9f1c6dc869070883e281051bfe93aacf66c1a3b0069f45b4aa410ca50",
+    "source": "/private/tmp/vka-dev014-package-author/format-final.txt",
+    "bytes": 25
+  },
+  "package-author/format-fourth.txt": {
+    "sha256": "413a709001976657cb743636fd34e48fc41d8d302d665460d3f874b3313da127",
+    "source": "/private/tmp/vka-dev014-package-author/format-fourth.txt",
+    "bytes": 19
+  },
+  "package-author/format-freeze.txt": {
+    "sha256": "fd2299c9f1c6dc869070883e281051bfe93aacf66c1a3b0069f45b4aa410ca50",
+    "source": "/private/tmp/vka-dev014-package-author/format-freeze.txt",
+    "bytes": 25
+  },
+  "package-author/format-second.txt": {
+    "sha256": "413a709001976657cb743636fd34e48fc41d8d302d665460d3f874b3313da127",
+    "source": "/private/tmp/vka-dev014-package-author/format-second.txt",
+    "bytes": 19
+  },
+  "package-author/format-third.txt": {
+    "sha256": "413a709001976657cb743636fd34e48fc41d8d302d665460d3f874b3313da127",
+    "source": "/private/tmp/vka-dev014-package-author/format-third.txt",
+    "bytes": 19
+  },
+  "package-author/format.txt": {
+    "sha256": "413a709001976657cb743636fd34e48fc41d8d302d665460d3f874b3313da127",
+    "source": "/private/tmp/vka-dev014-package-author/format.txt",
+    "bytes": 19
+  },
+  "package-author/freeze-manifest.json": {
+    "sha256": "48e54c7470fd8936c1650d232f7a48435a654554eb7cc7830f0e08a530d6e74b",
+    "source": "/private/tmp/vka-dev014-package-author/freeze-manifest.json",
+    "bytes": 891
+  },
+  "package-author/ruff-final.txt": {
+    "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "source": "/private/tmp/vka-dev014-package-author/ruff-final.txt",
+    "bytes": 19
+  },
+  "package-author/ruff-first.txt": {
+    "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "source": "/private/tmp/vka-dev014-package-author/ruff-first.txt",
+    "bytes": 19
+  },
+  "package-author/ruff-freeze.txt": {
+    "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "source": "/private/tmp/vka-dev014-package-author/ruff-freeze.txt",
+    "bytes": 19
+  },
+  "package-author/run-diagnostic-second.json": {
+    "sha256": "92e9c86b86bd9c96972d20c7ac7a25a7e9175a9e53610c49dbd79c898b9f5ce4",
+    "source": "/private/tmp/vka-dev014-package-author/run-diagnostic-second.json",
+    "bytes": 57914
+  },
+  "package-author/run-diagnostic-second.log": {
+    "sha256": "fa7b7472ff66c170bd61dfb4f191e813b078d19ce4de69a916da88e94dcebdcc",
+    "source": "/private/tmp/vka-dev014-package-author/run-diagnostic-second.log",
+    "bytes": 294
+  },
+  "package-author/run-diagnostic.json": {
+    "sha256": "576db60aeb285ceb4a4f0833516f7904095d16c40a36eb340f780b5cffd7a03f",
+    "source": "/private/tmp/vka-dev014-package-author/run-diagnostic.json",
+    "bytes": 57353
+  },
+  "package-author/run-diagnostic.log": {
+    "sha256": "ba1bf7b95e3c86e7a42841bd718ca9980b8df4db218e09d06b0e774ef7ed6453",
+    "source": "/private/tmp/vka-dev014-package-author/run-diagnostic.log",
+    "bytes": 287
+  },
+  "package-author/run-fifth.json": {
+    "sha256": "7465fadbc8bf56822dbdd9bacea2dc1364acade4e0093579991cc409a990c299",
+    "source": "/private/tmp/vka-dev014-package-author/run-fifth.json",
+    "bytes": 86991
+  },
+  "package-author/run-fifth.log": {
+    "sha256": "4b580a65b197985c81a87898e3adff32b45622fdc03ab76a455373e3d40593c6",
+    "source": "/private/tmp/vka-dev014-package-author/run-fifth.log",
+    "bytes": 565
+  },
+  "package-author/run-first.json": {
+    "sha256": "9481a586714b647961d41662ff84aafae0258375090b721ffb8004cb5fecca5e",
+    "source": "/private/tmp/vka-dev014-package-author/run-first.json",
+    "bytes": 32086
+  },
+  "package-author/run-first.log": {
+    "sha256": "8758f02cf9bc1a63d436b6a7d14ae0f1d44e63bbbfb5c55d95b61759be251fa0",
+    "source": "/private/tmp/vka-dev014-package-author/run-first.log",
+    "bytes": 253
+  },
+  "package-author/run-fourth.json": {
+    "sha256": "3b34ba9a5e63a1f349f36afe163d71bb8196d3301a0f67580a74584fe562c4ce",
+    "source": "/private/tmp/vka-dev014-package-author/run-fourth.json",
+    "bytes": 43560
+  },
+  "package-author/run-fourth.log": {
+    "sha256": "19a9c46cd39db975f793cf705b03f2311cef1fc6ee011397dd89b65225f81c07",
+    "source": "/private/tmp/vka-dev014-package-author/run-fourth.log",
+    "bytes": 225
+  },
+  "package-author/run-second.json": {
+    "sha256": "301558c2c0865a9a19f9cad7344d4d7224fd68cea334d5d5bbdd495fe8a7e50e",
+    "source": "/private/tmp/vka-dev014-package-author/run-second.json",
+    "bytes": 56986
+  },
+  "package-author/run-second.log": {
+    "sha256": "17fef082a5cfb52f8531c9779922d76155c994da68515a17003ad7b124ba76b6",
+    "source": "/private/tmp/vka-dev014-package-author/run-second.log",
+    "bytes": 283
+  },
+  "package-author/run-sixth.json": {
+    "sha256": "e5f4e445bc67db70ccd7d6c06f67df30e5be463655335add4bcd5f566ad402a8",
+    "source": "/private/tmp/vka-dev014-package-author/run-sixth.json",
+    "bytes": 87532
+  },
+  "package-author/run-sixth.log": {
+    "sha256": "9862596b663de1fbb12de840921868cf077107a96edb504d0b058d4eef29e64b",
+    "source": "/private/tmp/vka-dev014-package-author/run-sixth.log",
+    "bytes": 630
+  },
+  "package-author/run-third.json": {
+    "sha256": "e1f05a72c0c71d7db2f1a50bd4b020a135efe4c3d96a3dded7d6b81006dcfc5b",
+    "source": "/private/tmp/vka-dev014-package-author/run-third.json",
+    "bytes": 71487
+  },
+  "package-author/run-third.log": {
+    "sha256": "78097756fadb3d588ede114b7713736c9a839a8d0bf8f3d00bb48ad36428d9e1",
+    "source": "/private/tmp/vka-dev014-package-author/run-third.log",
+    "bytes": 365
+  },
+  "package-author/verify_source_package.frozen.py": {
+    "sha256": "605aedb6ef0409d61413fcba53d84706bd4a860374f076a5c2ddac1575d57793",
+    "source": "/private/tmp/vka-dev014-package-author/verify_source_package.frozen.py",
+    "bytes": 30440
+  },
+  "package-author/write_receipt.py": {
+    "sha256": "dafa7fcd597b0d381de5f045b3667f0d34ce3f9f4dbc9409708d4ee734d0780a",
+    "source": "/private/tmp/vka-dev014-package-author/write_receipt.py",
+    "bytes": 8970
+  },
+  "browser/cancel-audit.json": {
+    "sha256": "e4638185328a0fe987c26af2a6fe6c0bfc0229c73ea4addcf35b7fa645c860ca",
+    "source": "/private/tmp/vka-dev014-browser/cancel-audit.json",
+    "bytes": 973
+  },
+  "browser/final-cancel-recovered.txt": {
+    "sha256": "8b95ab9540d401deb34e4e1f873d38454d41334a82f6f8487be6e257b20d3903",
+    "source": "/private/tmp/vka-dev014-browser/final-cancel-recovered.txt",
+    "bytes": 10548
+  },
+  "browser/final-cancel-unknown.txt": {
+    "sha256": "53c4481cb46b4d0eeff6166eaa81e843c59cffb5c170185121f221ab257e36a2",
+    "source": "/private/tmp/vka-dev014-browser/final-cancel-unknown.txt",
+    "bytes": 10314
+  },
+  "browser/final-logout.txt": {
+    "sha256": "b6784e8399b781dcb5f4ef66043f808213209e30ce3d24e3a695ceaa05215c35",
+    "source": "/private/tmp/vka-dev014-browser/final-logout.txt",
+    "bytes": 1888
+  },
+  "browser/final-queued.txt": {
+    "sha256": "5930d1147b96ec486b0609ac9d7e37a9a6cc1afc730ea93c96a68b24bd34053f",
+    "source": "/private/tmp/vka-dev014-browser/final-queued.txt",
+    "bytes": 10109
+  },
+  "browser/final-restart-provenance.txt": {
+    "sha256": "ca7ed9d27d8ed6e03ee4edc8c848f59c85d7164b2e43a53aa735b333c056b713",
+    "source": "/private/tmp/vka-dev014-browser/final-restart-provenance.txt",
+    "bytes": 12935
+  },
+  "browser/final-search-resolve.txt": {
+    "sha256": "e3c7c5fc31ce344be1fa01b1483f0fdd75aac0d3c30e2a61f68c08dfc26b7faa",
+    "source": "/private/tmp/vka-dev014-browser/final-search-resolve.txt",
+    "bytes": 16950
+  },
+  "browser/mobile-final.png": {
+    "sha256": "af835757491ed605d8d507569b508fc35a5b1c0ce982c8b9f43b77b05dcd454d",
+    "source": "/private/tmp/vka-dev014-browser/mobile-final.png",
+    "bytes": 78379
+  },
+  "browser/policy-audit.json": {
+    "sha256": "a7b1fd6dbde4c695b2a40bd4b187ff46dd8d67d06c3f51c4d3005dd4dd9280fc",
+    "source": "/private/tmp/vka-dev014-browser/policy-audit.json",
+    "bytes": 90
+  },
+  "browser/pre-fix-index-queued.txt": {
+    "sha256": "0d408f0532885cf735abb3528c2cc610c2f94702ab88e272eef5f14cc5bbdb6b",
+    "source": "/private/tmp/vka-dev014-browser/pre-fix-index-queued.txt",
+    "bytes": 10214
+  },
+  "browser/pre-fix-source-and-evidence.txt": {
+    "sha256": "a5cebb88c6713cd4729bb561c2b0740f8a73bdd1153ca297c4585cf82679aa52",
+    "source": "/private/tmp/vka-dev014-browser/pre-fix-source-and-evidence.txt",
+    "bytes": 14788
+  },
+  "main/github-publish-retry.json": {
+    "sha256": "e8edd622bf6a2411673454533d71c3add175984c28e69d900e2694e60265dcb3",
+    "source": "/private/tmp/vka-dev014-main/github-publish-retry.json",
+    "bytes": 419
+  },
+  "main/vka-dev014-all-pg-first.txt": {
+    "sha256": "76d41add6eefdba81d360ac6cc3ac768a1591414749777f5d55a527beec1e2d7",
+    "source": "/private/tmp/vka-dev014-all-pg-first.txt",
+    "bytes": 5100
+  },
+  "main/vka-dev014-all-pg-second.txt": {
+    "sha256": "3a605e5c15ac9860084bdc13fbc0f1dc62153a0674613d6baa653a01039631fd",
+    "source": "/private/tmp/vka-dev014-all-pg-second.txt",
+    "bytes": 3576
+  },
+  "main/vka-dev014-browser-build-final.txt": {
+    "sha256": "ff74981fb01856b29a5c90d47680508e2da4591a3587ba75881efdffc2686dca",
+    "source": "/private/tmp/vka-dev014-browser-build-final.txt",
+    "bytes": 808
+  },
+  "main/vka-dev014-browser-build.txt": {
+    "sha256": "bcaec94fee80be9f9f5cb72f5cee1a954dc9b8b6807096dfe0f2831befb40190",
+    "source": "/private/tmp/vka-dev014-browser-build.txt",
+    "bytes": 808
+  },
+  "main/vka-dev014-core-regression.txt": {
+    "sha256": "8a13f581ea6549758467b65f9dcd5cfcd31d169b34ac93f6ee542758550d7c16",
+    "source": "/private/tmp/vka-dev014-core-regression.txt",
+    "bytes": 99
+  },
+  "main/vka-dev014-dependency.txt": {
+    "sha256": "7825bb781cb226c1a911570efa839b0708d3ca7d0fab7de89ca6b7eb76bf1e52",
+    "source": "/private/tmp/vka-dev014-dependency.txt",
+    "bytes": 525
+  },
+  "main/vka-dev014-format-final.txt": {
+    "sha256": "c7a0bcb17dd5241a1dbb2b254c0354df368df4aaa0047285c2c961a709803a57",
+    "source": "/private/tmp/vka-dev014-format-final.txt",
+    "bytes": 28
+  },
+  "main/vka-dev014-format.txt": {
+    "sha256": "c7a0bcb17dd5241a1dbb2b254c0354df368df4aaa0047285c2c961a709803a57",
+    "source": "/private/tmp/vka-dev014-format.txt",
+    "bytes": 28
+  },
+  "main/vka-dev014-http-limits-first.txt": {
+    "sha256": "12e27bb879b2e5f6eebcc3614455cf8082b24767f4598daca1908069a8cf1186",
+    "source": "/private/tmp/vka-dev014-http-limits-first.txt",
+    "bytes": 578
+  },
+  "main/vka-dev014-http-limits-second.txt": {
+    "sha256": "da6a417b23ec646072efdbd5baf7ac03af9d13f360f6e731473db59c2ea99249",
+    "source": "/private/tmp/vka-dev014-http-limits-second.txt",
+    "bytes": 99
+  },
+  "main/vka-dev014-lint-final.txt": {
+    "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "source": "/private/tmp/vka-dev014-lint-final.txt",
+    "bytes": 19
+  },
+  "main/vka-dev014-lint.txt": {
+    "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "source": "/private/tmp/vka-dev014-lint.txt",
+    "bytes": 19
+  },
+  "main/vka-dev014-offline-final.txt": {
+    "sha256": "d69d85b70d66401c476afb5658797a87b2008efc938ee9f76679cd0b461960b7",
+    "source": "/private/tmp/vka-dev014-offline-final.txt",
+    "bytes": 3862
+  },
+  "main/vka-dev014-offline-first.txt": {
+    "sha256": "3deb62c3a42ee2b3ff796ea637c319aa982894873a1d9e154cb196a99effcfb9",
+    "source": "/private/tmp/vka-dev014-offline-first.txt",
+    "bytes": 3862
+  },
+  "main/vka-dev014-package-build-final.txt": {
+    "sha256": "3dda7d8d8e8d2fbe551b5bbf9cac77a9bcca68107e827c5b8cbf877b924ad22e",
+    "source": "/private/tmp/vka-dev014-package-build-final.txt",
+    "bytes": 92
+  },
+  "main/vka-dev014-package-final.json": {
+    "sha256": "624b0603a1f6dfd055b61c3257bdc7c46f51749d172bc69859fd84ada56f404d",
+    "source": "/private/tmp/vka-dev014-package-final.json",
+    "bytes": 93011
+  },
+  "main/vka-dev014-package-final.txt": {
+    "sha256": "0bfcfc8acf1eeb1543cf8814009a3f0669a8721876c62bd687dd1ae8c3e5feae",
+    "source": "/private/tmp/vka-dev014-package-final.txt",
+    "bytes": 583
+  },
+  "main/vka-dev014-pipeline-pg-first.txt": {
+    "sha256": "d0a8c093931a0d431d5a834721fb26624e5c529fa5e98d68a3980b2edb37a63c",
+    "source": "/private/tmp/vka-dev014-pipeline-pg-first.txt",
+    "bytes": 2409
+  },
+  "main/vka-dev014-pipeline-pg-second.txt": {
+    "sha256": "810a966b5015ed2ef040784d92a2da381e7617b7cb6ce532ebcf3b16412940b7",
+    "source": "/private/tmp/vka-dev014-pipeline-pg-second.txt",
+    "bytes": 596
+  },
+  "main/vka-dev014-pipeline-pg-third.txt": {
+    "sha256": "52184f85dfdc53ea2b4eaebd1b45bfe4e85032f211c464cba9c2d8a055ba15c9",
+    "source": "/private/tmp/vka-dev014-pipeline-pg-third.txt",
+    "bytes": 596
+  },
+  "main/vka-dev014-redis.txt": {
+    "sha256": "bece2fa5fe56604321813555f8f14368d93ac858be50b0fc9173aa5bf7c6ceb5",
+    "source": "/private/tmp/vka-dev014-redis.txt",
+    "bytes": 477
+  },
+  "main/vka-dev014-runtime-dependency.txt": {
+    "sha256": "ce72147b053480f020115f858c4e70cb1994e65f3ccf58e0355212380cafc50b",
+    "source": "/private/tmp/vka-dev014-runtime-dependency.txt",
+    "bytes": 29
+  },
+  "main/vka-dev014-source-smoke-first.json": {
+    "sha256": "65495295c616e1ca4a7dd5dbcf83ce99799d34e8078c3692d8f8545c583d0d8b",
+    "source": "/private/tmp/vka-dev014-source-smoke-first.json",
+    "bytes": 149
+  },
+  "main/vka-dev014-source-smoke-first.txt": {
+    "sha256": "60dd2017016d74006260d490716cd2c3ed94be0d93769bf36146cce2d2651e4b",
+    "source": "/private/tmp/vka-dev014-source-smoke-first.txt",
+    "bytes": 824
+  },
+  "main/vka-dev014-source-smoke-second.json": {
+    "sha256": "e7f6423610541a17493e04825705074179ac1959dc860d99fd8fac46377f0be5",
+    "source": "/private/tmp/vka-dev014-source-smoke-second.json",
+    "bytes": 2034
+  },
+  "main/vka-dev014-source-smoke-second.txt": {
+    "sha256": "a4af9653086c71af1acb86c20df4f3321708a42e3b99d3b42d24141bb571592d",
+    "source": "/private/tmp/vka-dev014-source-smoke-second.txt",
+    "bytes": 260
+  },
+  "main/vka-dev014-sources-pg-first.txt": {
+    "sha256": "c08eeab561844f804264980c30870ba4ea4c8278da2a39d29ec66a5e62a12160",
+    "source": "/private/tmp/vka-dev014-sources-pg-first.txt",
+    "bytes": 597
+  },
+  "main/vka-dev014-supervisor-first.txt": {
+    "sha256": "511de86e523e64a4bc6ff7ccaf22dfb30f5794b312b08f843ac2b04cca82e8d9",
+    "source": "/private/tmp/vka-dev014-supervisor-first.txt",
+    "bytes": 99
+  },
+  "main/vka-dev014-supervisor-fixes.txt": {
+    "sha256": "29a74ff81f4cc7462298a6e5c1bd8eb43547d3b107fac3c704ce5f6e7727b7ad",
+    "source": "/private/tmp/vka-dev014-supervisor-fixes.txt",
+    "bytes": 99
+  }
+}

@@ -1,0 +1,2 @@
+import base from '/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/vite.config';
+export default { ...base, root:'/private/tmp/vka-dev014-ui-fixes/baseline-probe',server:{fs:{allow:['/private/tmp/vka-dev014-ui-fixes/baseline-repo','/private/tmp/vka-dev014-ui-fixes/baseline-probe']}},cacheDir:'/private/tmp/vka-dev014-ui-fixes/baseline-probe/.vite', test:{...base.test, include:['*.test.tsx'],setupFiles:['/private/tmp/vka-dev014-ui-fixes/baseline-repo/apps/client/src/test-setup.ts']} };

@@ -1,0 +1,75 @@
+........................................................................ [ 46%]
+........F..........F.................................................... [ 92%]
+............                                                             [100%]
+=================================== FAILURES ===================================
+_ test_html_malformed_markup_and_canonical_composition[<HEAD><TITLE>title<body><p>\u4e2d\u6587-\u4e2d\u6587] _
+
+html = '<HEAD><TITLE>title<body><p>中文', expected = '中文'
+
+    @pytest.mark.parametrize(
+        "html,expected",
+        [
+            ("<p>甲<p>乙<br>丙", "甲\n乙\n丙"),
+            ("<HEAD><TITLE>title<body><p>中文", "中文"),
+            ("<template><svg><text>hidden</template><p>中文", "中文"),
+            ("<div>e</div><p>́中文</p>", "e\ń中文"),
+            ("<span>e</span><span>́中文</span>", "é中文"),
+            ("<p>甲</p><!-- hidden --><script>hidden", "甲"),
+            ("<pre>甲\n  乙</pre>", "甲\n  乙"),
+        ],
+    )
+    def test_html_malformed_markup_and_canonical_composition(html, expected):
+>       assert se.extract_source(html.encode(), "text/html")["text"] == expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_extract.py:140: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/source_extract.py:220: in extract_source
+    text, title = _extract_html(decoded)
+                  ^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/source_extract.py:139: in _extract_html
+    return _body("".join(parser.parts).strip()), _title("".join(parser.title_parts))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = ''
+
+    def _body(text: str) -> str:
+        text = _normalize(text)
+        if len(text.encode("utf-8")) > MAX_TEXT_BYTES:
+            raise SourceExtractionError("content_limit")
+        if not text.strip():
+>           raise SourceExtractionError("no_text")
+E           vka_core.source_extract.SourceExtractionError: no_text
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/source_extract.py:51: SourceExtractionError
+__________ test_html_entity_controls_rejected_and_input_is_only_data ___________
+
+    def test_html_entity_controls_rejected_and_input_is_only_data():
+>       assert_error(b"<p>secret&#1;</p>", "text/html", "invalid_source")
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_extract.py:159: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = b'<p>secret&#1;</p>', media = 'text/html', code = 'invalid_source'
+
+    def assert_error(raw, media, code):
+>       with pytest.raises(se.SourceExtractionError) as caught:
+E       Failed: DID NOT RAISE SourceExtractionError
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_extract.py:13: Failed
+=============================== warnings summary ===============================
+tests/helpers/dev014_pdf.py:97
+tests/test_source_extract.py::test_pdf_active_catalog_features_rejected[javascript]
+  /Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/helpers/dev014_pdf.py:97: DeprecationWarning: add_js is deprecated and will be removed in pypdf 7.0.0. Use add_open_action instead.
+    writer.add_js("app.alert('synthetic-script-must-not-execute')")
+
+tests/test_source_parser.py::test_cli_discards_third_party_diagnostics
+  /Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_source_parser.py:160: UserWarning: private-library-warning
+    warnings.warn("private-library-warning", stacklevel=1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_source_extract.py::test_html_malformed_markup_and_canonical_composition[<HEAD><TITLE>title<body><p>\u4e2d\u6587-\u4e2d\u6587]
+FAILED tests/test_source_extract.py::test_html_entity_controls_rejected_and_input_is_only_data
+2 failed, 154 passed, 3 warnings in 2.81s

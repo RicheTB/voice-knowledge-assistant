@@ -1,0 +1,8 @@
+postgres (PostgreSQL) 17.11 (Homebrew)
+CLEANED: /private/tmp/vka-dev014-review-pg/vka-pg-7mxk5ift
+Traceback (most recent call last):
+  File "/private/tmp/vka-dev014-review-pg/run_pg.py", line 21, in <module>
+    subprocess.run(['initdb','-D',str(data),'-U','vka_test','-A','trust','--no-locale','-E','UTF8'], env=env, check=True, capture_output=True, timeout=60)
+  File "/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['initdb', '-D', '/private/tmp/vka-dev014-review-pg/vka-pg-7mxk5ift/data', '-U', 'vka_test', '-A', 'trust', '--no-locale', '-E', 'UTF8']' returned non-zero exit status 1.

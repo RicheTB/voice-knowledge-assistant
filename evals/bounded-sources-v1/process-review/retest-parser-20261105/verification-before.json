@@ -1,0 +1,42 @@
+{
+  "repo_hashes": {
+    "packages/core/vka_core/source_supervisor.py": "8cdfe86327b5803de0b8124a1fc9c5601caccc3377e116471211e57e21273945",
+    "packages/core/vka_core/source_downloader.py": "ee1b53b7557b8ab8c2aaa82c85336b7a453de5275fc49389caf9e5055807a697",
+    "packages/core/vka_core/fetch_supervisor.py": "a50f8cf8b2ef7df1300c7fcfbf0e63e83060f0dcea02322eeee5322edb8b2bb4",
+    "packages/core/vka_core/source_extract.py": "2990a37445a8e28b6a35d913129b92cff4674f3acf2ea604d3dd32d02f57af65",
+    "packages/core/vka_core/source_parser.py": "73e514008d7b75dc23f251ec23484367ffdd3a6e55c80ee77496c6e0ea325752",
+    "packages/core/vka_core/source_fetch.py": "82bb9e6d8cec9d3060410d6c9e1dc6638ef809b76ade9dc6089c5ef3c83cae71",
+    "packages/core/vka_core/local_encoding.py": "4afb309713fea838f27317121724b37eea30efd3e5bca05eb6973f08cdb0870d",
+    "tests/test_source_supervisor.py": "2f87fee0adad2304998889b429dcae3c6e08b8a694346bbd78d3e5ac10797eb8",
+    "tests/test_source_downloader.py": "229bb3483720c8227ed79e083e96c6562ca96abd19c93c547fe5bae62702db3c",
+    "tests/test_fetch_supervisor.py": "c27f0df405751b4c34068b6704755146387bf6617ed864e53ebf3550d7ee4030"
+  },
+  "original_evidence_unchanged": true,
+  "original_manifest_sha256": "d99e5476786bf03607b0ef0ac6cea6ebc75a083dcfb7d9306682ed4792a04fdc",
+  "copies": {
+    "probes.py": {
+      "original_sha256": "3e775ca7556690385f8aa1404d9a7951afed4bdfcc42007b1604fe8ed290be90",
+      "copy_sha256": "8783e79a75d8e24cd0e90f7076eab69828feff22da06c86e1596cb3cbc7098df",
+      "root_replacements": 1,
+      "only_root_changed": true
+    },
+    "child_fixture.py": {
+      "original_sha256": "b06bc8fa7ae7d747f130606ad5b269d632453fe4051c03ca52e2fdb1b401fea3",
+      "copy_sha256": "b06bc8fa7ae7d747f130606ad5b269d632453fe4051c03ca52e2fdb1b401fea3",
+      "root_replacements": 0,
+      "only_root_changed": true
+    },
+    "watchdog_repro.py": {
+      "original_sha256": "58307381219137f7a7f44ad6fb6e97871c187541ea81ff4f8632b9567242fea5",
+      "copy_sha256": "a95bbcfa87bc239426a3f6220ef750186ec978bd9c78071ab8781e21a51f101c",
+      "root_replacements": 1,
+      "only_root_changed": true
+    },
+    "run_existing.py": {
+      "original_sha256": "168444622283b77c4267c35f8e92aacbcd08c8dab53acbb980fbad6ceff07380",
+      "copy_sha256": "2d2a566cf5b20ac6e6e4691fae0eca373febd41941ee6fecf9bc7b9f539cad0f",
+      "root_replacements": 1,
+      "only_root_changed": true
+    }
+  }
+}

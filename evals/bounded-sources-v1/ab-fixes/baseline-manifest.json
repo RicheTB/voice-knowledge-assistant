@@ -1,0 +1,36 @@
+{
+  "packages/core/vka_core/source_fetch.py": {
+    "sha256": "a8ee276f2c538b2b2c6399f9d731e30e83d17e29ce0b754b7f969b01208a93e8",
+    "bytes": 16347
+  },
+  "packages/core/vka_core/source_extract.py": {
+    "sha256": "8e8e43ff1e1b2200ad6dcb4f20d80728c1445d47bf895d3d157d7e8589a9bd43",
+    "bytes": 9498
+  },
+  "tests/test_source_fetch.py": {
+    "sha256": "53a8c0e30d44ffbd013df3cecf0a02eb981fa6e3e9d5f64cdd1ca3ad0a6ae951",
+    "bytes": 27319
+  },
+  "tests/test_source_extract.py": {
+    "sha256": "82057669f1992f0ef22f92dd4da77b8e8e95bcd5722bafe864d7914b431ddf9d",
+    "bytes": 11282
+  },
+  "tests/helpers/dev014_pdf.py": {
+    "sha256": "e34f21c7e917427f98d284b7d30738fb6fd1211ae9ad55c724475319aa686cb0",
+    "bytes": 6066
+  },
+  "packages/core/vka_core/source_parser.py": {
+    "sha256": "73e514008d7b75dc23f251ec23484367ffdd3a6e55c80ee77496c6e0ea325752",
+    "bytes": 2982
+  },
+  "tests/test_source_parser.py": {
+    "sha256": "5286eaf22d1d583de02e9984b7ceb2a253557fdd97e8343f86344338bd4f657f",
+    "bytes": 10265
+  },
+  "/private/tmp/vka-dev014-review-ab/probes.py": {
+    "sha256": "0a258cde319b9edece96ae7cca52d813704a27fe9566d2542664f53dbb93313a"
+  },
+  "/private/tmp/vka-dev014-review-ab/run_existing.py": {
+    "sha256": "324a800acb2387f4ba3b0c19ba646825dcbfc7ab52f3feb76097b33da78b38b2"
+  }
+}

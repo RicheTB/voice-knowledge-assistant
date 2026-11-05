@@ -1,0 +1,149 @@
+import { ApiError, errorMessage } from './api';
+import { identifier } from './contracts';
+import type { Job } from './contracts';
+
+export const uploadLimit = 20 * 1024 * 1024;
+export const mediaTypes = ['text/plain', 'text/markdown', 'text/html', 'application/pdf'] as const;
+export type MediaType = typeof mediaTypes[number];
+export const collectionErrorCodes = [
+  'invalid_source', 'unsupported_media', 'no_text', 'encrypted_pdf', 'page_limit', 'content_limit',
+  'parse_failed', 'invalid_url', 'host_denied', 'address_denied', 'redirect_limit', 'attempt_limit',
+  'byte_limit', 'timeout', 'fetch_failed', 'resource_limit', 'monitor_failed', 'snapshot_stale',
+  'authorization_required', 'cancelled', 'lease_expired',
+] as const;
+export type CollectionErrorCode = typeof collectionErrorCodes[number];
+export type CollectionPolicy = {
+  mode: 'local_only' | 'progressive'; allowed_hosts: string[]; revision: number;
+  expires_at: string | null; network_authorized: boolean; max_sources: 5; max_requests: 20;
+  run_seconds: 600; search_provider: 'not_configured';
+};
+export type CollectionJob = {
+  task_id: string; state: Job['state'];
+  phase: 'queued' | 'running' | 'failed' | 'cancelled' | 'index_queued' | 'index_running' | 'index_failed' | 'index_cancelled' | 'index_stale' | 'complete';
+  request_count: number; error_code: CollectionErrorCode | null; source_ids: string[]; index: Job | null;
+};
+export type Provenance = {
+  raw_sha256: string; raw_size: number; media_type: MediaType; original_uri: string; resolved_uri: string;
+  fetched_at: string; title: string; page_count: number | null; parser_version: string; version_sha256: string;
+};
+type ObjectValue = Record<string, unknown>;
+const object = (value: unknown): value is ObjectValue => !!value && typeof value === 'object' && !Array.isArray(value);
+const exact = (value: ObjectValue, keys: string[]) => Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
+const text = (value: unknown, limit: number): value is string => typeof value === 'string' && value.length <= limit;
+const id = (value: unknown): value is string => typeof value === 'string' && identifier.test(value);
+const uuid = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+const hash = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+const integer = (value: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max;
+const date = (value: unknown): value is string => text(value, 64) && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value));
+const importCodes = ['encoding_failed', 'resource_limit', 'monitor_failed', 'snapshot_stale', 'input_invalid', 'index_failed', 'cancelled', 'retry_exhausted'];
+const code = (value: unknown) => value === null || typeof value === 'string' && importCodes.includes(value);
+const collectionCode = (value: unknown) => value === null || typeof value === 'string' && (collectionErrorCodes as readonly string[]).includes(value);
+const states = ['queued', 'running', 'succeeded', 'failed', 'cancelled'];
+const list = <T,>(value: unknown, check: (v: unknown) => v is T, min: number, max: number): value is T[] => Array.isArray(value) && value.length >= min && value.length <= max && value.every(check);
+
+/** Canonical exact host only, never a URL, wildcard, port or IP literal. */
+export function canonicalHost(value: string): string | null {
+  if (!value || value !== value.trim() || /[\s/:?#@\\*\x00-\x1f\x7f]/.test(value)) return null;
+  try {
+    const host = new URL(`https://${value}`).hostname;
+    if (host.length > 253 || !host.includes('.') || host.endsWith('.') || host.endsWith('.localhost') || /^\d+$/.test(host.split('.').pop()!) || !host.split('.').every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return null;
+    return host;
+  } catch { return null; }
+}
+export function specifiedUrl(value: string): string | null {
+  if (value.length > 2048 || !/^https:\/\//i.test(value) || /[\s\\\x00-\x1f\x7f-\x9f]/.test(value) || /[:@]/.test(value.slice(8).split(/[/?#]/)[0])) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password || value.includes('#') || url.port || !canonicalHost(url.hostname)) return null;
+    return url.hostname;
+  } catch { return null; }
+}
+export function parseTargets(value: string): { source_id: string; url: string }[] | null {
+  const lines = value.trim().split(/\r?\n/);
+  if (lines.length < 1 || lines.length > 5) return null;
+  const targets = lines.map(line => line.trim().split(/\s+/));
+  if (!targets.every(parts => parts.length === 2 && identifier.test(parts[0]) && specifiedUrl(parts[1]))) return null;
+  if (new Set(targets.map(parts => parts[0])).size !== targets.length) return null;
+  return targets.map(([source_id, url]) => ({ source_id, url }));
+}
+export function fileMedia(file: File): MediaType | null {
+  const extension = file.name.split('.').pop()?.toLowerCase();
+  return ({ txt: 'text/plain', md: 'text/markdown', markdown: 'text/markdown', html: 'text/html', htm: 'text/html', pdf: 'application/pdf' } as Record<string, MediaType>)[extension ?? ''] ?? null;
+}
+export function isPolicy(value: unknown): value is CollectionPolicy {
+  if (!object(value) || !exact(value, ['mode', 'allowed_hosts', 'revision', 'expires_at', 'network_authorized', 'max_sources', 'max_requests', 'run_seconds', 'search_provider'])) return false;
+  if (!integer(value.revision, 1) || typeof value.network_authorized !== 'boolean' || value.max_sources !== 5 || value.max_requests !== 20 || value.run_seconds !== 600 || value.search_provider !== 'not_configured') return false;
+  if (!list(value.allowed_hosts, (v): v is string => typeof v === 'string' && canonicalHost(v) === v, 0, 20) || new Set(value.allowed_hosts).size !== value.allowed_hosts.length) return false;
+  if (value.mode === 'local_only') return value.allowed_hosts.length === 0 && value.expires_at === null && value.network_authorized === false;
+  return value.mode === 'progressive' && value.allowed_hosts.length >= 1 && date(value.expires_at);
+}
+function isInput(value: unknown): value is Job['inputs'][number] {
+  return object(value) && exact(value, ['source_id', 'raw_sha256', 'raw_size', 'version_sha256']) && id(value.source_id) && hash(value.raw_sha256) && integer(value.raw_size, 1, 65536) && hash(value.version_sha256);
+}
+export function isImportJob(value: unknown): value is Job {
+  if (!object(value) || !exact(value, ['task_id', 'state', 'attempts', 'owner_id', 'scope_id', 'profile_id', 'base_data_revision', 'base_index_revision', 'result_generation_id', 'result_index_revision', 'result_current', 'error_code', 'inputs'])) return false;
+  if (!uuid(value.task_id) || typeof value.state !== 'string' || !states.includes(value.state) || !integer(value.attempts) || !id(value.owner_id) || !id(value.scope_id) || !text(value.profile_id, 512) || !value.profile_id || !integer(value.base_data_revision) || !integer(value.base_index_revision)) return false;
+  if (!(value.result_generation_id === null || uuid(value.result_generation_id)) || !(value.result_index_revision === null || integer(value.result_index_revision)) || typeof value.result_current !== 'boolean' || !code(value.error_code) || !list(value.inputs, isInput, 1, 16)) return false;
+  if (new Set(value.inputs.map(input => input.source_id)).size !== value.inputs.length) return false;
+  if (value.state === 'succeeded') return uuid(value.result_generation_id) && integer(value.result_index_revision);
+  return !value.result_current && value.result_generation_id === null && value.result_index_revision === null;
+}
+export function isCollectionJob(value: unknown): value is CollectionJob {
+  if (!object(value) || !exact(value, ['task_id', 'state', 'phase', 'request_count', 'error_code', 'source_ids', 'index']) || !uuid(value.task_id) || typeof value.state !== 'string' || !states.includes(value.state) || !integer(value.request_count, 0, 20) || !collectionCode(value.error_code) || !list(value.source_ids, id, 1, 5) || new Set(value.source_ids).size !== value.source_ids.length) return false;
+  if (value.index === null) return value.state !== 'succeeded' && value.phase === value.state;
+  const index = value.index;
+  if (value.state !== 'succeeded' || !isImportJob(index)) return false;
+  const phase = index.state === 'succeeded' ? (index.result_current ? 'complete' : 'index_stale') : `index_${index.state}`;
+  return value.phase === phase && value.source_ids.every(source => index.inputs.some(input => input.source_id === source));
+}
+export function collectionTerminal(job: CollectionJob) {
+  return ['failed', 'cancelled', 'index_failed', 'index_cancelled', 'index_stale', 'complete'].includes(job.phase);
+}
+export function isProvenance(value: unknown): value is Provenance {
+  if (!object(value) || !exact(value, ['raw_sha256', 'raw_size', 'media_type', 'original_uri', 'resolved_uri', 'fetched_at', 'title', 'page_count', 'parser_version', 'version_sha256'])) return false;
+  const uri = (v: unknown) => text(v, 2048) && (/^upload:[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(v) || !!specifiedUrl(v));
+  return hash(value.raw_sha256) && integer(value.raw_size, 1, uploadLimit) && typeof value.media_type === 'string' && (mediaTypes as readonly string[]).includes(value.media_type) && uri(value.original_uri) && uri(value.resolved_uri) && date(value.fetched_at) && text(value.title, 400) && Array.from(value.title).length <= 200 && (value.page_count === null || integer(value.page_count, 1, 200)) && text(value.parser_version, 128) && /^[!-~]+$/.test(value.parser_version) && hash(value.version_sha256);
+}
+export function envelope<T>(value: unknown, name: string, check: (v: unknown) => v is T): T {
+  if (!object(value) || !exact(value, [name]) || !check(value[name])) throw new ApiError(502, 'invalid_response');
+  return value[name];
+}
+export function cancelledResponse(value: unknown): boolean {
+  if (!object(value) || !exact(value, ['cancelled']) || typeof value.cancelled !== 'boolean') throw new ApiError(502, 'invalid_response');
+  return value.cancelled;
+}
+const sourceMessages: Record<string, string> = {
+  invalid_source: '文件或来源 ID 无效；请选择非空的受支持文件，并检查来源 ID。',
+  unsupported_media: '仅支持 UTF-8 TXT、Markdown、静态 HTML 和文本 PDF。',
+  no_text: '未提取到文字。扫描 PDF 不支持 OCR，请改用有可复制文字的文件。',
+  encrypted_pdf: '加密 PDF 无法读取，请先在本机解除加密。',
+  page_limit: 'PDF 超过 200 页，请在本机拆分后再选择。',
+  content_limit: '内容超出容量：整个主题索引总计最多 64 KiB / 64 块，原始资料累计最多 200 MiB；请精简资料。',
+  byte_limit: '来源超过 20 MiB，已停止采集，请选择较小文件。',
+  parse_failed: '资料解析失败，请检查 UTF-8 编码或改用可复制文字的 PDF。',
+  invalid_url: '网址无效：请指定公开 HTTPS 网址，不含登录信息、片段或自定义端口。',
+  host_denied: '目标或重定向主机未获精确授权。请核对主机后明确授权，不会自动扩大权限。',
+  address_denied: '该网址解析到不允许访问的地址；仅支持公开网站。',
+  authorization_required: '采集授权未生效、已变更或已到期，请核对授权与期限。',
+  authorization_changed: '采集授权已变更或到期，请核对当前授权。',
+  attempt_limit: '本次已达到 20 次网页请求上限（包含重定向），请核对任务。',
+  redirect_limit: '网页重定向次数超过限制，已停止采集。',
+  timeout: '采集超时，未自动重试；请查询原任务。',
+  fetch_failed: '网页读取失败；仅支持无需登录、无需脚本的公开静态内容。',
+  resource_limit: '本机解析或索引资源达到上限，任务已停止。',
+  monitor_failed: '本机无法确认处理资源状态，任务已停止。',
+  encoding_failed: '本机索引编码失败，请检查本地模型配置。',
+  index_failed: '索引构建失败，资料尚不可检索，请核对本机索引服务。',
+  input_invalid: '索引输入超出限制或无效，请核对整个主题 64 KiB / 64 块的容量。',
+  snapshot_stale: '主题资料已变化，本次采集或索引已过期；请刷新来源后重新核对。',
+  lease_expired: '任务运行中断或执行期限已过，已停止处理；未自动重试。',
+  cancelled: '任务已取消，未完成的子索引也会停止。',
+  upload_busy: '本机已有文件正在上传，请等待后再提交。',
+};
+export function sourceError(error: unknown) {
+  if (error instanceof ApiError) {
+    if (sourceMessages[error.code]) return sourceMessages[error.code];
+    if (error.status === 413) return '上传最多 20 MiB；网址请求也须遵守输入容量限制。';
+  }
+  return errorMessage(error);
+}

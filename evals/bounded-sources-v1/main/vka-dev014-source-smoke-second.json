@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "transport": "actual_loopback_http",
+  "corpus": "synthetic_pdf_html_markdown",
+  "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+  "assets_sha256": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b",
+  "model_approval": false,
+  "external_fetches": 0,
+  "workers": [
+    {
+      "wall_seconds": 3.869,
+      "sampled_worker_tree_peak_rss_bytes": 1674936320,
+      "rss_samples": 31
+    },
+    {
+      "wall_seconds": 3.851,
+      "sampled_worker_tree_peak_rss_bytes": 1681620992,
+      "rss_samples": 32
+    },
+    {
+      "wall_seconds": 3.857,
+      "sampled_worker_tree_peak_rss_bytes": 1657405440,
+      "rss_samples": 31
+    }
+  ],
+  "originals": [
+    {
+      "source_id": "postgres",
+      "raw_sha256": "2237880780cb94f4ddb0557d201f01464a53357a94cadf5f1a0492e835570a0f",
+      "version_sha256": "066bdb94689418b80b3247750c7ce89490aa43ee987baa0fcbfa8e61b95039d5",
+      "raw_size": 2524,
+      "page_count": 1
+    },
+    {
+      "source_id": "redis",
+      "raw_sha256": "34fb56b14eb258161b01c9460326588e24c59578cc9c8abcc9d3042a0e563b25",
+      "version_sha256": "5e4ba8722ee2d6ff2d7a45e606ef4dac754c63514147b6809504499c044a2ae5",
+      "raw_size": 200191,
+      "page_count": null
+    },
+    {
+      "source_id": "voice",
+      "raw_sha256": "bd308dba197d06ed4a4dc945db64c3f1de2611d2c6fecea5c706743574abc2e5",
+      "version_sha256": "bd308dba197d06ed4a4dc945db64c3f1de2611d2c6fecea5c706743574abc2e5",
+      "raw_size": 174,
+      "page_count": null
+    }
+  ],
+  "query_seconds": 2.702,
+  "top_source": "postgres",
+  "checks": [
+    "auth_before_upload",
+    "no_implicit_network",
+    "upload_idempotency",
+    "actual_pdf_subprocess",
+    "html_over_json_limit",
+    "complete_snapshot_merge",
+    "real_local_model",
+    "http_search_and_resolve",
+    "raw_provenance",
+    "two_pg_restarts",
+    "cancel_by_key",
+    "delete_invalidates_provenance"
+  ],
+  "limitation": "synthetic sources and candidate retrieval; no real URL/provider quality approval"
+}

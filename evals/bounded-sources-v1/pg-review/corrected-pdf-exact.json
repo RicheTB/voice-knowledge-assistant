@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/usr/bin/sandbox-exec",
+    "-p",
+    "(version 1)(allow default)(deny file-write* (require-not (subpath \"/private/tmp/vka-dev014-review-pg\")))(allow file-write* (literal \"/dev/null\"))",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-I",
+    "-m",
+    "vka_core.source_parser",
+    "--media-type",
+    "application/pdf"
+  ],
+  "input_repr": "b'%PDF-1.7\\nbroken private pdf'",
+  "returncode": 2,
+  "stdout": "{\"error\":{\"code\":\"parse_failed\"}}\n",
+  "stderr": "parse_failed\n"
+}

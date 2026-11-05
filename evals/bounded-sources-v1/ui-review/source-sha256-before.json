@@ -1,0 +1,15 @@
+{
+  "apps/client/src/SourcePanel.tsx": "aad0dde21bc0006e8a319b186250b4c793ed136733d2bec4aaba22e03f18c19c",
+  "apps/client/src/source-contracts.ts": "0b99a8d1b249dffa60a26d4c467a67678c88932fda7cb7024de920925bf7050a",
+  "apps/client/src/source.test.tsx": "5c7125d78e20845a62021d41188e5d31f36a6e139847b7a3f930bf09170c72e2",
+  "apps/client/src/api.ts": "0043aea54ec08b90e815d4b07655dde88a2478c819100fa6e6478023e81e26f8",
+  "apps/client/src/api.test.ts": "735a76cfa4be3edc15a917791e25922f79d6c28682e8ffaaf6aa96adfd21de9a",
+  "apps/client/src/Workspace.tsx": "b3c2307933d134eb7400c2697670f469263e513f184d3bbfd3db2e129aee6284",
+  "apps/client/src/App.tsx": "454bbfe49b9ecea610cfdcfbc20a142bccebf5c30778f7d0442ec6d9b9566b4d",
+  "apps/client/src/styles.css": "53d0f236e9c911ab1cff0ffcdc862ee85f8d5b32b5c9d14e7dfde204489f6e97",
+  "apps/api/vka_api/source_routes.py": "21954cc104ee46278178f0124c43368c13ede6a752b55e5f9bc5b201daa57e84",
+  "packages/core/vka_core/source_jobs.py": "d05f9228ba770f3ed5cc547bbce67a9e698b8cd35f08715b9b133430c0e2df8a",
+  "AGENTS.md": "566c10526c3e8d26d15f8f361548d59ab60cba5f217b5c496a6c72a9bd9928c1",
+  "CONTRIBUTING.md": "838146c85d69db4d496f9987b6dae0145eae033d9488a15bc1015b93b715ec8b",
+  "docs/tasks/DEV-014.md": "ab4f52532c9f8e64bd9c59265e56d02d8641c10944bc70b54bd0026594da4fb4"
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "parent_blocked": true,
+    "child_alive": true,
+    "elapsed_s": 0.612,
+    "watchdogs_alive": [],
+    "module": "parse",
+    "outcomes": [
+      "resource_limit"
+    ],
+    "child_returncode": -15,
+    "cleanup_removed": true,
+    "stderr": "Exception in thread vka-source-watchdog:\nTraceback (most recent call last):\n  File \"/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/threading.py\", line 1045, in _bootstrap_inner\n    self.run()\n  File \"/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/threading.py\", line 982, in run\n    self._target(*self._args, **self._kwargs)\n  File \"/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/source_supervisor.py\", line 167, in _run\n    self.remaining()\n  File \"/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/source_supervisor.py\", line 139, in remaining\n    if os.fstat(self.output.fileno()).st_size > MAX_OUTPUT:\n       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/vka-dev014-review-process/watchdog_repro.py\", line 54, in fstat\n    raise OSError('SYNTHETIC_SECRET_STORAGE_PATH')\nOSError: SYNTHETIC_SECRET_STORAGE_PATH\n",
+    "leaked_marker": true
+  },
+  {
+    "parent_blocked": true,
+    "child_alive": false,
+    "elapsed_s": 0.618,
+    "watchdogs_alive": [],
+    "module": "fetch",
+    "outcomes": [
+      "monitor_failed"
+    ],
+    "child_returncode": -9,
+    "cleanup_removed": true,
+    "stderr": "",
+    "leaked_marker": false
+  }
+]

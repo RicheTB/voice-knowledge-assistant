@@ -1,0 +1,11 @@
+[req]
+distinguished_name = dn
+x509_extensions = extensions
+prompt = no
+[dn]
+CN = source.fixture.test
+[extensions]
+basicConstraints = critical,CA:TRUE
+keyUsage = critical,digitalSignature,keyEncipherment,keyCertSign
+extendedKeyUsage = serverAuth
+subjectAltName = DNS:source.fixture.test,DNS:next.fixture.test

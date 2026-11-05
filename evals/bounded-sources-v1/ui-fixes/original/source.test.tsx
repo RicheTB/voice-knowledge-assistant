@@ -1,0 +1,434 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
+import { Api } from './api';
+import { App } from './App';
+import { SourcePanel } from './SourcePanel';
+import { cancelledResponse, canonicalHost, envelope, isCollectionJob, isImportJob, isPolicy, isProvenance, parseTargets, specifiedUrl, uploadLimit } from './source-contracts';
+import type { CollectionJob, CollectionPolicy, Provenance } from './source-contracts';
+import { chooseTopic, connect, deferred, digest, installFetch, job as importJob, response } from './test-utils';
+
+const taskId = '11111111-1111-1111-1111-111111111111';
+const otherId = '22222222-2222-2222-2222-222222222222';
+const local: CollectionPolicy = { mode: 'local_only', allowed_hosts: [], revision: 1, expires_at: null, network_authorized: false, max_sources: 5, max_requests: 20, run_seconds: 600, search_provider: 'not_configured' };
+const progressive = (): CollectionPolicy => ({ ...local, mode: 'progressive', revision: 2, allowed_hosts: ['docs.example.org', 'cdn.example.org'], expires_at: new Date(Date.now() + 600_000).toISOString(), network_authorized: true });
+const queued: CollectionJob = { task_id: taskId, state: 'queued', phase: 'queued', request_count: 0, error_code: null, source_ids: ['source-one'], index: null };
+const indexing: CollectionJob = { ...queued, state: 'succeeded', phase: 'index_queued', index: { ...importJob } };
+const complete: CollectionJob = { ...indexing, phase: 'complete', index: { ...importJob, state: 'succeeded', result_generation_id: otherId, result_index_revision: 1, result_current: true } };
+const provenance: Provenance = { raw_sha256: digest, raw_size: 12, media_type: 'text/html', original_uri: 'https://docs.example.org/page', resolved_uri: 'https://cdn.example.org/page', fetched_at: '2026-11-05T00:00:00Z', title: '<img src=x onerror="alert(1)"><script>unsafe()</script>', page_count: null, parser_version: 'fixture-v1', version_sha256: digest };
+const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
+function uploadFile(name = 'private-filename.pdf', size?: number) {
+  const file = new File([new Uint8Array([0, 255, 37, 80, 68, 70, 13, 10])], name, { type: 'application/octet-stream' });
+  if (size !== undefined) Object.defineProperty(file, 'size', { value: size });
+  fireEvent.change(screen.getByLabelText('选择采集文件'), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText('文件来源 ID'), { target: { value: 'source-one' } });
+  return file;
+}
+async function mount(extra?: (path: string, init: RequestInit) => Response | Promise<Response> | undefined, policy = local) {
+  const fetcher = installFetch((path, init) => extra?.(path, init) ?? (path.endsWith('/collection-policy') ? response({ policy }) : undefined));
+  const api = new Api('synthetic-source-token', vi.fn()); const changed = vi.fn();
+  const view = render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={changed} />);
+  await act(async () => {});
+  expect(screen.getByText(/精确主机：/)).toBeTruthy();
+  return { fetcher, api, changed, ...view };
+}
+function recover(key: string) {
+  fireEvent.click(screen.getByText('按恢复 key 查询采集'));
+  fireEvent.change(screen.getByLabelText('采集恢复 key'), { target: { value: key } });
+  fireEvent.click(button('仅查询原采集任务'));
+}
+
+test('default is local only; policy route 404 stays unconfigured and performs no automatic writes', async () => {
+  const fetcher = installFetch(path => path.endsWith('/collection-policy') ? response({ error: { code: 'not_found' } }, 404) : undefined);
+  render(<SourcePanel api={new Api('synthetic', vi.fn())} topicId="topic-a" onFactsChanged={vi.fn()} />);
+  await screen.findByText(/采集路由未启用，当前未配置/);
+  fireEvent.click(screen.getByText('网页采集授权（默认仅本地）'));
+  expect((screen.getByLabelText('采集模式') as HTMLSelectElement).value).toBe('local_only');
+  expect(screen.queryByRole('checkbox')).toBe(null);
+  uploadFile(); expect(button('提交采集资料').disabled).toBe(true);
+  expect(fetcher.mock.calls.every(([, init]) => init.method === 'GET')).toBe(true);
+  expect(document.body.textContent).toContain('无 OCR'); expect(document.body.textContent).toContain('64 KiB / 64 块');
+  expect(document.body.textContent).not.toMatch(/bytea|IPC|base64/);
+});
+
+test.each([['f.txt', 'text/plain'], ['f.md', 'text/markdown'], ['f.html', 'text/html'], ['f.pdf', 'application/pdf']])('file %s reaches fetch as the original File with exact media %s', async (name, media) => {
+  const { fetcher, changed } = await mount((path, init) => path.includes('/source-uploads/') && init.method === 'POST' ? response({ job: queued }, 202) : undefined);
+  const file = uploadFile(name); fireEvent.click(button('提交采集资料'));
+  await screen.findByRole('heading', { name: '采集排队中' });
+  const posts = fetcher.mock.calls.filter(([, init]) => init.method === 'POST');
+  expect(posts).toHaveLength(1);
+  const [path, init] = posts[0];
+  expect(path).toMatch(/^\/v1\/topics\/topic-a\/source-uploads\/source-one\/source-[\da-f-]{36}$/);
+  expect(path).not.toContain('?'); expect(path).not.toContain(name);
+  expect(init.body).toBe(file); expect(init.headers).toEqual({ Authorization: 'Bearer synthetic-source-token', 'Content-Type': media });
+  expect(init).toMatchObject({ credentials: 'omit', cache: 'no-store', redirect: 'error' });
+  expect(button('提交采集资料').disabled).toBe(true); expect(changed).not.toHaveBeenCalled();
+});
+
+test('empty, unsupported and over-20MiB files cannot be submitted; exactly 20MiB is accepted locally', async () => {
+  const { fetcher } = await mount();
+  for (const [name, size] of [['empty.pdf', 0], ['large.pdf', uploadLimit + 1], ['wrong.docx', 12]] as const) {
+    uploadFile(name, size); expect(button('提交采集资料').disabled).toBe(true);
+  }
+  uploadFile('limit.pdf', uploadLimit); expect(button('提交采集资料').disabled).toBe(false);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
+test('URL authorization requires explicit hosts, duration and unchecked consent; URL POST preserves user IDs and query', async () => {
+  const { fetcher } = await mount((path, init) => {
+    if (path.endsWith('/collection-policy') && init.method === 'POST') return response({ policy: progressive() });
+    if (path.endsWith('/collections') && init.method === 'POST') return response({ job: { ...queued, source_ids: ['guide-one', 'guide-two'] } }, 202);
+  });
+  fireEvent.click(screen.getByText('网页采集授权（默认仅本地）'));
+  fireEvent.change(screen.getByLabelText('采集模式'), { target: { value: 'progressive' } });
+  const checkbox = screen.getByRole('checkbox') as HTMLInputElement;
+  expect(checkbox.checked).toBe(false);
+  expect((screen.getByLabelText(/授权有效秒数/) as HTMLInputElement).value).toBe('');
+  fireEvent.change(screen.getByLabelText(/精确主机（每行/), { target: { value: 'DOCS.example.org\ncdn.example.org' } });
+  fireEvent.change(screen.getByLabelText(/授权有效秒数/), { target: { value: '600' } });
+  expect(button('保存明确的网页采集授权').disabled).toBe(true);
+  fireEvent.click(checkbox); fireEvent.click(button('保存明确的网页采集授权'));
+  await screen.findByText(/当前允许指定主机的网页采集/);
+  const policyPost = fetcher.mock.calls.find(([path, init]) => String(path).endsWith('/collection-policy') && init.method === 'POST')!;
+  expect(JSON.parse(String(policyPost[1].body))).toEqual({ mode: 'progressive', allowed_hosts: ['docs.example.org', 'cdn.example.org'], ttl_seconds: 600 });
+  fireEvent.click(button('指定 HTTPS 网址'));
+  fireEvent.change(screen.getByLabelText(/指定网址（每行/), { target: { value: 'guide-one https://docs.example.org/page?q=user-specified\nguide-two https://cdn.example.org/file.pdf' } });
+  expect(button('提交采集资料').disabled).toBe(false); fireEvent.click(button('提交采集资料'));
+  await screen.findByRole('heading', { name: '采集排队中' });
+  const post = fetcher.mock.calls.find(([path, init]) => String(path).endsWith('/collections') && init.method === 'POST')!;
+  expect(JSON.parse(String(post[1].body))).toEqual({ key: expect.stringMatching(/^source-/), sources: [
+    { source_id: 'guide-one', url: 'https://docs.example.org/page?q=user-specified' },
+    { source_id: 'guide-two', url: 'https://cdn.example.org/file.pdf' },
+  ] });
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(2);
+});
+
+test('local policy save sends [] and zero; expired authorization and unauthorized subdomains block URLs', async () => {
+  let current: CollectionPolicy = { ...progressive(), expires_at: new Date(Date.now() - 1).toISOString() };
+  const { fetcher } = await mount((path, init) => {
+    if (path.endsWith('/collection-policy')) {
+      if (init.method === 'POST') current = { ...local, revision: 3 };
+      return response({ policy: current });
+    }
+  });
+  fireEvent.click(screen.getByText('网页采集授权（默认仅本地）'));
+  fireEvent.click(button('指定 HTTPS 网址'));
+  fireEvent.change(screen.getByLabelText(/指定网址（每行/), { target: { value: 'one https://docs.example.org/file' } });
+  expect(button('提交采集资料').disabled).toBe(true);
+  fireEvent.click(button('保存仅本地（撤销网页授权）'));
+  await screen.findByText('精确主机：无');
+  const post = fetcher.mock.calls.find(([, init]) => init.method === 'POST')!;
+  expect(JSON.parse(String(post[1].body))).toEqual({ mode: 'local_only', allowed_hosts: [], ttl_seconds: 0 });
+});
+
+test('switching topics aborts a pending upload, retains its original key, ignores late success, and GET404 cannot unlock it', async () => {
+  const late = deferred<Response>(); let original = ''; let signal!: AbortSignal;
+  const fetcher = installFetch((path, init) => {
+    if (path.endsWith('/collection-policy')) return response({ policy: local });
+    if (path.includes('/source-uploads/')) { original = path.split('/').pop()!; signal = init.signal!; return late.promise; }
+    if (path.includes('/collections/by-key/')) return response({ error: { code: 'not_found' } }, 404);
+  });
+  render(<App />); connect(); await chooseTopic(); await screen.findByText('精确主机：无');
+  uploadFile(); fireEvent.click(button('提交采集资料'));
+  expect(original).toMatch(/^source-/);
+  await chooseTopic('主题乙'); expect(signal.aborted).toBe(true);
+  await act(async () => late.resolve(response({ job: complete }, 202)));
+  expect(screen.queryByText('索引已完成，可检索本次资料')).toBe(null);
+  await chooseTopic('主题甲');
+  expect((screen.getByLabelText('采集恢复 key') as HTMLInputElement).value).toBe(original);
+  fireEvent.click(button('仅查询原采集任务'));
+  await screen.findByText(/404 也不能证明原提交未发生/);
+  expect(button('提交采集资料').disabled).toBe(true);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+  expect(fetcher.mock.calls.some(([path, init]) => path === `/v1/topics/topic-a/collections/by-key/${original}` && init.method === 'GET' && init.body === undefined)).toBe(true);
+});
+
+test('a historical successful task cannot unlock a newer unknown key or change its GET target', async () => {
+  let posts = 0; let newer = '';
+  const { fetcher, api, changed } = await mount(path => {
+    if (path.includes('/collections/by-key/old-success')) return response({ job: complete });
+    if (path.includes('/source-uploads/')) { posts++; newer = path.split('/').pop()!; return Promise.reject(new TypeError('offline')); }
+    if (path.includes('/collections/by-key/')) return response({ error: { code: 'not_found' } }, 404);
+  });
+  recover('old-success'); await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+  expect(changed).toHaveBeenCalledTimes(1);
+  uploadFile(); fireEvent.click(button('提交采集资料'));
+  await screen.findByText(/提交未确认，未自动重发/);
+  fireEvent.change(screen.getByLabelText('采集恢复 key'), { target: { value: 'old-success' } });
+  fireEvent.click(button('仅查询原采集任务'));
+  await screen.findByText(/404 也不能证明原提交未发生/);
+  expect(api.collectionKeys.get('topic-a')).toBe(newer);
+  expect((screen.getByLabelText('采集恢复 key') as HTMLInputElement).value).toBe(newer);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/old-success'))).toHaveLength(1);
+  expect(posts).toBe(1); expect(changed).toHaveBeenCalledTimes(1); expect(button('提交采集资料').disabled).toBe(true);
+});
+
+test('collection polling is serial; collection success waits for index complete before facts notification', async () => {
+  const first = deferred<Response>(); let reads = 0;
+  const { changed, fetcher } = await mount(path => {
+    if (path.includes('/source-uploads/')) return response({ job: indexing }, 202);
+    if (path.endsWith(`/collections/${taskId}`)) { reads++; return reads === 1 ? first.promise : response({ job: complete }); }
+  });
+  vi.useFakeTimers();
+  uploadFile(); fireEvent.click(button('提交采集资料'));
+  await act(async () => {});
+  expect(screen.getByRole('heading', { name: /采集完成，索引排队中/ })).toBeTruthy(); expect(changed).not.toHaveBeenCalled();
+  await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+  expect(reads).toBe(1); expect(changed).not.toHaveBeenCalled();
+  await act(async () => first.resolve(response({ job: { ...indexing, phase: 'index_running', index: { ...importJob, state: 'running' } } })));
+  expect(changed).not.toHaveBeenCalled();
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  expect(reads).toBe(2); expect(changed).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('heading', { name: '索引已完成，可检索本次资料' })).toBeTruthy();
+  await act(async () => { await vi.advanceTimersByTimeAsync(100_000); });
+  expect(reads).toBe(2); expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+});
+
+test('poll failures use bounded backoff and stop; no repeated POST', async () => {
+  let reads = 0;
+  const { fetcher } = await mount(path => {
+    if (path.includes('/source-uploads/')) return response({ job: queued }, 202);
+    if (path.endsWith(`/collections/${taskId}`)) { reads++; return Promise.reject(new TypeError('offline')); }
+  });
+  vi.useFakeTimers();
+  uploadFile(); fireEvent.click(button('提交采集资料')); await act(async () => {});
+  await act(async () => { await vi.advanceTimersByTimeAsync(100_000); });
+  expect(reads).toBe(5); expect(screen.getByRole('alert').textContent).toContain('自动查询已停止');
+  await act(async () => { await vi.advanceTimersByTimeAsync(300_000); }); expect(reads).toBe(5);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+});
+
+test.each([
+  ['index_failed', { ...importJob, state: 'failed', error_code: 'input_invalid' }, '索引失败，资料尚不可检索'],
+  ['index_stale', { ...complete.index!, result_current: false }, '索引结果已过期，请刷新当前资料'],
+] as const)('terminal %s is clear and never notifies success', async (phase, index, heading) => {
+  const { changed } = await mount(path => path.includes('/source-uploads/') ? response({ job: { ...indexing, phase, index } }, 202) : undefined);
+  uploadFile(); fireEvent.click(button('提交采集资料')); await screen.findByRole('heading', { name: heading });
+  expect(changed).not.toHaveBeenCalled();
+  if (phase === 'index_failed') expect(screen.getByRole('alert').textContent).toContain('64 KiB / 64 块');
+});
+
+test('cancel sends one empty POST for the collection, keeps the lock until child index is terminal', async () => {
+  let cancelled = false;
+  const { fetcher, changed, api } = await mount((path, init) => {
+    if (path.includes('/source-uploads/')) return response({ job: indexing }, 202);
+    if (path.endsWith('/cancel') && init.method === 'POST') { cancelled = true; return response({ cancelled: true }); }
+    if (path.endsWith(`/collections/${taskId}`)) return response({ job: cancelled ? { ...indexing, phase: 'index_cancelled', index: { ...importJob, state: 'cancelled', error_code: 'cancelled' } } : indexing });
+  });
+  vi.useFakeTimers();
+  uploadFile(); fireEvent.click(button('提交采集资料')); await act(async () => {});
+  fireEvent.click(button('取消采集及未完成索引'));
+  await act(async () => {});
+  expect(screen.getByText(/已请求取消采集及未完成的子索引/)).toBeTruthy();
+  const cancel = fetcher.mock.calls.find(([path]) => String(path).endsWith('/cancel'))!;
+  expect(cancel[0]).toBe(`/v1/topics/topic-a/collections/${taskId}/cancel`);
+  expect(cancel[1].body).toBeUndefined(); expect(cancel[1].headers).toEqual({ Authorization: 'Bearer synthetic-source-token' });
+  expect(api.collectionKeys.has('topic-a')).toBe(true);
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  expect(screen.getByRole('heading', { name: '索引已取消，未发布本次结果' })).toBeTruthy();
+  expect(api.collectionKeys.has('topic-a')).toBe(false); expect(changed).not.toHaveBeenCalled();
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/cancel'))).toHaveLength(1);
+});
+
+test('switching provenance aborts previous read; title is plain text and an old-version 404 clears displayed metadata', async () => {
+  const old = deferred<Response>(); let first = true; let stale = false; let oldSignal!: AbortSignal;
+  const index = { ...complete.index!, inputs: [...importJob.inputs, { ...importJob.inputs[0], source_id: 'source-two' }] };
+  const { fetcher } = await mount((path, init) => {
+    if (path.includes('/collections/by-key/')) return response({ job: { ...complete, index } });
+    if (path.includes('/provenance?')) {
+      if (first) { first = false; oldSignal = init.signal!; return old.promise; }
+      if (stale) return response({ error: { code: 'not_found' } }, 404);
+      return response({ provenance });
+    }
+  });
+  recover('complete-key'); await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+  fireEvent.click(button('查看原始来源 · source-one'));
+  fireEvent.click(button('查看原始来源 · source-two')); expect(oldSignal.aborted).toBe(true);
+  await screen.findByText(provenance.title);
+  expect(document.querySelector('.source-provenance img, .source-provenance script, .source-provenance a')).toBe(null);
+  await act(async () => old.resolve(response({ provenance: { ...provenance, title: 'LATE_PRIVATE_TITLE' } })));
+  expect(document.body.textContent).not.toContain('LATE_PRIVATE_TITLE');
+  stale = true; fireEvent.click(button('查看原始来源 · source-two'));
+  expect(screen.queryByText(provenance.title)).toBe(null);
+  await screen.findByText(/旧溯源信息已清除/);
+  expect(screen.queryByText(provenance.original_uri)).toBe(null);
+  const calls = fetcher.mock.calls.filter(([path]) => String(path).includes('/provenance?'));
+  expect(calls[1][0]).toBe(`/v1/topics/topic-a/sources/source-two/provenance?version_sha256=${digest}`);
+});
+
+test('unknown policy write disables collection until explicit GET verifies authorization; no replay', async () => {
+  const { fetcher } = await mount((path, init) => path.endsWith('/collection-policy') && init.method === 'POST' ? Promise.reject(new TypeError('offline')) : undefined);
+  fireEvent.click(screen.getByText('网页采集授权（默认仅本地）'));
+  fireEvent.click(button('保存仅本地（撤销网页授权）'));
+  await screen.findByText(/授权结果尚未确认/);
+  uploadFile(); expect(button('提交采集资料').disabled).toBe(true);
+  fireEvent.click(button('读取当前采集授权')); await screen.findByText('精确主机：无');
+  expect(button('提交采集资料').disabled).toBe(false);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+});
+
+test.each(['content_limit', 'no_text', 'encrypted_pdf', 'host_denied', 'authorization_required'])('source failure %s provides understandable feedback and retains its key', async code => {
+  const { api } = await mount(path => path.includes('/source-uploads/') ? response({ error: { code } }, code === 'content_limit' ? 413 : 422) : undefined);
+  uploadFile(); fireEvent.click(button('提交采集资料')); await screen.findByText(/提交未确认，未自动重发/);
+  expect(screen.getByRole('alert').textContent).not.toContain(code);
+  expect(api.collectionKeys.has('topic-a')).toBe(true);
+});
+
+test('malformed collection receipt cannot release unknown lock or show success', async () => {
+  const { changed, api } = await mount(path => path.includes('/source-uploads/') ? response({ job: { ...complete, index: { ...complete.index!, result_current: 'yes' } } }, 202) : undefined);
+  uploadFile(); fireEvent.click(button('提交采集资料')); await screen.findByText(/提交未确认，未自动重发/);
+  expect(api.collectionKeys.has('topic-a')).toBe(true); expect(changed).not.toHaveBeenCalled();
+  expect(screen.queryByRole('heading', { name: '索引已完成，可检索本次资料' })).toBe(null);
+});
+
+test('unmount aborts poll and suppresses late completion, and logout clears collection keys without storage writes', async () => {
+  const late = deferred<Response>(); let signal!: AbortSignal;
+  const storage = vi.spyOn(Storage.prototype, 'setItem');
+  const { api, changed, unmount } = await mount((path, init) => {
+    if (path.includes('/source-uploads/')) return response({ job: queued }, 202);
+    if (path.endsWith(`/collections/${taskId}`)) { signal = init.signal!; return late.promise; }
+  });
+  vi.useFakeTimers();
+  uploadFile(); fireEvent.click(button('提交采集资料')); await act(async () => {});
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  unmount(); expect(signal.aborted).toBe(true); expect(api.collectionKeys.has('topic-a')).toBe(true);
+  api.dispose(); expect(api.collectionKeys.size).toBe(0);
+  await act(async () => late.resolve(response({ job: complete })));
+  expect(changed).not.toHaveBeenCalled(); expect(storage).not.toHaveBeenCalled();
+});
+
+test('strict runtime contracts reject malformed policies, indexes, phases, provenance and envelopes', () => {
+  expect(isPolicy(local)).toBe(true); expect(isPolicy(progressive())).toBe(true);
+  for (const value of [{ ...local, revision: '1' }, { ...local, max_sources: 6 }, { ...local, network_authorized: true }, { ...progressive(), allowed_hosts: ['*.example.org'] }, { ...local, extra: true }, { ...progressive(), expires_at: 'yesterday' }]) expect(isPolicy(value)).toBe(false);
+  expect(isImportJob(importJob)).toBe(true); expect(isCollectionJob(queued)).toBe(true); expect(isCollectionJob(complete)).toBe(true);
+  for (const value of [{ ...queued, request_count: 21 }, { ...queued, error_code: 'invented_failure' }, { ...queued, source_ids: ['source-one', 'source-one'] }, { ...queued, phase: 'complete' }, { ...complete, index: null }, { ...complete, index: { ...complete.index!, error_code: 'invented_failure' } }, { ...complete, index: { ...complete.index!, inputs: [{ ...importJob.inputs[0], raw_size: '12' }] } }, { ...queued, task_id: 'not-uuid' }]) expect(isCollectionJob(value)).toBe(false);
+  expect(isProvenance(provenance)).toBe(true);
+  for (const value of [{ ...provenance, raw_size: -1 }, { ...provenance, media_type: 'application/javascript' }, { ...provenance, original_uri: 'javascript:alert(1)' }, { ...provenance, fetched_at: 'invalid' }, { ...provenance, parser_version: 'not\nprintable' }, { ...provenance, title: 'x'.repeat(201) }, { ...provenance, page_count: 201 }, { ...provenance, raw_sha256: 'bad' }, { ...provenance, raw: 'private-body' }]) expect(isProvenance(value)).toBe(false);
+  expect(() => envelope({ job: queued, extra: true }, 'job', isCollectionJob)).toThrow('invalid_response');
+  expect(() => cancelledResponse({ cancelled: 'true' })).toThrow('invalid_response');
+});
+
+test('URL and exact-host validation rejects implicit authorization, malformed targets and duplicate IDs', () => {
+  expect(canonicalHost('DOCS.example.org')).toBe('docs.example.org');
+  for (const host of ['*.example.org', 'https://example.org', 'example.org:443', 'localhost', 'app.localhost', '127.0.0.1', '[::1]', 'user@example.org']) expect(canonicalHost(host)).toBe(null);
+  for (const url of ['http://example.org', 'https://example.org:443/a', 'https://user:pw@example.org', 'https://example.org/#x', 'https://127.0.0.1/', 'https://example.org/\\bad']) expect(specifiedUrl(url)).toBe(null);
+  expect(parseTargets('one https://example.org/a?chosen=1')).toEqual([{ source_id: 'one', url: 'https://example.org/a?chosen=1' }]);
+  for (const input of ['', 'https://example.org', 'one https://example.org\none https://example.org/other', Array.from({ length: 6 }, (_, i) => `id${i} https://example.org/${i}`).join('\n')]) expect(parseTargets(input)).toBe(null);
+});
+
+test('authorization naturally expires and does not authorize a subdomain or automatically extend itself', async () => {
+  vi.useFakeTimers();
+  const policy = { ...progressive(), expires_at: new Date(Date.now() + 5000).toISOString() };
+  const { fetcher } = await mount(undefined, policy);
+  fireEvent.click(button('指定 HTTPS 网址'));
+  fireEvent.change(screen.getByLabelText(/指定网址（每行/), { target: { value: 'one https://sub.docs.example.org/file' } });
+  expect(button('提交采集资料').disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText(/指定网址（每行/), { target: { value: 'one https://docs.example.org/file' } });
+  expect(button('提交采集资料').disabled).toBe(false);
+  await act(async () => { await vi.advanceTimersByTimeAsync(5001); });
+  expect(button('提交采集资料').disabled).toBe(true);
+  expect(fetcher.mock.calls).toHaveLength(1); expect(fetcher.mock.calls[0][1].method).toBe('GET');
+});
+
+test('malformed or unconfirmed policy never enables collection, and invalid hosts or TTL never save', async () => {
+  const fetcher = installFetch(path => path.endsWith('/collection-policy') ? response({ policy: { ...local, network_authorized: 'true' } }) : undefined);
+  const view = render(<SourcePanel api={new Api('synthetic', vi.fn())} topicId="topic-a" onFactsChanged={vi.fn()} />);
+  await act(async () => {}); uploadFile(); expect(button('提交采集资料').disabled).toBe(true);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0); view.unmount();
+  await mount(); fireEvent.click(screen.getByText('网页采集授权（默认仅本地）'));
+  fireEvent.change(screen.getByLabelText('采集模式'), { target: { value: 'progressive' } });
+  for (const [hosts, ttl] of [['*.example.org', '600'], ['docs.example.org\ndocs.example.org', '600'], ['docs.example.org', '0'], ['docs.example.org', '86401'], ['docs.example.org', '1e3']]) {
+    fireEvent.change(screen.getByLabelText(/精确主机（每行/), { target: { value: hosts } });
+    fireEvent.change(screen.getByLabelText(/授权有效秒数/), { target: { value: ttl } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(button('保存明确的网页采集授权').disabled).toBe(true);
+  }
+});
+
+test('late successful policy from an abandoned topic cannot enable its replacement', async () => {
+  const late = deferred<Response>(); let signal!: AbortSignal;
+  installFetch((path, init) => {
+    if (path === '/v1/topics/topic-a/collection-policy') { signal = init.signal!; return late.promise; }
+    if (path.endsWith('/collection-policy')) return response({ policy: local });
+  });
+  const api = new Api('synthetic', vi.fn()); const changed = vi.fn();
+  const view = render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={changed} />);
+  view.rerender(<SourcePanel api={api} topicId="topic-b" onFactsChanged={changed} />);
+  await screen.findByText('精确主机：无'); expect(signal.aborted).toBe(true);
+  await act(async () => late.resolve(response({ policy: progressive() })));
+  fireEvent.click(button('指定 HTTPS 网址'));
+  fireEvent.change(screen.getByLabelText(/指定网址（每行/), { target: { value: 'one https://docs.example.org/file' } });
+  expect(button('提交采集资料').disabled).toBe(true); expect(screen.queryByText(/当前允许指定主机的网页采集/)).toBe(null);
+});
+
+test('unrelated task returned by a poll cannot release the pending key', async () => {
+  const { api, changed } = await mount(path => {
+    if (path.includes('/source-uploads/')) return response({ job: queued }, 202);
+    if (path.endsWith(`/collections/${taskId}`)) return response({ job: { ...complete, task_id: otherId } });
+  });
+  vi.useFakeTimers(); uploadFile(); fireEvent.click(button('提交采集资料')); await act(async () => {});
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  expect(api.collectionKeys.has('topic-a')).toBe(true); expect(changed).not.toHaveBeenCalled();
+  expect(screen.getByRole('alert').textContent).toContain('自动查询已停止');
+});
+
+test('unknown cancellation keeps its key, stops polling, and is never automatically retried', async () => {
+  const { api, fetcher } = await mount(path => {
+    if (path.includes('/source-uploads/')) return response({ job: indexing }, 202);
+    if (path.endsWith('/cancel')) return Promise.reject(new TypeError('offline'));
+  });
+  vi.useFakeTimers(); uploadFile(); fireEvent.click(button('提交采集资料')); await act(async () => {});
+  fireEvent.click(button('取消采集及未完成索引')); await act(async () => {});
+  expect(screen.getByRole('alert').textContent).toContain('取消结果未知');
+  await act(async () => { await vi.advanceTimersByTimeAsync(300_000); });
+  expect(api.collectionKeys.has('topic-a')).toBe(true);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/cancel'))).toHaveLength(1);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith(`/collections/${taskId}`))).toHaveLength(0);
+});
+
+test('upload 401 exits and erases authenticated source UI and key before a new session', async () => {
+  let unauthorized = true;
+  installFetch(path => {
+    if (path.endsWith('/collection-policy')) return response({ policy: local });
+    if (path.includes('/source-uploads/')) return unauthorized ? response({ error: { code: 'unauthorized' } }, 401) : response({ job: queued }, 202);
+  });
+  render(<App />); connect(); await chooseTopic(); await screen.findByText('精确主机：无');
+  uploadFile('PRIVATE_FILENAME.pdf'); fireEvent.click(button('提交采集资料'));
+  await screen.findByText('凭据无效或已过期，连接已退出，页面状态已清空。');
+  expect(document.body.textContent).not.toContain('PRIVATE_FILENAME');
+  unauthorized = false; connect('second-synthetic'); await chooseTopic(); await screen.findByText('精确主机：无');
+  expect((screen.getByLabelText('采集恢复 key') as HTMLInputElement).value).toBe('');
+  uploadFile(); expect(button('提交采集资料').disabled).toBe(false);
+});
+
+test('a provenance response with the wrong version is rejected and cannot display metadata', async () => {
+  await mount(path => {
+    if (path.includes('/collections/by-key/')) return response({ job: complete });
+    if (path.includes('/provenance?')) return response({ provenance: { ...provenance, version_sha256: 'b'.repeat(64) } });
+  });
+  recover('complete-key'); await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+  fireEvent.click(button('查看原始来源 · source-one')); await screen.findByRole('alert');
+  expect(screen.queryByText(provenance.title)).toBe(null);
+});
+
+test.each([
+  ['cancelled', 'cancelled', '采集已取消', '任务已取消'],
+  ['lease_expired', 'failed', '采集失败', '任务运行中断或执行期限已过'],
+] as const)('original-key recovery accepts SQL terminal %s, explains it and releases only that pending key', async (code, state, heading, feedback) => {
+  const terminal: CollectionJob = { ...queued, state, phase: state, error_code: code };
+  expect(isCollectionJob(terminal)).toBe(true);
+  let key = '';
+  const { api, changed, fetcher } = await mount(path => {
+    if (path.includes('/source-uploads/')) { key = path.split('/').pop()!; return Promise.reject(new TypeError('disconnected after write')); }
+    if (path.includes('/collections/by-key/')) return response({ job: terminal });
+  });
+  uploadFile(); fireEvent.click(button('提交采集资料')); await screen.findByText(/提交未确认，未自动重发/);
+  expect(api.collectionKeys.get('topic-a')).toBe(key);
+  fireEvent.click(button('仅查询原采集任务'));
+  await screen.findByRole('heading', { name: heading });
+  expect(screen.getByRole('alert').textContent).toContain(feedback);
+  expect(screen.getByRole('alert').textContent).not.toContain('响应格式不可用');
+  expect(api.collectionKeys.has('topic-a')).toBe(false); expect(changed).not.toHaveBeenCalled();
+  uploadFile(); expect(button('提交采集资料').disabled).toBe(false);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+  expect(fetcher.mock.calls.some(([path, init]) => path === `/v1/topics/topic-a/collections/by-key/${key}` && init.method === 'GET')).toBe(true);
+});

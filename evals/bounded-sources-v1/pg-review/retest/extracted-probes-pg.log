@@ -1,0 +1,13 @@
+postgres (PostgreSQL) 17.11 (Homebrew)
+COMMAND: ['/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python', '-B', '-m', 'pytest', '-p', 'no:cacheprovider', '--basetemp', '/private/tmp/vka-dev014-review-pg/vka-pg-u9w3ryqf/pytest', '-ra', '-vv', '-s', 'retest/tests/test_source_fix_regressions_pg.py']
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python
+rootdir: /private/tmp/vka-dev014-review-pg
+collecting ... collected 3 items
+
+retest/tests/test_source_fix_regressions_pg.py::test_source_grant_expiry_rolls_back_entire_publication[after_public] PASSED
+retest/tests/test_source_fix_regressions_pg.py::test_source_grant_expiry_rolls_back_entire_publication[inside_last_sql] PASSED
+retest/tests/test_source_fix_regressions_pg.py::test_source_leading_bom_has_one_canonical_version_and_exact_raw PASSED
+
+============================== 3 passed in 2.64s ===============================
+CLEANED: /private/tmp/vka-dev014-review-pg/vka-pg-u9w3ryqf

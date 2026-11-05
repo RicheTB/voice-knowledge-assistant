@@ -1,0 +1,10 @@
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+src/source.test.tsx(504,53): error TS2339: Property 'endsWith' does not exist on type 'URL | RequestInfo'.
+  Property 'endsWith' does not exist on type 'Request'.
+src/source.test.tsx(544,53): error TS2339: Property 'includes' does not exist on type 'URL | RequestInfo'.
+  Property 'includes' does not exist on type 'Request'.
+src/source.test.tsx(563,53): error TS2339: Property 'includes' does not exist on type 'URL | RequestInfo'.
+  Property 'includes' does not exist on type 'Request'.

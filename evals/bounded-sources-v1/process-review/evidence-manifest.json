@@ -1,0 +1,97 @@
+{
+  "environment": {
+    "platform": "macOS-26.1-arm64-arm-64bit",
+    "python": "3.11.16 (main, Sep  1 2026, 14:08:22) [Clang 22.1.3 ]",
+    "openssl": "OpenSSL 3.5.8 25 Aug 2026"
+  },
+  "files": {
+    "PROCESS-REVIEW.md": {
+      "bytes": 12680,
+      "sha256": "e702747ea527895ea64c423daf7f6ed65dcd31a3eab1d25560f92f816f8eb6b4"
+    },
+    "AB-RECHECK.md": {
+      "bytes": 6197,
+      "sha256": "92e0fbdb37c86c7e0bc83e7150611855f4a4abca2bda40c397a8f80b9a4f7e2d"
+    },
+    "BRIEF.md": {
+      "bytes": 1501,
+      "sha256": "92c61ad1732c203e96e871d4bfc7d9edb589d12e566083765171ca840074727a"
+    },
+    "probes.py": {
+      "bytes": 16713,
+      "sha256": "3e775ca7556690385f8aa1404d9a7951afed4bdfcc42007b1604fe8ed290be90"
+    },
+    "child_fixture.py": {
+      "bytes": 4421,
+      "sha256": "b06bc8fa7ae7d747f130606ad5b269d632453fe4051c03ca52e2fdb1b401fea3"
+    },
+    "watchdog_repro.py": {
+      "bytes": 4164,
+      "sha256": "58307381219137f7a7f44ad6fb6e97871c187541ea81ff4f8632b9567242fea5"
+    },
+    "run_existing.py": {
+      "bytes": 2212,
+      "sha256": "168444622283b77c4267c35f8e92aacbcd08c8dab53acbb980fbad6ceff07380"
+    },
+    "run_existing_ab.py": {
+      "bytes": 2199,
+      "sha256": "986fae78a543e63b5b7239312aab2bc3bc9f97223647d421d39f40ea8a51583b"
+    },
+    "verify_recheck.py": {
+      "bytes": 2267,
+      "sha256": "b5f600c936e80ee6b13f2092ee471e21038ab87fd6bfaf27d4f32c94155ca0ae"
+    },
+    "existing.log": {
+      "bytes": 261,
+      "sha256": "585413d8cac3f283d6e36128a0cec8cfa3058f5e23b3bb665b1e1b7266143239"
+    },
+    "existing-ab.log": {
+      "bytes": 660,
+      "sha256": "c91ab8795fe2bdbf2261ba0d316a342e5957059089dd80dd24fa002f74edf4a2"
+    },
+    "process-probes.log": {
+      "bytes": 30250,
+      "sha256": "b35272a341306b4ba8df3bcbcc728870f82ac212f3ac05644f6482af82df3e59"
+    },
+    "process-results.json": {
+      "bytes": 51649,
+      "sha256": "06156e91d1c7d5e166146322fcb3ab078b2c64bbe938d935119a35c3e213530a"
+    },
+    "watchdog-fstat.log": {
+      "bytes": 1540,
+      "sha256": "bb2d3364b8e8905a2f4e0e937e657ff3cff40fc265804741e2159d71c23adf5d"
+    },
+    "watchdog-fstat-results.json": {
+      "bytes": 1540,
+      "sha256": "bb2d3364b8e8905a2f4e0e937e657ff3cff40fc265804741e2159d71c23adf5d"
+    },
+    "verification-final.json": {
+      "bytes": 2395,
+      "sha256": "46c45fd85ec7823a16a126815c64a933d4c3c42a4871fbcf03fe1b714e61d0aa"
+    },
+    "existing-hashes.json": {
+      "bytes": 2325,
+      "sha256": "fe7775c9d08912837611727b67c48a13eb71128f06134c08dd6ecba6a71b6e64"
+    },
+    "existing-ab-hashes.json": {
+      "bytes": 2303,
+      "sha256": "5fa0c6b6cfac7fe2ad9923bdac72988131e52bbfeb8103fe9c5777e830f9689d"
+    },
+    "ab-probe-copy.json": {
+      "bytes": 207,
+      "sha256": "21b8c66e1b25a28af46220f2c4a04c0d2ba023a1c0384e756af3554c2a9981ad"
+    },
+    "ab-recheck/probes.py": {
+      "bytes": 25983,
+      "sha256": "1417a83102c1127a7f3456518c34f36fc9c3a482fea84832ccef76d9b8e30e28"
+    },
+    "ab-recheck/probes.log": {
+      "bytes": 22650,
+      "sha256": "11e6f6f5a0c97811e7b2df2f6ef595dac282f5dd911f573b9febe64d947140fe"
+    },
+    "ab-recheck/results.json": {
+      "bytes": 36346,
+      "sha256": "64e615f311014db0eb524238cde465d08740cb0c91761b63cd31c9a1fa061694"
+    }
+  }
+}

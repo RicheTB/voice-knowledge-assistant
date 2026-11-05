@@ -1,0 +1,353 @@
+[p1 "知序 · 本机知识工作区" | space "DEV014 来源页面验收"(10): 1 managed, 0 untracked — p1* "知序 · 本机知识工作区"]
+root
+  container
+    anchor [ref=10, url=http://127.0.0.1:59409/app/#main]
+      text "跳至工作区"
+    container
+      anchor "知序工作区" [ref=1, loc=css:a[aria-label="知序工作区"], url=http://127.0.0.1:59409/app/#main]
+        text "知"
+        text "知序"
+        text "本机知识工作区"
+      text "本机 · 同源连接"
+      button [ref=4]
+        text "退出并清空"
+    container
+      container "主题目录"
+        paragraph
+          text "LIBRARY"
+        heading
+          text "主题目录"
+        button [ref=5]
+          text "刷新"
+        button [ref=6]
+          text "＋ 创建主题"
+        container "选择主题"
+          button [ref=45]
+            text "▤"
+            text "合成来源验收"
+            text "topic-c2bc1a2e-05f5-4b40-a682-4e192d106acb"
+            text "1"
+            text "个来源 ·"
+            text "已有索引"
+        paragraph
+          text "主题与任务保存在本机。退出只清空页面，不会取消服务端任务。"
+      container "合成来源验收工作区"
+        paragraph
+          text "TOPIC WORKSPACE"
+        heading
+          text "合成来源验收"
+        paragraph
+          text "topic-c2bc1a2e-05f5-4b40-a682-4e192d106acb"
+        text "采集资料 → 本机索引 → 原文证据"
+        container "主题工作视图"
+          button [ref=12]
+            text "资料与检索"
+          button [ref=13]
+            text "会话与聊天"
+          button [ref=14]
+            text "记忆管理"
+          button [ref=15]
+            text "模型与授权"
+        text "先整理，再检索。"
+        text "采集指定资料，等待索引完成后检索候选；在使用证据前重新核验。"
+        container
+          container
+            container "采集资料"
+              paragraph
+                text "COLLECT / SOURCES"
+              heading
+                text "采集资料"
+              paragraph
+                text "添加或更新指定来源。TXT / Markdown 须为 UTF-8；HTML 只提取静态内容，不执行脚本；PDF 仅提取文字，无 OCR（最多 200 页）。单文件最多 20 MiB。"
+              status
+                text "整个主题索引仍限 64 KiB / 64 块，合并已有资料后可能被拒绝；不会截断后报成功。搜索服务未配置，不自动搜索、授权或切换供应商。"
+              container
+                container [ref=16]
+                  text "网页采集授权（默认仅本地）"
+                container
+                  button [ref=17]
+                    text "读取当前采集授权"
+                  paragraph
+                    text "当前仅本地或网页授权已到期"
+                    text "· 授权版本"
+                    text "1"
+                  paragraph
+                    text "精确主机："
+                    text "无"
+                  paragraph
+                    text "到期："
+                    text "无网页授权"
+                    text "；每次最多 5 个来源 / 20 次请求（含重定向）/ 10 分钟。"
+                  form
+                    group [ref=18]
+                      text "明确设置采集范围"
+                      text "采集模式"
+                      combobox [ref=19]
+                        text "仅本地文件"
+                    button [ref=20]
+                      text "保存仅本地（撤销网页授权）"
+              group "采集来源类型"
+                button [ref=21]
+                  text "本地文件"
+                button [ref=22]
+                  text "指定 HTTPS 网址"
+              form
+                group [ref=23]
+                  text "选择采集文件"
+                  textbox [ref=24]
+                    button [ref=25]
+                      text "选择文件"
+                    text "postgres.pdf"
+                  text "文件来源 ID"
+                  textbox [ref=26, loc=css:input[placeholder="my-source-01"]]
+                    text "postgres"
+                  paragraph
+                    text "来源 ID 用于识别资料；替换同一来源请保留原 ID。允许字母、数字、点、下划线、短横线，须以字母或数字开头。"
+                button [ref=27]
+                  text "提交采集资料"
+              status
+                text "任务已受理。采集完成后仍须等待索引发布；排队不代表 Worker 健康。"
+              container
+                heading
+                  text "索引已完成，可检索本次资料"
+                paragraph
+                  text "任务"
+                  text "d81fda69-06a2-49d7-b25a-e0892e629708"
+                  text "· 已发出"
+                  text "0"
+                  text "/ 20 次网页请求"
+                paragraph
+                  text "来源："
+                  text "postgres"
+                container
+                  heading
+                    text "索引输入与原始来源"
+                  paragraph
+                    text "仅查看原始来源信息，不下载原文；网址作为文本显示，不自动打开或执行。索引完成前可能暂无记录。"
+                  unordered_list
+                    list_item
+                      button [ref=44]
+                        text "查看原始来源 ·"
+                        text "postgres"
+                      text "066bdb94689418b80b3247750c7ce89490aa43ee987baa0fcbfa8e61b95039d5"
+                  unordered_list
+                    list_item
+                      text "来源 ID"
+                    list_item
+                      text "postgres"
+                    list_item
+                      text "标题"
+                    list_item
+                      text "合成PostgreSQL说明"
+                    list_item
+                      text "原始地址"
+                    list_item
+                      text "upload:postgres"
+                    list_item
+                      text "最终地址"
+                    list_item
+                      text "upload:postgres"
+                    list_item
+                      text "采集时间"
+                    list_item
+                      text "2026-11-05T13:52:09.336396+08:00"
+                    list_item
+                      text "文件类型 / 原始大小"
+                    list_item
+                      text "application/pdf"
+                      text "/"
+                      text "2,524"
+                      text "字节"
+                    list_item
+                      text "PDF 页数"
+                    list_item
+                      text "1"
+                    list_item
+                      text "原始文件 SHA-256"
+                    list_item
+                      text "2237880780cb94f4ddb0557d201f01464a53357a94cadf5f1a0492e835570a0f"
+                    list_item
+                      text "来源版本 SHA-256"
+                    list_item
+                      text "066bdb94689418b80b3247750c7ce89490aa43ee987baa0fcbfa8e61b95039d5"
+                    list_item
+                      text "解析器版本"
+                    list_item
+                      text "vka-source-v1/pypdf-6.21.4"
+              container [ref=28]
+                text "按恢复 key 查询采集"
+              container
+                paragraph
+                  text "只查询原任务，不会重复提交。刷新或重新登录后可粘贴此前记下的 key；404 不会解除未知提交锁。"
+                form
+                  text "采集恢复 key"
+                  textbox [ref=29, loc=css:input[placeholder="source-…"]]
+                    text "source-…"
+                  button [ref=30]
+                    text "仅查询原采集任务"
+                paragraph
+                  text "最近采集恢复 key："
+                  text "source-d71c866b-6a62-4809-a945-83bcc37bdef5"
+            container "高级完整快照 · TXT"
+              paragraph
+                text "01 / MATERIALS"
+              heading
+                text "高级完整快照 · TXT"
+              button [ref=31]
+                text "刷新来源"
+              text "完整批次，不是增量追加"
+              paragraph
+                text "每批 1–16 个 UTF-8 TXT；原始/归一化总和各 ≤64 KiB，最多 64 块。必须包含当前全部来源，遗漏不会删除资料。"
+              container [ref=46]
+                text "当前来源 ·"
+                text "1"
+                text "个"
+              unordered_list
+                list_item
+                  text "postgres"
+                  text "103"
+                  text "字 ·"
+                  text "066bdb946894…"
+              form
+                container
+                  text "↥"
+                  text "选择 TXT 完整批次"
+                  text "文件仅在提交时发送至本机 API"
+                textbox [ref=33]
+                  button [ref=34]
+                    text "选择文件"
+                  text "未选择任何文件"
+                paragraph
+                  text "来源 ID 根据文件名稳定生成，可编辑为已有 ID。替换同一来源请保留原 ID。"
+                button [ref=35]
+                  text "提交完整批次"
+              container [ref=36]
+                text "按 key 找回提交"
+              container
+                paragraph
+                  text "回执丢失时无需重新选择文件。刷新后也可查看下面的最近任务。"
+                form
+                  text "原提交 key"
+                  textbox [ref=37, loc=css:input[placeholder="import-…"]]
+                    text "import-…"
+                  button [ref=38]
+                    text "仅查询原任务"
+            container "最近任务"
+              paragraph
+                text "02 / PROCESSING"
+              heading
+                text "最近任务"
+              button [ref=39]
+                text "刷新任务"
+              paragraph
+                text "等待或运行时每 2 秒查询；切到后台暂停。排队不代表 Worker 健康。"
+              text "还没有导入任务。提交资料后，任务会出现在这里。"
+              unordered_list
+          container "从原文寻找证据"
+            paragraph
+              text "03 / EVIDENCE"
+            heading
+              text "从原文寻找证据"
+            text "候选检索"
+            paragraph
+              text "检索只返回资料片段。相关分数不是可回答概率，也不代表事实已经核验。"
+            form
+              text "检索内容"
+              textbox [ref=40, loc=css:textarea[placeholder="输入要查找的概念、问题或关键词…"]]
+                text "资料与向量使用什么数据库保存？"
+              container
+                container
+                  text "候选数量"
+                  spinbutton [ref=41]
+                    text "5"
+                button [ref=42]
+                  text "检索候选"
+                  text "↗"
+              paragraph
+                text "归一化后 1–256 字；本机模型冷加载可能需要数十秒。修改查询即清空上一轮证据。"
+            status
+              text "已按当前快照重新核验。资料后续仍可能变化，再次使用时请再次核验。"
+            container
+              container
+                heading
+                  text "1"
+                  text "条候选证据"
+                text "dense"
+              container
+                container [ref=47]
+                  text "检索快照 · 数据"
+                  text "1"
+                  text "/ 索引"
+                  text "1"
+                unordered_list
+                  list_item
+                    text "类型"
+                  list_item
+                    text "evidence_candidates"
+                  list_item
+                    text "Generation"
+                  list_item
+                    text "99fc94e3-7047-400c-b218-db7d117fa801"
+                  list_item
+                    text "Profile"
+                  list_item
+                    text "bge-m3-5617a9f-onnx-fp32-cpu-v1"
+              ordered_list
+                list_item
+                  container
+                    text "01"
+                    text "postgres"
+                    container
+                      text "相关分数"
+                      text "0.7590"
+                  text "--- Page 1 --- 项目的知识库使用PostgreSQL和pgvector保存资料与向量。导入任务保存在PostgreSQL，Worker领取任务后在本机计算向量。资料、索引和成功状态同事�..."
+                  container
+                    container
+                      text "第"
+                      text "1"
+                      text "块 · 字符 ["
+                      text "0"
+                      text ","
+                      text "103"
+                      text ")"
+                    container
+                      text "版本"
+                      text "066bdb946894…"
+                  button [ref=48]
+                    text "核验并选用此证据"
+            container "本次核验通过的原文"
+              paragraph
+                text "VERIFIED EXCERPT"
+              heading
+                text "本次核验通过的原文"
+              paragraph
+                text "postgres"
+                text "· 字符 ["
+                text "0"
+                text ","
+                text "103"
+                text ")"
+              text "--- Page 1 --- 项目的知识库使用PostgreSQL和pgvector保存资料与向量。导入任务保存在PostgreSQL，Worker领取任务后在本机计算向量。资料、索引和成功状态同事�..."
+              unordered_list
+                list_item
+                  text "Chunk ID"
+                list_item
+                  text "e705f493b0a5c3773e60cd62ce89bd6ca81ab1ead4ea79a34ceec9fd620b1d3d"
+                list_item
+                  text "来源版本"
+                list_item
+                  text "066bdb94689418b80b3247750c7ce89490aa43ee987baa0fcbfa8e61b95039d5"
+                list_item
+                  text "分块器"
+                list_item
+                  text "unicode-window-v1-256-32"
+              paragraph
+                text "这是本次核验回传的纯文本；每次选用都会重新 resolve。"
+    container
+      text "知序 / LOCAL WORKSPACE"
+      text "资料留在本机 · 引用回到原文"
+  svg_root
+  svg_root
+  svg_root
+  svg_root
+  svg_root

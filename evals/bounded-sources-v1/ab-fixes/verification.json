@@ -1,0 +1,12 @@
+{
+  "packages/core/vka_core/source_fetch.py": "fetch_source public signature unchanged",
+  "packages/core/vka_core/source_extract.py": "extract_source public signature unchanged",
+  "tests/test_source_fetch.py": "52 original functions/classes unchanged including decorators/assertions",
+  "tests/test_source_extract.py": "34 original functions/classes unchanged including decorators/assertions",
+  "tests/helpers/dev014_pdf.py": "1 original functions/classes unchanged including decorators/assertions",
+  "packages/core/vka_core/source_parser.py": "unchanged",
+  "tests/test_source_parser.py": "unchanged",
+  "/private/tmp/vka-dev014-review-ab/probes.py": "original unchanged",
+  "probe_copy": "only ROOT path literal changed; assertions/fixtures/test selection identical",
+  "/private/tmp/vka-dev014-review-ab/run_existing.py": "original unchanged"
+}

@@ -1,0 +1,112 @@
+postgres (PostgreSQL) 17.11 (Homebrew)
+COMMAND: ['/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python', '-B', '-m', 'pytest', '-p', 'no:cacheprovider', '--basetemp', '/private/tmp/vka-dev014-review-pg/vka-pg-267qryd_/pytest', '-ra', '-vv', '-s', 'retest/tests/test_source_jobs_pg.py', 'retest/tests/test_queue.py', 'retest/tests/test_queue_review.py', 'retest/tests/test_import_jobs_pg.py', 'retest/tests/test_import_independent_pg.py', 'retest/tests/test_import_remaining_boundaries_pg.py', 'retest/tests/test_review_independent.py', 'retest/tests/test_review_additional.py']
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python
+rootdir: /private/tmp/vka-dev014-review-pg
+collecting ... collected 96 items
+
+retest/tests/test_source_jobs_pg.py::test_upload_to_index_provenance_is_versioned_and_noop_isolated PASSED
+retest/tests/test_source_jobs_pg.py::test_same_content_different_sources_preserves_identity_and_complete_snapshot PASSED
+retest/tests/test_source_jobs_pg.py::test_idempotency_collision_and_raw_hash_distinct_from_text PASSED
+retest/tests/test_source_jobs_pg.py::test_network_requires_explicit_scope_each_request_counts_and_never_retries PASSED
+retest/tests/test_source_jobs_pg.py::test_late_network_admission_cannot_survive_context_change[revoke] PASSED
+retest/tests/test_source_jobs_pg.py::test_late_network_admission_cannot_survive_context_change[expire] PASSED
+retest/tests/test_source_jobs_pg.py::test_late_network_admission_cannot_survive_context_change[cancel] PASSED
+retest/tests/test_source_jobs_pg.py::test_late_network_admission_cannot_survive_context_change[snapshot] PASSED
+retest/tests/test_source_jobs_pg.py::test_url_result_requires_prior_admission_and_retains_exact_provenance PASSED
+retest/tests/test_source_jobs_pg.py::test_prepared_index_remains_fenced_by_collection[policy] PASSED
+retest/tests/test_source_jobs_pg.py::test_prepared_index_remains_fenced_by_collection[cancel] PASSED
+retest/tests/test_source_jobs_pg.py::test_prepared_index_remains_fenced_by_collection[deadline] PASSED
+retest/tests/test_source_jobs_pg.py::test_handoff_rollback_on_stop_keeps_no_partial_index_job PASSED
+retest/tests/test_source_jobs_pg.py::test_raw_capacity_and_complete_snapshot_chunk_limit_fail_explicitly PASSED
+retest/tests/test_queue.py::test_migration_and_concurrent_idempotency PASSED
+retest/tests/test_queue.py::test_parallel_claim_complete PASSED
+retest/tests/test_queue.py::test_skip_locked PASSED
+retest/tests/test_queue.py::test_token_expiry_retry_and_exhaustion PASSED
+retest/tests/test_queue.py::test_cancel[False] PASSED
+retest/tests/test_queue.py::test_cancel[True] PASSED
+retest/tests/test_queue.py::test_deadline[False] PASSED
+retest/tests/test_queue.py::test_deadline[True] PASSED
+retest/tests/test_queue.py::test_bounded_recovery_delay_and_locked_rows PASSED
+retest/tests/test_queue.py::test_event_failure_rolls_back[enqueue] PASSED
+retest/tests/test_queue.py::test_event_failure_rolls_back[claim] PASSED
+retest/tests/test_queue.py::test_event_failure_rolls_back[complete] PASSED
+retest/tests/test_queue.py::test_event_failure_rolls_back[renew] PASSED
+retest/tests/test_queue.py::test_event_failure_rolls_back[cancel] PASSED
+retest/tests/test_queue.py::test_event_failure_rolls_back[recover] PASSED
+retest/tests/test_queue.py::test_migration_checksum_conflict PASSED
+retest/tests/test_queue.py::test_boundaries PASSED
+retest/tests/test_queue.py::test_migration_unknown_version PASSED
+retest/tests/test_queue.py::test_migration_unrelated_schema PASSED
+retest/tests/test_queue.py::test_cancel_recovered_task PASSED
+retest/tests/test_queue.py::test_renew_current_token PASSED
+retest/tests/test_queue.py::test_enqueue_upper_bounds[max_attempts-11] PASSED
+retest/tests/test_queue.py::test_enqueue_upper_bounds[deadline_seconds-86401] PASSED
+retest/tests/test_queue.py::test_lease_and_retry_upper_bounds PASSED
+retest/tests/test_queue.py::test_maximum_valid_parameters PASSED
+retest/tests/test_queue_review.py::test_expiry_during_row_lock PASSED
+retest/tests/test_queue_review.py::test_cancel_complete_race PASSED
+retest/tests/test_queue_review.py::test_database_error_redaction_and_lock_timeout PASSED
+retest/tests/test_queue_review.py::test_worker_sigterm_during_db_wait PASSED
+retest/tests/test_import_jobs_pg.py::test_snapshot_idempotency_public_receipt_and_atomic_success PASSED
+retest/tests/test_import_jobs_pg.py::test_noop_all_entrypoints_and_old_success_sql_are_fenced PASSED
+retest/tests/test_import_jobs_pg.py::test_canonical_retry_and_complete_topic_update PASSED
+retest/tests/test_import_jobs_pg.py::test_pending_capacity_and_cancel_purge PASSED
+retest/tests/test_import_jobs_pg.py::test_late_publication_never_writes_facts[cancel] PASSED
+retest/tests/test_import_jobs_pg.py::test_late_publication_never_writes_facts[lease] PASSED
+retest/tests/test_import_jobs_pg.py::test_late_publication_never_writes_facts[deadline] PASSED
+retest/tests/test_import_jobs_pg.py::test_late_publication_never_writes_facts[delete] PASSED
+retest/tests/test_import_jobs_pg.py::test_late_publication_never_writes_facts[other_publish] PASSED
+retest/tests/test_import_jobs_pg.py::test_publication_fault_rolls_back_all_business_state[after_ingest] PASSED
+retest/tests/test_import_jobs_pg.py::test_publication_fault_rolls_back_all_business_state[after_activate] PASSED
+retest/tests/test_import_jobs_pg.py::test_publication_fault_rolls_back_all_business_state[event] PASSED
+retest/tests/test_import_jobs_pg.py::test_publication_fault_rolls_back_all_business_state[receipt] PASSED
+retest/tests/test_import_jobs_pg.py::test_publication_fault_rolls_back_all_business_state[commit] PASSED
+retest/tests/test_import_jobs_pg.py::test_publication_fault_rolls_back_all_business_state[expiry] PASSED
+retest/tests/test_import_jobs_pg.py::test_lock_wait_expiring_lease_rechecks_after_lock[scope] PASSED
+retest/tests/test_import_jobs_pg.py::test_lock_wait_expiring_lease_rechecks_after_lock[row] PASSED
+retest/tests/test_import_jobs_pg.py::test_retry_tokens_and_terminal_payload_cleanup PASSED
+retest/tests/test_import_jobs_pg.py::test_upgrade_preserves_queue_001_and_noop_data PASSED
+retest/tests/test_import_jobs_pg.py::test_stop_fences_publication_transaction[scope_wait] PASSED
+retest/tests/test_import_jobs_pg.py::test_stop_fences_publication_transaction[after_result] PASSED
+retest/tests/test_import_independent_pg.py::test_stop_during_publish_scope_wait_must_not_commit PASSED
+retest/tests/test_import_independent_pg.py::test_capacity_vector_error_must_be_static_worker_exit INFO vka_worker started mode=imports
+ERROR vka_worker Import publication failed code=index_failed
+PASSED
+retest/tests/test_import_independent_pg.py::test_blocked_heartbeat_cannot_keep_child_alive_past_wall PASSED
+retest/tests/test_import_remaining_boundaries_pg.py::test_stop_after_last_lease_sql_rolls_back PASSED
+retest/tests/test_import_remaining_boundaries_pg.py::test_lost_receipt_recovers_by_key_without_original_text Import write committed; receipt unavailable. Recover with get and the original owner/scope/key or a known task ID; migrate/cancel may be repeated. Use a new output path. Do not assume rollback.
+PASSED
+retest/tests/test_import_remaining_boundaries_pg.py::test_accepted_chunks_are_compatible_with_encoder_preprocessing PASSED
+retest/tests/test_review_independent.py::test_heartbeat_persists_explicit_failure[revoke] PASSED
+retest/tests/test_review_independent.py::test_heartbeat_persists_explicit_failure[expire] PASSED
+retest/tests/test_review_independent.py::test_heartbeat_persists_explicit_failure[snapshot] PASSED
+retest/tests/test_review_independent.py::test_atomic_concurrent_admission_budget PASSED
+retest/tests/test_review_independent.py::test_one_run_only_one_claim_and_stale_token_rejected PASSED
+retest/tests/test_review_independent.py::test_last_source_guard_rechecks_natural_expiry[admit] PASSED
+retest/tests/test_review_independent.py::test_last_source_guard_rechecks_natural_expiry[handoff] PASSED
+retest/tests/test_review_independent.py::test_final_import_lease_sql_cannot_outlive_authorization FINAL_AUTH_EVIDENCE {'error': 'lease_lost', 'live_calls': 2, 'expired': [(False,)], 'child': [('running',)], 'sources': [(0,)]}
+PASSED
+retest/tests/test_review_independent.py::test_handoff_failure_rolls_back_all_state[event] PASSED
+retest/tests/test_review_independent.py::test_handoff_failure_rolls_back_all_state[connection] PASSED
+retest/tests/test_review_independent.py::test_commit_unknown_read_recovery_never_replays[admit] PASSED
+retest/tests/test_review_independent.py::test_commit_unknown_read_recovery_never_replays[handoff] PASSED
+retest/tests/test_review_independent.py::test_commit_unknown_read_recovery_never_replays[submit] PASSED
+retest/tests/test_review_independent.py::test_restart_retains_policy_request_artifact_and_handoff PASSED
+retest/tests/test_review_independent.py::test_owner_topic_isolation_and_retained_deleted_bytes PASSED
+retest/tests/test_review_independent.py::test_real_200mib_capacity_retained_after_cancel PASSED
+retest/tests/test_review_additional.py::test_slow_last_sql_itself_cannot_bypass_natural_expiry SLOW_SQL_EVIDENCE {'error': 'lease_lost', 'calls': 2, 'expired': [(True,)], 'state': [('running',)], 'sources': [(0,)]}
+PASSED
+retest/tests/test_review_additional.py::test_child_publish_rejects_changed_context[expire] PASSED
+retest/tests/test_review_additional.py::test_child_publish_rejects_changed_context[revoke] PASSED
+retest/tests/test_review_additional.py::test_child_publish_rejects_changed_context[cancel] PASSED
+retest/tests/test_review_additional.py::test_child_publish_rejects_changed_context[delete] PASSED
+retest/tests/test_review_additional.py::test_late_store_rejects_changed_context_without_raw_write[expire] PASSED
+retest/tests/test_review_additional.py::test_late_store_rejects_changed_context_without_raw_write[revoke] PASSED
+retest/tests/test_review_additional.py::test_late_store_rejects_changed_context_without_raw_write[cancel] PASSED
+retest/tests/test_review_additional.py::test_late_store_rejects_changed_context_without_raw_write[delete] PASSED
+retest/tests/test_review_additional.py::test_provenance_survives_accepted_leading_unicode_bom BOM_PROVENANCE_EVIDENCE {'indexed_version': '3d12f10e8e2542b926c5bc379c1e61c1e921e2e692aa38963112887f652c7c76', 'stored_version': '3d12f10e8e2542b926c5bc379c1e61c1e921e2e692aa38963112887f652c7c76', 'provenance': {'raw_sha256': '0d8437ff26a5e13c46fc880ad6a073cb7ef63d678cd41a120b0fbf8bebf97249', 'raw_size': 36, 'media_type': 'text/html', 'original_uri': 'upload:html', 'resolved_uri': 'upload:html', 'fetched_at': datetime.datetime(2026, 11, 5, 13, 45, 15, 263655, tzinfo=zoneinfo.ZoneInfo(key='Asia/Shanghai')), 'title': '', 'page_count': None, 'parser_version': 'vka-source-v1/pypdf-6.21.4', 'version_sha256': '3d12f10e8e2542b926c5bc379c1e61c1e921e2e692aa38963112887f652c7c76'}}
+PASSED
+
+============================= 96 passed in 40.40s ==============================
+CLEANED: /private/tmp/vka-dev014-review-pg/vka-pg-267qryd_

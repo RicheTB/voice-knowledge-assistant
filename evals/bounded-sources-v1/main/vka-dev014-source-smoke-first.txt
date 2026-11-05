@@ -1,0 +1,14 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+SKIP: PG regression; explicit real import smoke only
+PASS: restart retained queued task and stable event IDs
+Traceback (most recent call last):
+  File "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/test_pg_queue.py", line 308, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/test_pg_queue.py", line 275, in main
+    report = finish_import(
+             ^^^^^^^^^^^^^^
+  File "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/source_smoke.py", line 157, in after_restart
+    client.get(BASE + "/collections/by-key/cancel").json()["job"]["state"] == "cancelled"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+KeyError: 'job'

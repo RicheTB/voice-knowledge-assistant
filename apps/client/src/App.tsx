@@ -28,7 +28,7 @@ export function App() {
       <div className="header-actions"><span className="local-tag">本机 · 同源连接</span>{api && <button className="button-quiet" onClick={logout}>退出并清空</button>}</div>
     </header>
     {api ? <Session api={api} /> : <main id="main" className="login-layout">
-      <section className="intro"><p className="eyebrow">LOCAL KNOWLEDGE / 01</p><h1>让资料有序，<br />让证据可寻。</h1><p className="intro-copy">把本机 TXT 整理为独立主题，从原文中检索线索，在使用前重新核验来源。</p><div className="intro-steps"><span>01 建立主题</span><span>02 导入资料</span><span>03 检索与问答</span></div><p className="muted">模型问答需服务端配置和明确授权；资料检索与记忆可独立使用。</p></section>
+      <section className="intro"><p className="eyebrow">LOCAL KNOWLEDGE / 01</p><h1>让资料有序，<br />让证据可寻。</h1><p className="intro-copy">把本机文件或明确指定的静态网页整理为独立主题，从原文中检索线索，在使用前重新核验来源。</p><div className="intro-steps"><span>01 建立主题</span><span>02 采集资料</span><span>03 检索与问答</span></div><p className="muted">网页采集与模型问答各需明确授权；资料检索与记忆可独立使用。</p></section>
       <section className="panel login-panel" aria-labelledby="login-title"><p className="eyebrow">连接工作区</p><h2 id="login-title">使用本机访问令牌</h2><p className="muted">请输入 API 配置的 Bearer token。凭据仅留在当前页面内存，刷新或退出后需要重新输入。</p>
         <form onSubmit={connect}><label htmlFor="token">访问令牌</label><input id="token" type="password" name="vka-token" autoComplete="off" autoCapitalize="off" spellCheck={false} required value={credential} onChange={event => setCredential(event.target.value)} placeholder="输入 Bearer token（不含前缀）" /><button className="button-primary full" disabled={!credential.trim() || /[\s\x00-\x1f\x7f]/.test(credential.trim())}>进入工作区 <span aria-hidden="true">→</span></button></form>
         {expired && <Notice error>凭据无效或已过期，连接已退出，页面状态已清空。</Notice>}

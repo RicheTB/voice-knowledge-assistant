@@ -1,0 +1,10 @@
+{
+  "apps/client/src/SourcePanel.tsx": "a464dd610ebd1dc503d47d1dfe7fac903bde7d413b9009c67f3a84b374de26d7",
+  "apps/client/src/api.ts": "a36361584fa313e62bbf5605a5453c85f53dffb76b592a12428be28cd74737cb",
+  "apps/client/src/source.test.tsx": "cd24d5927009d219cad8af22a3e9e0f419e8bdcee53c6a405990c42822d0ec44",
+  "apps/client/src/api.test.ts": "89e3fac28617757f6bbb1500619878be80df8fed91803f0b65bfc22429595b55",
+  "apps/client/src/source-contracts.ts": "0b99a8d1b249dffa60a26d4c467a67678c88932fda7cb7024de920925bf7050a",
+  "apps/client/src/Workspace.tsx": "b3c2307933d134eb7400c2697670f469263e513f184d3bbfd3db2e129aee6284",
+  "apps/client/src/App.tsx": "454bbfe49b9ecea610cfdcfbc20a142bccebf5c30778f7d0442ec6d9b9566b4d",
+  "apps/client/src/styles.css": "53d0f236e9c911ab1cff0ffcdc862ee85f8d5b32b5c9d14e7dfde204489f6e97"
+}

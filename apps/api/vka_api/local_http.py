@@ -2,6 +2,7 @@
 
 import asyncio
 import ipaddress
+import re
 import secrets
 
 from starlette.responses import JSONResponse
@@ -9,6 +10,13 @@ from starlette.responses import JSONResponse
 MAX_BODY_BYTES = 131072
 BODY_SECONDS = 5.0
 MAX_IN_FLIGHT = 8
+MAX_SOURCE_BYTES = 20 * 1024**2
+SOURCE_BODY_SECONDS = 30.0
+_SOURCE_UPLOAD = re.compile(
+    r"/v1/topics/[A-Za-z0-9][A-Za-z0-9._-]{0,127}/source-uploads/"
+    r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}/[A-Za-z0-9][A-Za-z0-9._-]{0,127}"
+)
+_SOURCE_MEDIA = {b"text/plain", b"text/markdown", b"text/html", b"application/pdf"}
 
 
 def problem(status: int, code: str) -> JSONResponse:
@@ -22,6 +30,7 @@ class LocalHTTP:
     def __init__(self, app, *, config):
         self.app = app
         self.in_flight = 0
+        self.source_uploads = 0
         host = f"[{config.api_host}]" if ":" in config.api_host else config.api_host
         self.hosts = {f"{host}:{config.api_port}".encode()}
         if config.api_port == 80:
@@ -29,6 +38,7 @@ class LocalHTTP:
         self.origins = {b"http://" + value for value in self.hosts}
         self.token = ("Bearer " + config.api_token.get_secret_value()).encode("ascii")
         self.workspace = getattr(config, "api_workspace_enabled", False)
+        self.sources = getattr(config, "api_sources_enabled", False)
 
     async def __call__(self, scope, receive, send):
         # Starlette's route regex can match before a trailing newline. Reject
@@ -97,6 +107,18 @@ class LocalHTTP:
         if headers.get(b"content-encoding", b"identity").lower() != b"identity":
             await reject(415, "unsupported_encoding")
             return
+        source_upload = bool(
+            self.sources and scope["method"] == "POST" and _SOURCE_UPLOAD.fullmatch(scope["path"])
+        )
+        max_body = MAX_SOURCE_BYTES if source_upload else MAX_BODY_BYTES
+        if source_upload:
+            if scope.get("query_string"):
+                await reject(400, "invalid_query")
+                return
+            media = headers.get(b"content-type", b"").split(b";", 1)[0].strip().lower()
+            if media not in _SOURCE_MEDIA:
+                await reject(415, "unsupported_media_type")
+                return
         length = headers.get(b"content-length")
         if length is not None:
             if not length or len(length) > 10 or any(c < 48 or c > 57 for c in length):
@@ -106,17 +128,19 @@ class LocalHTTP:
             if b"transfer-encoding" in headers:
                 await reject(400, "ambiguous_headers")
                 return
-            if length > MAX_BODY_BYTES:
+            if length > max_body:
                 await reject(413, "body_too_large")
                 return
         if headers.get(b"transfer-encoding", b"chunked").lower() != b"chunked":
             await reject(400, "invalid_transfer_encoding")
             return
-        if self.in_flight >= MAX_IN_FLIGHT:
+        if self.in_flight >= MAX_IN_FLIGHT or (source_upload and self.source_uploads >= 1):
             await reject(503, "server_busy")
             return
         # No await between the capacity check and increment: one event loop per app.
         self.in_flight += 1
+        if source_upload:
+            self.source_uploads += 1
         response_started = False
         detached = False
         handler_task = None
@@ -149,7 +173,7 @@ class LocalHTTP:
                     ]
             await send(message)
 
-        body_deadline = asyncio.timeout(BODY_SECONDS)
+        body_deadline = asyncio.timeout(SOURCE_BODY_SECONDS if source_upload else BODY_SECONDS)
         try:
             body = bytearray()
             async with body_deadline:
@@ -161,7 +185,7 @@ class LocalHTTP:
                         await reject(400, "invalid_body")
                         return
                     chunk = message.get("body", b"")
-                    if len(body) + len(chunk) > MAX_BODY_BYTES:
+                    if len(body) + len(chunk) > max_body:
                         await reject(413, "body_too_large")
                         return
                     body.extend(chunk)
@@ -173,7 +197,7 @@ class LocalHTTP:
             if public_shell and body:
                 await reject(400, "unexpected_body")
                 return
-            if body and scope["method"] == "POST":
+            if body and scope["method"] == "POST" and not source_upload:
                 media = headers.get(b"content-type", b"").split(b";", 1)[0].strip().lower()
                 if media != b"application/json":
                     await reject(415, "unsupported_media_type")
@@ -207,9 +231,13 @@ class LocalHTTP:
 
                 def finished(task):
                     self.in_flight -= 1
+                    if source_upload:
+                        self.source_uploads -= 1
                     if not task.cancelled():
                         task.exception()  # Retrieve without logging private exception data.
 
                 handler_task.add_done_callback(finished)
             else:
                 self.in_flight -= 1
+                if source_upload:
+                    self.source_uploads -= 1

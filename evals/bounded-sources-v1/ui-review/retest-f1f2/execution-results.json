@@ -1,0 +1,23 @@
+{
+  "original34": {
+    "exit_code": 0,
+    "passed": 34,
+    "failed": 0
+  },
+  "npm_test": {
+    "exit_code": 0,
+    "files": 11,
+    "passed": 125,
+    "failed": 0
+  },
+  "npm_build": {
+    "exit_code": 0,
+    "typecheck": true,
+    "modules": 34
+  },
+  "independent_lifecycle": {
+    "exit_code": 0,
+    "passed": 7,
+    "failed": 0
+  }
+}

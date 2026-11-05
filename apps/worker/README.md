@@ -1,6 +1,6 @@
 # 后台 Worker
 
-版本 v0.8.0（DEV-007，2026-11-04）。默认仍为离线idle；DEV-002新增显式--queue仅消费PostgreSQL noop任务，无供应商调用。
+版本 v0.15.0（DEV014，2026-11-05）。默认仍为离线idle；--queue仅消费noop，--sources有界采集/提取并准备索引任务，--imports只计算和发布已有索引任务。三个模式互斥，启动不会自动迁移、下载权重或配置供应商。
 
 在仓库根目录由主配置安装依赖后运行：
 
@@ -23,7 +23,7 @@ uv run --locked vka-worker
 .venv/bin/python -m pytest tests/test_worker.py
 ```
 
-`--queue`要求VKA_DATABASE_URL及显式迁移，消费/恢复noop任务；租约/fencing、取消和有限恢复由vka_core.queue负责。事件与状态同事务，但无事件发布器。noop不承担长任务；imports模式见下，研究业务权限/预算及网页采集仍未实现；idle就绪不代表数据库可用。详细规则见根infra/README.md及DEV-002票。
+`--queue`要求VKA_DATABASE_URL及显式迁移，消费/恢复noop任务；租约/fencing、取消和有限恢复由vka_core.queue负责。事件与状态同事务，但无事件发布器。noop不承担长任务；imports模式见下，noop不承担采集授权；有界来源模式见下文；idle就绪不代表数据库可用。详细规则见根infra/README.md及DEV-002票。
 
 ## 版本记录
 
@@ -33,6 +33,16 @@ uv run --locked vka-worker
 | v0.2.0 | 2026-11-04 | Codex | 同步复核后共享配置最小间隔约束 |
 | v0.3.0 | 2026-11-04 | Codex | 接入显式noop PG队列，保留默认离线及安全错误退出 |
 | v0.8.0 | 2026-11-04 | Codex/Galileo | 有界本地编码、独立监督与imports模式；保留offline/noop |
+| v0.15.0 | 2026-11-05 | Codex及DEV014子Agent | 显式sources模式、受监督抓取/解析、PG原文/授权计数及索引交接；验收读DEV014 |
 
 
 DEV007新增互斥`--imports --model-root ... --assets ...`模式，参数和迁移见根README。无任务不加载模型；领取后使用PG快照，CPU模型子进程在事务外运行。父循环同步心跳；独立watchdog只监督/终止计算，不续租；资源/监控失败静态错误，停止/丢租交有界恢复器，确定性索引失败记index_failed，数据库提交未知不盲重试。`--once`为一次恢复/领取/执行，0不意味着一定领取了任务，实际结果以get为准。收到停止信号后不得在锁等待结束时继续发布，事务末尾再检查停止和原租约。
+
+
+## 来源采集模式（DEV014）
+
+项目专用DSN及显式`vka-import-jobs migrate`后运行`vka-worker --sources`，或加`--once`只恢复/处理一票；无模型路径参数，也不会自动配置供应商。source_collect租约30秒、5秒心跳、Run600秒，max_attempts=1；进程崩溃后租约到期明确失败，不自动重抓未知请求。解析或下载在独立最小环境子进程进行，PG只持有短事务，HTTP准入提交后才发ACK。
+
+成功只表示提取、原文/溯源与子索引任务同事务落库。还须独立运行`vka-worker --imports --model-root /absolute/model --assets /absolute/assets.json`发布索引。原主题完整快照与新资料一起验证64KiB/64块/16来源；超限拒绝，不截断或部分发布。取消、授权/版本变化、超时由原租约/最终提交检查阻止迟到结果；每次采集、编码、心跳和发布仍受原Run期限。数据库提交未知时不盲重试，API按原key恢复。
+
+静态退出码/日志不代替公开持久回执。停机SIGINT/SIGTERM停止新领取并终止自建解析/下载子进程，留下未完成任务由租约恢复器处理；部署先停旧版本。原文逻辑删除与物理清理区分，详见API来源说明和DEV014票。

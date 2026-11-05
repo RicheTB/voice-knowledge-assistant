@@ -1,0 +1,13 @@
+{
+  "apps/api/vka_api/source_routes.py": "21954cc104ee46278178f0124c43368c13ede6a752b55e5f9bc5b201daa57e84",
+  "tests/test_source_routes.py": "186e10dbb8722b7bd0e8c2f19f9e9aab2f7b5efe38827685fa2b3cb371177ee9",
+  "packages/core/vka_core/config.py": "89ba0aac3dd7e299b2c8d0f306037d13f863856789d9f89a1628ce07b4bd3a14",
+  "apps/api/vka_api/main.py": "f04c69e00675b5da5ba999fb7097cdf405d9a5483c3e60283c2db2be0f476d1d",
+  "apps/api/vka_api/local_http.py": "61e2dca37d57d29f593a8a1ccab4ed6865cb25b12009c88bad871e709611d124",
+  "packages/core/vka_core/source_worker.py": "70513bd6274d7b01db8fa3eeb1992bad73b21aa07bd2f4b978f1ec3202236fd6",
+  "apps/worker/vka_worker/main.py": "a781e587acf8d999c6086cb7b184984a38182c292f82f7c540404f93e0534c1f",
+  "tests/test_source_http_limits.py": "1ad0bf027a1e5e25c547f4c79433b60b0450d4dbda5b125f1d3cecee327525c3",
+  "tests/integration/test_source_pipeline_pg.py": "6665081e96e6224ed2d8079eeb4a8a43c42489425ecde9390f4985ba7754167f",
+  "packages/core/vka_core/source_jobs.py": "d05f9228ba770f3ed5cc547bbce67a9e698b8cd35f08715b9b133430c0e2df8a",
+  "packages/core/vka_core/import_jobs.py": "ea865e840c6b1d9f3061b5e11167b2b6f969274240677893b431e8e186923286"
+}

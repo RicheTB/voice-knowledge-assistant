@@ -41,17 +41,28 @@ def main() -> int:
     parser.add_argument("--import-report", type=Path)
     parser.add_argument("--http-import-report", type=Path)
     parser.add_argument("--search-report", type=Path)
+    parser.add_argument("--source-report", type=Path)
     parser.add_argument("--hybrid-report", type=Path)
     parser.add_argument("--hybrid-quality-report", type=Path)
     parser.add_argument("--model-root", type=Path)
     parser.add_argument("--assets", type=Path)
     parser.add_argument("--import-smoke-only", action="store_true")
     args = parser.parse_args()
-    modes = (args.import_report, args.http_import_report, args.search_report, args.hybrid_report)
+    modes = (
+        args.import_report,
+        args.http_import_report,
+        args.search_report,
+        args.hybrid_report,
+        args.source_report,
+    )
     if sum(bool(p) for p in modes) > 1:
         parser.error("choose CLI import, HTTP import or HTTP search smoke")
     import_report = (
-        args.hybrid_report or args.search_report or args.http_import_report or args.import_report
+        args.source_report
+        or args.hybrid_report
+        or args.search_report
+        or args.http_import_report
+        or args.import_report
     )
     if args.hybrid_quality_report and (not args.vector_batch or not args.vector_report):
         parser.error("hybrid quality requires frozen vector batch and vector report")
@@ -166,7 +177,9 @@ def main() -> int:
         import_state = None
         if import_report:
             stage = (
-                "hybrid_prepare"
+                "source_prepare"
+                if args.source_report
+                else "hybrid_prepare"
                 if args.hybrid_report
                 else "search_prepare"
                 if args.search_report
@@ -174,7 +187,9 @@ def main() -> int:
                 if args.http_import_report
                 else "import_prepare"
             )
-            if args.hybrid_report:
+            if args.source_report:
+                from source_smoke import prepare as prepare_import
+            elif args.hybrid_report:
                 from hybrid_smoke import prepare as prepare_import
             elif args.search_report:
                 from search_smoke import prepare as prepare_import
@@ -216,7 +231,9 @@ def main() -> int:
             )
         if import_state is not None:
             stage = (
-                "hybrid_after_restart"
+                "source_after_restart"
+                if args.source_report
+                else "hybrid_after_restart"
                 if args.hybrid_report
                 else "search_after_restart"
                 if args.search_report
@@ -224,7 +241,9 @@ def main() -> int:
                 if args.http_import_report
                 else "import_after_restart"
             )
-            if args.hybrid_report:
+            if args.source_report:
+                from source_smoke import after_restart as finish_import
+            elif args.hybrid_report:
                 from hybrid_smoke import after_restart as finish_import
             elif args.search_report:
                 from search_smoke import after_restart as finish_import
@@ -264,7 +283,7 @@ def main() -> int:
             if report["status"] != "passed":
                 raise RuntimeError("real import verification failed; see saved report")
             print(
-                "PASS: real TXT job, supervised CPU encoding, two PG restarts and leased search",
+                "PASS: durable import, supervised CPU encoding, two PG restarts and search",
                 flush=True,
             )
         return 0

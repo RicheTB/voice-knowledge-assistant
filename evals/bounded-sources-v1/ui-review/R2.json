@@ -1,0 +1,5 @@
+{
+  "cancelCount": 2,
+  "buttonEnabled": true,
+  "message": "已请求取消采集及未完成的子索引；请以查询到的终态为准。"
+}
