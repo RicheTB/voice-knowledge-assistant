@@ -1,0 +1,233 @@
+[p1 "知序 · 本机知识工作区" | space "DEV025 模拟首次试用"(18): 1 managed, 0 untracked — p1* "知序 · 本机知识工作区"]
+root
+  container
+    container "模拟试用提示"
+      text "模拟模式 · 临时数据"
+      text "　回答、向量和费用数字均为模拟；不调用真实模型或外站。退出演示后本次资料与会话会删除。请使用合成资料。"
+      container [ref=1]
+        text "试用步骤与可用示例网址"
+      container
+        paragraph
+          text "先选择“青岚资料室 · 模拟试用”，在“模型与授权”明确设置模拟额度与数据类别，再进入会话提问并查看引用。也可新建空主题，授权后试自动补�..."
+        paragraph
+          text "来源host仅填"
+          text "example.org"
+          text "；支持的指定网址："
+          text "https://example.org/hours"
+          text "、"
+          text "https://example.org/fees"
+          text "、"
+          text "https://example.org/rules"
+          text "。采集及索引会自动推进；其他网址会拒绝。模型名称仅为协议兼容字段，当前不会真实外发。"
+    container
+      anchor [ref=2, url=http://127.0.0.1:54517/app/#main]
+        text "跳至工作区"
+      container
+        anchor "知序工作区" [ref=3, loc=css:a[aria-label="知序工作区"], url=http://127.0.0.1:54517/app/#main]
+          text "知"
+          text "知序"
+          text "本机知识工作区"
+        text "本机 · 同源连接"
+        button [ref=6]
+          text "退出并清空"
+      container
+        container "主题目录"
+          container
+            container
+              paragraph
+                text "LIBRARY"
+              heading
+                text "主题目录"
+            button [ref=7]
+              text "刷新"
+          button [ref=8]
+            text "＋ 创建主题"
+          container "选择主题"
+            button [ref=235]
+              text "▤"
+              container
+                text "青岚资料室 · 模拟试用"
+                text "synthetic-chat"
+                container
+                  text "1"
+                  text "个来源 ·"
+                  text "已有索引"
+            button [ref=236]
+              text "▤"
+              container
+                text "独立上传流程"
+                text "topic-7babc915-e78b-416e-94c8-fc1b9945f055"
+                container
+                  text "1"
+                  text "个来源 ·"
+                  text "已有索引"
+            button [ref=237]
+              text "▤"
+              container
+                text "自动补采试用"
+                text "topic-bae8fbcd-3465-4c1f-b6d9-dc895a0ddd03"
+                container
+                  text "1"
+                  text "个来源 ·"
+                  text "已有索引"
+          paragraph
+            text "主题与任务保存在本机。退出只清空页面，不会取消服务端任务。"
+        container "自动补采试用工作区"
+          container
+            container
+              paragraph
+                text "TOPIC WORKSPACE"
+              heading
+                text "自动补采试用"
+              paragraph
+                text "topic-bae8fbcd-3465-4c1f-b6d9-dc895a0ddd03"
+            text "采集资料 → 本机索引 → 原文证据"
+          container "主题工作视图"
+            button [ref=155]
+              text "资料与检索"
+            button [ref=156]
+              text "问题补采"
+            button [ref=157]
+              text "自动补采"
+            button [ref=158]
+              text "会话与聊天"
+            button [ref=159]
+              text "记忆管理"
+            button [ref=160]
+              text "模型与授权"
+            button [ref=161]
+              text "主题隐私清除"
+          container "自动补采设置"
+            container
+              container
+                paragraph
+                  text "BOUNDED RESEARCH"
+                heading
+                  text "自动补采"
+              button [ref=238]
+                text "只读刷新补采策略"
+            paragraph
+              text "先授权精确网址。已保存回答确实没有候选证据时，服务端最多安排一轮采集与本机索引；本页只读取决定，不会触发补采。"
+            paragraph
+              text "不搜索开放网络，不外发问题、历史或记忆；每轮固定 1 轮、0 次模型调用。模型主动拒答或已有候选不会自动触发。索引完成后，请自行再次提问。"
+            container
+              container
+                text "当前授权版本"
+                text "1"
+                text "·"
+                text "有效"
+              paragraph
+                text "已安排"
+                text "1"
+                text "/"
+                text "1"
+                text "次；已分配请求预留"
+                text "1"
+                text "/"
+                text "1"
+                text "。"
+              paragraph
+                text "到期"
+                text "2026-11-06T03:42:01.374461+08:00"
+              unordered_list
+                list_item
+                  text "https://example.org/hours"
+            form
+              group [ref=239]
+                container
+                  checkbox [ref=240]
+                  text "启用已登记网址的自动补采"
+                text "精确 HTTPS 网址（每行一个，1–5 个）"
+                textbox [ref=241, loc=css:textarea[placeholder="https://docs.example.org/chosen-page"]]
+                  text "https://example.org/hours"
+                paragraph
+                  text "只使用你登记的路径与查询参数，网址主机须在现行来源授权内。不会替你选择网址或供应商。"
+                container
+                  container
+                    text "最多自动补采次数（1–5）"
+                    spinbutton [ref=242]
+                      text "1"
+                  container
+                    text "每轮请求预留（1–20，至少为网址数）"
+                    spinbutton [ref=243]
+                      text "1"
+                  container
+                    text "本版本请求总预留上限（1–20）"
+                    spinbutton [ref=244]
+                      text "1"
+                  container
+                    text "每轮耗时上限（30–600 秒）"
+                    spinbutton [ref=245]
+                      text "120"
+                  container
+                    text "新授权有效期（1–86400 秒）"
+                    spinbutton [ref=246]
+                      text "3600"
+                text "保存即明确替换授权"
+                paragraph
+                  text "将登记 1 个精确网址，最多 1 次；每轮完整预占 1 个请求，总预留不超过 1，每轮 120 秒，新授权 3600 秒到期。"
+                paragraph
+                  text "预留是分配的请求上限，不是实际请求数。每次创建任务完整预占每轮额度，未用额度与未知结果均不退还；总额不足一轮时停止。"
+                paragraph
+                  text "替换策略会产生新版本并重新授予额度、期限，同时仅取消此功能关联的在途自动采集与子索引，人工采集不受影响。不会自动再答或产生额外模型调�..."
+                button [ref=247]
+                  text "确认保存新的补采授权"
+            heading
+              text "最近 20 条补采决定"
+            button [ref=248]
+              text "刷新最近补采决定"
+            container "补采决定 cd613a5a-658f-4178-b166-6bef15cdf735"
+              paragraph
+                text "决定"
+                text "cd613a5a-658f-4178-b166-6bef15cdf735"
+                text "原响应"
+                text "a46952d3-7c84-4411-9bb6-5f10127f3ea3"
+              paragraph
+                text "授权版本"
+                text "1"
+                text "·"
+                text "2026-11-06T02:42:04.581966+08:00"
+              paragraph
+                text "索引可用"
+                text "· 实际网页请求"
+                text "1"
+                text "/ 1"
+              paragraph
+                text "原采集任务"
+                text "a8e570d2-62ac-43de-a408-5f802f17d03b"
+                text "子索引任务"
+                text "ce5cbf3d-336b-49ec-b42c-4a3cde82b379"
+              status
+                text "资料索引已可用。请显式再次提问以使用新资料；不会自动生成另一条付费回答。"
+              button [ref=249]
+                text "仅查询原响应的补采决定"
+      container [ref=17]
+        text "找回已清除主题的回执"
+      container "恢复隐私清除回执"
+        paragraph
+          text "PRIVACY / TOPIC"
+        heading
+          text "恢复隐私清除回执"
+        paragraph
+          text "普通资料移除会保留原件和历史；这里会不可逆地清除整个主题内容，永久封存原主题 ID。"
+        paragraph
+          text "这是应用数据库可查询内容清除。磁盘、WAL、操作系统快照不会安全覆写；外部备份仍须另行清理。缓存候选按配置 TTL 过期，原主题不能再解析旧候选..."
+        text "手动输入原主题和原恢复键"
+        container
+          paragraph
+            text "恢复身份只留在当前连接的页面内存。刷新或退出前请记下原主题 ID 和恢复键；重新连接后可在此手动输入，包括已从目录隐藏的主题。查询只读，不�..."
+          form
+            text "恢复的原主题 ID"
+            textbox [ref=18]
+            text "恢复的原恢复键"
+            textbox [ref=19]
+            button [ref=20]
+              text "按原身份只读恢复回执"
+      container
+        text "知序 / LOCAL WORKSPACE"
+        text "资料留在本机 · 引用回到原文"
+  svg_root
+  svg_root
+  svg_root
+  svg_root
+  svg_root

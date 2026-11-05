@@ -1,0 +1,7 @@
+{
+  "apps/client/src/GettingStarted.tsx": null,
+  "apps/client/src/getting-started.test.tsx": null,
+  "apps/client/src/App.tsx": "ba679de7535fb243a23783f0429d7f3cdbc3c5506436986f96d4527a1b80444a",
+  "apps/client/src/ChatSettings.tsx": "b8a85c398da7485e5d0d31784de303554ce028d0853ece0d31d2396b2ba2129f",
+  "apps/client/src/styles.css": "7eca3c3cac3d79ba5b2aa8fc790c770fe3c853b0d87aa9e8afef089d70f1ea37"
+}

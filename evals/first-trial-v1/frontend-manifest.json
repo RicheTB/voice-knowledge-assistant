@@ -1,0 +1,17 @@
+{
+  "evals/first-trial-v1/frontend-390.png": "9dcfdaebec32024e791fdb6d49f09ac6c59296a75dc99546aa5b1fef22443832",
+  "evals/first-trial-v1/frontend-baseline.json": "8369b6fe279915822627a5ccdc34c3335477f4e1115a09739672c5890bfc1a08",
+  "evals/first-trial-v1/frontend-browser-sandbox-failure.log": "a007838329f4526b8de024f6361a9161397879c140b783cb8c889705c0764246",
+  "evals/first-trial-v1/frontend-build/assets/index-DKxA49-3.js": "6c141c95e7282e2b5c07cc751c7af330cd507f45c2f208038da9a47b66e716d6",
+  "evals/first-trial-v1/frontend-build/assets/index-Dl8qItXv.css": "300a62e212061ed376668a866ca65ce261f9768d864edf69f4de308e1c9afd0b",
+  "evals/first-trial-v1/frontend-build/index.html": "47441048b3e7edc6ca421c618c62472a767f8069c5249878c37ab9bce67a972b",
+  "evals/first-trial-v1/frontend-build.log": "e8ccf2c9ba5404a9959f1546f2a556b5f31140b487bcc2c054458d6dd8412c51",
+  "evals/first-trial-v1/frontend-desktop.png": "160039a344d2223fd7e9c5e4623b694eb7628ec01147701df33725bc85c4399c",
+  "evals/first-trial-v1/frontend-first-failure.log": "33dd4b6281284850a04f1b41ea73036da7d5ecd5d4739e722f65988e53f90587",
+  "evals/first-trial-v1/frontend-layout.json": "b0a1679e4b670ede24ac88cb5b5e3bac624897b56784ee9afc91c5703ebf3c84",
+  "evals/first-trial-v1/frontend-preview-server.py": "f032009e4e65c56b428ca18a5920fb18c34954bc411690ec74dcd072925d28dd",
+  "evals/first-trial-v1/frontend-receipt.json": "8403213c8efe09d6e8b1f693885cefdb9330ca4e43778b4ff0a5555dc90c7819",
+  "evals/first-trial-v1/frontend-report.md": "edd2466f94147647b22249b77a51d82a12120f4ed9bb4b16827d2453db9b1fac",
+  "evals/first-trial-v1/frontend-suite.log": "0bb3e889a03bbcb7c6eeaa5ce71e9bed0d80176b6528df427d3b75f175d52a48",
+  "evals/first-trial-v1/frontend-targeted.log": "8ca8e2d4bc4bffe9828c2b5dd2f4d6ae0d5f989531e3216d99ee317e33278aab"
+}

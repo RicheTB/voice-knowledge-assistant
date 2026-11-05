@@ -1,0 +1,11 @@
+$ python3 evals/first-trial-v1/frontend-preview-server.py
+Traceback (most recent call last):
+  File "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/first-trial-v1/frontend-preview-server.py", line 35, in <module>
+    server = HTTPServer(("127.0.0.1", 5178), Review)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/socketserver.py", line 452, in __init__
+    self.server_bind()
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/http/server.py", line 138, in server_bind
+    socketserver.TCPServer.server_bind(self)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/socketserver.py", line 466, in server_bind
+    self.socket.bind(self.server_address)
+PermissionError: [Errno 1] Operation not permitted

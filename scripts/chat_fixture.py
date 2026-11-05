@@ -3,10 +3,13 @@
 No actual provider or model quality claim. No real key is accepted. The owned
 private cluster is stopped on exit. stdin: status, restart, slow, timeout, normal,
 abstained (contradictory synthetic refusal), empty (no search candidates), stop.
+Explicit --trial instead enables temporary user walkthrough with automatic jobs,
+an unavoidable synthetic-data banner, and only status/stop console commands.
 """
 
 import argparse
 import asyncio
+import importlib.util
 import json
 import logging
 import os
@@ -38,6 +41,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--web-dist", required=True, type=Path)
     parser.add_argument(
+        "--trial",
+        action="store_true",
+        help="Explicit temporary synthetic trial with automatic jobs",
+    )
+    parser.add_argument(
         "--supplements", action="store_true", help="Enable synthetic source fixture"
     )
     parser.add_argument(
@@ -46,6 +54,15 @@ def main():
         help="Seed two synthetic sources and enable index command",
     )
     args = parser.parse_args()
+    if args.trial and (args.removals or args.supplements):
+        parser.error("trial is a separate mode; do not combine fixture flags")
+    trial = None
+    if args.trial:
+        helper = Path(__file__).with_name("trial_support.py")
+        spec = importlib.util.spec_from_file_location("vka_synthetic_trial", helper)
+        trial = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(trial)
+        args.supplements = True
     if not args.web_dist.is_absolute() or not (args.web_dist / "index.html").is_file():
         parser.error("explicit existing build required")
     bin_dir = Path("/opt/homebrew/opt/postgresql@17/bin")
@@ -58,6 +75,8 @@ def main():
     (root / "DEV002_TEST_CLUSTER").touch(mode=0o600)
     env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
     server = thread = None
+    worker_thread = None
+    worker_stop = threading.Event()
     listener = socket.socket()
 
     def pg(*arguments):
@@ -95,8 +114,17 @@ def main():
         dsn = f"host={pg_socket} user=vka_test dbname=postgres connect_timeout=3"
         workspace = WorkspaceRepository(dsn)
         workspace.migrate()
-        workspace.create_topic("fixture", "synthetic-chat", "合成问答验收（不计真实费用）")
-        entries = [{"source_id": "synthetic-pg", "raw": "PostgreSQL用于保存项目资料。".encode()}]
+        workspace.create_topic(
+            "fixture",
+            "synthetic-chat",
+            "青岚资料室 · 模拟试用" if trial else "合成问答验收（不计真实费用）",
+        )
+        entries = [
+            {
+                "source_id": "synthetic-pg",
+                "raw": (trial.SEED if trial else "PostgreSQL用于保存项目资料。").encode(),
+            }
+        ]
         if args.removals:
             entries.append(
                 {"source_id": "synthetic-redis", "raw": "Redis保存短期查询缓存。".encode()}
@@ -115,8 +143,9 @@ def main():
         listener.listen(128)
         port = listener.getsockname()[1]
         token = secrets.token_urlsafe(32)
+        settings_type = trial.TrialSettings if trial else Settings
         app = create_app(
-            Settings(
+            settings_type(
                 _env_file=None,
                 database_url=dsn,
                 api_imports_enabled=True,
@@ -127,7 +156,7 @@ def main():
                 api_owner_id="fixture",
                 api_token=token,
                 api_port=port,
-                web_dist=args.web_dist,
+                web_dist=trial.prepare_web(args.web_dist, root / "web") if trial else args.web_dist,
                 search_model_root=root,
                 search_assets=root / "synthetic-not-a-model",
                 text_model_id="deepseek-flash",
@@ -135,6 +164,8 @@ def main():
         )
         app.state.search_service.encoder = lambda *a, **kw: [[1.0] + [0.0] * 1023]
         control_state = {"mode": "normal", "calls": 0}
+        if trial:
+            control_state["worker_failed"] = False
         original_search = app.state.search_service.search
 
         def search(*args, **kwargs):
@@ -151,12 +182,15 @@ def main():
             if mode == "timeout":
                 raise httpx.ReadTimeout("synthetic fixture timeout")
             bundle = json.loads(json.loads(request.content)["messages"][-1]["content"])
-            ev = bundle["evidence"][0]
-            answer = {
-                "status": "answered",
-                "answer": "项目资料由PostgreSQL保存。",
-                "citations": [{"chunk_id": ev["chunk_id"], "quote": "用于保存项目资料"}],
-            }
+            if trial:
+                answer = trial.answer(bundle)
+            else:
+                ev = bundle["evidence"][0]
+                answer = {
+                    "status": "answered",
+                    "answer": "项目资料由PostgreSQL保存。",
+                    "citations": [{"chunk_id": ev["chunk_id"], "quote": "用于保存项目资料"}],
+                }
             if mode == "abstained":
                 answer = {
                     "status": "insufficient_evidence",
@@ -205,7 +239,7 @@ def main():
                     fetched_at=datetime.now(UTC).isoformat(),
                 )
 
-            source_worker.fetch_supervised = synthetic_fetch
+            source_worker.fetch_supervised = trial.fetch if trial else synthetic_fetch
         server = uvicorn.Server(
             uvicorn.Config(
                 app,
@@ -222,6 +256,28 @@ def main():
             if not thread.is_alive() or time.monotonic() > deadline:
                 raise RuntimeError("fixture start failed")
             time.sleep(0.05)
+        if trial:
+
+            def work():
+                try:
+                    while not worker_stop.is_set():
+                        source_worker.poll_sources(
+                            SourceRepository(dsn),
+                            "trial-source",
+                            worker_stop,
+                            logging.getLogger("trial"),
+                        )
+                        if worker_stop.is_set():
+                            break
+                        trial.index_one(workspace, worker_stop)
+                        worker_stop.wait(0.25)
+                except Exception:
+                    control_state["worker_failed"] = True
+                    worker_stop.set()
+                    print('{"trial_worker":"stopped_after_error_no_automatic_retry"}', flush=True)
+
+            worker_thread = threading.Thread(target=work, name="vka-trial-worker", daemon=True)
+            worker_thread.start()
         control = root / "control.json"
         with control.open("x") as file:
             os.chmod(control, 0o600)
@@ -235,10 +291,31 @@ def main():
                 file,
             )
         print(json.dumps({"control_file": str(control)}), flush=True)
+        if trial:
+            token_file = root / "api-token"
+            with token_file.open("x") as file:
+                os.chmod(token_file, 0o600)
+                file.write(token + "\n")
+            print(
+                json.dumps(
+                    {
+                        "mode": "synthetic_temporary",
+                        "url": f"http://127.0.0.1:{port}/app/",
+                        "token_file": str(token_file),
+                        "commands": ["status", "stop"],
+                        "data_deleted_on_exit": True,
+                    },
+                    ensure_ascii=False,
+                ),
+                flush=True,
+            )
         for line in sys.stdin:
             command = line.strip()
             if command == "stop":
                 break
+            if trial and command not in {"status", "stop"}:
+                print('{"error":"trial_supports_status_or_stop_only"}', flush=True)
+                continue
             if command == "restart":
                 pg("-m", "fast", "-l", str(log), "-w", "restart")
                 print('{"restart":"passed"}', flush=True)
@@ -286,6 +363,11 @@ def main():
             else:
                 print('{"error":"unknown_command"}', flush=True)
     finally:
+        worker_stop.set()
+        if worker_thread is not None:
+            worker_thread.join(90)
+            if worker_thread.is_alive():
+                raise RuntimeError("trial worker shutdown incomplete; preserving owned cluster")
         if server is not None:
             server.should_exit = True
         if thread is not None:

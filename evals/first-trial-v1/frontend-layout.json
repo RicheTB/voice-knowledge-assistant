@@ -1,0 +1,47 @@
+{
+  "checks": [
+    {
+      "step": "建立或选择主题",
+      "width": 390,
+      "scrollWidth": 390,
+      "visibleRegions": 1
+    },
+    {
+      "step": "上传文件或采集指定网页",
+      "width": 390,
+      "scrollWidth": 390,
+      "visibleRegions": 1
+    },
+    {
+      "step": "等待索引完成",
+      "width": 390,
+      "scrollWidth": 390,
+      "visibleRegions": 1
+    },
+    {
+      "step": "检索并核验原文",
+      "width": 390,
+      "scrollWidth": 390,
+      "visibleRegions": 1
+    },
+    {
+      "step": "需要模型回答时，先配置与授权",
+      "width": 390,
+      "scrollWidth": 390,
+      "visibleRegions": 1
+    },
+    {
+      "step": "开始对话，按需补充资料",
+      "width": 390,
+      "scrollWidth": 390,
+      "visibleRegions": 1
+    },
+    {
+      "step": "管理记忆与删除范围",
+      "width": 390,
+      "scrollWidth": 390,
+      "visibleRegions": 1
+    }
+  ],
+  "keyboardEnterExpanded": "true"
+}
