@@ -115,6 +115,11 @@
       "path": "evals/chat-read-recovery-v1/reviewer-vitest.config.mjs",
       "bytes": 548,
       "sha256": "dc44b4f008d7b916678f99f2cdbdb1d2eddfca687e97f2dafaca959d3d6ffa5b"
+    },
+    {
+      "path": "evals/chat-read-recovery-v1/main-test-index.json",
+      "bytes": 422,
+      "sha256": "7091d76d6f2efe80dbdf7ae962575093a14f75a37af0cf8eb032508817b6c562"
     }
   ],
   "source": [

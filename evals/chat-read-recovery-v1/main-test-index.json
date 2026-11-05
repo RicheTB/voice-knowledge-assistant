@@ -1,0 +1,14 @@
+{
+  "product_revision": "1d9239ddb78bf6f1be5fcc2666e13edf8b9868ae",
+  "baseline_inventory": "evals/traceability-v1/test-files.json",
+  "baseline_count": 137,
+  "added": [
+    "apps/client/src/chat-read-recovery.test.tsx"
+  ],
+  "current_count": 138,
+  "tracked_set_matches": true,
+  "frontend_files": 24,
+  "full_frontend_passed": 499,
+  "later_test_only_type_fix_targeted_passed": 15,
+  "backend_tests_not_rerun": true
+}
