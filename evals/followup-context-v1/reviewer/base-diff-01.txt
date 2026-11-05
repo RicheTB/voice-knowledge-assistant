@@ -1,0 +1,102 @@
+--- d9a48c9a009202ef16ef1e62dfbd6d5ff1274714/CHANGELOG.md
++++ working/CHANGELOG.md
+@@ -1,4 +1,10 @@
+ # 版本记录
++
++## v0.15.1 — 2026-11-05 — DEV017中文短追问
++
++- 本机检索识别“这份/这些/这段/这条/这项”及对应“那”字指代，解决DEV016 q13未带上一问的问题；保留48字符追问、160字符前文及256字符检索上限。
++- 只使用当前有效owner/topic/conversation的最近用户问题，原问题继续传给SDK。新增离线边界和真实PG隔离/失效回归，旧DEV016冻结资料与报告不改写，新证据在evals/followup-context-v1。
++- 包版本升为0.15.1，无依赖或schema变更；真实语义/拒答、自动补采和DEV015交付缺口仍待验收。实际测试及贡献见DEV017任务票。
+ 
+ ## v0.15.4-eval — 2026-11-05 — DEV016合成场景（运行时仍0.15.0）
+ 
+--- d9a48c9a009202ef16ef1e62dfbd6d5ff1274714/docs/chat-core.md
++++ working/docs/chat-core.md
+@@ -1,6 +1,6 @@
+ # 持久对话、记忆与证据问答核心
+ 
+-版本v1.2.0，2026-11-05，Codex。DEV012提供内部核心与本机管理CLI；网页接线、授权与费用账本已在DEV013本地工程签收，运行说明见authorized-chat.md。验收真源docs/tasks/DEV-012.md；夜间整体目标不因本票完成而缩小。
++版本v1.3.0，2026-11-05，Codex。DEV012提供内部核心与本机管理CLI；网页接线、授权与费用账本已在DEV013签收发布，运行说明见authorized-chat.md。本次指代修复验收读docs/tasks/DEV-017.md；原核心历史证据见DEV012。
+ 
+ ## 数据与运行路径
+ 
+@@ -9,6 +9,8 @@
+ 调用顺序：持久user/response→最近6个有效轮次和显式记忆→当前主题检索→有界提示→来源/记忆重验→实际SDK单次调用→JSON/引用原文校验→再次resolve→PG同scope锁核对snapshot及context revision→assistant和成功状态同事务落库。任何变化丢弃迟到正文，已取消response不被恢复成成功。过期running由显式恢复命令标process_interrupted，不重发模型请求。
+ 
+ 提示最多30,000 UTF-8字节，当前问题和证据优先，记忆及历史有界；被截断时记录context_limited，不假装完整记住。短追问可带上一用户问题辅助本地检索，最多256字符；该确定性改写不调用外部搜索。答案引用只有本次chunk_id与其连续原文允许，服务端补版本/来源/字符span。机械匹配不能证明完整蕴含，真实拒答/忠实度仍须单独评测。
++
++DEV017支持“这份/那份、这些/那些、这段/那段、这条/那条、这项/那项”等指代及原触发词。规范化后问题不超过48字符才拼接当前有效上下文中最近一条用户问题（前160字符），不拼assistant或profile记忆；模型仍收到原始规范化问题。无有效上一问、问题与上一问相同或没有匹配指代时不拼接。上下文由PG按owner/topic/conversation、revision和snapshot筛选，忘记或来源失效后不从完整审计历史找回旧指代。有限词法规则不能保证所有指代和同会话中隐含的话题切换；调用方不得把任意未筛选历史直接传给改写函数。
+ 
+ 记忆只有用户显式写入的topic/profile条目，key及expected_version控制链头纠错；profile不由主题自动晋升。纠错、删除记忆或删除会话会推进owner上下文revision，旧轮次保守退出模型上下文。引用资料snapshot失效时保守清空相关旧轮次，避免用户旧消息重新携带已忘内容；完整历史是审计路径，不直接无限拼入提示。当前未实现LLM摘要；后续若增加摘要必须保留依赖版本与失效条件。
+ 
+@@ -43,6 +45,7 @@
+ |v1.0.0|2026-11-05|Codex|记录对话/记忆核心、CLI操作、证据与隐私边界及后续接线|
+ |v1.1.0|2026-11-05|Codex|补调用前撤销、begin取消收束和旧key重放重验语义，以及正式回归/包验证入口|
+ |v1.2.0|2026-11-05|Codex|纠正DEV013已接线后的过时下一票说明，保留DEV012历史验证版本|
++|v1.3.0|2026-11-05|Codex|扩展中文指代、明确当前有效用户上下文/48字符边界及未解决的语义限制|
+ 
+ ## 并发与复现
+ 
+--- d9a48c9a009202ef16ef1e62dfbd6d5ff1274714/packages/core/vka_core/chat_contracts.py
++++ working/packages/core/vka_core/chat_contracts.py
+@@ -28,11 +28,35 @@
+ 
+ 
+ def retrieval_query(question, messages):
+-    """Carry a recent user referent for short follow-ups, never expand beyond local search."""
++    """Use one already-scoped user turn for a short, explicitly referential query.
++
++    The caller supplies only valid conversation context, not the full audit history.
++    This bounded lexical heuristic neither resolves arbitrary references nor promotes
++    previous text to evidence; the original question still goes to the model.
++    """
+     question = question_text(question)
+     referential = any(
+         word in question
+-        for word in ("它", "这个", "那个", "上述", "前者", "后者", "为什么", "还有")
++        for word in (
++            "它",
++            "这个",
++            "那个",
++            "上述",
++            "前者",
++            "后者",
++            "为什么",
++            "还有",
++            "这份",
++            "那份",
++            "这些",
++            "那些",
++            "这段",
++            "那段",
++            "这条",
++            "那条",
++            "这项",
++            "那项",
++        )
+     )
+     if len(question) <= 48 and referential:
+         previous = next((m["text"] for m in reversed(messages) if m.get("role") == "user"), "")
+--- d9a48c9a009202ef16ef1e62dfbd6d5ff1274714/pyproject.toml
++++ working/pyproject.toml
+@@ -4,7 +4,7 @@
+ 
+ [project]
+ name = "voice-knowledge-assistant"
+-version = "0.15.0"
++version = "0.15.1"
+ description = "Local-first knowledge assistant: API and worker foundation"
+ requires-python = ">=3.11,<3.12"
+ dependencies = [
+--- d9a48c9a009202ef16ef1e62dfbd6d5ff1274714/tests/test_scenario_smoke.py
++++ working/tests/test_scenario_smoke.py
+@@ -153,7 +153,7 @@
+     assert data == frozen
+ 
+ 
+-@pytest.mark.parametrize("case_id,used", [("q12", True), ("q13", False)])
++@pytest.mark.parametrize("case_id,used", [("q12", True), ("q13", True)])
+ def test_actual_followup_context_limit_is_reported(case_id, used):
+     _, cases, _ = load_dataset()
+     case = next(c for c in cases if c["id"] == case_id)

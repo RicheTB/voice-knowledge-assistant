@@ -1,0 +1,41 @@
+{
+  "commands": [
+    {
+      "command": ".venv/bin/python evals/followup-context-v1/reviewer/run_review_command.py offline-01",
+      "exit_code": 0,
+      "result": "38 passed; 0 skipped"
+    },
+    {
+      "command": ".venv/bin/python evals/followup-context-v1/reviewer/run_review_command.py pg-01",
+      "exit_code": 0,
+      "permission": "require_escalated",
+      "result": "7 passed; 310 deselected; 0 skipped; normal restart and cleanup"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python evals/followup-context-v1/reviewer/audit_scope.py",
+      "exit_code": 0
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python evals/followup-context-v1/reviewer/behavior_audit.py",
+      "exit_code": 0
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python evals/followup-context-v1/reviewer/check_main_evidence.py",
+      "exit_code": 0
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python evals/followup-context-v1/reviewer/audit_scope.py final",
+      "exit_code": 0
+    },
+    {
+      "command": "git rev-parse HEAD",
+      "exit_code": 0,
+      "stdout": "656fa5101319b8476d651443c33c53adf951176e"
+    }
+  ],
+  "raw_command_receipts": [
+    "offline-01-command.json",
+    "pg-01-command.json"
+  ],
+  "note": "Run receipts initially recorded only developer-declared model family; identity.json subsequently verifies actual gpt-6-astra/high. Original receipts retained unchanged."
+}

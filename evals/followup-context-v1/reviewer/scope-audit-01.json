@@ -1,0 +1,4336 @@
+{
+  "base_commit": "d9a48c9a009202ef16ef1e62dfbd6d5ff1274714",
+  "branch_head_file": "ref: refs/heads/task/DEV-017-followup-context",
+  "method": "Read-only verified SHA1 loose-object traversal; no git commands or repository mutations",
+  "tracked_changes": [
+    {
+      "path": "CHANGELOG.md",
+      "base_sha256": "fd6f378238f85cf34690d3a03fb43140b9e95d426fdcf0284b73f7d957e4657a",
+      "current_sha256": "21865775a328c0692055fb1284a1b000e3d6b9a868f8fd49b4ef68450973bf7d"
+    },
+    {
+      "path": "docs/chat-core.md",
+      "base_sha256": "81c415b6d959d9f33b7b60a86b9d9c5b6d5f7c32e430a7ac4c8a0f6b0add0264",
+      "current_sha256": "fc0b5b42a62cde686d42fc8b4d236e136556e330f497a7bcf52f8beb8a4246cc"
+    },
+    {
+      "path": "packages/core/vka_core/chat_contracts.py",
+      "base_sha256": "45ca8d552c77b80614de9464989331b989ce59e83f035be84a849fb05b126c2b",
+      "current_sha256": "bc24b239e93872882c373c1fb7fb494e5fa259d5986d638664d088bdd7ffd1e2"
+    },
+    {
+      "path": "pyproject.toml",
+      "base_sha256": "33ac0b64b833acedf64e6dee008188aa1b246f489debfcf6a40d64abdbdf1b3c",
+      "current_sha256": "6e9b254117369efd763ee2292bb52d133061abfbc161e6c2366a305bc4bea9fd"
+    },
+    {
+      "path": "tests/test_scenario_smoke.py",
+      "base_sha256": "8673ad166d2f54279b8083d93a79e0e0b3b0dc7c470885997e5e3052c6afa64f",
+      "current_sha256": "fbb478b6584bf03bb563e41fb84c6137adaf1ee5ce41a8d971dea7d5ab142ec7"
+    },
+    {
+      "path": "uv.lock",
+      "base_sha256": "7a8fb2d125bb85af15b82c502c15d9279c8a67c97adb0dc446941a39ae9b4d15",
+      "current_sha256": "7aac221707d603abf3aa03d8a48fe56687a129759464cd6c1939f94e0b206e39"
+    }
+  ],
+  "new_code_or_test_files": [
+    "tests/integration/test_followup_context_pg.py",
+    "tests/test_followup_query.py"
+  ],
+  "old_evidence_files_checked": 857,
+  "all_old_evidence_unchanged": true,
+  "old_evidence_checks": [
+    {
+      "path": "evals/authorized-chat-v1/README.md",
+      "unchanged": true,
+      "sha256": "8f186f242de0e39cf3fc74dec4f7ffe95cb1988a1f61823015eb13ccee230fe4"
+    },
+    {
+      "path": "evals/authorized-chat-v1/artifact-sha256.json",
+      "unchanged": true,
+      "sha256": "c296a1780ce378cc38ef0cc69800065dc359f0d29e65e0cfafa26b79c4b51271"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/REVIEW-INITIAL.md",
+      "unchanged": true,
+      "sha256": "c0ae206115dbf7b7f8caf3929d364ee093a906eccf7726580cc5c8f7217785b9"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/REVIEW.md",
+      "unchanged": true,
+      "sha256": "dc13b14a9597bc005d998d402ee1932b5b14b6e064747690a9332f3696cce2cc"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/cancellation-observation.json",
+      "unchanged": true,
+      "sha256": "ad3e6ab63aac7eed2f1ccd5a860d93fef5ae91a6a9325e3562e3ab8f16bef083"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/edges-receipt.json",
+      "unchanged": true,
+      "sha256": "ec67f3f8b637bd642c4afa1eca59995d465794213ce85f22163fc38ba0f2a660"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/edges.txt",
+      "unchanged": true,
+      "sha256": "d47dbf99ec5be5e51649587f33348b04e1867ce4ccbc09b11077ce75061b3a2d"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/execution-receipt.json",
+      "unchanged": true,
+      "sha256": "a55bf36649e509bc8422dee787b22b2f2284789029a8e05bc5dfffc857ba3297"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/independent-initial.txt",
+      "unchanged": true,
+      "sha256": "671132b7c8f8b735c715ac1c19b5a781903bed25c0a986f2e565955e7d11abc4"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-authorized.txt",
+      "unchanged": true,
+      "sha256": "9b766e72d17151b000db6e5dcfc45ab622032f649a5cdff23737276c20556535"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-incremental.txt",
+      "unchanged": true,
+      "sha256": "8177f8917a91664aa0c5bccadc3ea42f7b59261b41acf5a7d9d3d52a177621c0"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-initial.txt",
+      "unchanged": true,
+      "sha256": "d4c9470a542ecc9d49f59cc8f68db654e20c5c4b90c12241a45d7ce652e74364"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-locale-fixed.txt",
+      "unchanged": true,
+      "sha256": "45d7d7c4fc5959b679c0d30f2367553416c164c2d049a148a5d4669414218650"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-receipts/pg-1phueowy/receipt.json",
+      "unchanged": true,
+      "sha256": "5716019acd8cbb7d60b01654d3b3a9a89d29d2a41336854b1966a1f31c5da2ab"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-receipts/pg-2lg082q8/receipt.json",
+      "unchanged": true,
+      "sha256": "f7a2f754d4d6d32df6d55d50b09d6b87ea39056aec9adc557d9f43b4a6cdf532"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-receipts/pg-2xne4ng9/receipt.json",
+      "unchanged": true,
+      "sha256": "1e00d094ea1aa3cdfed500dda12dcd7cccd1daf2844c1bb47d2468d0dcc7e655"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-receipts/pg-353gd8oz/receipt.json",
+      "unchanged": true,
+      "sha256": "38224310f85022d059ec57c5e5bbd56101ccc8e5b133b4a114e4b77e97834f0d"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-receipts/pg-_gsnq5d9/receipt.json",
+      "unchanged": true,
+      "sha256": "d22cfa18593db3b6cdf3c5493c66ed81418e772c216854cd32036d9e5c432d23"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-receipts/pg-anwrgu2n/receipt.json",
+      "unchanged": true,
+      "sha256": "d3f4ba1d38c9cc93d3528929d40d0a6d0ae1c43e8ee3c05f08c17f45b13b7e80"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-receipts/pg-b4vyl5km/receipt.json",
+      "unchanged": true,
+      "sha256": "af25ae160fd7c9f163b95603d0013ea4c65d893addae9e330ec1bd47fa2b6841"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-receipts/pg-e336396p/receipt.json",
+      "unchanged": true,
+      "sha256": "450197727065fcdbff6db8d3b83e3485e1e8a6321954c61e053b0a174c0efaea"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-receipts/pg-nhb_pqxk/receipt.json",
+      "unchanged": true,
+      "sha256": "b0dd7b434ce960aa62327c663b282100821aeb4cdd38c59b0db93d511fcd1fc9"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-receipts/pg-u8r63khr/receipt.json",
+      "unchanged": true,
+      "sha256": "158a2de246f65c91bac24532b9d21a7af2301aa03883b37b14203b1cb2f27457"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-receipts/pg-uy6nfcz9/receipt.json",
+      "unchanged": true,
+      "sha256": "5a4c0f84c85802dacf59327f0e97e7e8b1b683fcea536d3fa413e907740235a1"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/pg-receipts/pg-zwpyjh6v/receipt.json",
+      "unchanged": true,
+      "sha256": "a393a276831116d7626f23a7759ebcb83bae677ad5b63fce2ebb48566ae64d49"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/REVIEW.md",
+      "unchanged": true,
+      "sha256": "a6d03d3c83c6d840e194ac1ac1460c0b989b7f1c0bb0e4f4cee7086b8c8efc03"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/billing-cli-start.json",
+      "unchanged": true,
+      "sha256": "ee5fd24f7f1980f9e10383e72f4661dc3e8a38a199e0df78c05e045b95e6cce5"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/boundary-start.json",
+      "unchanged": true,
+      "sha256": "b5e5acef400a56fbc8ee41d9c0898f7fa749237514f0f11a79686aa75217bae7"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/cleanup-cancel.json",
+      "unchanged": true,
+      "sha256": "8e8e034af78cfc7abb2d8075e24b5bd471e36fd718af07583234bdc28ec145e2"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/cleanup-invalid_answer.json",
+      "unchanged": true,
+      "sha256": "dc5e4515bb5191972381dc3ca157c55e4afb1403711872a893eba94c7837f036"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/cli-commands.json",
+      "unchanged": true,
+      "sha256": "30a87ef4f66b89ac8162e541f38c72eeaff6c5a1ef738f4b9278ccf37f941e41"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/core-start.json",
+      "unchanged": true,
+      "sha256": "f8d6453c8293f3a011f8b685c518e55cbb4634f1e505a95c7376afc10dd599a7"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/diagnostic-output-note.txt",
+      "unchanged": true,
+      "sha256": "b2f174a8500711ddab7936b8c089d35ce29f0380294e987e146ae7d08af01573"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/execution-receipt.json",
+      "unchanged": true,
+      "sha256": "25d7b0b57f96d07ac80eb94af4a9f7e6d0d77360179a7e951347677261c8cfc0"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/http-cli-pg.txt",
+      "unchanged": true,
+      "sha256": "73412157b581f4227901109f44b4131137905ccdfd05a952d340a773eb3e5bc0"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/ownership-pg.txt",
+      "unchanged": true,
+      "sha256": "d1997f51bb0b69cdef0ca4755d9da3fecc25bacd45cdeebdf473c01f6496c9f7"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/r3-offline.txt",
+      "unchanged": true,
+      "sha256": "b632ba3b5d75d336650a26fbf5403abf707ec37cfb411ae61bc5620f7427d6ca"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/run_http_cli_pg.py.txt",
+      "unchanged": true,
+      "sha256": "e794b59571148f6b6f84f6c04ca8e816ea1882a2b4ea4992208e94e4772d8a41"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/run_ownership_pg.py.txt",
+      "unchanged": true,
+      "sha256": "9bfc14129e62cc81f539595c9bd4da7af0026c6a3967b3118e2b0031741d9177"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/run_sse_late_guard.py.txt",
+      "unchanged": true,
+      "sha256": "db364745423012c8729c1cbc39bcf646a1a1253606d4fc588f7f26963085f892"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/sse-delete_profile_memory.json",
+      "unchanged": true,
+      "sha256": "16c07bb33787a6770c8757441ad04baa3574bc2ea41de2404248bd04cc16a30b"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/sse-late-guard.txt",
+      "unchanged": true,
+      "sha256": "502a9cf67b8a79b4b2a3bcb43c9d6144511c910613eb1bdb0dca429c2eb87b74"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/sse-natural_expiry.json",
+      "unchanged": true,
+      "sha256": "bb20077ca6f52d0f11b21a2ce5b6ecd6a436282151e3704442206eeeb3d7c7ed"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/test_finish_pg.py.txt",
+      "unchanged": true,
+      "sha256": "5e59fc71440e74153424362b52776e561d93d178782a27aabd9a00ecf3a88ce7"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/test_http_cli_pg.py.txt",
+      "unchanged": true,
+      "sha256": "a592ba932e6e361f54515aa57c4bb6278501758ab05a89bcbe44b3ba5740e492"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-boundaries/test_sse_late_guard.py.txt",
+      "unchanged": true,
+      "sha256": "afad6282f29ea9fc38be9a21bdb8ca80c7392e08500f0ce1f75fca66be8fb3c9"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/REVIEW-R13.md",
+      "unchanged": true,
+      "sha256": "a04bb18249e2bc8463c9f05150ceaeff1a4efb4838c8852b40df29821f8ba6aa"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/after-original.json",
+      "unchanged": true,
+      "sha256": "5ffe979c777b9fb3e4b2ff8c3f3e504dd112b3041ce341de1260ab81c422e686"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/artifact-hashes-before.json",
+      "unchanged": true,
+      "sha256": "2d2033bc43c84b81d651e9d826a1b3bd66ab32f2e5d0b34754ae10bae46266dc"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/cleanup-cancel.json",
+      "unchanged": true,
+      "sha256": "8e8e034af78cfc7abb2d8075e24b5bd471e36fd718af07583234bdc28ec145e2"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/cleanup-invalid_answer.json",
+      "unchanged": true,
+      "sha256": "b1a29ac779fc4c5c20ff49bdcbb983f231beea0741bdddc4ce1a9c43fab3c403"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/execution-receipt.json",
+      "unchanged": true,
+      "sha256": "90c1371cc4bed09ed96047b789a27f8a293dac5ba782e6fc7e8e09dcc24508d4"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/extended-pg.txt",
+      "unchanged": true,
+      "sha256": "ef36c53aff0542c1ec17897f01a1f498154c7cec77c764c500582fe9e467d992"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/extra-source-hashes.json",
+      "unchanged": true,
+      "sha256": "4afaa18827d15d761c598a3bf90c3fef12075eea2f3419e3a22c891c06e60b4a"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/fail-cleanup-pg.txt",
+      "unchanged": true,
+      "sha256": "1bf786674b5cd846a4f29abb469f9054d0a17bc851c5d2c98e7a1eca8134cddd"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/freeze-start.json",
+      "unchanged": true,
+      "sha256": "7cdf4b5a5748e3687fe08ed3849d2d3f4a5e3b17aea41120b751559089ce43d7"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/original-offline.txt",
+      "unchanged": true,
+      "sha256": "68a72407362e6ecd6f08da018dfd45414d816914c7d8959afbf68a6cbebe8b0e"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/original-pg.txt",
+      "unchanged": true,
+      "sha256": "7f8863f40aab4efdfdb6346232829edc95717d16cec7f72ea4e5bf365eefba0f"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/run_extended_pg.py.txt",
+      "unchanged": true,
+      "sha256": "bbb8002c9e9b2f9f3381f3c78914f3eaa51e9c43d3fc3af43f6a0a66034a11ff"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/run_fail_cleanup_pg.py.txt",
+      "unchanged": true,
+      "sha256": "268062615e2cbd2ab7d2d009e0ed204f2d890c8f2e8836afa3ae186a1a55240f"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/test_extended_pg.py.txt",
+      "unchanged": true,
+      "sha256": "91012e5754ac80a6a0d1703052f919329311250f7d0e549dd8a5b78c35bb5ec0"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r13/test_fail_cleanup_pg.py.txt",
+      "unchanged": true,
+      "sha256": "83398420faa74cf9f2bae8b4ad125922ce8428c9db1090c8e07ac7600a1a50ac"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r4-final/BACKEND-SIGNOFF.md",
+      "unchanged": true,
+      "sha256": "6bfe55a123b0aff66f433dcc6452f7049ff812d19887346bbd0dc5299d1e41b1"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r4-final/chat_routes.py.txt",
+      "unchanged": true,
+      "sha256": "48b19d16ccf2196e3a37ade3fd18edd9d48bae88add87e135cbc787aef1c489b"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r4-final/cli-commands.json",
+      "unchanged": true,
+      "sha256": "6d8b3d767a041589239659ba3323aebcb1d37828a87707d27135e441ee7dc0c1"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r4-final/execution-receipt.json",
+      "unchanged": true,
+      "sha256": "89e281bae817ec14ae563ebb32c9c5771e352640f1adc739baaa4eb356fdb164"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r4-final/http-cli-pg.txt",
+      "unchanged": true,
+      "sha256": "57e9d78eb185f981dd4006ad5b0f740303383bb8a5f30f0485f269d94a36484f"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r4-final/sse-delete_profile_memory.json",
+      "unchanged": true,
+      "sha256": "a0a0a82feb5bf195b2cd4492a91305d7a9544307b0cfca5cf5dac9584ea64619"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r4-final/sse-late-guard.txt",
+      "unchanged": true,
+      "sha256": "11cb5f03d190107b1a51b118aae9175ef49e9f611b90fa3e1e4a409b09311136"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r4-final/sse-natural_expiry.json",
+      "unchanged": true,
+      "sha256": "0c4f79a1b18c8c37477803e5eebc3bced4f4a13147c918588941b52c4e2d0e4a"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/recheck-r4-final/start.json",
+      "unchanged": true,
+      "sha256": "bcb70a08d84b74dae9630741b91b0e63ce1e5e7648876096f3403f12663653db"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/repository-targeted.txt",
+      "unchanged": true,
+      "sha256": "19b384ca82b5a511fdc049e086343446ba6a2c5d580eb38430dbf28d2a47d109"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/review-close-receipt.json",
+      "unchanged": true,
+      "sha256": "81911064c32adf5ce52f1d28b35ee1b95fdc80f8a7db68de64d70b1c9f55cad6"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/run_edges.py.txt",
+      "unchanged": true,
+      "sha256": "914f5c111a738377f8fa2abb9d4f1fead0d681a69b0adc423ad5a6cd0c89d673"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/run_pg_review.py.txt",
+      "unchanged": true,
+      "sha256": "8122d453c6a15acddbcff445da19cb178633bc614524310860d172198c5be284"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/run_review.py.txt",
+      "unchanged": true,
+      "sha256": "61ec9c0a69976ab2254454833cd96c5bcd1c14c30bd2c0e4885072a8d2b6004a"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-initial/packages/core/vka_core/agent_runtime.py.txt",
+      "unchanged": true,
+      "sha256": "ae315e32a464c076b0d355842e07591bab1fc091238cc5c5ad061ef5b28eafdb"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-initial/packages/core/vka_core/authorized_chat.py.txt",
+      "unchanged": true,
+      "sha256": "22775b2de70bdef2d24b741f3f591f237d80e68d3ba0d4bcac840203d1343444"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-initial/packages/core/vka_core/billing.py.txt",
+      "unchanged": true,
+      "sha256": "c67d0b994acf035edc0c3261c59e37d3540aec201945a99d22e2b279f9ccd5b6"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-initial/packages/core/vka_core/chat_store.py.txt",
+      "unchanged": true,
+      "sha256": "7a1dfad822212f384f76a08f397123a4b9881a63f8d3a86aa276f3c580100ded"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-initial/packages/core/vka_core/grounded_chat.py.txt",
+      "unchanged": true,
+      "sha256": "37ac7d06473ec587036d40edbf8947c268e0264582c849ca86c4ac71e2ff6c8f"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-initial/packages/core/vka_core/provider_profiles.py.txt",
+      "unchanged": true,
+      "sha256": "223871ebff3d00da0f4b9c370017187de615573430c814f36e4730c9b9c88d42"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-initial/tests/test_authorized_chat.py.txt",
+      "unchanged": true,
+      "sha256": "56aaedfa13a2bf4fe0754517e584addb72aeae88b4a0f05a6900a0c12330c425"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-initial/tests/test_chat_independent_core.py.txt",
+      "unchanged": true,
+      "sha256": "7c18025a61b0316bd05e18485ceb693e9af2073bac51639faa1a395817159140"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-pg-reviewed/packages/core/vka_core/agent_runtime.py.txt",
+      "unchanged": true,
+      "sha256": "ae315e32a464c076b0d355842e07591bab1fc091238cc5c5ad061ef5b28eafdb"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-pg-reviewed/packages/core/vka_core/authorized_chat.py.txt",
+      "unchanged": true,
+      "sha256": "71e4a67f8d92526f82a16df1308f4b3f222700e03c946e8d8d020ad7fa5d0a8a"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-pg-reviewed/packages/core/vka_core/billing.py.txt",
+      "unchanged": true,
+      "sha256": "3049a7e63d71f0409ca6fc2c3d78b6ce279add021a15640f8041900aa27ae99e"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-pg-reviewed/packages/core/vka_core/chat_store.py.txt",
+      "unchanged": true,
+      "sha256": "c97474e314603048c02f60c05f927258d23076738e6938e725b2eec6fa0d8830"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-pg-reviewed/packages/core/vka_core/grounded_chat.py.txt",
+      "unchanged": true,
+      "sha256": "37ac7d06473ec587036d40edbf8947c268e0264582c849ca86c4ac71e2ff6c8f"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-pg-reviewed/packages/core/vka_core/provider_profiles.py.txt",
+      "unchanged": true,
+      "sha256": "223871ebff3d00da0f4b9c370017187de615573430c814f36e4730c9b9c88d42"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-pg-reviewed/tests/integration/test_billing_pg.py.txt",
+      "unchanged": true,
+      "sha256": "10033b5e3892a454449c6db9cd206d2e9baa8a2d839a898c5815bfec089d0d8a"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/source-pg-reviewed/tests/test_billing.py.txt",
+      "unchanged": true,
+      "sha256": "d9b5077d32b509d31a0cc8429640145008a7be5f9c4045341c49e0856dc7a4da"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/test_gateway_edges.py.txt",
+      "unchanged": true,
+      "sha256": "62f69248924b23de147533a47144cd9f02da02a5d2a0adfc2e6fa75902bbc216"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/test_gateway_review.py.txt",
+      "unchanged": true,
+      "sha256": "0ae9e8887eeb88185cd124ff248a96d9a5ef9327d2acb1d05d73465ca038d10f"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/test_ledger_pg_review.py.txt",
+      "unchanged": true,
+      "sha256": "e557119b4126c040ef92ef6172e4ad4c611ad824f0e855ee36f51b2d449e5746"
+    },
+    {
+      "path": "evals/authorized-chat-v1/backend-review/test_ledger_pg_review_initial.py.txt",
+      "unchanged": true,
+      "sha256": "4db9ae834a0021d3dc4e3db5aa9bbae62f13732541bb82e80f9f5fb027c66b19"
+    },
+    {
+      "path": "evals/authorized-chat-v1/billing-author/RECEIPT-late-settle.md",
+      "unchanged": true,
+      "sha256": "f0d69a64784fc9058f303ed3f1523fc2c9aa5a38001485599c1d2e8c7fdd0336"
+    },
+    {
+      "path": "evals/authorized-chat-v1/billing-author/RECEIPT.md",
+      "unchanged": true,
+      "sha256": "375b01f5e6e6e54931763192ab23d37631bd249de6ab47e7a463460a4107ac73"
+    },
+    {
+      "path": "evals/authorized-chat-v1/billing-author/run_pg.py.txt",
+      "unchanged": true,
+      "sha256": "109e628efd68b699113dfede8b664d4d25fd0fa5705d11cccf248162267f1df3"
+    },
+    {
+      "path": "evals/authorized-chat-v1/final-source-sha256.json",
+      "unchanged": true,
+      "sha256": "9fcba9583ee2c607857b003661e4d98a9c9c3159f17fe40c598b9edf2307ea39"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/BROWSER-ACCEPTANCE.md",
+      "unchanged": true,
+      "sha256": "f79ae8401a5b43eb99f442b0866d196e021f6b2e3171aa859b3d9f6514ecaeaf"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/browser-answer.png",
+      "unchanged": true,
+      "sha256": "a4c33b251e8623c093cc4783ecb3ac88e3b9d460fe77fd0c87c1a6be1e6d84b7"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/browser-final-hover.png",
+      "unchanged": true,
+      "sha256": "201e29a9aa91fddc797000c11af1d1c88fbc2dadb2b258db26e7576b957d50de"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/browser-final-layout.json",
+      "unchanged": true,
+      "sha256": "cbb7b23b6067486c2667e82006bbda6c445819cda8b43a9142355ea9a9f2da9e"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/browser-final-logout.json",
+      "unchanged": true,
+      "sha256": "155267c1f725409426e48c2efd9a70beb98503f6b4e6ff414d36e3e008d9c6d8"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/browser-final-narrow.png",
+      "unchanged": true,
+      "sha256": "f691f95697082afc4dc7b4cd2a2dac6f41182d8041647b003b9eaa0195a311b0"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/browser-narrow.png",
+      "unchanged": true,
+      "sha256": "fe6f5f693c4c27d28e7dd53936b2ec7a9f1496c1b39ae2ef3c6afd29ece8d9a6"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/browser-overlay.png",
+      "unchanged": true,
+      "sha256": "4cad0c7bd87a5c7b0795120a4f404b819580f127f52a8beeacf91332b44ac8ce"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/build-final-corrected.txt",
+      "unchanged": true,
+      "sha256": "b563474bc2c6a2aa53aa1e1b8e51ed68ec0f038d5da4f9eea40854c9c9510e78"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/build-final.txt",
+      "unchanged": true,
+      "sha256": "d9c498719bcec2890450132b987f42943693bee83b6fa4c483d7e305d91a2a85"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/http-pg-corrected.txt",
+      "unchanged": true,
+      "sha256": "afc9804f81776a31a3ccb2bbd0ba9c19cc5dbb6351a719660481e72be330cb91"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/http-pg-first.txt",
+      "unchanged": true,
+      "sha256": "235a9a6a5d94c5af833690d820f274b1a4c085a8e7d11d0289a66d63ea48d8b5"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/lint-first.txt",
+      "unchanged": true,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/offline-final.txt",
+      "unchanged": true,
+      "sha256": "305cfdfa38a9c3f4be14e1103dbc53ea12ad0abf4773b20a28f99de88e3499a7"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/offline-full-authorized.txt",
+      "unchanged": true,
+      "sha256": "12e3732178e2ce123347f26e1a7e44df45f828a6329404af5c872d975d5e68d0"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/offline-full-first.txt",
+      "unchanged": true,
+      "sha256": "99cb5f31486ab4b15e3f9ac0770642f8660e58710cc07c02b9e6ff71623699b5"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/package-final.json",
+      "unchanged": true,
+      "sha256": "861ffff053da4f67cd1743bcd41c9faa1c583fb018f0ce4ea6dc31a406624f1a"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/package-final.txt",
+      "unchanged": true,
+      "sha256": "76eab5fc0ee0e1ff579e3b75511031893adf4a8bb35c276edcfec3a58617a17c"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/package-first.json",
+      "unchanged": true,
+      "sha256": "411144dacc4a96bb120b169f793056c9010e6df8813cff17d2f0c62e11a30952"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/package-first.txt",
+      "unchanged": true,
+      "sha256": "7728f6b1adb6a132225626bc3941ebe8374f13a7aba78aaeea7388a0342a1629"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/pg-final.txt",
+      "unchanged": true,
+      "sha256": "9ca7ae1c08532c1435f6b6c422e160d47f659f5a87b11801699702fdc43ca1b0"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/pg-full-first.txt",
+      "unchanged": true,
+      "sha256": "64ae1ece60f60dc90a6b7b29b1136a1fc0560b65b7c35276d01fc23fc8889f3c"
+    },
+    {
+      "path": "evals/authorized-chat-v1/main/run_pg.py.txt",
+      "unchanged": true,
+      "sha256": "fadcd8d42bade1963086a3f109b5cc53e4839ec8e8a2e564fe44beee94677681"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/REPORT.md",
+      "unchanged": true,
+      "sha256": "5bb3a30ce4d6f6d54c5c88fa8b3b69d89c377ce238b21929bf521fc5a6008094"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/agent_runtime.before.py.txt",
+      "unchanged": true,
+      "sha256": "ae315e32a464c076b0d355842e07591bab1fc091238cc5c5ad061ef5b28eafdb"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/agent_runtime.final.py.txt",
+      "unchanged": true,
+      "sha256": "3ebb6927405ed59be1fc1e4585ec9ac8f61c53a4cbb1c669b2c3e96b8b91613d"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/execution-receipt.json",
+      "unchanged": true,
+      "sha256": "6598692ab29a352d41d9294c0447843399a9ebc73c40b57812c32df98f42d599"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/owned-files.patch",
+      "unchanged": true,
+      "sha256": "47da0f417b9cff719455251639725c89d8962092c9320fcd4f95bc932c46fe59"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/review-r1.txt",
+      "unchanged": true,
+      "sha256": "b5ca900931adfe50574bdf25153f306c68e3d75232d7169362f12d6d5879a26a"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/ruff-check-no-cache.txt",
+      "unchanged": true,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/ruff-check.txt",
+      "unchanged": true,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/ruff-format-no-cache.txt",
+      "unchanged": true,
+      "sha256": "3bc53bf3e981a98a34a852e175bf9b77af841edea74fca595d9aedcbaf9a4938"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/ruff-format.txt",
+      "unchanged": true,
+      "sha256": "3bc53bf3e981a98a34a852e175bf9b77af841edea74fca595d9aedcbaf9a4938"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/sdk-expanded.txt",
+      "unchanged": true,
+      "sha256": "eea1e0fc3d87a833fa91e486a3310fc753a5209eed42e3336cf5b91a41c0df16"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/sdk-final.txt",
+      "unchanged": true,
+      "sha256": "b4cf39de601e917feb0dec211dbb9a920759eb46b2b0a0abbc63d5c3e699800b"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/sdk-first.txt",
+      "unchanged": true,
+      "sha256": "8a56c0f02da70dc23d7e0737ce25622038b0b359c9e7517d3c0a40eb65b7aa64"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/test_agent_runtime.before.py.txt",
+      "unchanged": true,
+      "sha256": "825c1ffdd79a17fb6d05c887efe04abc3e847ca18650576f73e891453f697f5c"
+    },
+    {
+      "path": "evals/authorized-chat-v1/sdk-author/test_agent_runtime.final.py.txt",
+      "unchanged": true,
+      "sha256": "c5ec3deec9039e05a44063c57c0d0fc84a4fb24310aea4bad8e69fec2094f490"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-author/hover-after.json",
+      "unchanged": true,
+      "sha256": "7aceb1029271b1fec4174caed530b1c6a6b53cea5a14ffc882a4c602b20555f2"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-author/hover-before.json",
+      "unchanged": true,
+      "sha256": "ac9099ae06b47ce555271fafec49f9b61dbe67fde5c7efd3fb487db671a2d894"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-author/hover-hash.json",
+      "unchanged": true,
+      "sha256": "fd28286e72f994c5ec15d8537a62a3d5c7c40cab62ffe241d3da90d25adddf33"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-author/hover-receipt.txt",
+      "unchanged": true,
+      "sha256": "509ffae15d6d4b8b922da7a5016886f9ce7dab2f2eb0daef3a1b3583d9e13bff"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-author/manifest-pre-r1.json",
+      "unchanged": true,
+      "sha256": "32f447c50374b896a67d6badef5d84f0f057774bc4232f2f2620b8ed77773984"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-author/manifest.json",
+      "unchanged": true,
+      "sha256": "134e3cd1e0e5f030faf3d8a7d34b99cd546c06fde035df436b534e21c7b17260"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-author/receipt-pre-r1.txt",
+      "unchanged": true,
+      "sha256": "8ca9a7195bde42169cbf8c0e9f895879c85bff04d8f227433ddaa91c027a2ae5"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-author/receipt.txt",
+      "unchanged": true,
+      "sha256": "04e0380c6177828b938277f88cc4e225cf90b96e1ff86e30291f0dd5e3363ebb"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-author/ui-r1-after.json",
+      "unchanged": true,
+      "sha256": "ac9099ae06b47ce555271fafec49f9b61dbe67fde5c7efd3fb487db671a2d894"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-author/ui-r1-before.json",
+      "unchanged": true,
+      "sha256": "11b3c9ba6414d54023f83df0f23fa0f83bfe8bf503b999807599af720aaed996"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-author/ui-r1-original-probe.json",
+      "unchanged": true,
+      "sha256": "cd6a1a6b8ffd212f43712c9cb3a1cf000d55579da3130c06dae2972602f49c23"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/REVIEW.md",
+      "unchanged": true,
+      "sha256": "e3dd47316cc96081662947480ed9b0fedc0c4935627210adcd9e87a5ccb07c00"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/all-tests.json",
+      "unchanged": true,
+      "sha256": "829563682832bf875e06b4cfd99359b583ead880e47990ce1aa674d2d6f0b207"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/all-tests.txt",
+      "unchanged": true,
+      "sha256": "37a298f8ac313218494c529d9f2cd015d7afa60c53fadb02e6580d2949169a71"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/api-wire-snapshot.json",
+      "unchanged": true,
+      "sha256": "5ddee3407d78e9718aebc5d737350540529b62602174f6cb15bc1101401ca268"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/api-wire-success.sse",
+      "unchanged": true,
+      "sha256": "c232e8cff824cf9137397a68f10272a6f79f1cd389da04a8dc2e8953b936a91a"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/api-wire-tests-final.txt",
+      "unchanged": true,
+      "sha256": "20ef10d82bc63362bcf7160edaf129e4f0b66f859c790f99fe95ff4dc46ae114"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/api-wire-tests.txt",
+      "unchanged": true,
+      "sha256": "70b60cf643e6221874331e67609d68d6839e43bf8d9584e93ace11810beca585"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/api-wire-timeout.sse",
+      "unchanged": true,
+      "sha256": "8f79fa37e4a4d41211e12b633a1db70aa68535d288174102333f8924a3879f59"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/author-manifest-comparison.json",
+      "unchanged": true,
+      "sha256": "3f08523194048131733982be9106c1fb120bbd6a0e51cfd29e7b8a3c34478ed2"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/author-tests.txt",
+      "unchanged": true,
+      "sha256": "b362223c22041bef6242a885efa70cb83cc54eda56dd88bbfd5a14ca128d1091"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/build-final.txt",
+      "unchanged": true,
+      "sha256": "56079d3475ab5ce993c09d8f85741d3ef85f8ba3fe73b734ceee40f6bfe071e5"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/build-review.txt",
+      "unchanged": true,
+      "sha256": "da5b568330c528c3ee640e73cb35c14567ed48c75f3e8a2c4d0e7d6940a47785"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/concurrent-delta.patch",
+      "unchanged": true,
+      "sha256": "c19dba34d136656d0bd57f18d656abbf3c820d36f2c2cf48817abb21a452c6d9"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/execution-receipt.json",
+      "unchanged": true,
+      "sha256": "6e384eb6c7c0545444f15c6f0db8d8045bf18ca48821efbc95159e6653f93d4b"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/hover-revalidation/RECEIPT.md",
+      "unchanged": true,
+      "sha256": "6c89c902bb4c978bc7b31f868bb5b91c29c6106a2df8583b1755e57cbcf85d14"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/hover-revalidation/author-hover-after.json",
+      "unchanged": true,
+      "sha256": "7aceb1029271b1fec4174caed530b1c6a6b53cea5a14ffc882a4c602b20555f2"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/hover-revalidation/author-hover-before.json",
+      "unchanged": true,
+      "sha256": "ac9099ae06b47ce555271fafec49f9b61dbe67fde5c7efd3fb487db671a2d894"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/hover-revalidation/author-hover-hash.json",
+      "unchanged": true,
+      "sha256": "fd28286e72f994c5ec15d8537a62a3d5c7c40cab62ffe241d3da90d25adddf33"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/hover-revalidation/author-hover-receipt.txt",
+      "unchanged": true,
+      "sha256": "509ffae15d6d4b8b922da7a5016886f9ce7dab2f2eb0daef3a1b3583d9e13bff"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/hover-revalidation/execution-receipt.json",
+      "unchanged": true,
+      "sha256": "1a0e3ce6b988a1f37b450cf1eac73f0fbe7236b643b197f06a12d2966f6a2ea6"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/hover-revalidation/source-after.json",
+      "unchanged": true,
+      "sha256": "6ef808999428d27f2ade29ba6ac872ca1bfb4c156dd0106b61676ae5731a7a8e"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/hover-revalidation/source-before.json",
+      "unchanged": true,
+      "sha256": "6ef808999428d27f2ade29ba6ac872ca1bfb4c156dd0106b61676ae5731a7a8e"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/hover-revalidation/styles.after.css.txt",
+      "unchanged": true,
+      "sha256": "b8ecb67d7caa06095b34b0817ce2ad28b0841603f162480eb2489115a1e35f68"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/hover-revalidation/styles.before.css.txt",
+      "unchanged": true,
+      "sha256": "1c18363e21f3ca534674329e3a39fd21f648fe981c6dc1cd3e93caa1d1dc5cb3"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/hover-revalidation/styles.patch",
+      "unchanged": true,
+      "sha256": "04d6b6923c612efc3e63264bbcf4132695a4024c9d5da1c4b76033ce241b1968"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/independent-corrected.txt",
+      "unchanged": true,
+      "sha256": "a7ca7082b06e8a8647c2e8d1880bfc70f72ceffdbfc29a35aa4f136b193c47e9"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/independent-final.txt",
+      "unchanged": true,
+      "sha256": "b14dcf8379a7b42b57652bcf6178532f2f7f5b797293306a2b483258aadb9c8e"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/independent-first.txt",
+      "unchanged": true,
+      "sha256": "767d234e8c0cb639f3eb09162f1e567ff3401f0f44e5bf6374aae216e0f6f682"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/latest-all-tests.json",
+      "unchanged": true,
+      "sha256": "59be9272122b71ecf02975db05e189c9acadb772fbc0dfac47f0cfeee118d077"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/latest-all-tests.txt",
+      "unchanged": true,
+      "sha256": "10aac1017051eb2fdf5c0dd894a5b39c54d1c0cab7093355e8280b38ac29ffa9"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/latest-build.txt",
+      "unchanged": true,
+      "sha256": "7cca9792a339f87a7cfd77abe380ba3beb3551b6e6a9eb0ec2ebd1665d439937"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/pending-key-observations.json",
+      "unchanged": true,
+      "sha256": "2f026d798769d6ef61607f9d72841d1a7b00a60b1f54c6553e8da577f9202f85"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/probes/review-api-wire.test.tsx.txt",
+      "unchanged": true,
+      "sha256": "8cf75fb87e30b3e48d9362a2f3ec402d0640e9ca40f6fc5d76b26394efd8f5bc"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/probes/review-interactions.test.tsx.txt",
+      "unchanged": true,
+      "sha256": "a32cbb7d67b4dc51fbe637f663265e11209dcf3ff7a66b2a678c71e7f8188ceb"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/RECEIPT.md",
+      "unchanged": true,
+      "sha256": "b61ec16c6643329a8d561f140ad3bb56b4586b30c913d665f4431ff8f6523b08"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/all-tests.json",
+      "unchanged": true,
+      "sha256": "aa2aa64982b49dd8bf830b4a6170b1e5abf3af8730ed465b7b797401c40bdfee"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/all-tests.txt",
+      "unchanged": true,
+      "sha256": "e953a7d19cffcfac9db4b0aaf4070153d959140ead1ad86ded1df289de5ec63d"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/api-wire-snapshot.json",
+      "unchanged": true,
+      "sha256": "5ddee3407d78e9718aebc5d737350540529b62602174f6cb15bc1101401ca268"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/api-wire-success.sse",
+      "unchanged": true,
+      "sha256": "c232e8cff824cf9137397a68f10272a6f79f1cd389da04a8dc2e8953b936a91a"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/api-wire-timeout.sse",
+      "unchanged": true,
+      "sha256": "1d165d2dd77752ffbe4f0b8bb62a07a2c014609e0f3f16d2b56146cbe4358e94"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/author-manifest.json",
+      "unchanged": true,
+      "sha256": "134e3cd1e0e5f030faf3d8a7d34b99cd546c06fde035df436b534e21c7b17260"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/author-receipt.txt",
+      "unchanged": true,
+      "sha256": "04e0380c6177828b938277f88cc4e225cf90b96e1ff86e30291f0dd5e3363ebb"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/build.txt",
+      "unchanged": true,
+      "sha256": "0b8150bf8084d5a8d68b818bde9a76b24351de376ebba32bb6c239c328ebe8fe"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/execution-receipt.json",
+      "unchanged": true,
+      "sha256": "f49a457c328ab3bfa9d9b672580cc3fcc2d43aaccbbeea400b81592dcf428b3c"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/freeze-after.json",
+      "unchanged": true,
+      "sha256": "adfb08474c14eae526a584a02dfabccc218f1e852f5b3dc41d709d0acc9dca1d"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/freeze-check.json",
+      "unchanged": true,
+      "sha256": "784773c5224308ef25b02b37198579ba3c05d783b3acd4330e4eb8b20aeafeda"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/frozen-two-file-delta.patch",
+      "unchanged": true,
+      "sha256": "f89ba8abda8a2cfef1d90b072bbe7bd0a18620fd8d644fc29b3e683b239c6100"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/original-evidence-after.json",
+      "unchanged": true,
+      "sha256": "274bf4bf5419238ade92d533f41bf73595a0e467226cc3008cdcc0cdfeb72c39"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/original-evidence-before.json",
+      "unchanged": true,
+      "sha256": "274bf4bf5419238ade92d533f41bf73595a0e467226cc3008cdcc0cdfeb72c39"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/original-r1.txt",
+      "unchanged": true,
+      "sha256": "49be1a4c91e691c9483380d4d51ad23ade74d57bb19dba08aaadf646b3f4d559"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/probe-copy-hashes.json",
+      "unchanged": true,
+      "sha256": "e723cd01172143945f95810a2672cea0939b015404051366dcf0663b8d07ad67"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/r1-observation.json",
+      "unchanged": true,
+      "sha256": "b9d8a5e27b6678abd4af05cd0f3fea7e8d57f483ed5f466f850d8e7ea55bb5d5"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/r4-wire-comparison.json",
+      "unchanged": true,
+      "sha256": "709b6fa0a8770c0281caa28dec2a5094ad8531cd4a704e76c456e16d5c561f4f"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/r4-wire-tests.txt",
+      "unchanged": true,
+      "sha256": "99fa2b87795e72d56bb5cbbf7e8484ec08ee9dbbea2b6b4c4974baa9cdb07577"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/source-after.json",
+      "unchanged": true,
+      "sha256": "70b383f106caaed6dc3d47081d9dc719bdcaf3fa8df454c6feaba89e8dc138b4"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/source-before.json",
+      "unchanged": true,
+      "sha256": "70b383f106caaed6dc3d47081d9dc719bdcaf3fa8df454c6feaba89e8dc138b4"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/r1-revalidation/test_api_wire_r4.py.txt",
+      "unchanged": true,
+      "sha256": "229f64627f748a2550904abe206b4e9562b6e8c7a552e3c5f51969747479e4fb"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/review-interactions-first.tsx.txt",
+      "unchanged": true,
+      "sha256": "8ce369072567cea205ab6a3240b0378c8166e03b7e2202dde6d789608b234cbb"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/source-after.json",
+      "unchanged": true,
+      "sha256": "229ee14e276f67248b50b02a62d7432387dd7f556fa13687c3d560818b1ef61b"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/source-before.json",
+      "unchanged": true,
+      "sha256": "9c678eb21d5259c7b6e7c7b1352e60a36564968c161ff3c67b6509470152c917"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/source-drift.json",
+      "unchanged": true,
+      "sha256": "12b762cf66a38647fb3450ae255bfa04fa416d4d79ac1351e321f124e4ecc850"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/source-latest-after.json",
+      "unchanged": true,
+      "sha256": "229ee14e276f67248b50b02a62d7432387dd7f556fa13687c3d560818b1ef61b"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/source-latest-before.json",
+      "unchanged": true,
+      "sha256": "229ee14e276f67248b50b02a62d7432387dd7f556fa13687c3d560818b1ef61b"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/source-latest-drift.json",
+      "unchanged": true,
+      "sha256": "f401431b609bc3e38958f3e779463025291d82ce80e172b65cbcd1579609fc75"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/test_api_wire-first.py.txt",
+      "unchanged": true,
+      "sha256": "fe5618f2f56c46b86cf8705c610a99c435739f9ef48a89bd823864fcff9d0cd7"
+    },
+    {
+      "path": "evals/authorized-chat-v1/ui-review/test_api_wire.py.txt",
+      "unchanged": true,
+      "sha256": "d986ee338e1246dbb11021e6ccd3a4b177f78137f908e78743a5c89d1a0b86ab"
+    },
+    {
+      "path": "evals/bge-m3-cpu-v1/README.md",
+      "unchanged": true,
+      "sha256": "b9d86230365b0318fe1a3852cadc5e2f2104f6166b44c01f28c08547718ec332"
+    },
+    {
+      "path": "evals/bge-m3-cpu-v1/assets.json",
+      "unchanged": true,
+      "sha256": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b"
+    },
+    {
+      "path": "evals/bge-m3-cpu-v1/download.json",
+      "unchanged": true,
+      "sha256": "811e2c59444a4dfaafc6e7fd9b7f93549e878c12fd803c3bb1b170c7c5cf17be"
+    },
+    {
+      "path": "evals/bge-m3-cpu-v1/provenance.json",
+      "unchanged": true,
+      "sha256": "b8a3104da2fd09a572d268263e2fa1792f2a2a5cde7b99b5e440c9675becf781"
+    },
+    {
+      "path": "evals/bge-m3-cpu-v1/recovery.json",
+      "unchanged": true,
+      "sha256": "84062d8858259422349a1ad023886ada23240a0a381639fd62f5ea38cc72e064"
+    },
+    {
+      "path": "evals/bge-m3-cpu-v1/resource-watch.json",
+      "unchanged": true,
+      "sha256": "26b6842bab92d25604f9c89c920179d1261dbec156a966a5f3c81bb1f613911e"
+    },
+    {
+      "path": "evals/bge-m3-cpu-v1/result.json",
+      "unchanged": true,
+      "sha256": "4e62624998b54d492d51f721ef51f447b924d739805aadafc172586311f1bfb3"
+    },
+    {
+      "path": "evals/bge-m3-cpu-v1/transfer-status.json",
+      "unchanged": true,
+      "sha256": "ded98da208e81a301104d96c8b12b76b49184c7bf737bfff9578c9f80ff6c2f4"
+    },
+    {
+      "path": "evals/bounded-sources-v1/README.md",
+      "unchanged": true,
+      "sha256": "f1e6b64200cc848eb271c68b2181765f42b06648098ddab9e92ae630ed7adf3d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/COMMANDS.md",
+      "unchanged": true,
+      "sha256": "70c3fcbf1eb33f059eb929e88c9f47fcdcd948597b5bbaaa41cb25c307ac6b05"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/RECEIPT.md",
+      "unchanged": true,
+      "sha256": "5e02c300a3645ab058fc6c0291436a10ff013eb71c7159c086e2fb6817f6e913"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/baseline-manifest.json",
+      "unchanged": true,
+      "sha256": "9225664ebdae5588811fa5c1d0d8827e4cc2ccea874e29cfa6b0483341ba5934"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/baseline/packages/core/vka_core/source_extract.py",
+      "unchanged": true,
+      "sha256": "8e8e43ff1e1b2200ad6dcb4f20d80728c1445d47bf895d3d157d7e8589a9bd43"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/baseline/packages/core/vka_core/source_fetch.py",
+      "unchanged": true,
+      "sha256": "a8ee276f2c538b2b2c6399f9d731e30e83d17e29ce0b754b7f969b01208a93e8"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/baseline/packages/core/vka_core/source_parser.py",
+      "unchanged": true,
+      "sha256": "73e514008d7b75dc23f251ec23484367ffdd3a6e55c80ee77496c6e0ea325752"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/baseline/tests/helpers/dev014_pdf.py",
+      "unchanged": true,
+      "sha256": "e34f21c7e917427f98d284b7d30738fb6fd1211ae9ad55c724475319aa686cb0"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/baseline/tests/test_source_extract.py",
+      "unchanged": true,
+      "sha256": "82057669f1992f0ef22f92dd4da77b8e8e95bcd5722bafe864d7914b431ddf9d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/baseline/tests/test_source_fetch.py",
+      "unchanged": true,
+      "sha256": "53a8c0e30d44ffbd013df3cecf0a02eb981fa6e3e9d5f64cdd1ca3ad0a6ae951"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/baseline/tests/test_source_parser.py",
+      "unchanged": true,
+      "sha256": "5286eaf22d1d583de02e9984b7ceb2a253557fdd97e8343f86344338bd4f657f"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/cert.log",
+      "unchanged": true,
+      "sha256": "b72e32f6e30bb391d95a2052087b67d12fb4c06422cba8e7423d6e04267bd0cd"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/changes.patch",
+      "unchanged": true,
+      "sha256": "c44741aa71d37f4a03221fde3fd3156f830b915ac6d6450ecb1f7336f507c398"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/environment.json",
+      "unchanged": true,
+      "sha256": "62e4b926b9e705286c061702114163abe727208f17ec45248be250fec5d07d72"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/evidence-manifest.json",
+      "unchanged": true,
+      "sha256": "5434afdd0165cc0b0a843f7623b8678552e03262673e610496caf45564b74fb8"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/existing-after-first.log",
+      "unchanged": true,
+      "sha256": "c45c300068f7f73efdd7dc1f2d829a547ee91c139641e1687d6d0070de2ae5a1"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/existing-after-second.log",
+      "unchanged": true,
+      "sha256": "f3a65d5a955096da5ca2d83b99a5bfca1642c44877a0c497901d0e4acb4a950f"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/existing-before.log",
+      "unchanged": true,
+      "sha256": "ae83ca27381df4c2e21dac8b3b45b2817f808165415df01427311ebbac0b248f"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/existing-tmp-32991/test_real_cli_never_reads_dote0/sitecustomize.py",
+      "unchanged": true,
+      "sha256": "a186425d4dac0f8d678ee037337bff6cb656ebc97ace3f3421291aa321cc1b44"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/fixture.crt",
+      "unchanged": true,
+      "sha256": "c89727dd1be13ec9f606e5eef496464c6ccc5572ef9f491487a61a6f2079c3cd"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/format-final.log",
+      "unchanged": true,
+      "sha256": "f114d83b30c5c657ee43a847a45bafccaea255d82673feb87c26d252c61e29c1"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/format-write.log",
+      "unchanged": true,
+      "sha256": "0e3227a0576bf4b1300048e70321b65f0c0078106a8c61ad1f3e4e7a641e0bd2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/frozen-hashes.json",
+      "unchanged": true,
+      "sha256": "b8f59ebb788c323208fde43277d388806c75dd5ceb007a3eab7e6cc7bb885db8"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/frozen/packages/core/vka_core/source_extract.py",
+      "unchanged": true,
+      "sha256": "2990a37445a8e28b6a35d913129b92cff4674f3acf2ea604d3dd32d02f57af65"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/frozen/packages/core/vka_core/source_fetch.py",
+      "unchanged": true,
+      "sha256": "82bb9e6d8cec9d3060410d6c9e1dc6638ef809b76ade9dc6089c5ef3c83cae71"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/frozen/tests/helpers/dev014_pdf.py",
+      "unchanged": true,
+      "sha256": "eb65ce80a63bfb54021a6de00ba33bfa6f2dd437eaf1e1bf62d7b189ab55b125"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/frozen/tests/test_source_extract.py",
+      "unchanged": true,
+      "sha256": "1b182a5d9271c4decbf713448fcc69b1a402dfb918747c1d21b17df62eb8667e"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/frozen/tests/test_source_fetch.py",
+      "unchanged": true,
+      "sha256": "ecafe83a423c9f7b35a041dc4c4b64cc3e2d44c48809117cd34db2225670c70b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/hash-check-final.log",
+      "unchanged": true,
+      "sha256": "cff40c97b0c42b6081bc3667e2a47819215cad39a0d461c542391d189572ddb1"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/lint-final.log",
+      "unchanged": true,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/lint-first.log",
+      "unchanged": true,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/probes-after-first.log",
+      "unchanged": true,
+      "sha256": "03a016794abd7c905d2b3096e7589ffaa1cdda5a7bf095033a5e45d16fdae62c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/probes-before-sandbox.log",
+      "unchanged": true,
+      "sha256": "fed52a4b80c29d67dcb165854635cb9b886594b06a738ee110cf8d0100aa65fa"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/probes-before.log",
+      "unchanged": true,
+      "sha256": "cbac1b5ddd4b69913beeb2892d8d14092ab7b0fe734a76c72295c3187b1ec67c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/probes.py",
+      "unchanged": true,
+      "sha256": "42e543486c3a4e69cf565f17bbae2f8d18d7dea8314003be95197e930a8a9f49"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/pytest-existing-32991.log",
+      "unchanged": true,
+      "sha256": "72b9381dabcec37a1171cb2b329d23c069f3027301384f072d4874fbadd2e68c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/pytest-existing.log",
+      "unchanged": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/results-after-first.json",
+      "unchanged": true,
+      "sha256": "55f607d3227f35c100e99bec25e604aa500197f636131616991b66be0dab9db6"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/results-before-sandbox.json",
+      "unchanged": true,
+      "sha256": "785fe79fbd5febc0394942c7dc717a9b143384a95a73d6fb9b5bac6590b6f8de"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/results-before.json",
+      "unchanged": true,
+      "sha256": "20dba539db1c2abe0bb9faaacaa91c80bd854511164c43240afd68e110c4c281"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/results.json",
+      "unchanged": true,
+      "sha256": "55f607d3227f35c100e99bec25e604aa500197f636131616991b66be0dab9db6"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/run_existing.py",
+      "unchanged": true,
+      "sha256": "bfc08eeba58532ffd6845b6fb1ce701713df11b602a18171d5bf90bf140b5fa0"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/run_regression.py",
+      "unchanged": true,
+      "sha256": "f6ecfde630e3369872932479b3bf9c1b9e93b239032eb90ca914f8fa880a6392"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/tls.cnf",
+      "unchanged": true,
+      "sha256": "4bdf92618197b349cf1dab0aed3d59ff4ac7061457680cf8acc84613bfb635b6"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/verification.json",
+      "unchanged": true,
+      "sha256": "03c18a5ec84882c335d6961ae348106868320f2d16cab48db0d990bf6d87b886"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-fixes/verify_frozen.py",
+      "unchanged": true,
+      "sha256": "de0fa20a7402ebd7a2a7eec3a5f8f443791125d725a3d567fe0831160b9d6f4e"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/BRIEF.md",
+      "unchanged": true,
+      "sha256": "684574c23be178a3f389a69d9034941d1fc2f4937c96a3b06c9398ed3b24ad9b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/REVIEW.md",
+      "unchanged": true,
+      "sha256": "380ebbc20e7d66a38b918aebc3b8b1086a344eaf41cf8532e2aed49c5281a327"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/cert.log",
+      "unchanged": true,
+      "sha256": "bde031eeb7e1364807dbd195542f3a938a59f3094ba0a6e05e493d071f084bc5"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/evidence-manifest.json",
+      "unchanged": true,
+      "sha256": "ffa19cf8fe82686e5962ac1fd3e2f74cd31dae2cb7067c4b52043940f8055652"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/existing-final.log",
+      "unchanged": true,
+      "sha256": "dc31d63e64f0bc795322efb66029c7f9481e68410fd904d3041f51736105b85c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/existing.log",
+      "unchanged": true,
+      "sha256": "a7857dc9541eb83a0741159797f4fa40bc2e573e8f673bd5ed69f52bc229930e"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/fixture.crt",
+      "unchanged": true,
+      "sha256": "f4a868bdacec378640e940252c8f58ba05eaf4344115d066ac22f6b7a3460bab"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/frozen-hashes.json",
+      "unchanged": true,
+      "sha256": "83a7ba3d66936f0ce8bc3ad2fd3a1f0b9e4554326b3a17427f6daede2498341a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/hash-check.log",
+      "unchanged": true,
+      "sha256": "83a7ba3d66936f0ce8bc3ad2fd3a1f0b9e4554326b3a17427f6daede2498341a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/probes-final.log",
+      "unchanged": true,
+      "sha256": "953179078ad566db0f9eb5945fbfb5b110f026c75ac233e021294b113ad7d931"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/probes-sandbox.log",
+      "unchanged": true,
+      "sha256": "b9a7cee4390410c0e822d14f63fbeda23fc189c014f77c6500dbd7b615e59855"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/probes-tls.log",
+      "unchanged": true,
+      "sha256": "822ff7656db8e509e38fdad7b6b780dab26e7b7a010a5713f12ad7171b956052"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/probes.log",
+      "unchanged": true,
+      "sha256": "b9a7cee4390410c0e822d14f63fbeda23fc189c014f77c6500dbd7b615e59855"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/probes.py",
+      "unchanged": true,
+      "sha256": "0a258cde319b9edece96ae7cca52d813704a27fe9566d2542664f53dbb93313a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/pytest-existing.log",
+      "unchanged": true,
+      "sha256": "72b9381dabcec37a1171cb2b329d23c069f3027301384f072d4874fbadd2e68c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/results-final.json",
+      "unchanged": true,
+      "sha256": "8c546f8ce8dcad505f3c55f7b3a63a62ed9c1933d6205e1fd8dfa37e2bc0da61"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/results-sandbox.json",
+      "unchanged": true,
+      "sha256": "83dde51be8ed69d48a801ed5289518694180703fee86886c401029964756f4c3"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/results-tls-initial.json",
+      "unchanged": true,
+      "sha256": "7a8755192daec93ff8d2138530f99fd4429aa69888fdf752f46c11e5e5c7f648"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/results.json",
+      "unchanged": true,
+      "sha256": "8c546f8ce8dcad505f3c55f7b3a63a62ed9c1933d6205e1fd8dfa37e2bc0da61"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/run_existing.py",
+      "unchanged": true,
+      "sha256": "324a800acb2387f4ba3b0c19ba646825dcbfc7ab52f3feb76097b33da78b38b2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/tls.cnf",
+      "unchanged": true,
+      "sha256": "4bdf92618197b349cf1dab0aed3d59ff4ac7061457680cf8acc84613bfb635b6"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ab-review/verify_hashes.py",
+      "unchanged": true,
+      "sha256": "0f25645e873c483749b008d8689441e24c1c1bdeb7b7507121df2d1f9e2a8b88"
+    },
+    {
+      "path": "evals/bounded-sources-v1/archive-policy.json",
+      "unchanged": true,
+      "sha256": "f0b79ba6eb91154a439ead4672bbe115d2567dcebf163975513b1be4b2105153"
+    },
+    {
+      "path": "evals/bounded-sources-v1/artifact-sha256.json",
+      "unchanged": true,
+      "sha256": "f36004c73923ff57bbe222e5755765590fcbb5ca5891dd5c6c01aa1c3be221be"
+    },
+    {
+      "path": "evals/bounded-sources-v1/browser/cancel-audit.json",
+      "unchanged": true,
+      "sha256": "e4638185328a0fe987c26af2a6fe6c0bfc0229c73ea4addcf35b7fa645c860ca"
+    },
+    {
+      "path": "evals/bounded-sources-v1/browser/final-cancel-recovered.txt",
+      "unchanged": true,
+      "sha256": "8b95ab9540d401deb34e4e1f873d38454d41334a82f6f8487be6e257b20d3903"
+    },
+    {
+      "path": "evals/bounded-sources-v1/browser/final-cancel-unknown.txt",
+      "unchanged": true,
+      "sha256": "53c4481cb46b4d0eeff6166eaa81e843c59cffb5c170185121f221ab257e36a2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/browser/final-logout.txt",
+      "unchanged": true,
+      "sha256": "b6784e8399b781dcb5f4ef66043f808213209e30ce3d24e3a695ceaa05215c35"
+    },
+    {
+      "path": "evals/bounded-sources-v1/browser/final-queued.txt",
+      "unchanged": true,
+      "sha256": "5930d1147b96ec486b0609ac9d7e37a9a6cc1afc730ea93c96a68b24bd34053f"
+    },
+    {
+      "path": "evals/bounded-sources-v1/browser/final-restart-provenance.txt",
+      "unchanged": true,
+      "sha256": "ca7ed9d27d8ed6e03ee4edc8c848f59c85d7164b2e43a53aa735b333c056b713"
+    },
+    {
+      "path": "evals/bounded-sources-v1/browser/final-search-resolve.txt",
+      "unchanged": true,
+      "sha256": "e3c7c5fc31ce344be1fa01b1483f0fdd75aac0d3c30e2a61f68c08dfc26b7faa"
+    },
+    {
+      "path": "evals/bounded-sources-v1/browser/mobile-final.png",
+      "unchanged": true,
+      "sha256": "af835757491ed605d8d507569b508fc35a5b1c0ce982c8b9f43b77b05dcd454d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/browser/policy-audit.json",
+      "unchanged": true,
+      "sha256": "a7b1fd6dbde4c695b2a40bd4b187ff46dd8d67d06c3f51c4d3005dd4dd9280fc"
+    },
+    {
+      "path": "evals/bounded-sources-v1/browser/pre-fix-index-queued.txt",
+      "unchanged": true,
+      "sha256": "0d408f0532885cf735abb3528c2cc610c2f94702ab88e272eef5f14cc5bbdb6b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/browser/pre-fix-source-and-evidence.txt",
+      "unchanged": true,
+      "sha256": "a5cebb88c6713cd4729bb561c2b0740f8a73bdd1153ca297c4585cf82679aa52"
+    },
+    {
+      "path": "evals/bounded-sources-v1/extract/RECEIPT.md",
+      "unchanged": true,
+      "sha256": "9268158fce0d983d54a359bf1d7785f0dc05e5b00e892818fd2d6a6e3fd447d0"
+    },
+    {
+      "path": "evals/bounded-sources-v1/extract/collection-final.log",
+      "unchanged": true,
+      "sha256": "63c273b6e66dd10c22fb6c7d392a35b7acd433fc5bd9a784e020358dff310062"
+    },
+    {
+      "path": "evals/bounded-sources-v1/extract/format-final.log",
+      "unchanged": true,
+      "sha256": "f114d83b30c5c657ee43a847a45bafccaea255d82673feb87c26d252c61e29c1"
+    },
+    {
+      "path": "evals/bounded-sources-v1/extract/lint-final.log",
+      "unchanged": true,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evals/bounded-sources-v1/extract/test-final.log",
+      "unchanged": true,
+      "sha256": "4f97893cdd6b30be53651dbe6a1b9ee05006158174d35fb2c163389de100ba18"
+    },
+    {
+      "path": "evals/bounded-sources-v1/extract/test-initial.log",
+      "unchanged": true,
+      "sha256": "9391b42f482b328bd5e8905522c9f0477a4833dfcc081ee8d297883a5e933859"
+    },
+    {
+      "path": "evals/bounded-sources-v1/extract/test-targeted.log",
+      "unchanged": true,
+      "sha256": "8b80a57cdffca93e287423c629227871241fa3818e85930aedbf36380e4910f3"
+    },
+    {
+      "path": "evals/bounded-sources-v1/fetch-supervisor/RECEIPT.md",
+      "unchanged": true,
+      "sha256": "2fc25983affa6d40c1f7804ff869c588c23b3100add7f7902392ba9009cd83fb"
+    },
+    {
+      "path": "evals/bounded-sources-v1/fetch/RECEIPT.md",
+      "unchanged": true,
+      "sha256": "fabc856513811872a356d4069f292208f0f7e1a294db798749a989cd424c0bf0"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-author/RECEIPT.md",
+      "unchanged": true,
+      "sha256": "cd41a2c212dd66974ba23b1b46008406e98fd6fad5b7b3f471cd48fb307d12b3"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/REVIEW.md",
+      "unchanged": true,
+      "sha256": "f9c2f3c3284cce7f4f68122043054261d7e7852cfc0e0c76bcce274c843bb450"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/hashes-after.json",
+      "unchanged": true,
+      "sha256": "b00e7d4b794c6e1d100d0b13a7dcb7cfc02386870e43fa4dc2048c532c8230c9"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/hashes-before.json",
+      "unchanged": true,
+      "sha256": "b00e7d4b794c6e1d100d0b13a7dcb7cfc02386870e43fa4dc2048c532c8230c9"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/hashes-final-observed.json",
+      "unchanged": true,
+      "sha256": "b00e7d4b794c6e1d100d0b13a7dcb7cfc02386870e43fa4dc2048c532c8230c9"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/hashes-second-pass.json",
+      "unchanged": true,
+      "sha256": "ce142ec3f3c78a86c98f60a5ee70fd5820d4bcf1652ec751beb61ac590e6584f"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/independent-first-pass.log",
+      "unchanged": true,
+      "sha256": "6c8b1a0c3f4fa33b78ecf239ec106c5c108fecec8052ce3df05dcf1d54ab870a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/independent-second-pass.log",
+      "unchanged": true,
+      "sha256": "5f42c10a19244c90bae664d4af1e760640ba1b0a6fbbe08a38fcc432b9757387"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/independent.log",
+      "unchanged": true,
+      "sha256": "372c1c0c21abfaa7b0d2fc428e6a309d469b5acd8f6dd72dd0968c43871aa097"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/initdb-sandbox-denied.log",
+      "unchanged": true,
+      "sha256": "96c40b40deeb1484a13b1122c59f4a60080ff170a5394e81d4198def6636710a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/initdb.log",
+      "unchanged": true,
+      "sha256": "46f8a509b4170ae6186798a47dec756ba9d1b66dbc72724dd140f01cfa4c5f16"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/pg-start.log",
+      "unchanged": true,
+      "sha256": "66afd0411ccc09366e99fdd99b85f21899c8d2d064f5835126859618802153ad"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/pg-stop.log",
+      "unchanged": true,
+      "sha256": "ca19178a35ab4153b75b494963b66ce8243e1b94c173107c87b44d09db23652d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/pipeline-first-pass.log",
+      "unchanged": true,
+      "sha256": "6b48ab69b8026bf5046aa8ee029bbae67c7d08fc9abbdfd26157cbe4523bb611"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/pipeline-second-pass.log",
+      "unchanged": true,
+      "sha256": "0ada2f5be2fec1d33e7de48eeb2c35d5b28217fabe8e7b3929e6227ac257e9f1"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/pipeline.log",
+      "unchanged": true,
+      "sha256": "33cf0287e24734f1033854c35b43302e418a29201db0592b690aa8f5cf0b95ff"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/postgres-latest.log",
+      "unchanged": true,
+      "sha256": "c3d0dc46015b86619932ee137355de928f4595bfa7ea9db1ed64162fb0784480"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/postgres-locale-failed.log",
+      "unchanged": true,
+      "sha256": "ad7eae6311db771fd9aa81b6741928234b3dc526cdd646f753e473bb0cab3100"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/response-uri-boundary.json",
+      "unchanged": true,
+      "sha256": "679b9e6da0fd161ce5062599a0230252cbc2dbc63afd9a5d32bbb5ab35cf6831"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/run_review.py",
+      "unchanged": true,
+      "sha256": "b080f2169f6919f6421b1f145a5e75a26c62cf44f78c2f2c7ca24e3f4dd3dc9e"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/test_asgi_boundaries.py",
+      "unchanged": true,
+      "sha256": "94383d333c7949e57476b5010eb51db9acd0c45a98847d44268836a1bbb1ad77"
+    },
+    {
+      "path": "evals/bounded-sources-v1/http-review/test_independent.py",
+      "unchanged": true,
+      "sha256": "8b726a9a265b37ef16c908aca31a1dfcdb60f4b930271cdf84663be219cbadc9"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/BROWSER-ACCEPTANCE.md",
+      "unchanged": true,
+      "sha256": "d49558e50bb59ce800c90cd80502b5b3ae636a4ac3f03abc320d7228640b1e3a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/github-publish-retry.json",
+      "unchanged": true,
+      "sha256": "e8edd622bf6a2411673454533d71c3add175984c28e69d900e2694e60265dcb3"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-all-pg-first.txt",
+      "unchanged": true,
+      "sha256": "76d41add6eefdba81d360ac6cc3ac768a1591414749777f5d55a527beec1e2d7"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-all-pg-second.txt",
+      "unchanged": true,
+      "sha256": "3a605e5c15ac9860084bdc13fbc0f1dc62153a0674613d6baa653a01039631fd"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-browser-build-final.txt",
+      "unchanged": true,
+      "sha256": "ff74981fb01856b29a5c90d47680508e2da4591a3587ba75881efdffc2686dca"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-browser-build.txt",
+      "unchanged": true,
+      "sha256": "bcaec94fee80be9f9f5cb72f5cee1a954dc9b8b6807096dfe0f2831befb40190"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-core-regression.txt",
+      "unchanged": true,
+      "sha256": "8a13f581ea6549758467b65f9dcd5cfcd31d169b34ac93f6ee542758550d7c16"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-dependency.txt",
+      "unchanged": true,
+      "sha256": "7825bb781cb226c1a911570efa839b0708d3ca7d0fab7de89ca6b7eb76bf1e52"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-format-final.txt",
+      "unchanged": true,
+      "sha256": "c7a0bcb17dd5241a1dbb2b254c0354df368df4aaa0047285c2c961a709803a57"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-format.txt",
+      "unchanged": true,
+      "sha256": "c7a0bcb17dd5241a1dbb2b254c0354df368df4aaa0047285c2c961a709803a57"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-http-limits-first.txt",
+      "unchanged": true,
+      "sha256": "12e27bb879b2e5f6eebcc3614455cf8082b24767f4598daca1908069a8cf1186"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-http-limits-second.txt",
+      "unchanged": true,
+      "sha256": "da6a417b23ec646072efdbd5baf7ac03af9d13f360f6e731473db59c2ea99249"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-lint-final.txt",
+      "unchanged": true,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-lint.txt",
+      "unchanged": true,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-offline-final.txt",
+      "unchanged": true,
+      "sha256": "d69d85b70d66401c476afb5658797a87b2008efc938ee9f76679cd0b461960b7"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-offline-first.txt",
+      "unchanged": true,
+      "sha256": "3deb62c3a42ee2b3ff796ea637c319aa982894873a1d9e154cb196a99effcfb9"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-package-build-final.txt",
+      "unchanged": true,
+      "sha256": "3dda7d8d8e8d2fbe551b5bbf9cac77a9bcca68107e827c5b8cbf877b924ad22e"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-package-final.json",
+      "unchanged": true,
+      "sha256": "624b0603a1f6dfd055b61c3257bdc7c46f51749d172bc69859fd84ada56f404d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-package-final.txt",
+      "unchanged": true,
+      "sha256": "0bfcfc8acf1eeb1543cf8814009a3f0669a8721876c62bd687dd1ae8c3e5feae"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-pipeline-pg-first.txt",
+      "unchanged": true,
+      "sha256": "d0a8c093931a0d431d5a834721fb26624e5c529fa5e98d68a3980b2edb37a63c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-pipeline-pg-second.txt",
+      "unchanged": true,
+      "sha256": "810a966b5015ed2ef040784d92a2da381e7617b7cb6ce532ebcf3b16412940b7"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-pipeline-pg-third.txt",
+      "unchanged": true,
+      "sha256": "52184f85dfdc53ea2b4eaebd1b45bfe4e85032f211c464cba9c2d8a055ba15c9"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-redis.txt",
+      "unchanged": true,
+      "sha256": "bece2fa5fe56604321813555f8f14368d93ac858be50b0fc9173aa5bf7c6ceb5"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-runtime-dependency.txt",
+      "unchanged": true,
+      "sha256": "ce72147b053480f020115f858c4e70cb1994e65f3ccf58e0355212380cafc50b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-source-smoke-first.json",
+      "unchanged": true,
+      "sha256": "65495295c616e1ca4a7dd5dbcf83ce99799d34e8078c3692d8f8545c583d0d8b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-source-smoke-first.txt",
+      "unchanged": true,
+      "sha256": "60dd2017016d74006260d490716cd2c3ed94be0d93769bf36146cce2d2651e4b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-source-smoke-second.json",
+      "unchanged": true,
+      "sha256": "e7f6423610541a17493e04825705074179ac1959dc860d99fd8fac46377f0be5"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-source-smoke-second.txt",
+      "unchanged": true,
+      "sha256": "a4af9653086c71af1acb86c20df4f3321708a42e3b99d3b42d24141bb571592d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-sources-pg-first.txt",
+      "unchanged": true,
+      "sha256": "c08eeab561844f804264980c30870ba4ea4c8278da2a39d29ec66a5e62a12160"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-supervisor-first.txt",
+      "unchanged": true,
+      "sha256": "511de86e523e64a4bc6ff7ccaf22dfb30f5794b312b08f843ac2b04cca82e8d9"
+    },
+    {
+      "path": "evals/bounded-sources-v1/main/vka-dev014-supervisor-fixes.txt",
+      "unchanged": true,
+      "sha256": "29a74ff81f4cc7462298a6e5c1bd8eb43547d3b107fac3c704ce5f6e7727b7ad"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/RECEIPT.md",
+      "unchanged": true,
+      "sha256": "b35e6f5a37dcf9044c24c65f8d1738fb4354acdba90f1e39006f6682b2ed1f57"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/author-checks.json",
+      "unchanged": true,
+      "sha256": "a17ace66a765b1cbb3c37ad774b26aae43345bd775d1e069c1e83087449a52d8"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/author-checks.log",
+      "unchanged": true,
+      "sha256": "491194a308be1ef77e62b7dfdd8bf6dee0210c157f2c434c67b1fee8442462ac"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/build-first.txt",
+      "unchanged": true,
+      "sha256": "bab2dbd807a7b8706b5aa7a4dff80d0c217ad52371aa172ba61bd18083906074"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/build-second.txt",
+      "unchanged": true,
+      "sha256": "3dda7d8d8e8d2fbe551b5bbf9cac77a9bcca68107e827c5b8cbf877b924ad22e"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/check_author.py",
+      "unchanged": true,
+      "sha256": "e5f7938100b12972fda14260aecb8ee58f076df9278c159a8a14f3e767d51810"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/format-final.txt",
+      "unchanged": true,
+      "sha256": "fd2299c9f1c6dc869070883e281051bfe93aacf66c1a3b0069f45b4aa410ca50"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/format-fourth.txt",
+      "unchanged": true,
+      "sha256": "413a709001976657cb743636fd34e48fc41d8d302d665460d3f874b3313da127"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/format-freeze.txt",
+      "unchanged": true,
+      "sha256": "fd2299c9f1c6dc869070883e281051bfe93aacf66c1a3b0069f45b4aa410ca50"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/format-second.txt",
+      "unchanged": true,
+      "sha256": "413a709001976657cb743636fd34e48fc41d8d302d665460d3f874b3313da127"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/format-third.txt",
+      "unchanged": true,
+      "sha256": "413a709001976657cb743636fd34e48fc41d8d302d665460d3f874b3313da127"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/format.txt",
+      "unchanged": true,
+      "sha256": "413a709001976657cb743636fd34e48fc41d8d302d665460d3f874b3313da127"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/freeze-manifest.json",
+      "unchanged": true,
+      "sha256": "48e54c7470fd8936c1650d232f7a48435a654554eb7cc7830f0e08a530d6e74b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/ruff-final.txt",
+      "unchanged": true,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/ruff-first.txt",
+      "unchanged": true,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/ruff-freeze.txt",
+      "unchanged": true,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-diagnostic-second.json",
+      "unchanged": true,
+      "sha256": "92e9c86b86bd9c96972d20c7ac7a25a7e9175a9e53610c49dbd79c898b9f5ce4"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-diagnostic-second.log",
+      "unchanged": true,
+      "sha256": "fa7b7472ff66c170bd61dfb4f191e813b078d19ce4de69a916da88e94dcebdcc"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-diagnostic.json",
+      "unchanged": true,
+      "sha256": "576db60aeb285ceb4a4f0833516f7904095d16c40a36eb340f780b5cffd7a03f"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-diagnostic.log",
+      "unchanged": true,
+      "sha256": "ba1bf7b95e3c86e7a42841bd718ca9980b8df4db218e09d06b0e774ef7ed6453"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-fifth.json",
+      "unchanged": true,
+      "sha256": "7465fadbc8bf56822dbdd9bacea2dc1364acade4e0093579991cc409a990c299"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-fifth.log",
+      "unchanged": true,
+      "sha256": "4b580a65b197985c81a87898e3adff32b45622fdc03ab76a455373e3d40593c6"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-first.json",
+      "unchanged": true,
+      "sha256": "9481a586714b647961d41662ff84aafae0258375090b721ffb8004cb5fecca5e"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-first.log",
+      "unchanged": true,
+      "sha256": "8758f02cf9bc1a63d436b6a7d14ae0f1d44e63bbbfb5c55d95b61759be251fa0"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-fourth.json",
+      "unchanged": true,
+      "sha256": "3b34ba9a5e63a1f349f36afe163d71bb8196d3301a0f67580a74584fe562c4ce"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-fourth.log",
+      "unchanged": true,
+      "sha256": "19a9c46cd39db975f793cf705b03f2311cef1fc6ee011397dd89b65225f81c07"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-second.json",
+      "unchanged": true,
+      "sha256": "301558c2c0865a9a19f9cad7344d4d7224fd68cea334d5d5bbdd495fe8a7e50e"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-second.log",
+      "unchanged": true,
+      "sha256": "17fef082a5cfb52f8531c9779922d76155c994da68515a17003ad7b124ba76b6"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-sixth.json",
+      "unchanged": true,
+      "sha256": "e5f4e445bc67db70ccd7d6c06f67df30e5be463655335add4bcd5f566ad402a8"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-sixth.log",
+      "unchanged": true,
+      "sha256": "9862596b663de1fbb12de840921868cf077107a96edb504d0b058d4eef29e64b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-third.json",
+      "unchanged": true,
+      "sha256": "e1f05a72c0c71d7db2f1a50bd4b020a135efe4c3d96a3dded7d6b81006dcfc5b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/run-third.log",
+      "unchanged": true,
+      "sha256": "78097756fadb3d588ede114b7713736c9a839a8d0bf8f3d00bb48ad36428d9e1"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/verify_source_package.frozen.py",
+      "unchanged": true,
+      "sha256": "605aedb6ef0409d61413fcba53d84706bd4a860374f076a5c2ddac1575d57793"
+    },
+    {
+      "path": "evals/bounded-sources-v1/package-author/write_receipt.py",
+      "unchanged": true,
+      "sha256": "dafa7fcd597b0d381de5f045b3667f0d34ce3f9f4dbc9409708d4ee734d0780a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/RETEST.md",
+      "unchanged": true,
+      "sha256": "2fb43b830c7abd6318545b4b85a3dadf1bbd74b112637a83d5c6b96c70cdd135"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/REVIEW.md",
+      "unchanged": true,
+      "sha256": "cf1aa2fa6e8bbe750f12dc084a6b694a7eb62af0c35fedd514916ab6c51a6c1d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/additional-and-pipeline-pg.log",
+      "unchanged": true,
+      "sha256": "46d855438dcc2f6adf5ad1efd7a7116e731aa0d27864b70f7f6d3f2a9c3da2d2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/corrected-pdf-exact.json",
+      "unchanged": true,
+      "sha256": "a7ab4588c1d5c9d44370cfcbde527ab65f909aa8ca4da38cdc7bf31aca7bf0dc"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/corrected-pdf-parser.json",
+      "unchanged": true,
+      "sha256": "8b89f1ff6ffced12f76cd37f42ca9b267bd1d63587853dd7dbbd5ad5bddffb30"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/evidence-sha256.json",
+      "unchanged": true,
+      "sha256": "b9f1bed0859cde6cc60661ec3b9edf628107921cb52a64dbf1025a750879d09a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/hashes-after.json",
+      "unchanged": true,
+      "sha256": "3d1affb807f470795b03835d8de4a26981d7d6919b556f1bb251d026578b9ece"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/hashes-before.json",
+      "unchanged": true,
+      "sha256": "3d1affb807f470795b03835d8de4a26981d7d6919b556f1bb251d026578b9ece"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/independent-pg.log",
+      "unchanged": true,
+      "sha256": "75147b4bfae9c2058418d5cf298ace5432bcce2110efaf8d6bd07c8729e76689"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/original-regression-pg.log",
+      "unchanged": true,
+      "sha256": "e887870a8953e75d28768968829a3a7a3cf1654f3413437588c22cafbcefc429"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/original-regression-retry.log",
+      "unchanged": true,
+      "sha256": "64a6b37ccadbdd3ecd80119f5f9f7398cc8a750881a6561c59164a472ab7b6f6"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/original-regression.log",
+      "unchanged": true,
+      "sha256": "aa774abb0da3988cef9fa47b0fb47cf1a3b9ddeb4b4963fcb0aba1d211588515"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/evidence-sha256.json",
+      "unchanged": true,
+      "sha256": "2a55342eca5d5df74faeb0847dae81a51dbf92f2af33fec24e660d2e91f70348"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/extracted-probes-pg.log",
+      "unchanged": true,
+      "sha256": "56ce9f14ec9b38e540ac322a117b822bc90854284534b68c1bd9ff2b91118fc1"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/full-96-pg.log",
+      "unchanged": true,
+      "sha256": "904481b9a4473215a3d32ecaec88533586b71a3521371363cfe62934713a5d66"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/hashes-after.json",
+      "unchanged": true,
+      "sha256": "d56ee4df2e5b1418a6a1d5fbc21110f947ce303f9e9d02cba0bc9934bafdda67"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/hashes-before.json",
+      "unchanged": true,
+      "sha256": "d56ee4df2e5b1418a6a1d5fbc21110f947ce303f9e9d02cba0bc9934bafdda67"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/original-tests-copy-check.json",
+      "unchanged": true,
+      "sha256": "2c2c2af0492b4f42e4560a32bb4aee25ccdefaa06105b47ff2d0edad0c168f51"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/probe-adaptation.diff",
+      "unchanged": true,
+      "sha256": "7e933af130587b6da803daf4da98aa522b1901a9ed85a23e7b09dd3e2431c94a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/snapshot/packages/core/vka_core/import_jobs.py",
+      "unchanged": true,
+      "sha256": "bb92423f510b59b37e91ea081397ab9e6e25eb6f94152abc7481dc7cb9942c95"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/snapshot/packages/core/vka_core/queue.py",
+      "unchanged": true,
+      "sha256": "a6891c1db5d0d245423b32644f2fe17efaaac21b04c62c893877c8a283c7c235"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/snapshot/packages/core/vka_core/source_jobs.py",
+      "unchanged": true,
+      "sha256": "d05f9228ba770f3ed5cc547bbce67a9e698b8cd35f08715b9b133430c0e2df8a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/snapshot/packages/core/vka_core/sql/003_source_collection.sql",
+      "unchanged": true,
+      "sha256": "16c5a255fe88ec95d36e07ca2d0bc0247cff21cef55a59505388db3558dc6ed2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/snapshot/tests/integration/test_source_jobs_pg.py",
+      "unchanged": true,
+      "sha256": "8bdb82e559bc246cf78636bd039bb0a837bdf35fb295551d221925cab57c9504"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/tests/conftest.py",
+      "unchanged": true,
+      "sha256": "4cbe69fbf591e01221e88abbc5cde8f32fbb386ade0c4dc656e2db5c4bd755bb"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/tests/test_import_independent_pg.py",
+      "unchanged": true,
+      "sha256": "667d7829a90e085a6c81ec20d71698f77c030193ac1d78d474d4db822e961490"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/tests/test_import_jobs_pg.py",
+      "unchanged": true,
+      "sha256": "08adea557f22c7f4617c7f792c4b9b1656b2d2f21f090d5abc6e6e0e4920a1eb"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/tests/test_import_remaining_boundaries_pg.py",
+      "unchanged": true,
+      "sha256": "4f798b8a68a667dd71a6c39072c934b5668d0fc401d837836d4552ed3f6edd6b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/tests/test_queue.py",
+      "unchanged": true,
+      "sha256": "17ffc86d94bc5b6e9b008d572eaa677374bfd054d8a15d487dcdf27a4d67558b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/tests/test_queue_review.py",
+      "unchanged": true,
+      "sha256": "b20668a16195565b36eb0ba2e58e2598d21a852f373ffd7fb8c1e2209619a9cc"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/tests/test_review_additional.py",
+      "unchanged": true,
+      "sha256": "eabdd683383ccaf43d2fa914f32bcc36b26cbff64e64cbf509d961b8ccc3b1c9"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/tests/test_review_independent.py",
+      "unchanged": true,
+      "sha256": "d4cdf8f955c9cce5f5c5a91a62066ae755f4a62f9a739c44912b281a6ff0b4fd"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/tests/test_source_fix_regressions_pg.py",
+      "unchanged": true,
+      "sha256": "bc054e118d01ccb5c094a27a6ebf4bba3a98124f67d0f91f186ba701ce3b3288"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/retest/tests/test_source_jobs_pg.py",
+      "unchanged": true,
+      "sha256": "8bdb82e559bc246cf78636bd039bb0a837bdf35fb295551d221925cab57c9504"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/run_pg.py",
+      "unchanged": true,
+      "sha256": "7c20f4bd3aa0b0e8fd7f330cf7a232d54b1ae31f9c6cf9cf8e9dbf5091b7ff53"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/snapshot/packages/core/vka_core/import_jobs.py",
+      "unchanged": true,
+      "sha256": "2b196e40ddb048a718456322ca9bc7071c988a4732ad4a14c61cef29337bd4fd"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/snapshot/packages/core/vka_core/queue.py",
+      "unchanged": true,
+      "sha256": "a6891c1db5d0d245423b32644f2fe17efaaac21b04c62c893877c8a283c7c235"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/snapshot/packages/core/vka_core/source_jobs.py",
+      "unchanged": true,
+      "sha256": "f520cf47340210aea61c67abc64d279e3e2161d65a55c060ed1ba3bc382d4d38"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/snapshot/packages/core/vka_core/sql/003_source_collection.sql",
+      "unchanged": true,
+      "sha256": "16c5a255fe88ec95d36e07ca2d0bc0247cff21cef55a59505388db3558dc6ed2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/snapshot/tests/integration/test_source_jobs_pg.py",
+      "unchanged": true,
+      "sha256": "8bdb82e559bc246cf78636bd039bb0a837bdf35fb295551d221925cab57c9504"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/tests/conftest.py",
+      "unchanged": true,
+      "sha256": "4cbe69fbf591e01221e88abbc5cde8f32fbb386ade0c4dc656e2db5c4bd755bb"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/tests/helpers/dev014_pdf.py",
+      "unchanged": true,
+      "sha256": "eb65ce80a63bfb54021a6de00ba33bfa6f2dd437eaf1e1bf62d7b189ab55b125"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/tests/test_import_independent_pg.py",
+      "unchanged": true,
+      "sha256": "667d7829a90e085a6c81ec20d71698f77c030193ac1d78d474d4db822e961490"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/tests/test_import_jobs_pg.py",
+      "unchanged": true,
+      "sha256": "08adea557f22c7f4617c7f792c4b9b1656b2d2f21f090d5abc6e6e0e4920a1eb"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/tests/test_import_remaining_boundaries_pg.py",
+      "unchanged": true,
+      "sha256": "4f798b8a68a667dd71a6c39072c934b5668d0fc401d837836d4552ed3f6edd6b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/tests/test_queue.py",
+      "unchanged": true,
+      "sha256": "17ffc86d94bc5b6e9b008d572eaa677374bfd054d8a15d487dcdf27a4d67558b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/tests/test_queue_review.py",
+      "unchanged": true,
+      "sha256": "b20668a16195565b36eb0ba2e58e2598d21a852f373ffd7fb8c1e2209619a9cc"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/tests/test_review_additional.py",
+      "unchanged": true,
+      "sha256": "d2e30354086d9fd232d0188c0656cc27f28b09e1c8b680fc093fbf0b17a43a3c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/tests/test_review_independent.py",
+      "unchanged": true,
+      "sha256": "6b2ba20fc5cb6ad7173db7e80c8f6f93b3b695906870652ae02f15df7b4979a7"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/tests/test_source_jobs_pg.py",
+      "unchanged": true,
+      "sha256": "8bdb82e559bc246cf78636bd039bb0a837bdf35fb295551d221925cab57c9504"
+    },
+    {
+      "path": "evals/bounded-sources-v1/pg-review/tests/test_source_pipeline_pg.py",
+      "unchanged": true,
+      "sha256": "53ddfc264478c5af69016ef8c915e7a4533d59e3fed1231b9c1765d9af8759b0"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/AB-RECHECK.md",
+      "unchanged": true,
+      "sha256": "92e0fbdb37c86c7e0bc83e7150611855f4a4abca2bda40c397a8f80b9a4f7e2d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/BRIEF.md",
+      "unchanged": true,
+      "sha256": "92c61ad1732c203e96e871d4bfc7d9edb589d12e566083765171ca840074727a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/PROCESS-REVIEW.md",
+      "unchanged": true,
+      "sha256": "e702747ea527895ea64c423daf7f6ed65dcd31a3eab1d25560f92f816f8eb6b4"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/ab-hashes-before.json",
+      "unchanged": true,
+      "sha256": "b8f59ebb788c323208fde43277d388806c75dd5ceb007a3eab7e6cc7bb885db8"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/ab-probe-copy.json",
+      "unchanged": true,
+      "sha256": "21b8c66e1b25a28af46220f2c4a04c0d2ba023a1c0384e756af3554c2a9981ad"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/ab-recheck/fixture.crt",
+      "unchanged": true,
+      "sha256": "f4a868bdacec378640e940252c8f58ba05eaf4344115d066ac22f6b7a3460bab"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/ab-recheck/probes.log",
+      "unchanged": true,
+      "sha256": "11e6f6f5a0c97811e7b2df2f6ef595dac282f5dd911f573b9febe64d947140fe"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/ab-recheck/probes.py",
+      "unchanged": true,
+      "sha256": "1417a83102c1127a7f3456518c34f36fc9c3a482fea84832ccef76d9b8e30e28"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/ab-recheck/results.json",
+      "unchanged": true,
+      "sha256": "64e615f311014db0eb524238cde465d08740cb0c91761b63cd31c9a1fa061694"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/ab-recheck/tls.cnf",
+      "unchanged": true,
+      "sha256": "4bdf92618197b349cf1dab0aed3d59ff4ac7061457680cf8acc84613bfb635b6"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/child_fixture.py",
+      "unchanged": true,
+      "sha256": "b06bc8fa7ae7d747f130606ad5b269d632453fe4051c03ca52e2fdb1b401fea3"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/evidence-manifest.json",
+      "unchanged": true,
+      "sha256": "d99e5476786bf03607b0ef0ac6cea6ebc75a083dcfb7d9306682ed4792a04fdc"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/existing-ab-hashes.json",
+      "unchanged": true,
+      "sha256": "5fa0c6b6cfac7fe2ad9923bdac72988131e52bbfeb8103fe9c5777e830f9689d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/existing-ab-pytest.log",
+      "unchanged": true,
+      "sha256": "72b9381dabcec37a1171cb2b329d23c069f3027301384f072d4874fbadd2e68c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/existing-ab.log",
+      "unchanged": true,
+      "sha256": "c91ab8795fe2bdbf2261ba0d316a342e5957059089dd80dd24fa002f74edf4a2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/existing-hashes.json",
+      "unchanged": true,
+      "sha256": "fe7775c9d08912837611727b67c48a13eb71128f06134c08dd6ecba6a71b6e64"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/existing-pytest.log",
+      "unchanged": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/existing.log",
+      "unchanged": true,
+      "sha256": "585413d8cac3f283d6e36128a0cec8cfa3058f5e23b3bb665b1e1b7266143239"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/probes.py",
+      "unchanged": true,
+      "sha256": "3e775ca7556690385f8aa1404d9a7951afed4bdfcc42007b1604fe8ed290be90"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/process-probes-initial.log",
+      "unchanged": true,
+      "sha256": "0364a18124b2c67e663f11919c0a4ac0c658ebd952c45c0372de6e628f97c468"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/process-probes.log",
+      "unchanged": true,
+      "sha256": "b35272a341306b4ba8df3bcbcc728870f82ac212f3ac05644f6482af82df3e59"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/process-results-initial.json",
+      "unchanged": true,
+      "sha256": "92804ad48802894158a6af370e146a267d529a1ee99fd9f8ef9aa1cd28453d17"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/process-results.json",
+      "unchanged": true,
+      "sha256": "06156e91d1c7d5e166146322fcb3ab078b2c64bbe938d935119a35c3e213530a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/RETEST.md",
+      "unchanged": true,
+      "sha256": "31f3b55bcd76b2d62c988eaeff714e09714eed18dc7c48a3a6a984cc128107cb"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/child_fixture.py",
+      "unchanged": true,
+      "sha256": "b06bc8fa7ae7d747f130606ad5b269d632453fe4051c03ca52e2fdb1b401fea3"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/evidence-manifest.json",
+      "unchanged": true,
+      "sha256": "1f3796c5b8680040ea9f96d83958d36e29e17d9d58e6208817924883dc428c5a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/existing-hashes.json",
+      "unchanged": true,
+      "sha256": "a33c6088c39c74d1b7889c4d2de07d56cba79d0cbaa977a69115b7ea940c81e3"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/existing-pytest.log",
+      "unchanged": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/existing.log",
+      "unchanged": true,
+      "sha256": "fcbce4e7eef2ff88b69e83d8cf43868170be58f2af7f39473bfe1aa6833d8cbe"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/probes.py",
+      "unchanged": true,
+      "sha256": "8783e79a75d8e24cd0e90f7076eab69828feff22da06c86e1596cb3cbc7098df"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/process-probes.log",
+      "unchanged": true,
+      "sha256": "8364489e4dbe198e50b1ec79ae17c806c34bb38fafd624e47b1e91a2b66a80d3"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/process-results.json",
+      "unchanged": true,
+      "sha256": "727fe76c8885849853d791288a33ac441fb8f30ce7b20c548aa8b4eb42ce3202"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/run_existing.py",
+      "unchanged": true,
+      "sha256": "2d2a566cf5b20ac6e6e4691fae0eca373febd41941ee6fecf9bc7b9f539cad0f"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/verification-after.json",
+      "unchanged": true,
+      "sha256": "0c7c4c62b14bc7343634d9ee48a15597e0d74a7254813be667a4718bbe55e38e"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/verification-before.json",
+      "unchanged": true,
+      "sha256": "1488fec13f2e233a1b48f7c7ae40843b3342a518bcfdb8631e0b998ce00bb518"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/watchdog-fstat-results.json",
+      "unchanged": true,
+      "sha256": "a3fc2baee35c72ffe0c5522680ed48d883867c7aed155a216a6bd46f057d89a2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/watchdog-fstat.log",
+      "unchanged": true,
+      "sha256": "a3fc2baee35c72ffe0c5522680ed48d883867c7aed155a216a6bd46f057d89a2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/retest-parser-20261105/watchdog_repro.py",
+      "unchanged": true,
+      "sha256": "a95bbcfa87bc239426a3f6220ef750186ec978bd9c78071ab8781e21a51f101c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/run_existing.py",
+      "unchanged": true,
+      "sha256": "168444622283b77c4267c35f8e92aacbcd08c8dab53acbb980fbad6ceff07380"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/run_existing_ab.py",
+      "unchanged": true,
+      "sha256": "986fae78a543e63b5b7239312aab2bc3bc9f97223647d421d39f40ea8a51583b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/verification-final.json",
+      "unchanged": true,
+      "sha256": "46c45fd85ec7823a16a126815c64a933d4c3c42a4871fbcf03fe1b714e61d0aa"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/verification-final.log",
+      "unchanged": true,
+      "sha256": "46c45fd85ec7823a16a126815c64a933d4c3c42a4871fbcf03fe1b714e61d0aa"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/verify_recheck.py",
+      "unchanged": true,
+      "sha256": "b5f600c936e80ee6b13f2092ee471e21038ab87fd6bfaf27d4f32c94155ca0ae"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/watchdog-fstat-initial.json",
+      "unchanged": true,
+      "sha256": "20516ceacc2bed27a9a0f87f21ca412392b6b47d2dbe7f20556aa3fc68468aa7"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/watchdog-fstat-results.json",
+      "unchanged": true,
+      "sha256": "bb2d3364b8e8905a2f4e0e937e657ff3cff40fc265804741e2159d71c23adf5d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/watchdog-fstat.log",
+      "unchanged": true,
+      "sha256": "bb2d3364b8e8905a2f4e0e937e657ff3cff40fc265804741e2159d71c23adf5d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/process-review/watchdog_repro.py",
+      "unchanged": true,
+      "sha256": "58307381219137f7a7f44ad6fb6e97871c187541ea81ff4f8632b9567242fea5"
+    },
+    {
+      "path": "evals/bounded-sources-v1/source-sha256.json",
+      "unchanged": true,
+      "sha256": "2b6e086f1d631ff2cb90c12dc10e85998f0d37654284ba8e19834fd59c389e81"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-author/RECEIPT.md",
+      "unchanged": true,
+      "sha256": "569f505f3e54413df699cfd98fa2f6d8ec19f46abfe160da81eb948a21057809"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-author/before.json",
+      "unchanged": true,
+      "sha256": "8a274204ce2528242c52db49e21a532c57e9ca85038a74f396ef552b03c1a864"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-author/npm-build-final.log",
+      "unchanged": true,
+      "sha256": "e6a21d06df1d41e88d7182b0aebb0300fd08ae5422097f8e602793e04d53264f"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-author/npm-build-initial.log",
+      "unchanged": true,
+      "sha256": "d0a56a4b603ac3f61c1d579144edadd0807e83db00d15a62a9e4cc5817ec5c11"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-author/npm-test-final.log",
+      "unchanged": true,
+      "sha256": "931dc2926b2bcb0f3ee68c3d2def2348742e8a071cc058b70777c9bf10d8e44d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-author/npm-test-initial.log",
+      "unchanged": true,
+      "sha256": "01ce9a76e763575a3d3c03a10dfedc303b4109c8860e4b74b4a9ef93e57599af"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-author/source-api-tests-final.log",
+      "unchanged": true,
+      "sha256": "f367108c0a8e6f811e4b8c21c6df342ca232acdb57cb2aa2fd3ab772b45e6015"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-author/source-sha256.json",
+      "unchanged": true,
+      "sha256": "f606e8257176f150f15a151eabb10ec4c23fe43fa777d02a306f0c32f7d5060d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "unchanged": true,
+      "sha256": "309eee688e18ff3e72181bdac17987989215b726fc7a7dbb2e1f5e1b0c8e68c0"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/R1-before.json",
+      "unchanged": true,
+      "sha256": "9cef12c29fc825d0591cfd627657ffaf7968cabc31f06fbdcd7fb55769bd359b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/R1.json",
+      "unchanged": true,
+      "sha256": "5f8a3c66d08f9222584ceaa063d36ea9b281f950f9b34dcf122a37073060ed70"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/R2-before.json",
+      "unchanged": true,
+      "sha256": "9aba48a23bb416d24b42ed82ed2f35b68b8a620155c5914aa1a66862311be9f6"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/R2.json",
+      "unchanged": true,
+      "sha256": "0cd6fc6c9f94aac9ad379740d8d5d1f161d1472487039782182ff2486abb6fdd"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/R3-before.json",
+      "unchanged": true,
+      "sha256": "d0b85699ca5bbf21a624e3171a763d3baef8d920960d4e75de05398181b1045f"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/R3.json",
+      "unchanged": true,
+      "sha256": "67c02cbdb34cd3dd936db341567e558c6ad26d4dc97ee33333c1c8b4fd7ee53e"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/RECEIPT.md",
+      "unchanged": true,
+      "sha256": "85881c327deb248f3522fc5f63c756ce7adb7197d1c91dd5f76e3d92b7d1e1f2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/SourcePanel.tsx.patch",
+      "unchanged": true,
+      "sha256": "a7a2ca57af525d8547223048fc1051e3a73d1cd2e32e2385eb7fbe6b32a0a157"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/adversarial-before.log",
+      "unchanged": true,
+      "sha256": "ce2c1f155f9d3acfcd781c9c5d2c728bddfdfbaa7db2997a806b3a02767cfc9d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/adversarial-final.log",
+      "unchanged": true,
+      "sha256": "f5c46884ba66624e8706edd567b7a08e520e6743f7f25c9bbce7c2c2fbc06984"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/adversarial-first-after.log",
+      "unchanged": true,
+      "sha256": "d66e638d97d85d0a86370fe45d2843e500558d23cdef22c72c36bb3ee8a3b87b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/adversarial-original-baseline.log",
+      "unchanged": true,
+      "sha256": "658ffc4f061aa9cbb44c4611ab3e348fcb5036ac636c7fbe7ae81fd61fa1f4a1"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/adversarial.test.tsx",
+      "unchanged": true,
+      "sha256": "7b72648453809d721aa6d5b5595e09f28373c38d249d8539ed5a3fb4a24a3a4c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/api.test.ts.patch",
+      "unchanged": true,
+      "sha256": "4fb32533123773b2f17705497cae659b4b3a520ac1b6c71c3cee4af0ddf7f7c4"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/api.ts.patch",
+      "unchanged": true,
+      "sha256": "21771542f33b83d8506251dd4988cbc4b0b323d3269ca21fe65e1c499b866e5d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-probe/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "unchanged": true,
+      "sha256": "260ac3d941570b293034899ce899670d5b16c59ce2f31683dc1418a90917cb34"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-probe/R1.json",
+      "unchanged": true,
+      "sha256": "aa6e2303fd3182b1a27bf266f2fdc827146f189e6877a224025e51e5bac6c998"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-probe/R2.json",
+      "unchanged": true,
+      "sha256": "9aba48a23bb416d24b42ed82ed2f35b68b8a620155c5914aa1a66862311be9f6"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-probe/R3.json",
+      "unchanged": true,
+      "sha256": "dee0d9b195d5ca2b5868f242829689c67a99013c1f11e51cce85da8cc98c738a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-probe/adversarial.test.tsx",
+      "unchanged": true,
+      "sha256": "a5464f3ebff2887a57e80c627512fc7fea912c35466efd4021f647f2fdf71ee1"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-probe/vitest.config.ts",
+      "unchanged": true,
+      "sha256": "6f728f165454b40a9dee02a54ead446e04bc0a40ca606482f8dfaecd92f39b7b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/package.json",
+      "unchanged": true,
+      "sha256": "1ed1dc37b3653f56e58af52384f28b3353816bb40ff3d83d59ec45e3be4cc49d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/App.tsx",
+      "unchanged": true,
+      "sha256": "454bbfe49b9ecea610cfdcfbc20a142bccebf5c30778f7d0442ec6d9b9566b4d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/ChatPanel.tsx",
+      "unchanged": true,
+      "sha256": "bc1c1f34ca3192cb40a7f18698af8b0ea148651b0e3bbc685b3429946e20476a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/ChatResult.tsx",
+      "unchanged": true,
+      "sha256": "59ed1e9ae9bea7bdcaa59792d86efcfd5d8d9f56e5dce31041c2981b8dc3eae5"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/ChatSettings.tsx",
+      "unchanged": true,
+      "sha256": "b8a85c398da7485e5d0d31784de303554ce028d0853ece0d31d2396b2ba2129f"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/ImportPanel.tsx",
+      "unchanged": true,
+      "sha256": "c7438517a255d6b0b07f33c8cc5f44905cd1ff553acd277d9716f3b8c99a8ddf"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/Jobs.tsx",
+      "unchanged": true,
+      "sha256": "93c4424ac5737ed90c99e197a1bc3e5f96eeaf5e3a2bf3d45021d3a7cfe2fa1a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/MemoryPanel.tsx",
+      "unchanged": true,
+      "sha256": "6db3b2317292b13c30c80b23c1ef6c1490511dd96ba0d9f548f1753db0bc2126"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/ModelOperations.tsx",
+      "unchanged": true,
+      "sha256": "2295a595c47a21368013fa8e935f733b14aa46cfd4c8bdd5901558d74e716483"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/SearchPanel.tsx",
+      "unchanged": true,
+      "sha256": "c129715522caa7358582a644ecec4f8303e40177afac64cf63c4d3d2cd813fae"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/SourcePanel.tsx",
+      "unchanged": true,
+      "sha256": "aad0dde21bc0006e8a319b186250b4c793ed136733d2bec4aaba22e03f18c19c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/Topics.tsx",
+      "unchanged": true,
+      "sha256": "7c303c769a9857eede0967fc62634a3c6ad753df337365fbc7ef946557e3b57e"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/Workspace.tsx",
+      "unchanged": true,
+      "sha256": "b3c2307933d134eb7400c2697670f469263e513f184d3bbfd3db2e129aee6284"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/api.test.ts",
+      "unchanged": true,
+      "sha256": "89e3fac28617757f6bbb1500619878be80df8fed91803f0b65bfc22429595b55"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/api.ts",
+      "unchanged": true,
+      "sha256": "0043aea54ec08b90e815d4b07655dde88a2478c819100fa6e6478023e81e26f8"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/chat-contracts.ts",
+      "unchanged": true,
+      "sha256": "58f5a5d0b2bec4eae1a90d19e53aa7a55dc2a47ea96a5f019b6e475f8e40056c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/chat-settings.test.tsx",
+      "unchanged": true,
+      "sha256": "0d6b5c8ebef51be555cac467eedb5b3b514087355780ac954665ee1ba46848b1"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/chat-stream.test.tsx",
+      "unchanged": true,
+      "sha256": "969b8c6d54206ae6ca7405f13917b864f0da7a3dd75b982290cc69a6d2c8492e"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/chat-stream.ts",
+      "unchanged": true,
+      "sha256": "c2bcc659963e4aa5cfb8a5cc79271add217f6ad7b98d8624768db8080399310d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/chat-test-utils.tsx",
+      "unchanged": true,
+      "sha256": "338eac5800887dc9f7343a638d7d6533c694cd2dff1bc8a883f0b1e2ee29158b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/chat.test.tsx",
+      "unchanged": true,
+      "sha256": "3807fb0d3d042d941e7bca916869e488c8ff9f2a2dd19ea735f49e4d7b29cddf"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/contracts.ts",
+      "unchanged": true,
+      "sha256": "e7fce292b02b31c12dc032c2f12c83c0f26d45470bec0c3c381060e4263bd391"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/files.ts",
+      "unchanged": true,
+      "sha256": "acaa8fca866d39b9e3959fdee91bf3b72a16faac67e231f1ef29653a3969e3ec"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/import.test.tsx",
+      "unchanged": true,
+      "sha256": "94081f24d91a5be59147ffcb4ee8c46bd6b6ca0706d267184a70e5b59caa09cc"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/jobs.test.tsx",
+      "unchanged": true,
+      "sha256": "31cdbc7efd12e82c6a5a75fc96df53df26f97b072e4fe76f5f86243e3ac7a882"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/main.tsx",
+      "unchanged": true,
+      "sha256": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/memory.test.tsx",
+      "unchanged": true,
+      "sha256": "d76b58a4a467434f88db031567ee75b546b70decd71e18c2a5108e0ce60d3b63"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/polling.test.tsx",
+      "unchanged": true,
+      "sha256": "3deccf906ee137f0bc344326e4f63db723bb18de752c118df3355850e653719a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/search.test.tsx",
+      "unchanged": true,
+      "sha256": "783c7a0bf340c76bac1089d15009f0cdc81c7cd0481e5bbba12e1658174abbd0"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/session.test.tsx",
+      "unchanged": true,
+      "sha256": "56be5bc7731483a5452a12251dc21d2dd2e57de2b533c42c0f74d6eb67d7a208"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/source-contracts.ts",
+      "unchanged": true,
+      "sha256": "0b99a8d1b249dffa60a26d4c467a67678c88932fda7cb7024de920925bf7050a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/source.test.tsx",
+      "unchanged": true,
+      "sha256": "cd24d5927009d219cad8af22a3e9e0f419e8bdcee53c6a405990c42822d0ec44"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/styles.css",
+      "unchanged": true,
+      "sha256": "53d0f236e9c911ab1cff0ffcdc862ee85f8d5b32b5c9d14e7dfde204489f6e97"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/test-setup.ts",
+      "unchanged": true,
+      "sha256": "4bf03847ac7b4cf77de21feab353b2386fada1e476bd79e695a90ee5c45b9c64"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/test-utils.ts",
+      "unchanged": true,
+      "sha256": "e17c4ad3587cf9e5d39c89c6c49df0d16b5a2eac0b2d2ab7c88904a1a8c38ded"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/src/ui.tsx",
+      "unchanged": true,
+      "sha256": "b12d605f26f1ca9abe382910d5969eec7e056b0a3ee8de8e8b23adb85233cbbd"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/tsconfig.json",
+      "unchanged": true,
+      "sha256": "77bcde0fab065aa696389f3a582c9f746ae1bdd951101d35f604db4aacf72296"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/baseline-repo/apps/client/vite.config.ts",
+      "unchanged": true,
+      "sha256": "c75e09b0b1cd1a75d085a3e3cc6c82cc5ac5e9a3201d59d4b89bf3391d3a2e0b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/evidence-sha256.json",
+      "unchanged": true,
+      "sha256": "0cd7b470e318134576e2ab5d1fa9abc50c18add5533cf9baf81274e4979b8399"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/execution-results.json",
+      "unchanged": true,
+      "sha256": "205ee2a23d9c6893bf73fb5e1dcba1613d014c86f47954e3b8e0225796965c5e"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/frozen/SourcePanel.tsx",
+      "unchanged": true,
+      "sha256": "a464dd610ebd1dc503d47d1dfe7fac903bde7d413b9009c67f3a84b374de26d7"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/frozen/api.test.ts",
+      "unchanged": true,
+      "sha256": "89e3fac28617757f6bbb1500619878be80df8fed91803f0b65bfc22429595b55"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/frozen/api.ts",
+      "unchanged": true,
+      "sha256": "a36361584fa313e62bbf5605a5453c85f53dffb76b592a12428be28cd74737cb"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/frozen/source.test.tsx",
+      "unchanged": true,
+      "sha256": "cd24d5927009d219cad8af22a3e9e0f419e8bdcee53c6a405990c42822d0ec44"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/npm-build-final.log",
+      "unchanged": true,
+      "sha256": "19f14914bce207c956fd8227a44a4acb8b2383a4e91207bdf5d024ee5450ef48"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/npm-test-final.log",
+      "unchanged": true,
+      "sha256": "deb4fa174f5ec69224b3c1ee6e92a4f1e16a2585225f2144b0526e590777e8c0"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/original/SourcePanel.tsx",
+      "unchanged": true,
+      "sha256": "aad0dde21bc0006e8a319b186250b4c793ed136733d2bec4aaba22e03f18c19c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/original/api.test.ts",
+      "unchanged": true,
+      "sha256": "735a76cfa4be3edc15a917791e25922f79d6c28682e8ffaaf6aa96adfd21de9a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/original/api.ts",
+      "unchanged": true,
+      "sha256": "0043aea54ec08b90e815d4b07655dde88a2478c819100fa6e6478023e81e26f8"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/original/source.test.tsx",
+      "unchanged": true,
+      "sha256": "5c7125d78e20845a62021d41188e5d31f36a6e139847b7a3f930bf09170c72e2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/reference/original-author-RECEIPT.md",
+      "unchanged": true,
+      "sha256": "569f505f3e54413df699cfd98fa2f6d8ec19f46abfe160da81eb948a21057809"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/reference/review-R1.json",
+      "unchanged": true,
+      "sha256": "2909be0fdec675f330f7406f6ae5d297ff6ee35d2abd9bc5c47e84ff471d30e7"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/reference/review-R2.json",
+      "unchanged": true,
+      "sha256": "9aba48a23bb416d24b42ed82ed2f35b68b8a620155c5914aa1a66862311be9f6"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/reference/review-R3.json",
+      "unchanged": true,
+      "sha256": "ca74ce930cede9edcdd8546b8684f35580dfd28229f2092bf98f633b907f8380"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/reference/review-REVIEW.md",
+      "unchanged": true,
+      "sha256": "911fe02176c1f097215ce35ee42792e02bf6bc984d2dc306ad0e7304888b71d2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/reference/review-adversarial-final.log",
+      "unchanged": true,
+      "sha256": "e4e755d685484bc8d61f7416048adbe92f59c95ba26d39262cd5e9495dcf3f11"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/regressions-original-baseline.log",
+      "unchanged": true,
+      "sha256": "2bb5be94288ebf0e3727da3db134c13f21638fbf0e41e7e4cddd82acfa41b66d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/scope-verification.json",
+      "unchanged": true,
+      "sha256": "cbe17f33e38d64a87f58d986349ca6a42fdb8f8e718c6d44f02cae565c1d32d9"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/sha256-before.json",
+      "unchanged": true,
+      "sha256": "94f1f66ca96f4a48b18fbfd09aa9bac004fc94c2f52172bd72b82991c19278fb"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/source-api-first.log",
+      "unchanged": true,
+      "sha256": "8f3fb13c25b3c95e26a9f09bd8ee824c0fc89c1fb48c58ea5423c534f1bfaf68"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/source-sha256.json",
+      "unchanged": true,
+      "sha256": "7934900c2a3a1b879845f57c0062ebb3c292809db87a7bda523d549a14d044af"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/source.test.tsx.patch",
+      "unchanged": true,
+      "sha256": "039623120ffd2e727bcc80c23b90fa223a20936d6a9c063e2017e44ec63efb71"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/typecheck-first.log",
+      "unchanged": true,
+      "sha256": "0c35fdd7722cf70052f6ea626cb1aa2c1692a98c264f2f6c13955fdfb74c671d"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-fixes/vitest.config.ts",
+      "unchanged": true,
+      "sha256": "012d3670050e499f0206e2c950779d0c8163b9ce3ae216198a50f76ebe17a851"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "unchanged": true,
+      "sha256": "368d00cd768cefcc5e8058d3a59c6ee0adbc484f164e2513d96407ffced6fcb1"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/FIRST-FINDINGS.md",
+      "unchanged": true,
+      "sha256": "6ea1c0d06847b1462e67ae9df86513d48aba3b5257f2c40674bd75af224e20c4"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/R1.json",
+      "unchanged": true,
+      "sha256": "2909be0fdec675f330f7406f6ae5d297ff6ee35d2abd9bc5c47e84ff471d30e7"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/R2.json",
+      "unchanged": true,
+      "sha256": "9aba48a23bb416d24b42ed82ed2f35b68b8a620155c5914aa1a66862311be9f6"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/R3.json",
+      "unchanged": true,
+      "sha256": "ca74ce930cede9edcdd8546b8684f35580dfd28229f2092bf98f633b907f8380"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/RETEST.md",
+      "unchanged": true,
+      "sha256": "c95288c50b878312a5b5cbabee3ea8337b7773dfaed015490d51415fe0def548"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/REVIEW.md",
+      "unchanged": true,
+      "sha256": "911fe02176c1f097215ce35ee42792e02bf6bc984d2dc306ad0e7304888b71d2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/adversarial-final.log",
+      "unchanged": true,
+      "sha256": "e4e755d685484bc8d61f7416048adbe92f59c95ba26d39262cd5e9495dcf3f11"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/adversarial-first.log",
+      "unchanged": true,
+      "sha256": "235647fa4c5626b95c3161d30e14bc1e1d0c06094bde8e6ec72af6d809eb15e9"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/adversarial-second.log",
+      "unchanged": true,
+      "sha256": "b4dde0c83fa25d900850da17b166af2365c771078eb944b8bf52ef5a00a63cea"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/adversarial-third.log",
+      "unchanged": true,
+      "sha256": "bedb8ff0a21a6a2d5b1a0aeabad84076d1ddc3bb896bad6ea45fdead106e6b79"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/adversarial.test.tsx",
+      "unchanged": true,
+      "sha256": "210b3aaf5afcb84c00fb0da93eaea24b9ae0fabf43a08670c34c8312a8eefc00"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/evidence-sha256.json",
+      "unchanged": true,
+      "sha256": "60e2852f1ee8c65478098f1b8f88a8f5c8f77f9ff3f3281ae899af02f19c46bc"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/npm-build.log",
+      "unchanged": true,
+      "sha256": "a08f37db73110810e8c8a17b0520acada7f20292285d9fb2a1ab52a03ff1906a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/npm-test.log",
+      "unchanged": true,
+      "sha256": "bf62a259ca85c310bee6ec6cf092199eda0e07e00e66c561d8a62843a781f872"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json",
+      "unchanged": true,
+      "sha256": "7f490e0a6a51dc9fb2ca8aa95848ee6e33495d40f1c9a3b20347e650b4e7dcd2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/R1.json",
+      "unchanged": true,
+      "sha256": "fc8496609f97ae98cb01957a855a2287a9c64441d2352af4b320c60de82ad2a1"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/R2.json",
+      "unchanged": true,
+      "sha256": "0cd6fc6c9f94aac9ad379740d8d5d1f161d1472487039782182ff2486abb6fdd"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/R3.json",
+      "unchanged": true,
+      "sha256": "9fa003de64bf5d4efad1ac208c6bc79471692a3a7c4c7c27ba1ff1d058ee191a"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/SourcePanel.tsx.review.diff",
+      "unchanged": true,
+      "sha256": "c7adc1c388ccc331aef11770468196dbabbf1df34331175b7610530903fafd59"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/adversarial.test.tsx",
+      "unchanged": true,
+      "sha256": "e5404ca8c9c21d958dc55112e17ccb52b24b286bb9aca0b9613a100c0d4ac835"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/api.test.ts.review.diff",
+      "unchanged": true,
+      "sha256": "4bef5fd4fa917ecf7afd498ea337894f4c4b7f6d69fe2b5a320f97053b9e430c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/api.ts.review.diff",
+      "unchanged": true,
+      "sha256": "72cab0729727453eda20e6fe373ea147201e6781b8968ff57f1dcbacb4e74684"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/author-RECEIPT.md",
+      "unchanged": true,
+      "sha256": "85881c327deb248f3522fc5f63c756ce7adb7197d1c91dd5f76e3d92b7d1e1f2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/build-output-sha256.json",
+      "unchanged": true,
+      "sha256": "5883174a01a3e8ad68fdc4b155ab3715fe57ab543cf75bc23373de9453960f17"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/client-inputs-sha256.json",
+      "unchanged": true,
+      "sha256": "7c4f99e038db4d76de529b3af6b2e1380b484855e7ff8c14a0d5707f655287f2"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/evidence-sha256.json",
+      "unchanged": true,
+      "sha256": "1115d1f168d28d7624a2180f37015361b5c3660a483f919692b47a8a488121e3"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/execution-results.json",
+      "unchanged": true,
+      "sha256": "556247d7c776ae612baf78c96b4fdc90b22fa8a186c194c0d53aa5d105103668"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/final-checks.json",
+      "unchanged": true,
+      "sha256": "f98dc92e2003c5d0e84ce38140983848086d984025dcb67d5bab2d31e97fed10"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/lifecycle.log",
+      "unchanged": true,
+      "sha256": "1d7d58f07b8d400b70f2e76224caa364761fafd468a9d64c81e862a340ab8ade"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/lifecycle.test.tsx",
+      "unchanged": true,
+      "sha256": "fcb62b463a2aab2a683d3413b43ea59c90f70ebbe89705c0e7afd315bba025f5"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/npm-build.log",
+      "unchanged": true,
+      "sha256": "4cf3e89dffc381d922adb7000e18d59a28194661dc3530182deff1664dccc07b"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/npm-test.log",
+      "unchanged": true,
+      "sha256": "a14180b8b9e92416e8aa7fb80d403b7cd6f0126d901d6ab1f0c4de006e8f79b0"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/original-evidence-after.json",
+      "unchanged": true,
+      "sha256": "6f7b820c1ddbf40240e3fe6ca6f22e554d98c9297ddc80eea87c38df4c010205"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/original-evidence-before.json",
+      "unchanged": true,
+      "sha256": "6f7b820c1ddbf40240e3fe6ca6f22e554d98c9297ddc80eea87c38df4c010205"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/original34.log",
+      "unchanged": true,
+      "sha256": "3f68ca2f91b63cd97fb3cf769d73c523fd14bd2b2e020c1345b259af4e864617"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/snapshot-checks.json",
+      "unchanged": true,
+      "sha256": "4fc83ff78b619b73c05184de4a7cb7441e66a2a667387c23d9b5579e6dbcc47f"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/source-sha256-after.json",
+      "unchanged": true,
+      "sha256": "7934900c2a3a1b879845f57c0062ebb3c292809db87a7bda523d549a14d044af"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/source-sha256-before.json",
+      "unchanged": true,
+      "sha256": "7934900c2a3a1b879845f57c0062ebb3c292809db87a7bda523d549a14d044af"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/source.test.tsx.review.diff",
+      "unchanged": true,
+      "sha256": "87db2dc0465393ff07c500c0486dca33115d3d10d14cadda0f3bb260a067cf33"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/retest-f1f2/vitest.config.ts",
+      "unchanged": true,
+      "sha256": "dabc61f8d00094d36af354bda6391a4daffaf31757543739e4f89847ee5b76d6"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/source-sha256-after.json",
+      "unchanged": true,
+      "sha256": "1331f78f0106db1fd143319c1363dd5386fa8e1c96a842d8178b840852adf3fe"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/source-sha256-before.json",
+      "unchanged": true,
+      "sha256": "5403b259369f6335632591fdcc6c18e972aae8d40f1a779e07dc175f4bb4a34c"
+    },
+    {
+      "path": "evals/bounded-sources-v1/ui-review/vitest.config.ts",
+      "unchanged": true,
+      "sha256": "56541503de5438561503000a86ecd70aeea3d5541fe711c21f606f2d0bca7f42"
+    },
+    {
+      "path": "evals/chat-core-v1/README.md",
+      "unchanged": true,
+      "sha256": "5be0d4c2b3d74c17b7e771fef88457ad13f39f09aa29ac86bbf9ac9a791004a1"
+    },
+    {
+      "path": "evals/chat-core-v1/build-final.txt",
+      "unchanged": true,
+      "sha256": "83481ccc9e0ad07d5c511f567de70981cdfe3d25a0dad0da34cc2fd00b503826"
+    },
+    {
+      "path": "evals/chat-core-v1/build-initial.txt",
+      "unchanged": true,
+      "sha256": "83481ccc9e0ad07d5c511f567de70981cdfe3d25a0dad0da34cc2fd00b503826"
+    },
+    {
+      "path": "evals/chat-core-v1/build-package.txt",
+      "unchanged": true,
+      "sha256": "83481ccc9e0ad07d5c511f567de70981cdfe3d25a0dad0da34cc2fd00b503826"
+    },
+    {
+      "path": "evals/chat-core-v1/core-sdk-cli.txt",
+      "unchanged": true,
+      "sha256": "ab0cdab5ac0b629d8ccb3507808d292e65b97f0b267752a51aa6cdf8c3798d58"
+    },
+    {
+      "path": "evals/chat-core-v1/final-source-sha256.json",
+      "unchanged": true,
+      "sha256": "7bed77828a099aab10a05a7d8bd358a81cdf991d267c7a1a23474b31ec16e372"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/FINAL-SIGNOFF.md",
+      "unchanged": true,
+      "sha256": "3dc2de07302dcc6e7c9ee9c657bce436131f653ae57813112f2a1457b9be9962"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/REVIEW-FIX-R123.md",
+      "unchanged": true,
+      "sha256": "4e80a9b219ff6446c3cee11c29947312a79736cfbcacde725d9206cd1289c50f"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/REVIEW-SDK-CANONICAL.md",
+      "unchanged": true,
+      "sha256": "712a313bd9137d93962b76e279ce9b95b30b146c6eb2f2cf478264129a49e535"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/REVIEW.md",
+      "unchanged": true,
+      "sha256": "5db7a0fac28e2b8feb16f8843401370e3b9be2ea1363e818c6338c326f67d574"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/canonical-receipt.json",
+      "unchanged": true,
+      "sha256": "8f8ad61fc9b7eddc92424dfa8794b279b4f864d644af721d211bfa9748e6ca30"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/canonical-review.txt",
+      "unchanged": true,
+      "sha256": "10f1a1072882f15a1d24672a57064277b3dc02066aaa5e599d4eb63d4e382e44"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/final-freeze-receipt.json",
+      "unchanged": true,
+      "sha256": "25e1f46fd9b1a1597d97b03b0800ac954dcb7999f627c45a0a9f30aa5951f654"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/imported-offline-review.txt",
+      "unchanged": true,
+      "sha256": "b1eb6abf9e348ecbf135268790ce41a3309300c1c62afbc045ef987b2ea247d9"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/imported-probe-comparison.json",
+      "unchanged": true,
+      "sha256": "d634b97f461ef4188a6a2179eff816995703e9576fb7b013aa6bac4aab073679"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/offline-fix-r123-receipt.json",
+      "unchanged": true,
+      "sha256": "afcc28b6de1eb7f7c3fe26cf6c6c9bf73126bf315599bab81225748923522112"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/offline-fix-r123-review.txt",
+      "unchanged": true,
+      "sha256": "46f0ba90cec6f696321573901ef30c92dc60d36223fef2ca9cd15416fb746814"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/offline-receipt.json",
+      "unchanged": true,
+      "sha256": "c2d28a18e57cfc89ab21b23e4bfdb1a3522e4478b248c612bd4eacf687438fdb"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/offline-review.txt",
+      "unchanged": true,
+      "sha256": "fa7d05c9574a6faa9712174d9de28273df7a4373bf1f7e17ee768796b76a99ef"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/package-path-isolation-receipt.json",
+      "unchanged": true,
+      "sha256": "14179e330ff4ec565122f2eb3a5ba39f59381ce46d22a70deaf10943f8fba6fc"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/pg-fix-r123-receipt.json",
+      "unchanged": true,
+      "sha256": "3982238c7cc1be0cb20fbe3ae6c0174e2fccc6af987a552b52f9b2523aa98315"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/pg-fix-r123-review.txt",
+      "unchanged": true,
+      "sha256": "0b2d76287917a2cf675caa1d4fe252038a8915144031813e3646f9a684f3aeb9"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/pg-receipt.json",
+      "unchanged": true,
+      "sha256": "5626817b0527b09dd984541a8bab8453761e777c7c2d930568534a6eaa24adda"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/pg-review.txt",
+      "unchanged": true,
+      "sha256": "d029acdb71d4f9ffae4260197291727cab2b13431584610833796bb3decd56e8"
+    },
+    {
+      "path": "evals/chat-core-v1/independent/verify_final_freeze.py.txt",
+      "unchanged": true,
+      "sha256": "103723c21660e921b44772e70504d320146326ad5de101cd6e19dc3c7022342e"
+    },
+    {
+      "path": "evals/chat-core-v1/offline-final.txt",
+      "unchanged": true,
+      "sha256": "63d5663bcbcf89b76899e57045c8dddd367b1c0df3883d8f9a085e6baed6c54d"
+    },
+    {
+      "path": "evals/chat-core-v1/offline-initial.txt",
+      "unchanged": true,
+      "sha256": "c42fec367e76ebcf6230765fe3f92a682129e46987937ea99154d416a645594a"
+    },
+    {
+      "path": "evals/chat-core-v1/package-final.txt",
+      "unchanged": true,
+      "sha256": "06f3480fe44a4026150cef6e28bbf6839f7f940b491c52a6be3b12747e791c67"
+    },
+    {
+      "path": "evals/chat-core-v1/package-isolated.txt",
+      "unchanged": true,
+      "sha256": "f83eb16ffefa16952a6b16c319498cbab19c9155950eb54bfa5037f15b04c393"
+    },
+    {
+      "path": "evals/chat-core-v1/package-run-locked.txt",
+      "unchanged": true,
+      "sha256": "6ec701c206580dc4c79b1f0084b41077e701c8e38e434da3862d8a6e4bbbdb67"
+    },
+    {
+      "path": "evals/chat-core-v1/package-run.txt",
+      "unchanged": true,
+      "sha256": "fb03741cc27ebbb8407eb8e7e96ad4d85662054ebe74545587415621ae144bb8"
+    },
+    {
+      "path": "evals/chat-core-v1/package-verification-final.json",
+      "unchanged": true,
+      "sha256": "7b4a218657d17136b4c1eb393da47108a66cbebce29239b307e309f143434b02"
+    },
+    {
+      "path": "evals/chat-core-v1/package-verification-isolated.json",
+      "unchanged": true,
+      "sha256": "561dcc51833ae1415446be253c56a905d875731caaceb0da9610cd2a1fce60c0"
+    },
+    {
+      "path": "evals/chat-core-v1/package-verification.json",
+      "unchanged": true,
+      "sha256": "52d89ebaa7c0fca22c9e6d78ddc1e18c717f7a50d48dcba46f0c153ec5e8fc5b"
+    },
+    {
+      "path": "evals/chat-core-v1/pg-chat-restart.txt",
+      "unchanged": true,
+      "sha256": "6b2d30ed23ae046272c74a93b36519758d4f5f85497ad6d1732b921bdf137045"
+    },
+    {
+      "path": "evals/chat-core-v1/pg-final.txt",
+      "unchanged": true,
+      "sha256": "8947f8201107b607c302d7d83690753086426102ae5c9797b5227483e3ff7c8b"
+    },
+    {
+      "path": "evals/chat-core-v1/pg-initial.txt",
+      "unchanged": true,
+      "sha256": "e90c6776ef41bfbd25c1c42af399c1084fb7f91799165d5dc7a59c2b1b4366a2"
+    },
+    {
+      "path": "evals/chat-core-v1/pg-store-integrated.txt",
+      "unchanged": true,
+      "sha256": "fcf4b71d9cf4dba49b6d0fbc5e0c8139312ec04188b2654bcf50c8f510e85eb9"
+    },
+    {
+      "path": "evals/chat-core-v1/targeted-final.txt",
+      "unchanged": true,
+      "sha256": "cdc3b8519f1696f3a5e19e1dad555cb13406ac606edcf23eb1f7211ea4401ec7"
+    },
+    {
+      "path": "evals/chat-core-v1/targeted-initial.txt",
+      "unchanged": true,
+      "sha256": "871fdb332fa9fc57600b095c4338008b0a400bc66ca86961e26059f071b26359"
+    },
+    {
+      "path": "evals/chinese-smoke-v1/README.md",
+      "unchanged": true,
+      "sha256": "52f42367260a62403cfebaf82462620e9496d78bc9c034e968dc7d48182e0159"
+    },
+    {
+      "path": "evals/chinese-smoke-v1/baseline.json",
+      "unchanged": true,
+      "sha256": "1fb663806529e0c3619b0932341a600b2e4ba4b35caaf0b7a362ecc62be1b505"
+    },
+    {
+      "path": "evals/chinese-smoke-v1/dataset.json",
+      "unchanged": true,
+      "sha256": "b740d054d615bc947207e0057614440b100818234066b137719b36fc584ab10d"
+    },
+    {
+      "path": "evals/chinese-smoke-v2/README.md",
+      "unchanged": true,
+      "sha256": "7f3702e1cc36801472b282435141b6f7bd3853fea943dffe4ed53ad0401a4b0b"
+    },
+    {
+      "path": "evals/chinese-smoke-v2/baseline.json",
+      "unchanged": true,
+      "sha256": "5d2973de7cc62b0c7acc4dc65e5589f0f56609f36ca01a3792204d975967dcc3"
+    },
+    {
+      "path": "evals/chinese-smoke-v2/dataset.json",
+      "unchanged": true,
+      "sha256": "e0468accb3a8d35f546d3898917ad832f9ed0b8eae8fd1e0b27ab8dbd5040b2a"
+    },
+    {
+      "path": "evals/chinese-smoke-v3/README.md",
+      "unchanged": true,
+      "sha256": "e4d75ed3d615025f6d9b49dd79f5dbea8bcaa4dfabfaa63d44aa7b8e58c7097d"
+    },
+    {
+      "path": "evals/chinese-smoke-v3/baseline.json",
+      "unchanged": true,
+      "sha256": "92a713d80a7768ecd6f02e1e7ad8550f59fac0ac4b59d956e668c1d6bfba0c07"
+    },
+    {
+      "path": "evals/chinese-smoke-v3/dataset.json",
+      "unchanged": true,
+      "sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36"
+    },
+    {
+      "path": "evals/http-import-v1/README.md",
+      "unchanged": true,
+      "sha256": "381ec47c5c467b6aa0a88b5a520b429b002ea87ce4b7f7efbfe2a37ef39300af"
+    },
+    {
+      "path": "evals/http-import-v1/independent-final-signoff.json",
+      "unchanged": true,
+      "sha256": "be81db21b2c025a023feb50010febd335bcbe0a4009e729d3cda9924103c7f96"
+    },
+    {
+      "path": "evals/http-import-v1/independent-final-signoff.sha256",
+      "unchanged": true,
+      "sha256": "e1268eb4501394ac11291b8fe7c905f2ad77d3fe5a4b659e204c02973b0c8a30"
+    },
+    {
+      "path": "evals/http-import-v1/independent-first.json",
+      "unchanged": true,
+      "sha256": "2f81762569ba9e33d47578229a5367f095c593511334cd0c27ff35b329bf3b07"
+    },
+    {
+      "path": "evals/http-import-v1/independent-first.txt",
+      "unchanged": true,
+      "sha256": "1f9c6b3e9a99026342900b4cf33543450b346d31ebe7ca2be5d6e84f5c7a9bbe"
+    },
+    {
+      "path": "evals/http-import-v1/independent-pg.txt",
+      "unchanged": true,
+      "sha256": "0de7761e377e7d159ff31c2bcb6cf13ea8c614458c57436619a81bb9b11bf457"
+    },
+    {
+      "path": "evals/http-import-v1/independent-release-recheck.json",
+      "unchanged": true,
+      "sha256": "211a3515e94ae88c1443fa158c77ccbcf0cf7e30b70216c18b2f32b754bd8c86"
+    },
+    {
+      "path": "evals/http-import-v1/main-verification-accepted.json",
+      "unchanged": true,
+      "sha256": "9302c249039e4320d8ed4b954f73d44ead9dacd060ba379eca4ec7c305982316"
+    },
+    {
+      "path": "evals/http-import-v1/main-verification.json",
+      "unchanged": true,
+      "sha256": "342d1b2bc2084f07f548825f33d3a4fb6d4f3fd14760dd8e62dd70758a9bec04"
+    },
+    {
+      "path": "evals/http-import-v1/offline-accepted.txt",
+      "unchanged": true,
+      "sha256": "ece680c36db872bd10f79466842a07b19c6c3a43d63c354737c91ba7c881c00f"
+    },
+    {
+      "path": "evals/http-import-v1/offline-final.txt",
+      "unchanged": true,
+      "sha256": "f320f24364520b04de27ba070f2cfe2258bfcae09190d2ff1544d4082d2dbdaf"
+    },
+    {
+      "path": "evals/http-import-v1/package-verification-accepted.json",
+      "unchanged": true,
+      "sha256": "6899fcd439f8abed28bc4b8eba0ca140f1922221a449b89380421d14807d6f0d"
+    },
+    {
+      "path": "evals/http-import-v1/package-verification.json",
+      "unchanged": true,
+      "sha256": "fecb6051b06267c660945698336cf429c680853c05722d0dee3caac147a84ea6"
+    },
+    {
+      "path": "evals/http-import-v1/pg-final.txt",
+      "unchanged": true,
+      "sha256": "d112c2faf36334d53c63a086f07c87b1ec9268ae31baa2d00a418e15f983a889"
+    },
+    {
+      "path": "evals/http-import-v1/pg-initial-failure.txt",
+      "unchanged": true,
+      "sha256": "ff1191964582db6c5375f11e93a234e9add99d82974ef72b4a15853403a812bc"
+    },
+    {
+      "path": "evals/http-import-v1/result.json",
+      "unchanged": true,
+      "sha256": "9d74a19658a86a1891571ed9c36a41fbcaaf5bbac2ea737678492cfec1e30dd6"
+    },
+    {
+      "path": "evals/http-search-v1/README.md",
+      "unchanged": true,
+      "sha256": "f4dc903c055ef4a5c283d30e77e7c7d6e07773c415115313f8aab47756a86e56"
+    },
+    {
+      "path": "evals/http-search-v1/independent-asgi-review.md",
+      "unchanged": true,
+      "sha256": "e9aaf7a24d438c6640bb52d2f9b3c30d34f43da7b635791b25469adcf51470e1"
+    },
+    {
+      "path": "evals/http-search-v1/independent-baseline.txt",
+      "unchanged": true,
+      "sha256": "2b9115c1ba4cc3ec00c394a1b11219bf65f785efa747f66084e6f06152a0a040"
+    },
+    {
+      "path": "evals/http-search-v1/independent-final-signoff.json",
+      "unchanged": true,
+      "sha256": "9cf3da9b1cd13e59f3a3b44e28a774a5b232dd389dd73a9d62c0d803b427335f"
+    },
+    {
+      "path": "evals/http-search-v1/independent-final-signoff.md",
+      "unchanged": true,
+      "sha256": "fbf383e0892d25f57d2a9ca9f5f8c9ddf4fe6cd1e079cb101276bf8bd2deefc7"
+    },
+    {
+      "path": "evals/http-search-v1/independent-final-signoff.sha256",
+      "unchanged": true,
+      "sha256": "a53a53eb1455aad0603890324c699b0c0119b681097cd625c75a9d03960c0c5f"
+    },
+    {
+      "path": "evals/http-search-v1/independent-final-tests.txt",
+      "unchanged": true,
+      "sha256": "c2a2b8bc622beb5e8c51d8cc527c621f44b1ad29e39533d46aa0bf96e1415580"
+    },
+    {
+      "path": "evals/http-search-v1/independent-initial-review.md",
+      "unchanged": true,
+      "sha256": "d1ac93ea2057dbb79f1b5fd92120a32c34212ffed6831600a4c203a1ed6cc37a"
+    },
+    {
+      "path": "evals/http-search-v1/independent-pre-freeze.md",
+      "unchanged": true,
+      "sha256": "86bdd48bed49aedb28f19e71b3fa55eac70c4b015510c2e859d03bffda424444"
+    },
+    {
+      "path": "evals/http-search-v1/independent-sandbox-failure.txt",
+      "unchanged": true,
+      "sha256": "365ed0fe5e771e62951ca30a6f0223e72e78dfdac627ab7d7dd3fe5cfa93cdd3"
+    },
+    {
+      "path": "evals/http-search-v1/independent-verifier-attempts.txt",
+      "unchanged": true,
+      "sha256": "7e7c1f2c3cd8ee206f9e548d2b80888f3fc0dea7adac76119226f949b00e8e9f"
+    },
+    {
+      "path": "evals/http-search-v1/main-verification.json",
+      "unchanged": true,
+      "sha256": "a6f2f51b92f0be0ef95b73e8734d816e9af1a932ddaccbd96afbcead2db48afa"
+    },
+    {
+      "path": "evals/http-search-v1/offline-accepted.txt",
+      "unchanged": true,
+      "sha256": "6e27e75b7f3d13ea65ecb6eec39380e7a58ef45c83dccd7ac2a18f8b513e43d1"
+    },
+    {
+      "path": "evals/http-search-v1/offline-final.txt",
+      "unchanged": true,
+      "sha256": "fe3cf070f231cdcfda30a7d6aa132ec8212c0c77413d67ad865952ba7cf4fb44"
+    },
+    {
+      "path": "evals/http-search-v1/package-verification.json",
+      "unchanged": true,
+      "sha256": "4893f657058d5f0905207053c9625ce97d1c8a9002e41792b0f0cd5133ed50c9"
+    },
+    {
+      "path": "evals/http-search-v1/pg-and-http.txt",
+      "unchanged": true,
+      "sha256": "4dd1597df8217bf91ca5fc101db82802545e3676b2790eceb8408be5ad09556d"
+    },
+    {
+      "path": "evals/http-search-v1/pg-initial-failure.json",
+      "unchanged": true,
+      "sha256": "e42fda18c9acacd811b89c4dd73452f406deab35f69227816995ac68b905aea7"
+    },
+    {
+      "path": "evals/http-search-v1/pg-initial-failure.txt",
+      "unchanged": true,
+      "sha256": "c38b41420c02323a7c9ef038a47982f702e381066163d9150fb48442cc9adb63"
+    },
+    {
+      "path": "evals/http-search-v1/result.json",
+      "unchanged": true,
+      "sha256": "0444e96eef11f24878c3ba4384c0ad7c2e334f98652afdd57831faad25dbf266"
+    },
+    {
+      "path": "evals/http-search-v1/targeted-after-compatibility-fix.txt",
+      "unchanged": true,
+      "sha256": "597efb03145053a712057134b6e644c48ce43453015f2a9bf9e2b0ddd035cda2"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/README.md",
+      "unchanged": true,
+      "sha256": "d6b9b60df1b9bafafb9dc3f704a5700167825815e9afc41d8ee0b9369488cc3c"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/http-result.json",
+      "unchanged": true,
+      "sha256": "cad5d59f022bbd4ab668a8e6c564301d432b8fe0d6801edeffb2f0d7d3c49961"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/http-run.txt",
+      "unchanged": true,
+      "sha256": "71bf3550929bb8c6b76cedef8371940bcbdecc67919fa217b34dff5a2e2dd63c"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/independent-final-signoff.json",
+      "unchanged": true,
+      "sha256": "22b65308c7fc3391e9c27697dab0b3b33175a4f3fe959f4a5a6e5b02c2d86b37"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/independent-final-signoff.md",
+      "unchanged": true,
+      "sha256": "b120e8e49a4b28de80b6b96c969598769a827f7645d12276ad3ec59d99844548"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/independent-final-signoff.sha256",
+      "unchanged": true,
+      "sha256": "15bc727791ab6d0820883091a8fbf77a06a5ca7575760f7207b76ef4260efacf"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/independent-pre-review.md",
+      "unchanged": true,
+      "sha256": "0726f978f014d6de99f297850616c3452465b6c367857c9855539e4b3e6cc06c"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/independent-quality.txt",
+      "unchanged": true,
+      "sha256": "777b43efd0b74b83e0e9c5d45dd38e7fdd5429e798576f0a6bbc64087b1cbb0d"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/independent-test-receipt.json",
+      "unchanged": true,
+      "sha256": "4a45ad4454bb94fbd09a6d9a24830433188a5091757f16f8cc869c85deb397c8"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/independent-tests.txt",
+      "unchanged": true,
+      "sha256": "d0355155a237e6d34588df39b9802be2c64a6b2dfc0734f45909863ce39c93d5"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/main-verification.json",
+      "unchanged": true,
+      "sha256": "9e94957fb544576f971148504c62bb2231eabe38f588787b9cf6dc1065a4ed3c"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/offline-final.txt",
+      "unchanged": true,
+      "sha256": "d20e3b96d4c4e08503a666b61e95629fb5a6b6f38a066ff8656490b3e9354472"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/package-verification.json",
+      "unchanged": true,
+      "sha256": "d81eb848db89cc6159fab4fcdc4f0014ec54bb2c76165a04ebc0308894eb9d39"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/pg-initial.txt",
+      "unchanged": true,
+      "sha256": "d46b60a059e4b61688f90bdefbd477a22ccb82a934c4aeb3ed1385e94250e070"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/quality.json",
+      "unchanged": true,
+      "sha256": "715f1f2954a2b49c6afbb09e4e3fdf618d400e2a86f352929d8fc5ef21fdd18b"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/redis-final.txt",
+      "unchanged": true,
+      "sha256": "2f25fe73bdf930da80130f7e54995039520a258286f329eea2ca31b221c825db"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/redis-run.txt",
+      "unchanged": true,
+      "sha256": "b9fdc8ea594aedb7cca9a399e0c247ddca822b99bb15891288ec03d42a2509f1"
+    },
+    {
+      "path": "evals/hybrid-cache-v1/vector-check.json",
+      "unchanged": true,
+      "sha256": "bc52519d4a624124747e428a0bda5a933f195abcacc962b071895abe0a8c52c2"
+    },
+    {
+      "path": "evals/import-pipeline-v1/README.md",
+      "unchanged": true,
+      "sha256": "84a1ef72280dd5cf28d80dc307eb6b1ab4cd27f49b704939f4a59be88d9869ee"
+    },
+    {
+      "path": "evals/import-pipeline-v1/independent-core-signoff.json",
+      "unchanged": true,
+      "sha256": "64e3e8984bc8971946bc606da9bcfcfaf76eec7fc3fcad2867a99b6902293483"
+    },
+    {
+      "path": "evals/import-pipeline-v1/independent-final-signoff.json",
+      "unchanged": true,
+      "sha256": "a75033bc6a49f672d5001350f973f133522b3922ee3db1ba129887f65a781e27"
+    },
+    {
+      "path": "evals/import-pipeline-v1/independent-first-output.txt",
+      "unchanged": true,
+      "sha256": "dfa5e00b628c5ee9ad30e87c983e6d0c782efc92914cafd5d05ab0c5091ef25d"
+    },
+    {
+      "path": "evals/import-pipeline-v1/independent-first.json",
+      "unchanged": true,
+      "sha256": "661fdfe5b6cf7d4e7bc5ca1694e8b3a6c18cba23fe95afcdc89715528282c093"
+    },
+    {
+      "path": "evals/import-pipeline-v1/independent-second.json",
+      "unchanged": true,
+      "sha256": "dfb0f42a78487a15640b2ecb2c3be18d4be5fbcd1f4332e19d08c37757c056ca"
+    },
+    {
+      "path": "evals/import-pipeline-v1/main-verification-final.json",
+      "unchanged": true,
+      "sha256": "c752c4ed71610506a6858f9a255d0520dccfe95cad6f350f3feab48880db5a07"
+    },
+    {
+      "path": "evals/import-pipeline-v1/main-verification.json",
+      "unchanged": true,
+      "sha256": "2b41fc8ac5bcbe5bfd3814bdde123837a1bed4423dbe947113fe579de01d8f01"
+    },
+    {
+      "path": "evals/import-pipeline-v1/package-verification-accepted.json",
+      "unchanged": true,
+      "sha256": "8766e38c37a26ccfd910b41b15308c280113bb70d3595e46ad9ac5da936b6408"
+    },
+    {
+      "path": "evals/import-pipeline-v1/package-verification-final.json",
+      "unchanged": true,
+      "sha256": "950ff1fa9fa1168311425a7e67acb318d2098dd1870c89bd0bc4daa815680371"
+    },
+    {
+      "path": "evals/import-pipeline-v1/package-verification.json",
+      "unchanged": true,
+      "sha256": "5baa7220edaf5d29b23c570332295fc12cc386a74ab54372c517cc3c4ff4d9af"
+    },
+    {
+      "path": "evals/import-pipeline-v1/result-accepted.json",
+      "unchanged": true,
+      "sha256": "6b2549b551504605bd11bc6629ae3f61adec2ba2f8467bc1c10eb84d0385d54b"
+    },
+    {
+      "path": "evals/import-pipeline-v1/result-final.json",
+      "unchanged": true,
+      "sha256": "0b72a0fdc58a0aba63ffbcfe9a066b6f529f5c3061184df3dc53a02467c9b955"
+    },
+    {
+      "path": "evals/import-pipeline-v1/result-repeat.json",
+      "unchanged": true,
+      "sha256": "0cc419a0f3855e23fd9e2ff0aa4c67362c34648a973e90c50ec5292c6d37d8ee"
+    },
+    {
+      "path": "evals/import-pipeline-v1/result.json",
+      "unchanged": true,
+      "sha256": "09cf6f3b36762bdcb308cb9a93e68f939660f3665fb9a7b6cdda0086f48fa2f4"
+    },
+    {
+      "path": "evals/import-pipeline-v1/runtime-initial-failure.json",
+      "unchanged": true,
+      "sha256": "b5745a673320e9af3267b676f1da8e33e4c7ec7d31acee3584bb9f7c86850c93"
+    },
+    {
+      "path": "evals/import-pipeline-v1/runtime-recheck.json",
+      "unchanged": true,
+      "sha256": "517af3b1bc1d7e6485ee24a50d5126aa8bcbe0561bf00f9691777d3146864cf4"
+    },
+    {
+      "path": "evals/index-lifecycle-v1/README.md",
+      "unchanged": true,
+      "sha256": "1c096ad5f348267d5065fab5eebe9c94fd957f7fe3b28b11a408b635c4b8d27e"
+    },
+    {
+      "path": "evals/index-lifecycle-v1/independent-expiry.json",
+      "unchanged": true,
+      "sha256": "c871e0c7e238e18877cff8bc03c6b7dedd07f217a5ddbec968acac64772fc76c"
+    },
+    {
+      "path": "evals/index-lifecycle-v1/independent-final-signoff.json",
+      "unchanged": true,
+      "sha256": "fd46a3cf664d11fb12edc9b860104e4de413bacaaffbf7595f02b28090e4b5be"
+    },
+    {
+      "path": "evals/index-lifecycle-v1/independent-lifecycle.json",
+      "unchanged": true,
+      "sha256": "0a36f1493176f8c70066142c65b688d504c94bb1029f9a49e6a05d9cf9c88190"
+    },
+    {
+      "path": "evals/index-lifecycle-v1/independent-offline-run.json",
+      "unchanged": true,
+      "sha256": "11f97b26177f2ca8d89c6f5a11c8544c24b980599211e763c1d6470307a0ffad"
+    },
+    {
+      "path": "evals/index-lifecycle-v1/independent-p2-final.json",
+      "unchanged": true,
+      "sha256": "2358d1953bc7c2f8031fc7e995d7986410c4c349135d3d7cd12a17f50df9d134"
+    },
+    {
+      "path": "evals/index-lifecycle-v1/independent-p2-first-repair.json",
+      "unchanged": true,
+      "sha256": "e3731301695eb4b8537882609c04f446888a4beb6922652987a6a96e7a22ac36"
+    },
+    {
+      "path": "evals/index-lifecycle-v1/independent-pg-recheck-run.json",
+      "unchanged": true,
+      "sha256": "dbb8c9f7818253a4788b1c602341ff7aaa0ca346da2de42e2c99c588d1d3ee17"
+    },
+    {
+      "path": "evals/index-lifecycle-v1/independent-review.json",
+      "unchanged": true,
+      "sha256": "c78d39f296034429e891c75826205b8abc0c87e51b2841de155f447500b798b3"
+    },
+    {
+      "path": "evals/index-lifecycle-v1/independent-script-audit.json",
+      "unchanged": true,
+      "sha256": "34e517700ca200f10df5ee17ba8717e5fad63eb1167743ecd1d254403fa84972"
+    },
+    {
+      "path": "evals/index-lifecycle-v1/main-verification.json",
+      "unchanged": true,
+      "sha256": "4077e4aa73adf750f75bf9924d91b40893dccd1e26ba168c4a09bd27e2990127"
+    },
+    {
+      "path": "evals/index-lifecycle-v1/result-final.json",
+      "unchanged": true,
+      "sha256": "1d8ae71f9e95e16a5c33a7626aad21b345b91ac96e2c850d4674b713076b5d23"
+    },
+    {
+      "path": "evals/index-lifecycle-v1/result.json",
+      "unchanged": true,
+      "sha256": "8a16f95f7d0780f59b9c5d49c9c8e821e09e7c79e511fdbf072a205eff2f0110"
+    },
+    {
+      "path": "evals/pgvector-smoke-v1/README.md",
+      "unchanged": true,
+      "sha256": "baf4d05f724a92a7cbee82ea4723241f416dabece715f4c57dc61f696d0bb24e"
+    },
+    {
+      "path": "evals/pgvector-smoke-v1/encoded-corpus.json",
+      "unchanged": true,
+      "sha256": "6e3547ccd5e4b73195367591cf3a7c702316caec4d2d0131beee0e43534bb2b1"
+    },
+    {
+      "path": "evals/pgvector-smoke-v1/encoding-watch.json",
+      "unchanged": true,
+      "sha256": "1b8292d0a8f6da398639997689deeec3cb6d49ff3449355a1ddf2be3dc98a58b"
+    },
+    {
+      "path": "evals/pgvector-smoke-v1/independent-evidence.json",
+      "unchanged": true,
+      "sha256": "11a5fd5cfd1de261aaf95ff2e3d0866aa8985726fd744cc5e4b682070a6d3e21"
+    },
+    {
+      "path": "evals/pgvector-smoke-v1/independent-final-review.json",
+      "unchanged": true,
+      "sha256": "943ffb66f2808ec8b8cd7d02e2dcefffe7f268cd9a8e30aaf0f81f2cfa75f6d8"
+    },
+    {
+      "path": "evals/pgvector-smoke-v1/independent-pg-result.json",
+      "unchanged": true,
+      "sha256": "b37d258b9a022d6aec38b11685803c3504a7396f827ed522431c1bcce8be5eea"
+    },
+    {
+      "path": "evals/pgvector-smoke-v1/pg-result-final.json",
+      "unchanged": true,
+      "sha256": "96dd8344e1b1c1a62985d3bc2aa8b5966f0f5c9ee6172b33ad8b2df83e499cac"
+    },
+    {
+      "path": "evals/pgvector-smoke-v1/pg-result.json",
+      "unchanged": true,
+      "sha256": "44bed85fd1911ee58db2df33cc7873cae899347381175c199d76295da3300acb"
+    },
+    {
+      "path": "evals/pgvector-smoke-v1/provenance.json",
+      "unchanged": true,
+      "sha256": "a6094991ce58cfcdaa934a9b2390d3e1ad25d10d95e9fc34f53ab821e8c562f5"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/ARTIFACTS.json",
+      "unchanged": true,
+      "sha256": "361ffb42bdbfce5f4341725095f29bcdef7538056974ec256182863ab0ed2f6c"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/DATASET.md",
+      "unchanged": true,
+      "sha256": "757576b3a7e8086ec08341d3880b56c61cd7688fff3ebe917fd78ad1343d1b0a"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/README.md",
+      "unchanged": true,
+      "sha256": "6e7a6115d3a780b8dba40a9b339e1e9c0ba172e78f8ab8957115fafff20d10de"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/cases.json",
+      "unchanged": true,
+      "sha256": "bc6e2700e0d9a826ca4d42ffe959459d048004ece786186b6629bf71f3653e9b"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/corpus.json",
+      "unchanged": true,
+      "sha256": "482fb53825bbb584d299e53d69b096e78ac300f0dac1aac91562a15fd7fb4089"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/main/MAIN-FINAL.md",
+      "unchanged": true,
+      "sha256": "f44174c4187a5d8ccb14f9255a8b8c4a1354132d8d39cb5d231f51ee9146a0cd"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/main/commands.json",
+      "unchanged": true,
+      "sha256": "73086887f0aa4765b582b7cb4b40e6a1a3648108904eaa0c6cba275d2e05e88d"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/main/offline-01.txt",
+      "unchanged": true,
+      "sha256": "0552657d61976b0a8903d5d14d15611fdde06739b2a52f83112d800df362e526"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/main/offline-02.txt",
+      "unchanged": true,
+      "sha256": "723021e65394a0118bbd5a50601b1c9b32fc167abf459d7687b91b89224ca68f"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/main/offline-03.txt",
+      "unchanged": true,
+      "sha256": "2d0ad902bbde32b6d81904e10bc32a0377bb3160aab39059f37e641edac6e4db"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/main/run-01.json",
+      "unchanged": true,
+      "sha256": "0779bd18c084e7b00974569ef3fdcfd413aac3fb6ee05f708858207bceee3b08"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/main/run-01.txt",
+      "unchanged": true,
+      "sha256": "a9aca75f81267e7630ef674414c424bfabd4f8985f61c2f0930eabe1dc438aba"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/main/run-02.inputs.json",
+      "unchanged": true,
+      "sha256": "84670f88ec3df642146f5e5486a378a336602de793ebaa139452dd1da13ddec1"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/main/run-02.json",
+      "unchanged": true,
+      "sha256": "a9216c8f745dc62493854447df1aef6899ff567ae3e8f1a39c6c4ceeb29b08c2"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/main/run-02.txt",
+      "unchanged": true,
+      "sha256": "f9b4981647449869321314709ac097642fb96cf1841579213483c8102014b716"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/main/run-03.inputs.json",
+      "unchanged": true,
+      "sha256": "fcc18d9c7ba026e92e67e94ecea7b5dd1d1140ab78a339e935dca35834dc23a5"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/main/run-03.json",
+      "unchanged": true,
+      "sha256": "a39569a10c348084f28ed999b0bd5531fb3cbad8f71a53cc395138c6b62ffe35"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/main/run-03.txt",
+      "unchanged": true,
+      "sha256": "f9b4981647449869321314709ac097642fb96cf1841579213483c8102014b716"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/audit-01-command.json",
+      "unchanged": true,
+      "sha256": "9d63920f4e996d7622f496848ef5636ad8b1811b738c9f64541ca4c16825cea7"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/audit-01.txt",
+      "unchanged": true,
+      "sha256": "c6292aeff199e40cb5a3bbcf3532a1f75159a6ca3ea72886dd119b44767691e7"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/audit-02-command.json",
+      "unchanged": true,
+      "sha256": "1ec19dc00b8bd6920fbcd3b11e24b479642247c3ce6122f8ec5c48bea3385035"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/audit-02.txt",
+      "unchanged": true,
+      "sha256": "7e20c15dca2b2ef4542e975732dd5b70748b529af480df5dd4ffefb0083ea3d6"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/evidence-manifest-final.json",
+      "unchanged": true,
+      "sha256": "5683f88f30df139fccbf570abd9e97b85ac0b861b727dc8537f74b06359fcc2e"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/lint-01-command.json",
+      "unchanged": true,
+      "sha256": "003fc4ef9a19ee1c44a5ec8354cc66d55f6b860fabd89d9573acc1370e42e25a"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/lint-01.txt",
+      "unchanged": true,
+      "sha256": "27dc0dac0667bdddca9d3458ede2d95724acb6424a89a3b5b08c2b02caf9b8af"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/offline-01-command.json",
+      "unchanged": true,
+      "sha256": "addae768f1c2718da3684bd3f696297f4d606c6883b5d11bd6916da5aa6b40c4"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/offline-01.txt",
+      "unchanged": true,
+      "sha256": "e3eb0925ef979bc84490cd14c477c00866b0e52610847ab569ab128e4c7bccf6"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/offline-02-command.json",
+      "unchanged": true,
+      "sha256": "db7197f8208deda491bc4435a1668252496954b57a7822c4ca34d5c0e0c390d6"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/offline-02.txt",
+      "unchanged": true,
+      "sha256": "1885c5f1ae59111d78057076f91fb6ec451b00cb464b5bb0de2e458020552507"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/offline-03-command.json",
+      "unchanged": true,
+      "sha256": "5851f52638e94977158cf581fa1c2097e23fed2d884dfd803914eb78035b8236"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/offline-03.txt",
+      "unchanged": true,
+      "sha256": "fc2856eed3be2a8ffac36f955860d8c8e18375defe2e802f43b3ccfff5068c68"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/offline-04-command.json",
+      "unchanged": true,
+      "sha256": "ecc447e0dd5cbb847c459feb075387939085c9c20479e88feae4cf9cd570c53f"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/offline-04.txt",
+      "unchanged": true,
+      "sha256": "1885c5f1ae59111d78057076f91fb6ec451b00cb464b5bb0de2e458020552507"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/report.md",
+      "unchanged": true,
+      "sha256": "38dd6a790fb1a753b167cd036d681c140b6371b57d6a188929cf6788497bc992"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/run-01-command.json",
+      "unchanged": true,
+      "sha256": "6ff340ab6ebde5d5d48a547bd10e943a0d50db61e633f37e57059680c782e372"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/run-01.json",
+      "unchanged": true,
+      "sha256": "7eaedbbff7b4669096b01f92c859f757b290588e8d49f4be3a6c9bda93a87026"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/run-01.txt",
+      "unchanged": true,
+      "sha256": "f9b4981647449869321314709ac097642fb96cf1841579213483c8102014b716"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/run-02-command.json",
+      "unchanged": true,
+      "sha256": "919df42ef16e1fadc1a9e81d8bdde50fdedc65a9914d3657c97270d1de911320"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/run-02.json",
+      "unchanged": true,
+      "sha256": "a5d2bd5a59621286a012e4d7f35b5c83af0d5d852a918db4d8798d2cff356a79"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/run-02.txt",
+      "unchanged": true,
+      "sha256": "f9b4981647449869321314709ac097642fb96cf1841579213483c8102014b716"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/source-manifest-after-run-01.json",
+      "unchanged": true,
+      "sha256": "2f8d31eef392306ab775ee575732183bc3584e864a0e36437bac29272eca2172"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/source-manifest-before-run-02.json",
+      "unchanged": true,
+      "sha256": "c0dc44d4da6042e9f19aac8e21dc54fd4632b52e627bffd96f625e0c68a4db76"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/source-manifest-before.json",
+      "unchanged": true,
+      "sha256": "6ce13f900e683ee94b58ef460569d3be47ca16649f69f812be61562e581f37fb"
+    },
+    {
+      "path": "evals/synthetic-scenarios-v1/reviewer/source-manifest-final.json",
+      "unchanged": true,
+      "sha256": "e368bc97577f13c2c4a37eab8043e6df8e33b337d2cae448b4c931c1df36373e"
+    },
+    {
+      "path": "evals/workspace-v1/README.md",
+      "unchanged": true,
+      "sha256": "0ecd13273a6111a72efaa661ec80a59b09bd3be138bca11a7ff733bf176de5fe"
+    },
+    {
+      "path": "evals/workspace-v1/browser-verification.json",
+      "unchanged": true,
+      "sha256": "785307a92d5885e7e9135d997a194a0a25f8991effcd15fc1af21a1de74064d6"
+    },
+    {
+      "path": "evals/workspace-v1/build-python-final.txt",
+      "unchanged": true,
+      "sha256": "76636696e96053d27b15f73c0a760f5629109f156c61f20157f9ed0354587db3"
+    },
+    {
+      "path": "evals/workspace-v1/build-python.txt",
+      "unchanged": true,
+      "sha256": "76636696e96053d27b15f73c0a760f5629109f156c61f20157f9ed0354587db3"
+    },
+    {
+      "path": "evals/workspace-v1/client-build.txt",
+      "unchanged": true,
+      "sha256": "e7f2d98593824915adb52f5b647d0ea86477e251cc0426816f88071bb5e49263"
+    },
+    {
+      "path": "evals/workspace-v1/client-tests.txt",
+      "unchanged": true,
+      "sha256": "1a25ce975dff40d518b9c845a81d554b3edadc03dede539c33f83682f9b60486"
+    },
+    {
+      "path": "evals/workspace-v1/independent-built-asgi.json",
+      "unchanged": true,
+      "sha256": "1b5cedcaff1a67202a936d3a172fba41a9370a9fd00208f88ede2525c8be5cb1"
+    },
+    {
+      "path": "evals/workspace-v1/independent-client-build.json",
+      "unchanged": true,
+      "sha256": "4cd21d08a9ae47340d4ea1eddd62323bce5c6333f152b10d4e69f9ea24e61c9c"
+    },
+    {
+      "path": "evals/workspace-v1/independent-final-signoff.json",
+      "unchanged": true,
+      "sha256": "d251a17d4e098e723c898cb170fd43dc968505495bd00b647b72915e214f9512"
+    },
+    {
+      "path": "evals/workspace-v1/independent-final-signoff.md",
+      "unchanged": true,
+      "sha256": "73ee50fc6acb0e63bd370e2a6d78d54337d01adb877de9300a554daa0aed866c"
+    },
+    {
+      "path": "evals/workspace-v1/independent-pg.txt",
+      "unchanged": true,
+      "sha256": "1e4658667ecbf004c8fd3f54b5b994224f46a13379fba9fa28bbc69c1ce121c8"
+    },
+    {
+      "path": "evals/workspace-v1/independent-pre-review.md",
+      "unchanged": true,
+      "sha256": "972ebe5f3b4e816874ec1c2a2b662a64423e1173aa4ea97fbc51221d1f94a8ac"
+    },
+    {
+      "path": "evals/workspace-v1/independent-round2.md",
+      "unchanged": true,
+      "sha256": "d379fc55767ac6176820a752e10077988f822985efff8d6ed2f59d84da648bd2"
+    },
+    {
+      "path": "evals/workspace-v1/independent-source-manifest.json",
+      "unchanged": true,
+      "sha256": "a0e4f871bbaa06e3aa03ce51fd896aaaf49dbc6979e92216302c9e42bb53ad16"
+    },
+    {
+      "path": "evals/workspace-v1/independent-source-review.md",
+      "unchanged": true,
+      "sha256": "f12a0151b3a3e4e53bf85ac2d450476635de986e0798314ebdacd435e0f57595"
+    },
+    {
+      "path": "evals/workspace-v1/independent-wheel.json",
+      "unchanged": true,
+      "sha256": "ad6200f99904c98ad7e5f1b3cf1168335648844f1466dc4534d7e826d5f592ec"
+    },
+    {
+      "path": "evals/workspace-v1/offline-delivery.txt",
+      "unchanged": true,
+      "sha256": "cc1c292767171c0d4027b7a661a6e84a1542014964a09f3754228d27e59253cb"
+    },
+    {
+      "path": "evals/workspace-v1/offline-final.txt",
+      "unchanged": true,
+      "sha256": "2ad6fb2755e3fc72ddce3b3a8450c040ea1140f375d608d289b60f9faf92dc62"
+    },
+    {
+      "path": "evals/workspace-v1/offline-frozen.txt",
+      "unchanged": true,
+      "sha256": "cb6097f0fb0fe7e31af8a3664ac7cbd6bc1ece24f8fd180bf7df7e9a73d7fcf2"
+    },
+    {
+      "path": "evals/workspace-v1/offline-initial.txt",
+      "unchanged": true,
+      "sha256": "64789770c41e907df2c872363f70e0fa9d6a24f6d40dc98028ac58406b3b23ea"
+    },
+    {
+      "path": "evals/workspace-v1/package-before-review-fixes.json",
+      "unchanged": true,
+      "sha256": "1826769226ec418dd75b14d4f1645a9a4380fdd90f89439497acbad9148410c5"
+    },
+    {
+      "path": "evals/workspace-v1/package-run-final.txt",
+      "unchanged": true,
+      "sha256": "272a0c6be6c793749060546f07d6a1532fa111b156936b49bdf3444bb5fa53d0"
+    },
+    {
+      "path": "evals/workspace-v1/package-run.txt",
+      "unchanged": true,
+      "sha256": "272a0c6be6c793749060546f07d6a1532fa111b156936b49bdf3444bb5fa53d0"
+    },
+    {
+      "path": "evals/workspace-v1/package-verification.json",
+      "unchanged": true,
+      "sha256": "2a487fcc03a60c394ead294798f15ee5398109a4a07534d69078f6dd119cafb9"
+    },
+    {
+      "path": "evals/workspace-v1/pg-delivery.txt",
+      "unchanged": true,
+      "sha256": "66e8953751fd6424357122a6384739fa64183d6712026363d15e9d7512423b63"
+    },
+    {
+      "path": "evals/workspace-v1/pg-final.txt",
+      "unchanged": true,
+      "sha256": "b7d78afb5df9f41b9116b7ba72d5728f01d1679d01e9122afff87ab079fbf3d7"
+    },
+    {
+      "path": "evals/workspace-v1/pg-initial.txt",
+      "unchanged": true,
+      "sha256": "dd1058a525db7ba01079d5784c30d4eb837843283c9c581a9c213fc2c5d216ae"
+    },
+    {
+      "path": "evals/workspace-v1/process-permissions-recheck.txt",
+      "unchanged": true,
+      "sha256": "b84fd934e2cbc7a225168dd93802a04dd449d52d95119677d9fd20ec42484416"
+    },
+    {
+      "path": "evals/workspace-v1/real-http-boundary.json",
+      "unchanged": true,
+      "sha256": "f1c6866ca42bb0e7bb0359dee1aa49dc879373e59554a9a911b8b8f322f08336"
+    },
+    {
+      "path": "evals/workspace-v1/review-fixes-final.txt",
+      "unchanged": true,
+      "sha256": "690d3894b1bd3583bb00a8fa4569c5623c8ab298c72c49ed1a04c1d4bcaa13f0"
+    },
+    {
+      "path": "evals/workspace-v1/review-fixes.txt",
+      "unchanged": true,
+      "sha256": "17f0eaabb32bbf06d2f90ff41c3050c7cabfba3a0bbb80f7780eb9c357a30283"
+    },
+    {
+      "path": "evals/workspace-v1/screenshots/desktop.png",
+      "unchanged": true,
+      "sha256": "44dd078af81783680a729a1bad0a34a8fde2f0ead6060274e1b0c9ca4ab8a38f"
+    },
+    {
+      "path": "evals/workspace-v1/screenshots/mobile-search.png",
+      "unchanged": true,
+      "sha256": "ebd2b90822a1f896a87aa66e5edc99314b9edf63307ff7ad50d37eb4e6f5b37e"
+    },
+    {
+      "path": "evals/workspace-v1/screenshots/mobile-top.png",
+      "unchanged": true,
+      "sha256": "2adef5a11cac70717a91d67d163ba558ab2eb88db5cd6f62a675c4387a34c23a"
+    }
+  ],
+  "version": {
+    "old": "0.15.0",
+    "new": "0.15.1"
+  },
+  "pyproject_equal_except_version": true,
+  "lock_equal_except_project_version": true
+}

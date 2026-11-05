@@ -1,0 +1,36 @@
+{
+  "status": "passed",
+  "frozen_digests": {
+    "corpus_sha256": "482fb53825bbb584d299e53d69b096e78ac300f0dac1aac91562a15fd7fb4089",
+    "cases_sha256": "bc6e2700e0d9a826ca4d42ffe959459d048004ece786186b6629bf71f3653e9b"
+  },
+  "q12_q13": [
+    {
+      "id": "q12",
+      "base_query": "青岚资料室的便携阅览包可以借几天？\n追问：那它能续借几次，每次延长几天，需要什么时候登记？",
+      "current_query": "青岚资料室的便携阅览包可以借几天？\n追问：那它能续借几次，每次延长几天，需要什么时候登记？",
+      "base_used_context": true,
+      "current_used_context": true
+    },
+    {
+      "id": "q13",
+      "base_query": "那这份电子副本会保留多久，逾期怎样处理？",
+      "current_query": "青岚资料室的扫描申请能选择哪种电子副本交付格式？\n追问：那这份电子副本会保留多久，逾期怎样处理？",
+      "base_used_context": false,
+      "current_used_context": true
+    }
+  ],
+  "invalid_inputs_rejected": 7,
+  "boundaries": {
+    "followup_chars": 48,
+    "previous_chars": 160,
+    "total_chars": 256
+  },
+  "known_false_positive": {
+    "question": "这份Python教程中的列表如何排序？",
+    "previous": "上一问：Redis键的过期机制是什么？",
+    "actual_query": "上一问：Redis键的过期机制是什么？\n追问：这份Python教程中的列表如何排序？",
+    "interpretation": "Accepted documented lexical limitation: a short self-contained question containing a demonstrative still borrows an unrelated valid preceding user turn. These tests do not establish semantic disambiguation."
+  },
+  "scope": "Pure deterministic contract checks; no LLM or embedding inference"
+}

@@ -1,0 +1,8 @@
+Resolved 71 packages in 17ms
+   Building voice-knowledge-assistant @ file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant
+      Built voice-knowledge-assistant @ file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant
+Prepared 1 package in 301ms
+Uninstalled 1 package in 3ms
+Installed 1 package in 4ms
+ - voice-knowledge-assistant==0.14.0 (from file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant)
+ + voice-knowledge-assistant==0.15.1 (from file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant)

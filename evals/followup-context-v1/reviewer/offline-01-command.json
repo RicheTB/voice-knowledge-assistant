@@ -1,0 +1,48 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_followup_query.py",
+    "tests/test_scenario_smoke.py",
+    "-q",
+    "-rs"
+  ],
+  "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+  "environment_overrides": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "reviewer_session_id": "01a1aba1-3cb8-7f22-9446-1cf8766ec36f",
+  "reviewer_model": "GPT-6 (developer-declared); exact variant/parameters not exposed",
+  "started_at": "2026-11-05T12:15:06.407325+00:00",
+  "source_sha256_before": {
+    "packages/core/vka_core/chat_contracts.py": "bc24b239e93872882c373c1fb7fb494e5fa259d5986d638664d088bdd7ffd1e2",
+    "packages/core/vka_core/grounded_chat.py": "9bce50e2969d0138032cbb38b1791dde9ff710998a2df17bf09590a02ce8b56f",
+    "packages/core/vka_core/chat_store.py": "c97474e314603048c02f60c05f927258d23076738e6938e725b2eec6fa0d8830",
+    "tests/test_followup_query.py": "66f81f077c5e26283d168056fd231c6797046a2e35919e9026d6c2da57b7ab77",
+    "tests/test_scenario_smoke.py": "fbb478b6584bf03bb563e41fb84c6137adaf1ee5ce41a8d971dea7d5ab142ec7",
+    "tests/integration/test_followup_context_pg.py": "a12875cc92cc128e5400df8606f96bba35699ca20875deb3ad1e6669e35a24f3",
+    "scripts/test_pg_queue.py": "b8a84c26949258b7cabee5952e1e43f9783611aaa9057b94f4a62617abdcdff3",
+    "evals/synthetic-scenarios-v1/corpus.json": "482fb53825bbb584d299e53d69b096e78ac300f0dac1aac91562a15fd7fb4089",
+    "evals/synthetic-scenarios-v1/cases.json": "bc6e2700e0d9a826ca4d42ffe959459d048004ece786186b6629bf71f3653e9b",
+    "pyproject.toml": "6e9b254117369efd763ee2292bb52d133061abfbc161e6c2366a305bc4bea9fd",
+    "uv.lock": "7aac221707d603abf3aa03d8a48fe56687a129759464cd6c1939f94e0b206e39"
+  },
+  "exit_code": 0,
+  "finished_at": "2026-11-05T12:15:08.093958+00:00",
+  "source_sha256_after": {
+    "packages/core/vka_core/chat_contracts.py": "bc24b239e93872882c373c1fb7fb494e5fa259d5986d638664d088bdd7ffd1e2",
+    "packages/core/vka_core/grounded_chat.py": "9bce50e2969d0138032cbb38b1791dde9ff710998a2df17bf09590a02ce8b56f",
+    "packages/core/vka_core/chat_store.py": "c97474e314603048c02f60c05f927258d23076738e6938e725b2eec6fa0d8830",
+    "tests/test_followup_query.py": "66f81f077c5e26283d168056fd231c6797046a2e35919e9026d6c2da57b7ab77",
+    "tests/test_scenario_smoke.py": "fbb478b6584bf03bb563e41fb84c6137adaf1ee5ce41a8d971dea7d5ab142ec7",
+    "tests/integration/test_followup_context_pg.py": "a12875cc92cc128e5400df8606f96bba35699ca20875deb3ad1e6669e35a24f3",
+    "scripts/test_pg_queue.py": "b8a84c26949258b7cabee5952e1e43f9783611aaa9057b94f4a62617abdcdff3",
+    "evals/synthetic-scenarios-v1/corpus.json": "482fb53825bbb584d299e53d69b096e78ac300f0dac1aac91562a15fd7fb4089",
+    "evals/synthetic-scenarios-v1/cases.json": "bc6e2700e0d9a826ca4d42ffe959459d048004ece786186b6629bf71f3653e9b",
+    "pyproject.toml": "6e9b254117369efd763ee2292bb52d133061abfbc161e6c2366a305bc4bea9fd",
+    "uv.lock": "7aac221707d603abf3aa03d8a48fe56687a129759464cd6c1939f94e0b206e39"
+  }
+}

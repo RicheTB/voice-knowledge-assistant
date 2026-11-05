@@ -28,11 +28,35 @@ def question_text(value):
 
 
 def retrieval_query(question, messages):
-    """Carry a recent user referent for short follow-ups, never expand beyond local search."""
+    """Use one already-scoped user turn for a short, explicitly referential query.
+
+    The caller supplies only valid conversation context, not the full audit history.
+    This bounded lexical heuristic neither resolves arbitrary references nor promotes
+    previous text to evidence; the original question still goes to the model.
+    """
     question = question_text(question)
     referential = any(
         word in question
-        for word in ("它", "这个", "那个", "上述", "前者", "后者", "为什么", "还有")
+        for word in (
+            "它",
+            "这个",
+            "那个",
+            "上述",
+            "前者",
+            "后者",
+            "为什么",
+            "还有",
+            "这份",
+            "那份",
+            "这些",
+            "那些",
+            "这段",
+            "那段",
+            "这条",
+            "那条",
+            "这项",
+            "那项",
+        )
     )
     if len(question) <= 48 and referential:
         previous = next((m["text"] for m in reversed(messages) if m.get("role") == "user"), "")

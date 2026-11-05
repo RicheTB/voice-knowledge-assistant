@@ -1,0 +1,50 @@
+{
+  "status": "passed",
+  "review_basis": "Main completed real-BGE evidence, independently inspected; no reviewer BGE repeat",
+  "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+  "assets_sha256": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b",
+  "status_scope": "engineering_contracts_only",
+  "model_approval": false,
+  "retrieval_quality_approved": false,
+  "retrieval_summary": {
+    "answerable_count": 13,
+    "mean_source_recall_at_5": 1.0,
+    "mrr_at_5": 1.0,
+    "all_source_hits": 13,
+    "unknown_count": 3,
+    "unknown_with_candidates": 3,
+    "unknown_answer_quality": "not_evaluated"
+  },
+  "followups": {
+    "q12": {
+      "previous_context_used": true,
+      "previous_context_used_DEV016": true,
+      "query": "青岚资料室的便携阅览包可以借几天？\n追问：那它能续借几次，每次延长几天，需要什么时候登记？",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    "q13": {
+      "previous_context_used": true,
+      "previous_context_used_DEV016": false,
+      "query": "青岚资料室的扫描申请能选择哪种电子副本交付格式？\n追问：那这份电子副本会保留多久，逾期怎样处理？",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0
+    }
+  },
+  "limits": [
+    "fictional_corpus_only",
+    "no_real_text_model",
+    "no_cost_projection",
+    "no_semantic_answer_validation",
+    "no_injection_resistance_claim",
+    "no_conflict_reasoning_claim",
+    "no_web_or_automatic_gapfill",
+    "core_service_not_http_ui_or_billing_acceptance",
+    "cache_off"
+  ],
+  "worker": {
+    "wall_seconds": 4.883,
+    "sampled_worker_tree_peak_rss_bytes": 1748189184,
+    "rss_samples": 38
+  }
+}

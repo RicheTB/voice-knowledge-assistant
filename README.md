@@ -4,7 +4,9 @@
 
 **当前状态：DEV001～014已发布；完整MVP仍未验收。** 已有本机Web、PG持久导入/pgvector、混合检索/Redis，以及[授权文本对话、历史和显式记忆](docs/authorized-chat.md)。DEV014已通过有界网页/PDF/上传、原文溯源与持久采集工程验收；准确测试与未完成项读[任务票](docs/tasks/DEV-014.md)。本地工程通过不代表真实供应商、完整质量或MVP最终验收通过。
 
-本机运行/备份恢复工具在[DEV015草稿PR13](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，尚未合入main；异常信号动态签收仍有缺口。用户选择先使用模拟数据，当前推进[DEV016中文合成场景评测](docs/tasks/DEV-016.md)：固定8份资料/16题、真实本地BGE和PG、模拟SDK响应。重跑方式和检索/生成质量边界见[评测说明](evals/synthetic-scenarios-v1/README.md)。真实主题/文本模型质量、问题驱动搜索补采、用户保留/RPO及最终验收仍待完成。
+本机运行/备份恢复工具在[DEV015草稿PR13](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，尚未合入main；异常信号动态签收仍有缺口。用户选择先使用模拟数据，[DEV016中文合成场景评测](docs/tasks/DEV-016.md)已交付：固定8份资料/16题、真实本地BGE和PG、模拟SDK响应。重跑方式和检索/生成质量边界见[评测说明](evals/synthetic-scenarios-v1/README.md)。真实主题/文本模型质量、问题驱动搜索补采、用户保留/RPO及最终验收仍待完成。
+
+0.15.1在[DEV017](docs/tasks/DEV-017.md)修复中文短追问：“这份/这些/这段/这条/这项”等及对应“那”字指代会使用当前有效会话上一条用户问题；忘记、资料失效或没有当前会话前文时不从其他记录借用。保留本机查询长度限制，详情及语义局限见[对话契约](docs/chat-core.md)。原DEV016报告不改写，新验证位于[DEV017证据](evals/followup-context-v1/README.md)。
 
 ## 仓库划分
 
@@ -205,3 +207,4 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 |v0.15.0|2026-11-05|Codex|补来源模块和运行入口、PG原文取舍；区分工程签收、发布待办与MVP最终验收|
 |v0.15.1-doc|2026-11-05|Codex|更新DEV014工程签收与最终证据入口，保留发布和完整MVP未完成边界|
 |v0.15.4-doc|2026-11-05|Codex|同步已发布/草稿实际边界，增加DEV016模拟优先与分层评测入口；0.15.2/3在DEV015分支|
+|v0.15.5-doc|2026-11-05|Codex|新增运行时0.15.1中文追问与隔离/失效边界，保留旧评测和完整MVP门禁|

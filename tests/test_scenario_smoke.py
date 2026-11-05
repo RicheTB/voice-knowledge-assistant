@@ -153,7 +153,7 @@ def test_error_fixture_and_semantic_counterexample_are_deliberate():
     assert data == frozen
 
 
-@pytest.mark.parametrize("case_id,used", [("q12", True), ("q13", False)])
+@pytest.mark.parametrize("case_id,used", [("q12", True), ("q13", True)])
 def test_actual_followup_context_limit_is_reported(case_id, used):
     _, cases, _ = load_dataset()
     case = next(c for c in cases if c["id"] == case_id)

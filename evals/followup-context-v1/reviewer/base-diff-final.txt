@@ -1,0 +1,142 @@
+--- d9a48c9a009202ef16ef1e62dfbd6d5ff1274714/ARCHITECTURE.md
++++ working/ARCHITECTURE.md
+@@ -1,8 +1,10 @@
+ # 架构与设计入口
+ 
+-版本v0.15.4-doc，2026-11-05由Codex更新开发入口。本页是带来源的简要入口，不替代完整开发准备契约。
++版本v0.15.5-doc，2026-11-05由Codex更新开发入口。本页是带来源的简要入口，不替代完整开发准备契约。
+ 
+ 当前DEV001–014已发布，DEV015本机交付仍在草稿PR13。用户选择先使用模拟资料：[DEV016](docs/tasks/DEV-016.md)固定中文语料、真实BGE/PG检索、模拟SDK契约分层评测。数据命中不代表生成正确，未知问题候选、未使用前文的追问及真实引用配错误断言均保留报告；不改变产品架构或真实质量门禁。
++
++[DEV017](docs/tasks/DEV-017.md)将“这份/这些”等短追问纳入当前会话的本机检索改写；只读已按scope/revision/snapshot过滤的上一有效用户问题，不新增独立记忆库或外部改写调用。原q13未使用前文属于DEV016历史，现行规则/PG隔离和新BGE结果见DEV017。自然语言语义质量和无答案门禁未因此解除。
+ 
+ ## 已确认架构
+ 
+@@ -56,6 +58,7 @@
+ | v0.14.0 | 2026-11-05 | Codex | DEV013授权准入/费用回执、持久事件与网页接线；工程验收仍读任务票 |
+ | v0.14.1 | 2026-11-05 | Codex | 同步两主稿4.1.13/4.3.13工程签收入口，发布仍待远端恢复 |
+ | v0.15.4-doc | 2026-11-05 | Codex | 同步已发布/草稿边界及两主稿模拟优先版本；索引DEV016评测，保持质量门禁 |
++| v0.15.5-doc | 2026-11-05 | Codex | 增加DEV017有界中文指代与当前有效上下文范围，区分原评测历史 |
+ 
+ ## 本机HTTP接入（DEV008）
+ 
+--- d9a48c9a009202ef16ef1e62dfbd6d5ff1274714/CHANGELOG.md
++++ working/CHANGELOG.md
+@@ -1,4 +1,10 @@
+ # 版本记录
++
++## v0.15.1 — 2026-11-05 — DEV017中文短追问
++
++- 本机检索识别“这份/这些/这段/这条/这项”及对应“那”字指代，解决DEV016 q13未带上一问的问题；保留48字符追问、160字符前文及256字符检索上限。
++- 只使用当前有效owner/topic/conversation的最近用户问题，原问题继续传给SDK。新增离线边界和真实PG隔离/失效回归，旧DEV016冻结资料与报告不改写，新证据在evals/followup-context-v1。
++- 包版本升为0.15.1，无依赖或schema变更；真实语义/拒答、自动补采和DEV015交付缺口仍待验收。实际测试及贡献见DEV017任务票。
+ 
+ ## v0.15.4-eval — 2026-11-05 — DEV016合成场景（运行时仍0.15.0）
+ 
+--- d9a48c9a009202ef16ef1e62dfbd6d5ff1274714/README.md
++++ working/README.md
+@@ -4,7 +4,9 @@
+ 
+ **当前状态：DEV001～014已发布；完整MVP仍未验收。** 已有本机Web、PG持久导入/pgvector、混合检索/Redis，以及[授权文本对话、历史和显式记忆](docs/authorized-chat.md)。DEV014已通过有界网页/PDF/上传、原文溯源与持久采集工程验收；准确测试与未完成项读[任务票](docs/tasks/DEV-014.md)。本地工程通过不代表真实供应商、完整质量或MVP最终验收通过。
+ 
+-本机运行/备份恢复工具在[DEV015草稿PR13](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，尚未合入main；异常信号动态签收仍有缺口。用户选择先使用模拟数据，当前推进[DEV016中文合成场景评测](docs/tasks/DEV-016.md)：固定8份资料/16题、真实本地BGE和PG、模拟SDK响应。重跑方式和检索/生成质量边界见[评测说明](evals/synthetic-scenarios-v1/README.md)。真实主题/文本模型质量、问题驱动搜索补采、用户保留/RPO及最终验收仍待完成。
++本机运行/备份恢复工具在[DEV015草稿PR13](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，尚未合入main；异常信号动态签收仍有缺口。用户选择先使用模拟数据，[DEV016中文合成场景评测](docs/tasks/DEV-016.md)已交付：固定8份资料/16题、真实本地BGE和PG、模拟SDK响应。重跑方式和检索/生成质量边界见[评测说明](evals/synthetic-scenarios-v1/README.md)。真实主题/文本模型质量、问题驱动搜索补采、用户保留/RPO及最终验收仍待完成。
++
++0.15.1在[DEV017](docs/tasks/DEV-017.md)修复中文短追问：“这份/这些/这段/这条/这项”等及对应“那”字指代会使用当前有效会话上一条用户问题；忘记、资料失效或没有当前会话前文时不从其他记录借用。保留本机查询长度限制，详情及语义局限见[对话契约](docs/chat-core.md)。原DEV016报告不改写，新验证位于[DEV017证据](evals/followup-context-v1/README.md)。
+ 
+ ## 仓库划分
+ 
+@@ -205,3 +207,4 @@
+ |v0.15.0|2026-11-05|Codex|补来源模块和运行入口、PG原文取舍；区分工程签收、发布待办与MVP最终验收|
+ |v0.15.1-doc|2026-11-05|Codex|更新DEV014工程签收与最终证据入口，保留发布和完整MVP未完成边界|
+ |v0.15.4-doc|2026-11-05|Codex|同步已发布/草稿实际边界，增加DEV016模拟优先与分层评测入口；0.15.2/3在DEV015分支|
++|v0.15.5-doc|2026-11-05|Codex|新增运行时0.15.1中文追问与隔离/失效边界，保留旧评测和完整MVP门禁|
+--- d9a48c9a009202ef16ef1e62dfbd6d5ff1274714/docs/chat-core.md
++++ working/docs/chat-core.md
+@@ -1,6 +1,6 @@
+ # 持久对话、记忆与证据问答核心
+ 
+-版本v1.2.0，2026-11-05，Codex。DEV012提供内部核心与本机管理CLI；网页接线、授权与费用账本已在DEV013本地工程签收，运行说明见authorized-chat.md。验收真源docs/tasks/DEV-012.md；夜间整体目标不因本票完成而缩小。
++版本v1.3.0，2026-11-05，Codex。DEV012提供内部核心与本机管理CLI；网页接线、授权与费用账本已在DEV013签收发布，运行说明见authorized-chat.md。本次指代修复验收读docs/tasks/DEV-017.md；原核心历史证据见DEV012。
+ 
+ ## 数据与运行路径
+ 
+@@ -9,6 +9,8 @@
+ 调用顺序：持久user/response→最近6个有效轮次和显式记忆→当前主题检索→有界提示→来源/记忆重验→实际SDK单次调用→JSON/引用原文校验→再次resolve→PG同scope锁核对snapshot及context revision→assistant和成功状态同事务落库。任何变化丢弃迟到正文，已取消response不被恢复成成功。过期running由显式恢复命令标process_interrupted，不重发模型请求。
+ 
+ 提示最多30,000 UTF-8字节，当前问题和证据优先，记忆及历史有界；被截断时记录context_limited，不假装完整记住。短追问可带上一用户问题辅助本地检索，最多256字符；该确定性改写不调用外部搜索。答案引用只有本次chunk_id与其连续原文允许，服务端补版本/来源/字符span。机械匹配不能证明完整蕴含，真实拒答/忠实度仍须单独评测。
++
++DEV017支持“这份/那份、这些/那些、这段/那段、这条/那条、这项/那项”等指代及原触发词。规范化后问题不超过48字符才拼接当前有效上下文中最近一条用户问题（前160字符），不拼assistant或profile记忆；模型仍收到原始规范化问题。无有效上一问、问题与上一问相同或没有匹配指代时不拼接。上下文由PG按owner/topic/conversation、revision和snapshot筛选，忘记或来源失效后不从完整审计历史找回旧指代。有限词法规则不能保证所有指代和同会话中隐含的话题切换；调用方不得把任意未筛选历史直接传给改写函数。
+ 
+ 记忆只有用户显式写入的topic/profile条目，key及expected_version控制链头纠错；profile不由主题自动晋升。纠错、删除记忆或删除会话会推进owner上下文revision，旧轮次保守退出模型上下文。引用资料snapshot失效时保守清空相关旧轮次，避免用户旧消息重新携带已忘内容；完整历史是审计路径，不直接无限拼入提示。当前未实现LLM摘要；后续若增加摘要必须保留依赖版本与失效条件。
+ 
+@@ -43,6 +45,7 @@
+ |v1.0.0|2026-11-05|Codex|记录对话/记忆核心、CLI操作、证据与隐私边界及后续接线|
+ |v1.1.0|2026-11-05|Codex|补调用前撤销、begin取消收束和旧key重放重验语义，以及正式回归/包验证入口|
+ |v1.2.0|2026-11-05|Codex|纠正DEV013已接线后的过时下一票说明，保留DEV012历史验证版本|
++|v1.3.0|2026-11-05|Codex|扩展中文指代、明确当前有效用户上下文/48字符边界及未解决的语义限制|
+ 
+ ## 并发与复现
+ 
+--- d9a48c9a009202ef16ef1e62dfbd6d5ff1274714/packages/core/vka_core/chat_contracts.py
++++ working/packages/core/vka_core/chat_contracts.py
+@@ -28,11 +28,35 @@
+ 
+ 
+ def retrieval_query(question, messages):
+-    """Carry a recent user referent for short follow-ups, never expand beyond local search."""
++    """Use one already-scoped user turn for a short, explicitly referential query.
++
++    The caller supplies only valid conversation context, not the full audit history.
++    This bounded lexical heuristic neither resolves arbitrary references nor promotes
++    previous text to evidence; the original question still goes to the model.
++    """
+     question = question_text(question)
+     referential = any(
+         word in question
+-        for word in ("它", "这个", "那个", "上述", "前者", "后者", "为什么", "还有")
++        for word in (
++            "它",
++            "这个",
++            "那个",
++            "上述",
++            "前者",
++            "后者",
++            "为什么",
++            "还有",
++            "这份",
++            "那份",
++            "这些",
++            "那些",
++            "这段",
++            "那段",
++            "这条",
++            "那条",
++            "这项",
++            "那项",
++        )
+     )
+     if len(question) <= 48 and referential:
+         previous = next((m["text"] for m in reversed(messages) if m.get("role") == "user"), "")
+--- d9a48c9a009202ef16ef1e62dfbd6d5ff1274714/pyproject.toml
++++ working/pyproject.toml
+@@ -4,7 +4,7 @@
+ 
+ [project]
+ name = "voice-knowledge-assistant"
+-version = "0.15.0"
++version = "0.15.1"
+ description = "Local-first knowledge assistant: API and worker foundation"
+ requires-python = ">=3.11,<3.12"
+ dependencies = [
+--- d9a48c9a009202ef16ef1e62dfbd6d5ff1274714/tests/test_scenario_smoke.py
++++ working/tests/test_scenario_smoke.py
+@@ -153,7 +153,7 @@
+     assert data == frozen
+ 
+ 
+-@pytest.mark.parametrize("case_id,used", [("q12", True), ("q13", False)])
++@pytest.mark.parametrize("case_id,used", [("q12", True), ("q13", True)])
+ def test_actual_followup_context_limit_is_reported(case_id, used):
+     _, cases, _ = load_dataset()
+     case = next(c for c in cases if c["id"] == case_id)
