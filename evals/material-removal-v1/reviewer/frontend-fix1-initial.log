@@ -1,0 +1,23 @@
+failed to load config from /Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/material-removal-v1/reviewer/fix1.vitest.config.mjs
+
+⎯⎯⎯⎯⎯⎯⎯ Startup Error ⎯⎯⎯⎯⎯⎯⎯⎯
+Error: Build failed with 1 error:
+
+[31m[UNRESOLVED_IMPORT] [0mCould not resolve '../../../apps/client/node_modules/vitest/config.js' in evals/material-removal-v1/reviewer/fix1.vitest.config.mjs
+ - Module not found. in evals/material-removal-v1/reviewer/fix1.vitest.config.mjs at 472..524
+
+    at aggregateBindingErrorsIntoJsError (file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/rolldown/dist/shared/error-BJ9uQLIS.mjs:50:18)
+    at unwrapBindingResult (file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/rolldown/dist/shared/error-BJ9uQLIS.mjs:20:128)
+    at #build (file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/rolldown/dist/shared/rolldown-DWd2aEL4.mjs:146:34)
+    at async bundleConfigFile (file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/vite/dist/node/chunks/node.js:38209:12)
+    at async bundleAndLoadConfigFile (file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/vite/dist/node/chunks/node.js:38105:18)
+    at async loadConfigFromFile (file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/vite/dist/node/chunks/node.js:38066:42)
+    at async resolveConfig (file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/vite/dist/node/chunks/node.js:37668:22)
+    at async resolveConfig (file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/vitest/dist/chunks/index.Di8au7q4.js:9300:25)
+    at async createVitest (file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/vitest/dist/chunks/cli-api.COfZo8lK.js:13938:17)
+    at async prepareVitest (file:///Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client/node_modules/vitest/dist/chunks/cli-api.COfZo8lK.js:14625:14) {
+  errors: [Getter/Setter]
+}
+
+
+

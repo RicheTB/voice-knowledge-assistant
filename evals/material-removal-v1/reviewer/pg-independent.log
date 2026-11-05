@@ -1,0 +1,63 @@
+{"postgres": "postgres (PostgreSQL) 17.11 (Homebrew)", "command": ["/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python", "-m", "pytest", "-p", "no:cacheprovider", "-ra", "evals/material-removal-v1/reviewer/test_review_pg.py"], "tcp": false}
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 2 items
+
+evals/material-removal-v1/reviewer/test_review_pg.py F.                  [100%]
+
+=================================== FAILURES ===================================
+_______________ test_preexisting_user_key_must_not_undo_removal ________________
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_e7ddc93499b8484c8578bdb0c71e74b8 host=/private/tmp/vka-pg-review019-gar43zi0/socket'
+
+    def test_preexisting_user_key_must_not_undo_removal(pg_dsn):
+        docs = documents_from_bytes([
+            {'source_id': 'a', 'raw': b'first synthetic document'},
+            {'source_id': 'b', 'raw': b'second synthetic document'},
+        ])
+        key = WorkspaceRepository._removal_key('owner', 'topic', 'a', docs[0]['version_sha256'])
+        repo, docs = setup_repo(pg_dsn, key)
+        # An earlier legal user key occupies the deterministic internal namespace.
+        # The rebuild must fail safely, while the requested tombstone persists.
+>       result = repo.remove_source('owner', 'topic', 'a', docs[0]['version_sha256'])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+evals/material-removal-v1/reviewer/test_review_pg.py:36: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+packages/core/vka_core/workspace.py:173: in remove_source
+    _ConnectedImports(self._dsn, conn).submit(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.workspace._ConnectedImports object at 0x10a4c2590>
+owner_id = 'owner', scope_id = 'topic'
+documents = [{'source_id': 'b', 'raw_sha256': 'cc984b82163d096491e8086fa90fa181b523150c79a1b36e048d2d60142a9fc5', 'raw_size': 25, 'version_sha256': 'cc984b82163d096491e8086fa90fa181b523150c79a1b36e048d2d60142a9fc5', ...}]
+key = 'remove-c3399bab08d63d40d99b02f304cc7767c05d48a58b4597f164cd92072d1f487c'
+
+    def submit(self, owner_id, scope_id, documents, key):
+        owner, scope, key = map(_identifier, (owner_id, scope_id, key))
+        documents = validate_documents(documents)
+        canonical = [
+            {k: v for k, v in d.items() if k not in ("raw_sha256", "raw_size")} for d in documents
+        ]
+        fingerprint = _hash(
+            {"documents": canonical, "profile": import_profile().model_dump(), "chunker": CHUNKER}
+        )
+        with self._transaction() as conn:
+            IndexRepository._lock_scope(conn, owner, scope)
+            existing = conn.execute(
+                "SELECT task_id,request_sha256 FROM vka_queue.import_jobs "
+                "WHERE owner_id=%s AND scope_id=%s AND user_key=%s",
+                (owner, scope, key),
+            ).fetchone()
+            if existing:
+                if existing["request_sha256"] != fingerprint:
+>                   raise ValueError("idempotency request differs")
+E                   ValueError: idempotency request differs
+
+packages/core/vka_core/import_jobs.py:251: ValueError
+=========================== short test summary info ============================
+FAILED evals/material-removal-v1/reviewer/test_review_pg.py::test_preexisting_user_key_must_not_undo_removal
+========================= 1 failed, 1 passed in 0.58s ==========================

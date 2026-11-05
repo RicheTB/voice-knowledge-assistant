@@ -1,0 +1,98 @@
+[p1 "知序 · 本机知识工作区" | space "DEV021资料与会话移除验收"(14): 1 managed, 0 untracked — p1* "知序 · 本机知识工作区"]
+root
+  container
+    anchor [ref=1, url=http://127.0.0.1:53907/app/#main]
+      text "跳至工作区"
+    container
+      anchor "知序工作区" [ref=2, loc=css:a[aria-label="知序工作区"], url=http://127.0.0.1:53907/app/#main]
+        text "知"
+        container
+          text "知序"
+          text "本机知识工作区"
+      container
+        text "本机 · 同源连接"
+        button [ref=5]
+          text "退出并清空"
+    container
+      container "主题目录"
+        container
+          container
+            paragraph
+              text "LIBRARY"
+            heading
+              text "主题目录"
+          button [ref=6]
+            text "刷新"
+        button [ref=7]
+          text "＋ 创建主题"
+        container "选择主题"
+          button [ref=59]
+            text "▤"
+            container
+              text "合成问答验收（不计真实费用）"
+              text "synthetic-chat"
+              container
+                text "1"
+                text "个来源 ·"
+                text "已有索引"
+        paragraph
+          text "主题与任务保存在本机。退出只清空页面，不会取消服务端任务。"
+      container "合成问答验收（不计真实费用）工作区"
+        container
+          container
+            paragraph
+              text "TOPIC WORKSPACE"
+            heading
+              text "合成问答验收（不计真实费用）"
+            paragraph
+              text "synthetic-chat"
+          text "采集资料 → 本机索引 → 原文证据"
+        container "主题工作视图"
+          button [ref=9]
+            text "资料与检索"
+          button [ref=10]
+            text "问题补采"
+          button [ref=11]
+            text "会话与聊天"
+          button [ref=12]
+            text "记忆管理"
+          button [ref=13]
+            text "模型与授权"
+        container
+          container
+            container
+              paragraph
+                text "GROUNDED CONVERSATION"
+              heading
+                text "中文会话"
+            button [ref=66]
+              text "刷新会话"
+          form
+            text "新会话标题"
+            container
+              textbox [ref=67, loc=css:input[placeholder="例如：中文资料问答"]]
+                text "例如：中文资料问答"
+              button [ref=68]
+                text "创建会话"
+          container "会话列表"
+          paragraph
+            text "选择或创建会话开始。响应和凭据仅留在当前页面内存，刷新后从服务端会话历史定位。"
+          container
+            heading
+              text "会话移除核对 ·"
+              text "移除会话合成验收"
+            paragraph
+              text "原会话 ID"
+              text "323328e7-49f8-44df-961f-1f90e28e0f33"
+            status
+              text "原会话当前不可访问（404），不表示历史、审计或备份已物理删除。"
+            button [ref=79]
+              text "按原会话 ID 核对移除状态"
+    container
+      text "知序 / LOCAL WORKSPACE"
+      text "资料留在本机 · 引用回到原文"
+  svg_root
+  svg_root
+  svg_root
+  svg_root
+  svg_root

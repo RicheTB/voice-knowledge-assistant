@@ -1,0 +1,12 @@
+{"postgres": "postgres (PostgreSQL) 17.11 (Homebrew)", "command": ["/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python", "-m", "pytest", "-p", "no:cacheprovider", "-ra", "evals/material-removal-v1/reviewer/test_review_pg.py", "evals/material-removal-v1/reviewer/test_fix1_pg.py"], "tcp": false}
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 7 items
+
+evals/material-removal-v1/reviewer/test_review_pg.py ...                 [ 42%]
+evals/material-removal-v1/reviewer/test_fix1_pg.py ....                  [100%]
+
+============================== 7 passed in 1.26s ===============================

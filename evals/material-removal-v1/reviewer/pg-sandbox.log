@@ -1,0 +1,30 @@
+The files belonging to this database system will be owned by user "zyb".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+creating directory /private/tmp/vka-pg-review019-5pv8fstg/data ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... sysv
+selecting default "max_connections" ... 25
+selecting default "shared_buffers" ... 400kB
+selecting default time zone ... Asia/Shanghai
+creating configuration files ... ok
+running bootstrap script ... 
+2026-11-05 23:02:29.593 CST [39425] FATAL:  could not create shared memory segment: Operation not permitted
+2026-11-05 23:02:29.593 CST [39425] DETAIL:  Failed system call was shmget(key=40122875, size=56, 03600).
+child process exited with exit code 1
+initdb: removing data directory "/private/tmp/vka-pg-review019-5pv8fstg/data"
+
+Traceback (most recent call last):
+  File "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/bounded-supplement-v1/reviewer/run_pg.py", line 56, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/bounded-supplement-v1/reviewer/run_pg.py", line 29, in main
+    subprocess.run([binaries["initdb"], "-D", str(data), "-U", "vka_test", "-A", "trust",
+  File "/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/opt/homebrew/bin/initdb', '-D', '/private/tmp/vka-pg-review019-5pv8fstg/data', '-U', 'vka_test', '-A', 'trust', '--no-locale', '-E', 'UTF8']' returned non-zero exit status 1.

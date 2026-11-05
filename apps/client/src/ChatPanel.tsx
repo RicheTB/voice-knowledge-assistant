@@ -7,10 +7,17 @@ import { isChatResponse, normalizedText, running, validText } from './chat-contr
 import { appendEvent, position, readEvents } from './chat-stream';
 import { Notice, useRequests } from './ui';
 import { ChatResult } from './ChatResult';
+import { deletedReceipt, removalSession } from './removal-contracts';
+import type { ConversationRemoval } from './removal-contracts';
 
-export function ChatPanel({ api, topicId, recovery, remember, onOpenMaterials, onOpenSupplement }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string) => void }) {
+export function ChatPanel({ api, topicId, recovery, remember, forgetConversation, onOpenMaterials, onOpenSupplement }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; forgetConversation?: (id: string) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string) => void }) {
   const requests = useRequests(api);
   const configuration = useRequests(api);
+  const removalRequests = useRequests(api);
+  const removalStore = removalSession(api, topicId);
+  const [removals, setRemovals] = useState(removalStore.conversations);
+  const [removeSelection, setRemoveSelection] = useState<Conversation | null>(null);
+  const [removing, setRemoving] = useState(false);
   const [config, setConfig] = useState<ModelConfig | null>(null);
   const [configNotice, setConfigNotice] = useState('正在核对模型配置，尚不能发送。');
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -21,6 +28,48 @@ export function ChatPanel({ api, topicId, recovery, remember, onOpenMaterials, o
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const path = `${topicPath(topicId)}/conversations`;
+  function saveRemoval(item: ConversationRemoval) {
+    removalStore.conversations = [...removalStore.conversations.filter(previous => previous.conversation.conversation_id !== item.conversation.conversation_id), item];
+    setRemovals(removalStore.conversations);
+  }
+  function inaccessible(conversation: Conversation) {
+    return removals.some(item => item.conversation.conversation_id === conversation.conversation_id && item.state !== 'available');
+  }
+  function finishRemoval(item: ConversationRemoval, state: 'removed' | 'unavailable') {
+    const id = item.conversation.conversation_id;
+    saveRemoval({ ...item, state, message: state === 'removed' ? '会话已逻辑移除，审计与备份仍保留；在途调用可能已收费。' : '原会话当前不可访问（404），不表示历史、审计或备份已物理删除。' });
+    setSelected(previous => previous?.conversation_id === id ? null : previous);
+    setConversations(previous => previous.filter(conversation => conversation.conversation_id !== id));
+    forgetConversation?.(id);
+  }
+  async function removeConversation() {
+    const conversation = removeSelection;
+    if (!conversation || removing || removals.some(item => item.conversation.conversation_id === conversation.conversation_id)) return;
+    const item: ConversationRemoval = { conversation, state: 'unknown', message: '移除结果待核对，请按原会话 ID 读取历史，不重复提交。' };
+    saveRemoval(item); setRemoveSelection(null); setRemoving(true); setSelected(null);
+    // Unmounting ChatConversation cancels its history, send, control and SSE requests.
+    requests.cancel(); setBusy(false);
+    try {
+      const value = await removalRequests.get<unknown>(`${path}/${encodeURIComponent(conversation.conversation_id)}/delete`, {});
+      if (deletedReceipt(value)) { finishRemoval(item, 'removed'); void load(); }
+      else saveRemoval({ ...item, message: '未收到移除成功确认，请按原会话 ID 核对历史；不重复提交。' });
+    } catch (cause) {
+      if (!aborted(cause)) saveRemoval({ ...item, message: `${errorMessage(cause)} 原会话 ID 已保留，请只读核对历史，不重发 POST。` });
+    } finally { setRemoving(false); }
+  }
+  async function lookupRemoval(item: ConversationRemoval) {
+    if (removing) return;
+    setRemoving(true);
+    try {
+      const value = await removalRequests.get<{ conversation: Conversation; messages: Message[]; next_after: number | null }>(`${path}/${encodeURIComponent(item.conversation.conversation_id)}/history`);
+      if (!value?.conversation || value.conversation.conversation_id !== item.conversation.conversation_id || value.conversation.topic_id !== topicId || !Array.isArray(value.messages)) throw new ApiError(502, 'invalid_response');
+      saveRemoval({ ...item, state: 'available', message: '原会话仍可访问，尚未确认移除。不会自动重新提交；可刷新会话目录核对。' });
+    } catch (cause) {
+      if (aborted(cause)) return;
+      if (cause instanceof ApiError && cause.status === 404) finishRemoval(item, 'unavailable');
+      else saveRemoval({ ...item, message: `${errorMessage(cause)} 尚不能确认移除结果，继续保留原会话 ID。` });
+    } finally { setRemoving(false); }
+  }
   async function load(cursor?: string) {
     requests.cancel(); setBusy(true); setError('');
     try {
@@ -55,9 +104,19 @@ export function ChatPanel({ api, topicId, recovery, remember, onOpenMaterials, o
     {configNotice && <Notice>{configNotice}</Notice>}
     <form onSubmit={create} className="conversation-create"><label htmlFor="conversation-title">新会话标题</label><div className="inline-controls"><input id="conversation-title" maxLength={128} value={title} disabled={busy || !!createId} onChange={event => setTitle(event.target.value)} placeholder="例如：中文资料问答" /><button disabled={!config?.enabled || busy || !!createId || !validText(title, 128)} className="button-outline">创建会话</button></div></form>
     {createId && <Notice>待核对的会话 ID：<code>{createId}</code>。刷新目录确认，未找到仍不重复创建。</Notice>}
-    <div className="view-tabs conversation-list" aria-label="会话列表">{conversations.map(conversation => <button key={conversation.conversation_id} aria-pressed={selected?.conversation_id === conversation.conversation_id} onClick={() => setSelected(conversation)}>{conversation.title || '未命名会话'}</button>)}</div>
+    <div className="view-tabs conversation-list" aria-label="会话列表">{conversations.map(conversation => <button key={conversation.conversation_id} disabled={removing || inaccessible(conversation)} aria-pressed={selected?.conversation_id === conversation.conversation_id} onClick={() => { setRemoveSelection(null); setSelected(conversation); }}>{conversation.title || '未命名会话'}</button>)}</div>
     {after && <button disabled={busy} onClick={() => void load(after)}>加载更多会话</button>}
     {!selected && <p className="field-help">选择或创建会话开始。响应和凭据仅留在当前页面内存，刷新后从服务端会话历史定位。</p>}
+    {selected && <button className="button-danger" disabled={removing || !!removeSelection || removals.some(item => item.conversation.conversation_id === selected.conversation_id)} onClick={() => setRemoveSelection({ ...selected })}>移除此会话</button>}
+    {removeSelection && <div className="removal-confirm" role="group" aria-label="确认移除会话">
+      <h3>确认移除会话 {removeSelection.title}</h3><p className="mono break-word">原会话 ID {removeSelection.conversation_id}</p>
+      <p>移除会取消在途响应，已派发的调用仍可能收费。当前页面将清除旧回答、请求和该会话恢复 key；服务端审计记录与备份仍保留，不是彻底隐私删除。</p>
+      <div className="inline-controls"><button autoFocus onClick={() => setRemoveSelection(null)}>暂不移除会话</button><button className="button-danger" disabled={removing} onClick={() => void removeConversation()}>确认移除此会话</button></div>
+    </div>}
+    {removals.map(item => <div className="recovery-details" key={item.conversation.conversation_id}>
+      <h3>会话移除核对 · {item.conversation.title}</h3><p className="mono break-word">原会话 ID {item.conversation.conversation_id}</p>
+      <Notice>{item.message}</Notice><button disabled={removing} onClick={() => void lookupRemoval(item)}>按原会话 ID 核对移除状态</button>
+    </div>)}
     {selected && <ChatConversation key={selected.conversation_id} api={api} topicId={topicId} conversation={selected} canSend={!!config?.enabled && config.configured} recovery={recovery[selected.conversation_id]} remember={(key, pending) => remember(selected.conversation_id, key, pending)} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} />}
   </section>;
 }

@@ -249,3 +249,19 @@ question为trim后1–2000字符/8192UTF8字节、不含控制字符，保存在
 |版本|日期|作者|内容|
 |---|---|---|---|
 |v0.17.0|2026-11-05|Codex|补采接口、问题/限额/精确来源停止、共享恢复和004升级回退边界|
+
+## 资料与会话移除（DEV021）
+
+沿用workspace开关、固定owner、loopback/token/Host/Origin/body限额。POST `/v1/topics/{topic}/sources/{source}/remove`只接受`{"expected_version_sha256":"64位小写hex"}`；未知来源404、版本变化409。GET同路径结尾`/removal?version_sha256={原版本}`只读核对，拒绝额外/重复参数、body和末尾换行摘要。200响应字段为source_id、version_sha256、removed、retention（audit_retained）、index_state和index（原ImportJobReceipt或null）。
+
+index_state：未移除unchanged；有剩余资料rebuilding→ready，失败/取消分别failed/cancelled，之后快照改变stale；全部移除empty（可以含较早重建任务回执）；超过16来源/64KiB/64块或内部候选键被历史普通导入占用则rebuild_required，移除仍成功。需要显式整理剩余完整快照再提交，重复移除不创建第二任务。原件/历史版本/旧代向量/备份保留，后续隐私清除不得据此宣称已完成。
+
+SQL005的source_removals将owner/topic/source/version绑定本操作实际创建的task_id，恢复不通过可被用户占用的key猜测任务。scope锁中墓碑、过时工作取消/outbox、映射、可用重建同事务；SQL错误返回未知结果并只读恢复。旧版本任务不能重新发布被移除来源。显式记忆不被自动擦除；旧对话事实上下文和摘录通过snapshot失效。
+
+会话入口复用POST `/v1/topics/{topic}/conversations/{id}/delete`空对象，GET原history核对404。软删除取消在途响应并更新context revision，可能已经收费；历史、审计与备份不物理擦除。网页在操作开始卸载旧回答/流，成功或已不可访问时移除该会话恢复key。恢复ID仅在当前页面连接内存，整页刷新前自行保存；不自动重发POST或换来源版本。
+
+升级必须先停API和全部Worker，用0.19.0执行`vka-import-jobs migrate --output <新的绝对JSON路径>`（显式配置目标库）。新增queue005，既有迁移和行不改写。旧0.18迁移器拒绝未知005；回退只能保留兼容0.19迁移读取/关闭workspace入口并前向修复，或仅回退前端。不删除005、映射、墓碑或来源来伪造兼容；旧备份恢复必须核对恢复点后的删除，尚未完成的隐私恢复流程见连续计划。
+
+|版本|日期|作者|内容|
+|---|---|---|---|
+|v0.19.0|2026-11-05|Codex|六字段移除/只读恢复、会话入口、来源失效及SQL005升级回退|

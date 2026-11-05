@@ -1,0 +1,40 @@
+{"postgres": "postgres (PostgreSQL) 17.11 (Homebrew)", "command": ["/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python", "-m", "pytest", "-p", "no:cacheprovider", "-ra", "evals/material-removal-v1/reviewer/test_review_pg.py"], "tcp": false}
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 3 items
+
+evals/material-removal-v1/reviewer/test_review_pg.py F..                 [100%]
+
+=================================== FAILURES ===================================
+_______________ test_preexisting_user_key_must_not_undo_removal ________________
+
+pg_dsn = 'user=vka_test connect_timeout=3 dbname=test_da62806bc7894d258cad3ea80661f244 host=/private/tmp/vka-pg-review019-wwjm_znf/socket'
+
+    def test_preexisting_user_key_must_not_undo_removal(pg_dsn):
+        docs = documents_from_bytes([
+            {'source_id': 'a', 'raw': b'first synthetic document'},
+            {'source_id': 'b', 'raw': b'second synthetic document'},
+        ])
+        key = WorkspaceRepository._removal_key('owner', 'topic', 'a', docs[0]['version_sha256'])
+        repo, docs = setup_repo(pg_dsn, key)
+        # An earlier legal user key occupies the deterministic internal namespace.
+        # The rebuild must fail safely, while the requested tombstone persists.
+        error = None
+        try:
+            result = repo.remove_source('owner', 'topic', 'a', docs[0]['version_sha256'])
+        except ValueError as exc:
+            error = str(exc)
+            result = None
+        with psycopg.connect(pg_dsn) as conn:
+            deleted = conn.execute("SELECT deleted FROM vka_vector.sources WHERE scope_id='topic' AND source_id='a'").fetchone()[0]
+>       assert deleted, f'tombstone rolled back after rebuild error: {error}'
+E       AssertionError: tombstone rolled back after rebuild error: idempotency request differs
+E       assert False
+
+evals/material-removal-v1/reviewer/test_review_pg.py:44: AssertionError
+=========================== short test summary info ============================
+FAILED evals/material-removal-v1/reviewer/test_review_pg.py::test_preexisting_user_key_must_not_undo_removal
+========================= 1 failed, 2 passed in 0.72s ==========================
