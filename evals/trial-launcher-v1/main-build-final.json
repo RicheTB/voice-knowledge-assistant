@@ -1,0 +1,11 @@
+{
+  "build": "npm run build with existing Node24.22.2 and node_modules",
+  "exit": 0,
+  "typecheck": "passed",
+  "same_as_dev026_final": true,
+  "current_dist_sha256": {
+    "index.html": "6f27d14110cec9fd82196f52ce7a9807b67ab512be026627268c72b9d15bf64f",
+    "assets/index-Dl8qItXv.css": "300a62e212061ed376668a866ca65ce261f9768d864edf69f4de308e1c9afd0b",
+    "assets/index-Dii15MO3.js": "66d5817c8829c622187d77f97ba241312d393c60a78f289475a79982c2e664e1"
+  }
+}

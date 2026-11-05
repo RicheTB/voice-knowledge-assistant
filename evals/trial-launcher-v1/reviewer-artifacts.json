@@ -1,0 +1,23 @@
+{
+  "task": "DEV-028",
+  "verdict": "pass_with_scope_limits",
+  "tests": "42 passed in 1.48s",
+  "original_failures_preserved": true,
+  "source_hash_rechecked_after_report": true,
+  "synthetic_work_directory_removed": true,
+  "sha256": {
+    "reviewer-base-initial.txt": "9fcee0cfb65bf2d1152a115d612fffe118e2bab8d5fa0195427f1b50d6e8751c",
+    "reviewer-base-probe.py": "e12153f906cdf03023a338c91439a75c75a842655d0f6a56b92f1587294f500f",
+    "reviewer-final-tests.txt": "2a87f202723b380fb5bc4a0a83c29c1bc1707f8aa52ef547e5bdaa66462fe483",
+    "reviewer-final.md": "32cc5475fcdfa1f862e4b4d6ccdc59a4ea3ea69403259dba7c0e5cb7539bf31f",
+    "reviewer-fix1-retest.txt": "22c679d201502b05a87ae1f65206f570b7ade5bc9effcc930c64a24b6be3d775",
+    "reviewer-initial.md": "731bdcd8e0360ca884b40b52adeb639c3520376257b9261dd7183bd02359805f",
+    "reviewer-main-evidence.json": "58096b936761f06d3a481a796f2b26d3732a534adc83804aa02278e0f82c2a91",
+    "reviewer-probes-initial.txt": "a642052c24b8803310d7d4870a8f86ad9b49ea064cdf6518010413868b7eb3ac",
+    "reviewer-probes.py": "5362830a74a7fc1782c51e8ae111421683c83571c32bf7e320808bb9e7671e0f",
+    "reviewer-source-final.json": "a182273f9862535c45599a712a86666a7e61969cb182e4896e7205a16a08869a",
+    "reviewer-source-fix1.json": "0c1eca6fa8cfa32c41a11a51b45858f5163b50ef13655748aedf934bcac618ff",
+    "reviewer-source-initial.json": "03c3aff153bf2ef4b745855f936bff366bfb01fdc662a1d36909af9e608ff08a",
+    "reviewer-ticket21-initial.txt": "aab836a1930dcd9847522ead407532327cf23391802eb5a17851db3c1f379495"
+  }
+}

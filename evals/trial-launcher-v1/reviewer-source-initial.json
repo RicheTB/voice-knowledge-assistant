@@ -1,0 +1,18 @@
+{
+  "at_utc": "2026-11-05T20:06:06.712567+00:00",
+  "baseline_as_provided": "22bb9794f4daaee0b28cfcb60159804e0994c60d",
+  "branch_as_provided": "task/DEV-028-trial-launcher",
+  "git_not_accessed": true,
+  "python": "3.11.16 (main, Sep  1 2026, 14:08:22) [Clang 22.1.3 ]",
+  "sha256": {
+    "scripts/try_mvp.py": "86a6f6425194a4409f2d88576e0fd0d4b62aa6d8461dfc09bec5295a6f788436",
+    "tests/test_trial_preflight.py": "fcd0a42d9ffd42af3b6a13b98de167b93e31b9098a34a88698141ae4e69939b3",
+    "tests/test_trial_launcher.py": "f95a3e807ab13dd35114ec5f05999901e04086af9725e10c0b3b99a10b228df6",
+    "启动模拟试用.command": "be70e09c7f90c6c0e5dbc7b91e024401e077ef95cc0d3af059c5b00733254cc7",
+    "scripts/chat_fixture.py": "53dd693d35ea6a9ddbf925332ecab3bd95e3d483211f0d90178a34b417ec9be5",
+    "scripts/trial_support.py": "4458401a278a9ceec271acadf43c8a9dec2f9766c37c25cf8ffa055d36cb3441",
+    "apps/api/vka_api/web_routes.py": "d08f69a3ec4fed1284ca94044b9bdf2402ac80fb3e0f71c07c2d70405f5ea746",
+    "pyproject.toml": "2e4808f5e08fc121512747fbac3ef830b9777a20b9d0b7a8d5b8907d3c310efb",
+    "uv.lock": "b766475910b5d43ac79a895981930a427887b6feaa0ce3e82c34b9cffcb48903"
+  }
+}

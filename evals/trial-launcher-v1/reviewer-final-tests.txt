@@ -1,0 +1,5 @@
+COMMAND ["/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python", "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_trial_preflight.py", "tests/test_trial_launcher.py", "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-probes.py", "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-base-probe.py", "--basetemp=/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-work/final", "--tb=short"]
+ENV PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+EXIT 0
+..........................................                               [100%]
+42 passed in 1.48s

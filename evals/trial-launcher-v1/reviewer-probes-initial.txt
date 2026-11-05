@@ -1,0 +1,84 @@
+COMMAND ["/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python", "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-probes.py", "--basetemp=/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-work/probes-initial", "--tb=short"]
+EXIT 1
+FFFFFFFF............                                                     [100%]
+=================================== FAILURES ===================================
+_________ test_reject_resource_that_existing_api_cannot_serve[main.js] _________
+evals/trial-launcher-v1/reviewer-probes.py:70: in test_reject_resource_that_existing_api_cannot_serve
+    assert launcher.web_ready(web) is False
+E   AssertionError: assert True is False
+E    +  where True = <function web_ready at 0x10957dee0>(PosixPath('/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-work/probes-initial/test_reject_resource_that_exis0/web'))
+E    +    where <function web_ready at 0x10957dee0> = <module 'reviewer_trial' from '/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/try_mvp.py'>.web_ready
+___ test_reject_resource_that_existing_api_cannot_serve[assets/main.min.js] ____
+evals/trial-launcher-v1/reviewer-probes.py:70: in test_reject_resource_that_existing_api_cannot_serve
+    assert launcher.web_ready(web) is False
+E   AssertionError: assert True is False
+E    +  where True = <function web_ready at 0x1095d8b80>(PosixPath('/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-work/probes-initial/test_reject_resource_that_exis1/web'))
+E    +    where <function web_ready at 0x1095d8b80> = <module 'reviewer_trial' from '/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/try_mvp.py'>.web_ready
+__ test_reject_resource_that_existing_api_cannot_serve[assets/nested/main.js] __
+evals/trial-launcher-v1/reviewer-probes.py:70: in test_reject_resource_that_existing_api_cannot_serve
+    assert launcher.web_ready(web) is False
+E   AssertionError: assert True is False
+E    +  where True = <function web_ready at 0x1095d98a0>(PosixPath('/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-work/probes-initial/test_reject_resource_that_exis2/web'))
+E    +    where <function web_ready at 0x1095d98a0> = <module 'reviewer_trial' from '/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/try_mvp.py'>.web_ready
+______ test_reject_build_that_trial_prepare_web_rejects[internal_symlink] ______
+evals/trial-launcher-v1/reviewer-probes.py:88: in test_reject_build_that_trial_prepare_web_rejects
+    assert launcher.web_ready(web) is False
+E   AssertionError: assert True is False
+E    +  where True = <function web_ready at 0x1095c4fe0>(PosixPath('/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-work/probes-initial/test_reject_build_that_trial_p0/web'))
+E    +    where <function web_ready at 0x1095c4fe0> = <module 'reviewer_trial' from '/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/try_mvp.py'>.web_ready
+________ test_reject_build_that_trial_prepare_web_rejects[missing_body] ________
+evals/trial-launcher-v1/reviewer-probes.py:88: in test_reject_build_that_trial_prepare_web_rejects
+    assert launcher.web_ready(web) is False
+E   AssertionError: assert True is False
+E    +  where True = <function web_ready at 0x1095da480>(PosixPath('/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-work/probes-initial/test_reject_build_that_trial_p1/web'))
+E    +    where <function web_ready at 0x1095da480> = <module 'reviewer_trial' from '/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/try_mvp.py'>.web_ready
+_______ test_reject_build_that_trial_prepare_web_rejects[too_many_files] _______
+evals/trial-launcher-v1/reviewer-probes.py:88: in test_reject_build_that_trial_prepare_web_rejects
+    assert launcher.web_ready(web) is False
+E   AssertionError: assert True is False
+E    +  where True = <function web_ready at 0x1095c4ea0>(PosixPath('/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-work/probes-initial/test_reject_build_that_trial_p2/web'))
+E    +    where <function web_ready at 0x1095c4ea0> = <module 'reviewer_trial' from '/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/try_mvp.py'>.web_ready
+________________ test_symlink_loop_returns_static_failed_check _________________
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/pathlib.py:993: in resolve
+    s = os.path.realpath(self, strict=strict)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   OSError: [Errno 62] Too many levels of symbolic links: '/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-work/probes-initial/test_symlink_loop_returns_stat0/PRIVATE_SYNTHETIC_PATH/assets/main.js'
+
+During handling of the above exception, another exception occurred:
+evals/trial-launcher-v1/reviewer-probes.py:97: in test_symlink_loop_returns_static_failed_check
+    assert launcher.main(["--check", "--json", "--web-dist", str(web)]) == 2
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/try_mvp.py:181: in main
+    result = preflight(ROOT, args.web_dist)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/try_mvp.py:160: in preflight
+    web_ready(web_dist),
+    ^^^^^^^^^^^^^^^^^^^
+scripts/try_mvp.py:61: in web_ready
+    target = (root / path).resolve(strict=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/pathlib.py:995: in resolve
+    check_eloop(e)
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/pathlib.py:990: in check_eloop
+    raise RuntimeError("Symlink loop from %r" % e.filename)
+E   RuntimeError: Symlink loop from '/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-work/probes-initial/test_symlink_loop_returns_stat0/PRIVATE_SYNTHETIC_PATH/assets/main.js'
+____________________ test_malformed_lock_row_returns_false _____________________
+evals/trial-launcher-v1/reviewer-probes.py:106: in test_malformed_lock_row_returns_false
+    assert launcher.dependencies_ready(tmp_path) is False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts/try_mvp.py:77: in dependencies_ready
+    versions = {
+scripts/try_mvp.py:78: in <dictcomp>
+    row["name"].lower().replace("_", "-"): row["version"] for row in lock["package"]
+    ^^^^^^^^^^^^^^^^^
+E   AttributeError: 'int' object has no attribute 'lower'
+=========================== short test summary info ============================
+FAILED evals/trial-launcher-v1/reviewer-probes.py::test_reject_resource_that_existing_api_cannot_serve[main.js]
+FAILED evals/trial-launcher-v1/reviewer-probes.py::test_reject_resource_that_existing_api_cannot_serve[assets/main.min.js]
+FAILED evals/trial-launcher-v1/reviewer-probes.py::test_reject_resource_that_existing_api_cannot_serve[assets/nested/main.js]
+FAILED evals/trial-launcher-v1/reviewer-probes.py::test_reject_build_that_trial_prepare_web_rejects[internal_symlink]
+FAILED evals/trial-launcher-v1/reviewer-probes.py::test_reject_build_that_trial_prepare_web_rejects[missing_body]
+FAILED evals/trial-launcher-v1/reviewer-probes.py::test_reject_build_that_trial_prepare_web_rejects[too_many_files]
+FAILED evals/trial-launcher-v1/reviewer-probes.py::test_symlink_loop_returns_static_failed_check
+FAILED evals/trial-launcher-v1/reviewer-probes.py::test_malformed_lock_row_returns_false
+8 failed, 12 passed in 1.23s

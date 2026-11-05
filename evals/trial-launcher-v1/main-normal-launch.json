@@ -1,0 +1,23 @@
+{
+  "entry": "./\u542f\u52a8\u6a21\u62df\u8bd5\u7528.command",
+  "startup": "passed",
+  "url": "http://127.0.0.1:51741/app/",
+  "owned_root": "/private/tmp/vka-pg-wouay89t",
+  "http_app_status": 200,
+  "trial_banner_visible_in_html": true,
+  "asset_http_status": 200,
+  "asset_sha256": "66d5817c8829c622187d77f97ba241312d393c60a78f289475a79982c2e664e1",
+  "topic_route_status": 200,
+  "credentials_printed": false,
+  "external_provider_calls": 0,
+  "mode": "synthetic_temporary",
+  "browser_workflow_repeated": false,
+  "normal_stdin_status": {
+    "calls": 0,
+    "worker_failed": false,
+    "spent": 0,
+    "reserved": 0
+  },
+  "normal_stdin_stop_exit": 0,
+  "owned_root_absent_after": true
+}

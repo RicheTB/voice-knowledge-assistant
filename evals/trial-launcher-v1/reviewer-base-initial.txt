@@ -1,0 +1,14 @@
+SOURCE_SHA256 f63a279b86dfb0f2fd952371ee712469f5e00ca1575e63de0a4d1cabda21d4bb
+COMMAND ["/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python", "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-base-probe.py", "--basetemp=/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-work/base-initial", "--tb=short"]
+EXIT 1
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________ test_base_href_cannot_move_checked_resource_outside_app ____________
+evals/trial-launcher-v1/reviewer-base-probe.py:23: in test_base_href_cannot_move_checked_resource_outside_app
+    assert module.web_ready(tmp_path) is False
+E   AssertionError: assert True is False
+E    +  where True = <function web_ready at 0x1096e5580>(PosixPath('/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/trial-launcher-v1/reviewer-work/base-initial/test_base_href_cannot_move_che0'))
+E    +    where <function web_ready at 0x1096e5580> = <module 'reviewer_base_trial' from '/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/try_mvp.py'>.web_ready
+=========================== short test summary info ============================
+FAILED evals/trial-launcher-v1/reviewer-base-probe.py::test_base_href_cannot_move_checked_resource_outside_app
+1 failed in 0.03s
