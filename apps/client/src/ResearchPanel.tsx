@@ -1,0 +1,231 @@
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Api, ApiError, aborted, errorMessage, outcomeUnknown } from './api';
+import { topicPath } from './contracts';
+import { Notice, useRequests } from './ui';
+import { collectionTerminal, envelope, isPolicy, parseSupplementUrls, sourceError } from './source-contracts';
+import type { CollectionPolicy } from './source-contracts';
+import { isResearchPolicyInput, rememberResearchRun, researchOutcome, researchPolicy, researchReasons, researchRuns, researchSession, researchUuid } from './research-contracts';
+import type { ResearchPolicy, ResearchPolicyInput, ResearchRun } from './research-contracts';
+
+const unavailable = (cause: unknown) => cause instanceof ApiError && [403, 404, 503].includes(cause.status)
+  ? '自动补采不可用：来源接口、网络授权或本机服务门禁未开放。请核对服务端与“资料与检索”的来源授权；页面不会自动启用网络。'
+  : errorMessage(cause);
+const networkIsAuthorized = (network: CollectionPolicy | null) => network?.mode === 'progressive' && network.network_authorized && !!network.expires_at && Date.parse(network.expires_at) > Date.now();
+const phases = {
+  queued: '采集排队', running: '正在采集', failed: '采集失败', cancelled: '采集已取消',
+  index_queued: '采集完成，索引排队', index_running: '正在建立本机索引', index_failed: '索引失败',
+  index_cancelled: '索引已取消', index_stale: '资料或索引已失效', complete: '索引可用', no_new_information: '没有新文字，已停止',
+};
+function useRunCancel(api: Api, topicId: string) {
+  const requests = useRequests(api);
+  const store = researchSession(api, topicId).state;
+  const [busy, setBusy] = useState(false);
+  const [, redraw] = useState(0);
+  async function cancel(run: ResearchRun): Promise<ResearchRun | null> {
+    if (busy || store.cancellations.has(run.run_id) || !run.collection || collectionTerminal(run.collection)) return null;
+    rememberResearchRun(store, run);
+    store.cancellations.set(run.run_id, '取消结果待核对；只查询原响应，不重复 POST。');
+    setBusy(true);
+    try {
+      const value = researchOutcome(await requests.get<unknown>(`${topicPath(topicId)}/research-runs/${run.run_id}/cancel`, {}), run.response_id, run, topicId);
+      if (!value) throw new ApiError(502, 'invalid_response');
+      rememberResearchRun(store, value);
+      store.cancellations.set(run.run_id, '已收到取消回执；后续仅查询原响应核对任务状态。未用请求预留不退还。');
+      return value;
+    } catch (cause) {
+      if (!aborted(cause)) store.cancellations.set(run.run_id, `${unavailable(cause)} 取消未确认；只查询原响应，不重复 POST。`);
+      return null;
+    } finally { setBusy(false); redraw(value => value + 1); }
+  }
+  return { cancel, busy, store };
+}
+function RunView({ run, cancellation, busy, onCancel, onRefresh }: { run: ResearchRun; cancellation?: string; busy: boolean; onCancel: () => void; onRefresh?: () => void }) {
+  const collection = run.collection;
+  return <article className="research-run" aria-label={`补采决定 ${run.run_id}`}>
+    <p className="mono break-word">决定 {run.run_id}<br />原响应 {run.response_id}</p>
+    <p className="field-help">授权版本 {run.policy_revision} · {run.created_at}</p>
+    {run.decision === 'stopped' ? <Notice>停止原因：{researchReasons[run.reason!]}</Notice> : collection && <>
+      <p><strong>{phases[collection.phase]}</strong> · 实际网页请求 {collection.request_count}{collection.supplement ? ` / ${collection.supplement.request_limit}` : ''}</p>
+      <p className="field-help mono break-word">原采集任务 {collection.task_id}{collection.index && <><br />子索引任务 {collection.index.task_id}</>}</p>
+      {collection.error_code && <Notice error>{sourceError(new ApiError(422, collection.error_code))}</Notice>}
+      {collection.index?.error_code && <Notice error>子索引未完成：{collection.index.error_code}</Notice>}
+      {collection.phase === 'complete' && <Notice>资料索引已可用。请显式再次提问以使用新资料；不会自动生成另一条付费回答。</Notice>}
+      {collection.phase === 'no_new_information' && <Notice>文字版本未变化，本轮到此停止。</Notice>}
+      {!collectionTerminal(collection) && <button className="button-danger" disabled={busy || !!cancellation} onClick={onCancel}>取消此自动补采</button>}
+    </>}
+    {cancellation && <Notice>{cancellation}</Notice>}
+    {onRefresh && <button disabled={busy} onClick={onRefresh}>仅查询原响应的补采决定</button>}
+  </article>;
+}
+
+export function ResearchPanel({ api, topicId }: { api: Api; topicId: string }) {
+  return <ConnectedResearchPanel key={`${researchSession(api, topicId).id}:${topicId}`} api={api} topicId={topicId} />;
+}
+function ConnectedResearchPanel({ api, topicId }: { api: Api; topicId: string }) {
+  const policyReads = useRequests(api);
+  const runReads = useRequests(api);
+  const { cancel, busy: cancelling, store } = useRunCancel(api, topicId);
+  const saveController = useRef<AbortController | null>(null);
+  const [policy, setPolicy] = useState<ResearchPolicy | null>(null);
+  const [network, setNetwork] = useState<CollectionPolicy | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [locked, setLocked] = useState(!!store.policyAttempt);
+  const [enabled, setEnabled] = useState(false);
+  const [urls, setUrls] = useState('');
+  const [maxRuns, setMaxRuns] = useState('1');
+  const [perRun, setPerRun] = useState('3');
+  const [total, setTotal] = useState('6');
+  const [seconds, setSeconds] = useState('120');
+  const [ttl, setTtl] = useState('3600');
+  const [expiryTick, tick] = useState(0);
+  const [runs, setRuns] = useState<ResearchRun[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [runsBusy, setRunsBusy] = useState(false);
+  const [runsError, setRunsError] = useState('');
+  const path = topicPath(topicId);
+  function fill(value: ResearchPolicy) {
+    setPolicy(value); setEnabled(value.enabled); setUrls(value.urls.join('\n'));
+    setMaxRuns(String(value.max_runs || 1)); setPerRun(String(value.per_run_request_limit || 3));
+    setTotal(String(value.total_request_limit || 6)); setSeconds(String(value.run_seconds || 120));
+  }
+  async function loadPolicy() {
+    if (saving) return;
+    policyReads.cancel(); const version = policyReads.revision; setLoading(true); setNotice(''); setPolicy(null); setNetwork(null);
+    try {
+      const [raw, source] = await Promise.all([
+        policyReads.get<unknown>(`${path}/research-policy`), policyReads.get<unknown>(`${path}/collection-policy`),
+      ]);
+      const value = researchPolicy(raw);
+      const authorization = envelope(source, 'policy', isPolicy);
+      if (store.policyAttempt) {
+        if (value.revision < store.policyAttempt.expected_revision) throw new ApiError(502, 'invalid_response');
+        if (value.revision > store.policyAttempt.expected_revision) {
+          store.policyAttempt = null; setLocked(false);
+          setNotice('已只读核对更新后的授权版本。请核对当前策略；不会重发上次保存。');
+        } else setNotice('保存结果仍未知：当前读取未显示版本推进。继续锁定写入，只能 GET 核对，不重发 PUT。');
+      }
+      fill(value); setNetwork(authorization);
+    } catch (cause) { if (!aborted(cause)) setNotice(unavailable(cause)); }
+    finally { if (version === policyReads.revision) setLoading(false); }
+  }
+  async function loadRuns() {
+    runReads.cancel(); const version = runReads.revision; setRunsBusy(true); setRunsError(''); setRuns([]); setHasMore(false);
+    try {
+      const value = researchRuns(await runReads.get<unknown>(`${path}/research-runs`), topicId);
+      value.runs.forEach(run => rememberResearchRun(store, run));
+      setRuns(value.runs); setHasMore(value.has_more);
+    } catch (cause) { if (!aborted(cause)) setRunsError(unavailable(cause)); }
+    finally { if (version === runReads.revision) setRunsBusy(false); }
+  }
+  async function refreshRun(run: ResearchRun) {
+    if (runsBusy) return;
+    setRunsBusy(true); setRunsError('');
+    try {
+      const value = researchOutcome(await runReads.get<unknown>(`${path}/responses/${run.response_id}/research`), run.response_id, run, topicId);
+      if (!value) throw new ApiError(502, 'invalid_response');
+      rememberResearchRun(store, value); setRuns(previous => previous.map(item => item.run_id === run.run_id ? value : item));
+    } catch (cause) {
+      if (!aborted(cause)) { setRuns(previous => previous.filter(item => item.run_id !== run.run_id)); setRunsError(`${unavailable(cause)} 请刷新最近决定，保留原响应身份。`); }
+    } finally { setRunsBusy(false); }
+  }
+  useEffect(() => {
+    void loadPolicy(); void loadRuns();
+    return () => { saveController.current?.abort(); };
+  }, []);
+  useEffect(() => {
+    const dates = [network?.expires_at, policy?.expires_at].filter((date): date is string => !!date).map(Date.parse).filter(date => date > Date.now());
+    if (!dates.length) return;
+    const timeout = setTimeout(() => tick(value => value + 1), Math.min(2_147_483_647, Math.max(1, Math.min(...dates) - Date.now() + 1)));
+    return () => clearTimeout(timeout);
+  }, [network, policy, expiryTick]);
+  const parsed = parseSupplementUrls(urls);
+  const input: ResearchPolicyInput = {
+    enabled, expected_revision: policy?.revision ?? 0, urls: enabled ? parsed ?? [] : [], max_runs: enabled ? Number(maxRuns) : 0,
+    per_run_request_limit: enabled ? Number(perRun) : 0, total_request_limit: enabled ? Number(total) : 0,
+    run_seconds: enabled ? Number(seconds) : 0, ttl_seconds: enabled ? Number(ttl) : 0,
+  };
+  const authorized = networkIsAuthorized(network);
+  const hostsAllowed = !!parsed && !!network && parsed.every(url => network.allowed_hosts.includes(new URL(url).hostname));
+  const valid = isResearchPolicyInput(input) && (!enabled || authorized && hostsAllowed);
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!policy || loading || saving || locked || store.policyAttempt || !valid || enabled && !networkIsAuthorized(network)) return;
+    policyReads.cancel();
+    const controller = new AbortController(); saveController.current = controller;
+    const submitted = input;
+    store.policyAttempt = submitted; setLocked(true); setSaving(true); setNotice('正在保存新授权；未知结果将锁定写入，直到只读核对。');
+    try {
+      const value = researchPolicy(await api.request<unknown>(`${path}/research-policy`, controller.signal, submitted, 'PUT'), submitted);
+      if (controller.signal.aborted) return;
+      store.policyAttempt = null; setLocked(false); fill(value);
+      setNotice(value.enabled ? '已保存新的明确授权，额度从本版本重新计算。' : '自动补采已停用，仅取消此功能关联的在途采集与子索引。');
+      void loadRuns();
+    } catch (cause) {
+      if (aborted(cause)) return;
+      if (!outcomeUnknown(cause)) { store.policyAttempt = null; setLocked(false); }
+      setPolicy(null);
+      setNotice(`${unavailable(cause)} ${store.policyAttempt ? '保存结果未知，写入已锁定。请只读核对原主题策略，不重发 PUT。' : '保存未获接受。请刷新策略核对版本，再明确保存；不会自动重发。'}`);
+    } finally { if (!controller.signal.aborted) setSaving(false); }
+  }
+  return <section className="panel research-panel" aria-label="自动补采设置"><div className="section-heading"><div><p className="eyebrow">BOUNDED RESEARCH</p><h2>自动补采</h2></div><button disabled={loading || saving} onClick={() => void loadPolicy()}>只读刷新补采策略</button></div>
+    <p>先授权精确网址。已保存回答确实没有候选证据时，服务端最多安排一轮采集与本机索引；本页只读取决定，不会触发补采。</p>
+    <p className="field-help">不搜索开放网络，不外发问题、历史或记忆；每轮固定 1 轮、0 次模型调用。模型主动拒答或已有候选不会自动触发。索引完成后，请自行再次提问。</p>
+    {loading && <Notice>正在核对当前补采与来源授权…</Notice>}
+    {notice && <Notice>{notice}</Notice>}
+    {locked && <Notice>原主题策略保存待核对，写入锁定；离开或切换标签不会解除。只能只读刷新补采策略。</Notice>}
+    {network && !authorized && <Notice>来源网络授权未开放或已到期，自动补采不可用。请在“资料与检索”明确授权，页面不会静默启用。</Notice>}
+    {policy && <div className="research-budget"><strong>当前授权版本 {policy.revision} · {policy.enabled ? policy.live && !!policy.expires_at && Date.parse(policy.expires_at) > Date.now() ? '有效' : '当前不可运行' : '未启用'}</strong><p>已安排 {policy.started_runs} / {policy.max_runs} 次；已分配请求预留 {policy.allocated_requests} / {policy.total_request_limit}。</p>{policy.expires_at && <p className="field-help">到期 {policy.expires_at}</p>}<ul className="mono break-word">{policy.urls.map(url => <li key={url}>{url}</li>)}</ul></div>}
+    <form onSubmit={event => void save(event)}><fieldset disabled={loading || saving || locked || !policy}>
+      <label className="checkbox-label"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} />启用已登记网址的自动补采</label>
+      <label htmlFor="research-urls">精确 HTTPS 网址（每行一个，1–5 个）</label><textarea id="research-urls" value={urls} maxLength={10300} disabled={!enabled} onChange={event => setUrls(event.target.value)} placeholder="https://docs.example.org/chosen-page" />
+      <p className="field-help">只使用你登记的路径与查询参数，网址主机须在现行来源授权内。不会替你选择网址或供应商。</p>
+      <div className="research-limits">{[
+        { id: 'research-runs', label: '最多自动补采次数（1–5）', value: maxRuns, setter: setMaxRuns, min: 1, max: 5 },
+        { id: 'research-per-run', label: '每轮请求预留（1–20，至少为网址数）', value: perRun, setter: setPerRun, min: 1, max: 20 },
+        { id: 'research-total', label: '本版本请求总预留上限（1–20）', value: total, setter: setTotal, min: 1, max: 20 },
+        { id: 'research-seconds', label: '每轮耗时上限（30–600 秒）', value: seconds, setter: setSeconds, min: 30, max: 600 },
+        { id: 'research-ttl', label: '新授权有效期（1–86400 秒）', value: ttl, setter: setTtl, min: 1, max: 86400 },
+      ].map(({ id, label, value, setter, min, max }) => <div key={id}><label htmlFor={id}>{label}</label><input id={id} type="number" min={min} max={max} step="1" disabled={!enabled} value={value} onChange={event => setter(event.target.value)} /></div>)}</div>
+      <div className="research-preview" aria-label="新授权预览"><strong>保存即明确替换授权</strong><p>{enabled ? `将登记 ${parsed?.length ?? 0} 个精确网址，最多 ${maxRuns || '0'} 次；每轮完整预占 ${perRun || '0'} 个请求，总预留不超过 ${total || '0'}，每轮 ${seconds || '0'} 秒，新授权 ${ttl || '0'} 秒到期。` : '将停用自动补采。'}</p><p>预留是分配的请求上限，不是实际请求数。每次创建任务完整预占每轮额度，未用额度与未知结果均不退还；总额不足一轮时停止。</p><p>替换策略会产生新版本并重新授予额度、期限，同时仅取消此功能关联的在途自动采集与子索引，人工采集不受影响。不会自动再答或产生额外模型调用。</p></div>
+      {enabled && !valid && <Notice>请填写有效的网址与整数限额：每轮至少覆盖网址数，总预留至少为每轮预留，且所有主机已获有效来源授权。</Notice>}
+      <button className="button-primary" disabled={!valid}>{enabled ? '确认保存新的补采授权' : '确认停用自动补采'}</button>
+    </fieldset></form>
+    <div className="section-heading"><h3>最近 20 条补采决定</h3><button disabled={runsBusy || cancelling} onClick={() => void loadRuns()}>刷新最近补采决定</button></div>
+    {runsBusy && <Notice>正在读取补采决定…</Notice>}{runsError && <Notice error>{runsError}</Notice>}
+    {!runsBusy && !runsError && runs.length === 0 && <p>暂无已绑定的自动补采决定。</p>}
+    {hasMore && <p className="field-help">仅展示最近 20 条，还有更早记录；这不是完整历史。</p>}
+    {runs.map(run => <RunView key={run.run_id} run={run} busy={runsBusy || cancelling} cancellation={store.cancellations.get(run.run_id)} onRefresh={() => void refreshRun(run)} onCancel={() => void cancel(run).then(value => { if (value) setRuns(previous => previous.map(item => item.run_id === value.run_id ? value : item)); })} />)}
+  </section>;
+}
+
+export function ResearchOutcome({ api, topicId, responseId, responseState, onOpenPolicy }: { api: Api; topicId: string; responseId: string; responseState?: string; onOpenPolicy?: () => void }) {
+  return <ConnectedResearchOutcome key={`${researchSession(api, topicId).id}:${topicId}:${responseId}`} api={api} topicId={topicId} responseId={responseId} responseState={responseState} onOpenPolicy={onOpenPolicy} />;
+}
+function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onOpenPolicy }: { api: Api; topicId: string; responseId: string; responseState?: string; onOpenPolicy?: () => void }) {
+  const requests = useRequests(api);
+  const { cancel, busy: cancelling, store } = useRunCancel(api, topicId);
+  const [run, setRun] = useState<ResearchRun | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function load() {
+    requests.cancel(); const version = requests.revision; setBusy(true); setError(''); setRun(null);
+    try {
+      if (!researchUuid(responseId)) throw new ApiError(502, 'invalid_response');
+      const expected = [...store.known.values()].find(item => item.response_id === responseId);
+      const value = researchOutcome(await requests.get<unknown>(`${topicPath(topicId)}/responses/${responseId}/research`), responseId, expected, topicId);
+      if (value) rememberResearchRun(store, value);
+      setRun(value);
+    } catch (cause) { if (!aborted(cause)) setError(unavailable(cause)); }
+    finally { if (version === requests.revision) setBusy(false); }
+  }
+  useEffect(() => { void load(); }, [responseState]);
+  return <section className="research-outcome" aria-label="此响应的自动补采"><div className="section-heading"><h3>此响应的自动补采</h3><button disabled={busy || cancelling} onClick={() => void load()}>刷新此响应补采</button></div>
+    {busy && <Notice>正在只读查询原响应的补采决定…</Notice>}{error && <Notice error>{error}</Notice>}
+    {!busy && !error && !run && <p>此响应暂无已绑定的补采决定。查询不会触发采集，也不会自动重新提问。</p>}
+    {run && <RunView run={run} busy={busy || cancelling} cancellation={store.cancellations.get(run.run_id)} onCancel={() => void cancel(run).then(value => { if (value) setRun(value); })} />}
+    {onOpenPolicy && <button onClick={onOpenPolicy}>查看自动补采授权</button>}
+  </section>;
+}

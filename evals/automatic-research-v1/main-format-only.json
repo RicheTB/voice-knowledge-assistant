@@ -1,0 +1,6 @@
+{
+  "path": "packages/core/vka_core/authorized_chat.py",
+  "reviewed_sha256": "3b0a0808d0a29f42b0e7e18bcad3d83dd0a0aaf4bb57c8f150d2729c7566c2ce",
+  "final_sha256": "c0d42ab26cc39d3a8bef3f525b21ad33c5bed3eea17d7acd1d48ad744ea39d54",
+  "ast_unchanged": true
+}

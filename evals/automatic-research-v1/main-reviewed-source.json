@@ -1,0 +1,7 @@
+{
+  "packages/core/vka_core/research.py": "851b8032bd141ecbb31d8478df32a7b882adacb6f796f1e15bdca4105576bab7",
+  "packages/core/vka_core/authorized_chat.py": "3b0a0808d0a29f42b0e7e18bcad3d83dd0a0aaf4bb57c8f150d2729c7566c2ce",
+  "packages/core/vka_core/grounded_chat.py": "82914c7961e1e882fe703483cbac94eddd5549e1f3ff314fb219931b3cc2fbac",
+  "packages/core/vka_core/chat_store.py": "d2ec9388e98dd8b802a1e16e696b5d8aec1195feec2665b95a7fea8e95500cdd",
+  "packages/core/vka_core/privacy.py": "68362f0f575479da22c4b9d1f4a4241d5224377edeb02c8d767f9abeb08c0fcb"
+}

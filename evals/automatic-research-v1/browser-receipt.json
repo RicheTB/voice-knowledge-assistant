@@ -1,0 +1,114 @@
+{
+  "synthetic_only": true,
+  "topic": "topic-5f5121cd-eeb5-4f4b-9abc-5e8910e42815",
+  "policy": {
+    "enabled": true,
+    "live": true,
+    "revision": 1,
+    "urls": [
+      "https://example.org/hours"
+    ],
+    "max_runs": 2,
+    "per_run_request_limit": 3,
+    "total_request_limit": 6,
+    "run_seconds": 600,
+    "started_runs": 2,
+    "allocated_requests": 6,
+    "expires_at": "2026-11-06T01:57:07.016902+08:00",
+    "trigger": "no_candidates",
+    "discovery": "registered_urls",
+    "max_rounds": 1,
+    "model_calls": 0
+  },
+  "runs": {
+    "runs": [
+      {
+        "run_id": "883e7b43-1783-4e22-a84c-b116092feccf",
+        "response_id": "9487b5bc-8ff5-4107-9361-3ec0dd3da6fd",
+        "policy_revision": 1,
+        "decision": "queued",
+        "reason": null,
+        "created_at": "2026-11-06T01:29:05.910036+08:00",
+        "collection": {
+          "task_id": "be61fc04-0051-4de5-bd0b-b3cbeaa8c25c",
+          "state": "cancelled",
+          "phase": "cancelled",
+          "request_count": 0,
+          "error_code": "cancelled",
+          "source_ids": [
+            "web-f02dc3f4865820d82873893654da9a23266899498a08a46854049371ec9378b7"
+          ],
+          "index": null,
+          "supplement": {
+            "gap_kind": "missing_evidence",
+            "question": "青岚资料室周六几点关闭？",
+            "run_seconds": 600,
+            "request_limit": 3
+          }
+        }
+      },
+      {
+        "run_id": "ef4d4a69-5ef5-4d9e-b4f5-524024493cfc",
+        "response_id": "5ca0b47b-73cf-4431-a492-f95a3a8659fa",
+        "policy_revision": 1,
+        "decision": "stopped",
+        "reason": "duplicate_question",
+        "created_at": "2026-11-06T01:29:04.919987+08:00",
+        "collection": null
+      },
+      {
+        "run_id": "40569ade-05af-4e15-bba2-eae723ad2c63",
+        "response_id": "dc6c35af-1113-4a9d-900d-97f455a54f8c",
+        "policy_revision": 1,
+        "decision": "queued",
+        "reason": null,
+        "created_at": "2026-11-06T01:28:08.126981+08:00",
+        "collection": {
+          "task_id": "93198d34-9f96-44d0-9bd5-336845aa6728",
+          "state": "succeeded",
+          "phase": "complete",
+          "request_count": 1,
+          "error_code": null,
+          "source_ids": [
+            "web-f02dc3f4865820d82873893654da9a23266899498a08a46854049371ec9378b7"
+          ],
+          "index": {
+            "task_id": "973cada8-fba7-42eb-87a0-02329c0ceefc",
+            "state": "succeeded",
+            "attempts": 1,
+            "owner_id": "fixture",
+            "scope_id": "topic-5f5121cd-eeb5-4f4b-9abc-5e8910e42815",
+            "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+            "base_data_revision": 0,
+            "base_index_revision": 0,
+            "result_generation_id": "295524b6-3624-4658-9a50-f5df95c70cf2",
+            "result_index_revision": 1,
+            "result_current": true,
+            "error_code": null,
+            "inputs": [
+              {
+                "raw_size": 42,
+                "source_id": "web-f02dc3f4865820d82873893654da9a23266899498a08a46854049371ec9378b7",
+                "raw_sha256": "2bb1ad007bb61653838cc201dcbfcd026504dc641a9e08a80fafa074f2ad7f6b",
+                "version_sha256": "2bb1ad007bb61653838cc201dcbfcd026504dc641a9e08a80fafa074f2ad7f6b"
+              }
+            ]
+          },
+          "supplement": {
+            "gap_kind": "missing_evidence",
+            "question": "青岚资料室周六几点开放？",
+            "run_seconds": 600,
+            "request_limit": 3
+          }
+        }
+      }
+    ],
+    "has_more": false
+  },
+  "totals": {
+    "model_operations": 0,
+    "topic_responses": 3,
+    "source_count": 1
+  },
+  "observed_sdk_calls": 0
+}

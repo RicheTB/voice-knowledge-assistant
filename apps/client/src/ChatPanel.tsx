@@ -7,10 +7,11 @@ import { isChatResponse, normalizedText, running, validText } from './chat-contr
 import { appendEvent, position, readEvents } from './chat-stream';
 import { Notice, useRequests } from './ui';
 import { ChatResult } from './ChatResult';
+import { ResearchOutcome } from './ResearchPanel';
 import { deletedReceipt, removalSession } from './removal-contracts';
 import type { ConversationRemoval } from './removal-contracts';
 
-export function ChatPanel({ api, topicId, recovery, remember, forgetConversation, onOpenMaterials, onOpenSupplement }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; forgetConversation?: (id: string) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string) => void }) {
+export function ChatPanel({ api, topicId, recovery, remember, forgetConversation, onOpenMaterials, onOpenSupplement, onOpenResearch }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; forgetConversation?: (id: string) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string) => void; onOpenResearch?: () => void }) {
   const requests = useRequests(api);
   const configuration = useRequests(api);
   const removalRequests = useRequests(api);
@@ -117,11 +118,11 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
       <h3>会话移除核对 · {item.conversation.title}</h3><p className="mono break-word">原会话 ID {item.conversation.conversation_id}</p>
       <Notice>{item.message}</Notice><button disabled={removing} onClick={() => void lookupRemoval(item)}>按原会话 ID 核对移除状态</button>
     </div>)}
-    {selected && <ChatConversation key={selected.conversation_id} api={api} topicId={topicId} conversation={selected} canSend={!!config?.enabled && config.configured} recovery={recovery[selected.conversation_id]} remember={(key, pending) => remember(selected.conversation_id, key, pending)} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} />}
+    {selected && <ChatConversation key={selected.conversation_id} api={api} topicId={topicId} conversation={selected} canSend={!!config?.enabled && config.configured} recovery={recovery[selected.conversation_id]} remember={(key, pending) => remember(selected.conversation_id, key, pending)} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} onOpenResearch={onOpenResearch} />}
   </section>;
 }
 
-function ChatConversation({ api, topicId, conversation, canSend, recovery, remember, onOpenMaterials, onOpenSupplement }: { api: Api; topicId: string; conversation: Conversation; canSend: boolean; recovery?: { key: string; pending: boolean }; remember: (key: string, pending: boolean) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string) => void }) {
+function ChatConversation({ api, topicId, conversation, canSend, recovery, remember, onOpenMaterials, onOpenSupplement, onOpenResearch }: { api: Api; topicId: string; conversation: Conversation; canSend: boolean; recovery?: { key: string; pending: boolean }; remember: (key: string, pending: boolean) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string) => void; onOpenResearch?: () => void }) {
   const historyRequests = useRequests(api);
   const control = useRequests(api);
   const sending = useRequests(api);
@@ -254,6 +255,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
     {streamStatus && <Notice>{streamStatus}</Notice>}
     {response && <div className="chat-response"><p className="field-help">响应 <code>{response.response_id}</code> · 状态 {response.state === 'succeeded' && !response.result ? '待重新核验' : response.state}</p>
       <div className="inline-controls"><button disabled={busy} onClick={() => void lookup(response.response_id)}>核验当前响应</button><button disabled={busy} onClick={() => void reconnect()}>重连 / 重取快照</button>{running(response) && <button disabled={busy} className="button-danger" onClick={() => void cancel()}>取消响应</button>}</div>
+      <ResearchOutcome api={api} topicId={topicId} responseId={response.response_id} responseState={response.state} onOpenPolicy={onOpenResearch} />
       {response.state === 'cancelled' && <Notice>响应已取消；取消不代表免收费。</Notice>}
       {response.state === 'failed' && <Notice error>响应失败，请核对当前资料、授权和费用状态。</Notice>}
       {response.state === 'succeeded' && response.result && <ChatResult response={response} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} />}

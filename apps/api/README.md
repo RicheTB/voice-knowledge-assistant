@@ -1,6 +1,6 @@
 # 实时 API
 
-版本v0.17.0（2026-11-05，Codex）。默认只有离线健康端点；显式开关启用TXT导入、检索/Redis、同源Web及DEV013授权对话/持久SSE。DEV014来源已发布，DEV019增加指定来源的问题补采；准确验收状态读任务票。
+版本v0.21.0（2026-11-06，Codex）。默认只有离线健康端点；显式开关启用TXT导入、检索/Redis、同源Web及DEV013授权对话/持久SSE。DEV014来源已发布，DEV019增加指定来源的问题补采；准确验收状态读任务票。
 
 ## 启用与恢复
 
@@ -273,3 +273,11 @@ workspace开关增加privacy-preview、privacy-purge（POST/原key GET）、priv
 |版本|日期|作者|内容|
 |---|---|---|---|
 |v0.20.0|2026-11-06|Codex|增加主题清除/回执/清单入口，链接精确契约与005升级回退|
+
+## 预授权网址自动补采（DEV023）
+
+新增GET/PUT research-policy、GET research-runs、GET responses/{response_id}/research、POST research-runs/{run_id}/cancel；均在sources gate和固定owner本机鉴权下，PUT/POST要求application/json。完整请求/返回、预算、失败与queue006升级/回退见[操作契约](../../docs/automatic-research.md)，OpenAPI暴露严格输入schema。仅回答完成事务自动创建，不通过GET创建任务。
+
+|版本|日期|作者|内容|
+|---|---|---|---|
+|v0.21.0|2026-11-06|Codex|补自动补采五端点/PUT传输边界与006显式升级|

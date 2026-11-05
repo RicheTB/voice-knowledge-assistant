@@ -1,0 +1,48 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 454 items / 449 deselected / 5 selected
+
+tests/integration/test_automatic_research_extended_pg.py ....F           [100%]
+
+=================================== FAILURES ===================================
+_____ test_automatic_research_extended_pg_owner_scope_isolation_and_purge ______
+
+env = ('user=vka_test connect_timeout=3 dbname=test_6c2e57cb3e454973b224612445ebafb2 host=/private/tmp/vka-pg-ct2039ed/socke...h.ResearchRepository object at 0x10c64d910>, <vka_core.authorized_chat.AuthorizedChatRepository object at 0x10b089ed0>)
+
+    def test_automatic_research_extended_pg_owner_scope_isolation_and_purge(env):
+        dsn, privacy, research, chat = env
+        started, revision, first = ask(env, "相同私有问题")
+        for owner, topic in ((OWNER, "other"), ("other", TOPIC)):
+            assert research.response_run(owner, topic, first["response_id"])["run"] is None
+            _, _, other = ask(env, "相同私有问题", owner, topic)
+            assert other["decision"] == "queued"
+            assert other["collection"]["task_id"] != first["collection"]["task_id"]
+        late, late_revision = begin(chat, "等待清除的私有问题")
+        preview = privacy.preview(OWNER, TOPIC)
+        privacy.purge(OWNER, TOPIC, str(uuid4()), preview["confirmation_sha256"], TOPIC, True)
+        for table in ("vka_research.runs", "vka_research.policies"):
+            assert sql(
+                dsn, f"SELECT count(*) FROM {table} WHERE owner_id=%s AND scope_id=%s", (OWNER, TOPIC)
+            ) == [(0,)]
+            assert sql(dsn, f"SELECT count(*) FROM {table}") == [(2,)]
+        assert sql(
+            dsn, "SELECT count(*) FROM vka_queue.tasks WHERE id=%s", (first["collection"]["task_id"],)
+        ) == [(0,)]
+>       assert sql(
+            dsn,
+            "SELECT question,state FROM vka_chat.responses WHERE response_id=%s",
+            (started["response"]["response_id"],),
+        ) == [("", "cancelled")]
+E       AssertionError: assert [('', 'succeeded')] == [('', 'cancelled')]
+E         
+E         At index 0 diff: ('', 'succeeded') != ('', 'cancelled')
+E         Use -v to get more diff
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_automatic_research_extended_pg.py:221: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/test_automatic_research_extended_pg.py::test_automatic_research_extended_pg_owner_scope_isolation_and_purge
+================= 1 failed, 4 passed, 449 deselected in 2.02s ==================

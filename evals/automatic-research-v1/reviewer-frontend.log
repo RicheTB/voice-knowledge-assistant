@@ -1,0 +1,19 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+ ❯ ../../evals/automatic-research-v1/reviewer-boundary.test.tsx (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../evals/automatic-research-v1/reviewer-boundary.test.tsx [ ../../evals/automatic-research-v1/reviewer-boundary.test.tsx ]
+Error: Cannot find module '/@fs/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/automatic-research-v1/reviewer-boundary.test.tsx'
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  01:10:58
+   Duration  640ms (environment 86%, setup 13%, transform 1%)
+
+
+EXIT_STATUS=1

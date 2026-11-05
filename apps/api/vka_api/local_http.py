@@ -197,7 +197,7 @@ class LocalHTTP:
             if public_shell and body:
                 await reject(400, "unexpected_body")
                 return
-            if body and scope["method"] == "POST" and not source_upload:
+            if body and scope["method"] in {"POST", "PUT", "PATCH"} and not source_upload:
                 media = headers.get(b"content-type", b"").split(b";", 1)[0].strip().lower()
                 if media != b"application/json":
                     await reject(415, "unsupported_media_type")

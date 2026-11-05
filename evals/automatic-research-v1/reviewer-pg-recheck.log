@@ -1,0 +1,119 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 463 items / 449 deselected / 14 selected
+
+evals/automatic-research-v1/reviewer-empty-pg.py FEE                     [ 21%]
+tests/integration/test_automatic_research_extended_pg.py ......          [ 64%]
+tests/integration/test_automatic_research_pg.py .....                    [100%]
+
+==================================== ERRORS ====================================
+_ ERROR at setup of test_first_upload_between_empty_check_and_finish_is_rejected _
+
+dsn = 'user=vka_test connect_timeout=3 dbname=test_a1c59fa8926e4d029a0d7b97630e17c8 host=/private/tmp/vka-pg-ardc8kzv/socket'
+
+    @pytest.fixture
+    def scenario(dsn):
+        source = SourceRepository(dsn)
+        source.migrate()
+        chat = AuthorizedChatRepository(dsn)
+>       chat.migrate()
+
+evals/automatic-research-v1/reviewer-empty-pg.py:51: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+packages/core/vka_core/billing.py:216: in migrate
+    with self._transaction() as conn:
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/contextlib.py:158: in __exit__
+    self.gen.throw(typ, value, traceback)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.authorized_chat.AuthorizedChatRepository object at 0x10be83990>
+
+    @contextmanager
+    def _transaction(self):
+        try:
+            with super()._transaction() as conn:
+                yield conn
+        except BillingError:
+            raise
+        except ChatError as exc:
+>           raise BillingError(exc.code) from None
+E           vka_core.billing.BillingError: operation_failed
+
+packages/core/vka_core/billing.py:202: BillingError
+_ ERROR at setup of test_auto_collection_itself_does_not_invalidate_delivery_but_later_upload_does _
+
+dsn = 'user=vka_test connect_timeout=3 dbname=test_26061b464eda437ba79b42f0eccf0cb3 host=/private/tmp/vka-pg-ardc8kzv/socket'
+
+    @pytest.fixture
+    def scenario(dsn):
+        source = SourceRepository(dsn)
+        source.migrate()
+        chat = AuthorizedChatRepository(dsn)
+>       chat.migrate()
+
+evals/automatic-research-v1/reviewer-empty-pg.py:51: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+packages/core/vka_core/billing.py:216: in migrate
+    with self._transaction() as conn:
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/contextlib.py:158: in __exit__
+    self.gen.throw(typ, value, traceback)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.authorized_chat.AuthorizedChatRepository object at 0x10ad11fd0>
+
+    @contextmanager
+    def _transaction(self):
+        try:
+            with super()._transaction() as conn:
+                yield conn
+        except BillingError:
+            raise
+        except ChatError as exc:
+>           raise BillingError(exc.code) from None
+E           vka_core.billing.BillingError: operation_failed
+
+packages/core/vka_core/billing.py:202: BillingError
+=================================== FAILURES ===================================
+_____________ test_first_upload_invalidates_previously_empty_topic _____________
+
+dsn = 'user=vka_test connect_timeout=3 dbname=test_e0fb99f211fc47c1837e03c4bedfadec host=/private/tmp/vka-pg-ardc8kzv/socket'
+
+    def test_first_upload_invalidates_previously_empty_topic(dsn):
+        source = SourceRepository(dsn)
+        source.migrate()
+        chat = AuthorizedChatRepository(dsn)
+>       chat.migrate()
+
+evals/automatic-research-v1/reviewer-empty-pg.py:36: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+packages/core/vka_core/billing.py:216: in migrate
+    with self._transaction() as conn:
+../../../.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/contextlib.py:158: in __exit__
+    self.gen.throw(typ, value, traceback)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.authorized_chat.AuthorizedChatRepository object at 0x10b917710>
+
+    @contextmanager
+    def _transaction(self):
+        try:
+            with super()._transaction() as conn:
+                yield conn
+        except BillingError:
+            raise
+        except ChatError as exc:
+>           raise BillingError(exc.code) from None
+E           vka_core.billing.BillingError: operation_failed
+
+packages/core/vka_core/billing.py:202: BillingError
+=========================== short test summary info ============================
+ERROR evals/automatic-research-v1/reviewer-empty-pg.py::test_first_upload_between_empty_check_and_finish_is_rejected
+ERROR evals/automatic-research-v1/reviewer-empty-pg.py::test_auto_collection_itself_does_not_invalidate_delivery_but_later_upload_does
+FAILED evals/automatic-research-v1/reviewer-empty-pg.py::test_first_upload_invalidates_previously_empty_topic
+============ 1 failed, 11 passed, 449 deselected, 2 errors in 3.52s ============
+
+EXIT_STATUS=1

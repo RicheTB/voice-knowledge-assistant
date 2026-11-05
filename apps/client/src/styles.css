@@ -1193,3 +1193,11 @@ details p {
 .source-panel .notice,.source-panel .field-help,.source-panel h3 { overflow-wrap:anywhere; }
 .source-panel .notice p { margin:4px 0; }
 
+
+.research-panel fieldset { border: 0; padding: 0; margin: 1.25rem 0; min-width: 0; }
+.research-limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 0 1rem; }
+.research-budget, .research-preview, .research-run, .research-outcome { margin: 1rem 0; padding: 1rem; border: 1px solid var(--line, #d7dedb); border-radius: 12px; overflow-wrap: anywhere; }
+.research-preview { background: var(--surface, #f5f7f4); }
+.research-budget p, .research-run p { margin: .5rem 0; }
+.research-outcome .section-heading { flex-wrap: wrap; gap: .5rem; }
+.research-run > button { margin: .4rem .5rem .2rem 0; }

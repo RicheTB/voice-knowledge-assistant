@@ -1,0 +1,177 @@
+DEV023 frontend author; actual model gpt-6.1-sol high (per assignment).
+Base 6bbe36bfb14717f48482de4e855fb8bd0b696b42; task/DEV-023-bounded-research.
+No install/branch/commit; synthetic fetch only; browser acceptance owned by coordinator.
+Initial command (repo cwd): PATH=/private/tmp/vka-node24/node-v24.22.2-darwin-arm64/bin:$PATH npm run typecheck --prefix apps/client
+Exit 1:
+src/ChatPanel.tsx(261,163): TS2322: accidental onOpenResearch prop on ChatResult unsupported.
+src/ResearchPanel.tsx(6,71): TS2305: source-contracts has no exported sourceErrorMessage.
+Fixed: keep navigation on ResearchOutcome/ChatConversation only; use existing sourceError export.
+Subsequent commands and full output below.
+
+$ node --version
+CWD: apps/client; pinned Node24 PATH
+v24.22.2
+
+EXIT 0
+
+$ npm run typecheck
+CWD: apps/client; pinned Node24 PATH
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+
+EXIT 0
+
+$ npm test -- src/research.test.tsx
+CWD: apps/client; pinned Node24 PATH
+
+> vka-local-workspace@0.0.0 test
+> vitest run src/research.test.tsx
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+(node:49292) TimeoutOverflowWarning: 126299035744 does not fit into a 32-bit signed integer.
+Timeout duration was set to 1.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  1 passed (1)
+      Tests  98 passed (98)
+   Start at  00:56:03
+   Duration  1.12s (environment 46%, tests 38%, transform 7%, setup 6%, import 2%)
+
+
+EXIT 0
+
+$ npm test
+CWD: apps/client; pinned Node24 PATH
+
+> vka-local-workspace@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  16 passed (16)
+      Tests  401 passed (401)
+   Start at  00:56:37
+   Duration  5.23s (tests 63%, environment 29%, setup 4%, transform 2%, import 1%)
+
+Environment  jsdom was created 16 times · 12.42s total, 29% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+EXIT 0
+
+$ npm test -- src/research.test.tsx
+CWD: apps/client; pinned Node24 PATH
+
+> vka-local-workspace@0.0.0 test
+> vitest run src/research.test.tsx
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  1 passed (1)
+      Tests  101 passed (101)
+   Start at  00:57:46
+   Duration  1.09s (environment 47%, tests 39%, setup 6%, transform 6%, import 2%)
+
+
+EXIT 0
+
+$ npm run build -- --outDir /private/tmp/vka-dev023-frontend-dist
+CWD: apps/client; pinned Node24 PATH
+
+> vka-local-workspace@0.0.0 build
+> npm run typecheck && vite build --outDir /private/tmp/vka-dev023-frontend-dist
+
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 40 modules transformed.
+
+(!) outDir /private/tmp/vka-dev023-frontend-dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../../../../../../private/tmp/vka-dev023-frontend-dist/index.html                   0.47 kB │ gzip:   0.33 kB
+../../../../../../../private/tmp/vka-dev023-frontend-dist/assets/index-CHeVhgKr.css   17.77 kB │ gzip:   4.78 kB
+../../../../../../../private/tmp/vka-dev023-frontend-dist/assets/index-Dd6nPuP4.js   361.97 kB │ gzip: 113.33 kB
+
+✓ built in 108ms
+
+EXIT 0
+
+$ npm test
+CWD: apps/client; pinned Node24 PATH
+
+> vka-local-workspace@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  16 passed (16)
+      Tests  405 passed (405)
+   Start at  00:58:44
+   Duration  4.93s (tests 65%, environment 27%, setup 4%, transform 2%, import 1%)
+
+Environment  jsdom was created 16 times · 10.65s total, 27% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+EXIT 0
+
+$ npm run build -- --outDir /private/tmp/vka-dev023-frontend-final-dist
+CWD: apps/client; pinned Node24 PATH
+
+> vka-local-workspace@0.0.0 build
+> npm run typecheck && vite build --outDir /private/tmp/vka-dev023-frontend-final-dist
+
+
+> vka-local-workspace@0.0.0 typecheck
+> tsc --noEmit
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 40 modules transformed.
+
+(!) outDir /private/tmp/vka-dev023-frontend-final-dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../../../../../../private/tmp/vka-dev023-frontend-final-dist/index.html                   0.47 kB │ gzip:   0.33 kB
+../../../../../../../private/tmp/vka-dev023-frontend-final-dist/assets/index-CHeVhgKr.css   17.77 kB │ gzip:   4.78 kB
+../../../../../../../private/tmp/vka-dev023-frontend-final-dist/assets/index-BxomVALC.js   362.14 kB │ gzip: 113.39 kB
+
+✓ built in 104ms
+
+EXIT 0
+
+$ git diff --check -- apps/client/src/ChatPanel.tsx apps/client/src/Workspace.tsx apps/client/src/styles.css
+EXIT 0 (no output)
+
+Exploratory read failure: rg packages/vka_core/*research* apps/api/src/vka_api/*research*
+EXIT 1: zsh: no matches found: packages/vka_core/*research*
+Corrected read: packages/core/vka_core/research.py
+
+Final owned source SHA256 and whitespace scan (Python hashlib/line scan):
+c34e89a44b2d4639f282147c735906315d331afbba3904f8cf22cea1083b22fb  apps/client/src/ResearchPanel.tsx
+dbe6bb12439e8324d1467c46b58984826d1ea562abc6dca72b4370c68f788d0f  apps/client/src/research-contracts.ts
+4102632ca5e86d9e288af88f02f084fd101bd374bcd2d972d10902e45fb49eb1  apps/client/src/research.test.tsx
+76667bbee546a51df6d7f03da1f1ee7ba38ce0f5783de97f0c7bf8174ed6e65e  apps/client/src/Workspace.tsx
+018ea9dab815ace3e7949c36f8b69458a696310a8766ac2024596856c1a1457b  apps/client/src/ChatPanel.tsx
+7eca3c3cac3d79ba5b2aa8fc790c770fe3c853b0d87aa9e8afef089d70f1ea37  apps/client/src/styles.css
+PASS: all six owned source files have no trailing whitespace.

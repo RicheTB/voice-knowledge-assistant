@@ -1,0 +1,13 @@
+{
+  "action": "remove_exact_unattached_test_initdb_segment",
+  "id": 1835038,
+  "key": "0x02670e7e",
+  "creator_pid": 50708,
+  "ctime_local": "2026-11-06 01:07:11",
+  "nattch": 0,
+  "bytes": 56,
+  "owner": "zyb",
+  "provenance": "main-pg-initial.log created 2026-11-06 01:07:10.941172; failed sandbox initdb ended 01:07:11.806650; current creator absent and LPID0; no active attachments",
+  "before_row": "m 1835038 0x02670e7e --rw-------      zyb    staff      zyb    staff      0     56  50708      0 no-entry no-entry  1:07:11",
+  "result": "removed"
+}

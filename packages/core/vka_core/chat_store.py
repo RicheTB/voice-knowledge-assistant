@@ -516,7 +516,11 @@ class ChatRepository(QueueRepository):
                 "assistant",
                 result["answer"],
             )
+            self._after_finish(conn, owner, topic, response_id)
             return True
+
+    def _after_finish(self, conn, owner, topic, response_id):
+        """Optional local scheduling in this transaction; never external IO."""
 
     def _finish_guard(self, conn, owner, topic, response_id, result):
         """Called under the owner/scope locks; public chat adds its billing/grant check."""

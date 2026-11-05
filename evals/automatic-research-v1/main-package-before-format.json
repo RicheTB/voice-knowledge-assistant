@@ -1,0 +1,16 @@
+{
+  "wheel": "voice_knowledge_assistant-0.21.0-py3-none-any.whl",
+  "sha256": "e2485d2e9eb58149dee96b8e607ccbe8563b5e52dd17eb0bbdb47d16a1aaed31",
+  "source_matches": [
+    "packages/core/vka_core/research.py",
+    "packages/core/vka_core/sql/006_automatic_research.sql",
+    "packages/core/vka_core/authorized_chat.py",
+    "packages/core/vka_core/grounded_chat.py",
+    "packages/core/vka_core/chat_store.py",
+    "packages/core/vka_core/privacy.py",
+    "apps/api/vka_api/research_routes.py",
+    "apps/api/vka_api/local_http.py",
+    "apps/api/vka_api/main.py"
+  ],
+  "fresh_install": false
+}
