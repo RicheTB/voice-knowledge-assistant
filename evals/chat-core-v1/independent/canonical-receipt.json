@@ -1,0 +1,53 @@
+{
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/private/tmp/vka-dev012-review/pytest-canonical-review",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_agent_runtime.py",
+    "/private/tmp/vka-dev012-review/test_independent_sdk.py",
+    "/private/tmp/vka-dev012-review/test_independent_cli.py",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_chat_cli.py",
+    "--tb=short"
+  ],
+  "cwd": "/private/tmp/vka-dev012-review",
+  "environment": {
+    "PATH": "/usr/bin:/bin",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "TMPDIR": "/private/tmp/vka-dev012-review",
+    "PYTHONPATH": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core"
+  },
+  "exit_code": 0,
+  "before": {
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/agent_runtime.py": "76f3f1bd0c661878632008df1c94d2f6b99e1e6d0b77800d08596465436749d3",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_agent_runtime.py": "825c1ffdd79a17fb6d05c887efe04abc3e847ca18650576f73e891453f697f5c",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/docs/agents-runtime.md": "0cd446c992b26d2401ad1b533984cfd16f22be0bb88b46288007f3e86464fa86",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_cli.py": "c0064bb3ae632cf2b3c99cb4cac30146383627020d575f249767df8f442876a5",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_chat_cli.py": "b7075cf8515cde3b2d807a0b6cf8500e4af32e6039cab6a666225e289676b14c",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/grounded_chat.py": "f7ea097d0683acd87b38a53e46ca5ffb0827baf828b0849226c72bd0e9c4a379",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_contracts.py": "45ca8d552c77b80614de9464989331b989ce59e83f035be84a849fb05b126c2b",
+    "/private/tmp/vka-dev012-review/test_independent_sdk.py": "f599d8e149c1d1ad7e60c57c4d8f5d2a38e3d14afa142206d86bb07b495a5b03",
+    "/private/tmp/vka-dev012-review/test_independent_cli.py": "d20a141872e1d64b5aec168a349632cd5d737c31a69c37c6acbd5472981bb9a6",
+    "/private/tmp/vka-dev012-review/test_independent_core.py": "f05521d9d5812ad547f0e20ac3051e303fc88b4c96e6be5cc703c17a990c0916"
+  },
+  "after": {
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/agent_runtime.py": "76f3f1bd0c661878632008df1c94d2f6b99e1e6d0b77800d08596465436749d3",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_agent_runtime.py": "825c1ffdd79a17fb6d05c887efe04abc3e847ca18650576f73e891453f697f5c",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/docs/agents-runtime.md": "0cd446c992b26d2401ad1b533984cfd16f22be0bb88b46288007f3e86464fa86",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_cli.py": "c0064bb3ae632cf2b3c99cb4cac30146383627020d575f249767df8f442876a5",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_chat_cli.py": "b7075cf8515cde3b2d807a0b6cf8500e4af32e6039cab6a666225e289676b14c",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/grounded_chat.py": "f7ea097d0683acd87b38a53e46ca5ffb0827baf828b0849226c72bd0e9c4a379",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/chat_contracts.py": "45ca8d552c77b80614de9464989331b989ce59e83f035be84a849fb05b126c2b",
+    "/private/tmp/vka-dev012-review/test_independent_sdk.py": "f599d8e149c1d1ad7e60c57c4d8f5d2a38e3d14afa142206d86bb07b495a5b03",
+    "/private/tmp/vka-dev012-review/test_independent_cli.py": "d20a141872e1d64b5aec168a349632cd5d737c31a69c37c6acbd5472981bb9a6",
+    "/private/tmp/vka-dev012-review/test_independent_core.py": "f05521d9d5812ad547f0e20ac3051e303fc88b4c96e6be5cc703c17a990c0916"
+  },
+  "source_and_probes_stable_during_run": true,
+  "real_provider_called": false,
+  "synthetic_inputs_only": true,
+  "network_guard": "socket.connect, getaddrinfo, default AsyncHTTPTransport forbidden by SDK test fixtures"
+}

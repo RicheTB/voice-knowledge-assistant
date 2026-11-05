@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/private/tmp/vka-dev012-package-check.py", line 17, in <module>
+    subprocess.run(['uv','pip','install','--offline','--python',str(py),str(wheel)],env=env,check=True,capture_output=True)
+  File "/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['uv', 'pip', 'install', '--offline', '--python', '/private/tmp/vka-dev012-package-jw44e50m/venv/bin/python', '/Users/zyb/Desktop/mcp/voice-knowledge-assistant/dist/voice_knowledge_assistant-0.13.0-py3-none-any.whl']' returned non-zero exit status 1.

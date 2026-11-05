@@ -1,5 +1,13 @@
 # 版本记录
 
+## v0.13.0 — 2026-11-05 — DEV012证据问答与持久对话核心
+
+- 新增独立显式chat迁移、完整文本历史、单会话在途/同key幂等、取消/过期、显式profile/topic记忆版本与忘记后上下文失效。CLI管理和历史导出使用独占0600文件，不打印正文。
+- 固定openai-agents0.24.0，实际Agent/Runner/ChatCompletions适配；显式DeepSeek端点/模型、禁trace/重试/工具、响应和usage限界，资料只作数据。核心校验引用连续原文，交付前双重重验scope snapshot与记忆revision。
+- 本票验证以真实SDK+合成HTTP和真实PG为工程证据，非真实DeepSeek或回答质量放行。网页聊天/流恢复与外发授权/费用账本由DEV013承接，不开放无授权模型API；签收和准确结果见DEV012任务票。
+- 修复resolve等待期间撤销仍外发、begin提交时取消遗留running、忘记后旧key重放三项竞态；纳入13项独立离线与4项真实PG回归，保留初轮失败。最终主2067离线/209PG通过（4专用Redis跳过）、41包资源及9CLI/API启停通过；独立最终签收见任务票。
+- 主Codex编排/CLI/集成，Hilbert持久层，Parfit SDK，Euler独立复核；实际调用和变更归属写共享参与记录。夜间计划见docs/OVERNIGHT-MVP.md，任务完成自动推进下一阶段。
+
 ## v0.12.0 — 2026-11-05 — DEV011本机Web工作区
 
 - 工程及独立冻结签收PASS，交付入口[PR9](https://github.com/RicheTB/voice-knowledge-assistant/pull/9)；DEV011票v1.0.0与最终签收原件已纳仓，两成员已关闭。合并状态以GitHub/basic-book发布回执为准。

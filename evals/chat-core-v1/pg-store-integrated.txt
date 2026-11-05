@@ -1,0 +1,40 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+============================= test session starts ==============================
+platform darwin -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 209 items
+
+tests/integration/test_cache_independent_redis.py ssss                   [  1%]
+tests/integration/test_chat_store_pg.py ................................ [ 17%]
+....                                                                     [ 19%]
+tests/integration/test_grounded_chat_pg.py .....                         [ 21%]
+tests/integration/test_http_independent_pg.py ...                        [ 22%]
+tests/integration/test_hybrid_independent_pg.py .......                  [ 26%]
+tests/integration/test_hybrid_pg.py ..                                   [ 27%]
+tests/integration/test_import_cli_pg.py ..                               [ 28%]
+tests/integration/test_import_http_pg.py .....                           [ 30%]
+tests/integration/test_import_independent_pg.py ...                      [ 32%]
+tests/integration/test_import_jobs_pg.py .....................           [ 42%]
+tests/integration/test_import_remaining_boundaries_pg.py ...             [ 43%]
+tests/integration/test_index_cli_pg.py ..                                [ 44%]
+tests/integration/test_index_lifecycle_pg.py .............               [ 50%]
+tests/integration/test_index_review_pg.py .....                          [ 53%]
+tests/integration/test_queue.py .........................                [ 65%]
+tests/integration/test_queue_cli.py ..                                   [ 66%]
+tests/integration/test_queue_review.py ....                              [ 67%]
+tests/integration/test_search_independent_pg.py .............            [ 74%]
+tests/integration/test_search_snapshot_pg.py ...........                 [ 79%]
+tests/integration/test_vector_cli_pg.py .                                [ 79%]
+tests/integration/test_vector_store_pg.py .............................. [ 94%]
+......                                                                   [ 97%]
+tests/integration/test_workspace_independent_pg.py ...                   [ 98%]
+tests/integration/test_workspace_pg.py ...                               [100%]
+
+=========================== short test summary info ============================
+SKIPPED [2] tests/integration/test_cache_independent_redis.py:59: main agent must provide dedicated synthetic Redis socket
+SKIPPED [1] tests/integration/test_cache_independent_redis.py:68: main agent must provide dedicated synthetic Redis socket
+SKIPPED [1] tests/integration/test_cache_independent_redis.py:84: main agent must provide dedicated synthetic Redis socket
+======================= 205 passed, 4 skipped in 42.57s ========================
+PASS: restart retained queued task and stable event IDs

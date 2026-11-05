@@ -1,0 +1,59 @@
+# 持久对话、记忆与证据问答核心
+
+版本v1.1.0，2026-11-05，Codex。DEV012提供内部核心与本机管理CLI；当前网页仍是DEV011证据工作区。下一票才开放聊天API/页面，并先接授权与费用账本。验收真源docs/tasks/DEV-012.md；夜间整体目标不因本票完成而缩小。
+
+## 数据与运行路径
+
+`vka_chat`独立迁移只接受项目显式DSN；已有vector主题是会话父级。迁移不自动执行，不修改历史queue/vector迁移，不操作其他用户库。完整user/assistant文本按单调seq保存在PG；状态为running/succeeded/failed/cancelled，终态不可复活。相同会话/key和问题返回既有response，改问题冲突，同会话第二在途请求busy。
+
+调用顺序：持久user/response→最近6个有效轮次和显式记忆→当前主题检索→有界提示→来源/记忆重验→实际SDK单次调用→JSON/引用原文校验→再次resolve→PG同scope锁核对snapshot及context revision→assistant和成功状态同事务落库。任何变化丢弃迟到正文，已取消response不被恢复成成功。过期running由显式恢复命令标process_interrupted，不重发模型请求。
+
+提示最多30,000 UTF-8字节，当前问题和证据优先，记忆及历史有界；被截断时记录context_limited，不假装完整记住。短追问可带上一用户问题辅助本地检索，最多256字符；该确定性改写不调用外部搜索。答案引用只有本次chunk_id与其连续原文允许，服务端补版本/来源/字符span。机械匹配不能证明完整蕴含，真实拒答/忠实度仍须单独评测。
+
+记忆只有用户显式写入的topic/profile条目，key及expected_version控制链头纠错；profile不由主题自动晋升。纠错、删除记忆或删除会话会推进owner上下文revision，旧轮次保守退出模型上下文。引用资料snapshot失效时保守清空相关旧轮次，避免用户旧消息重新携带已忘内容；完整历史是审计路径，不直接无限拼入提示。当前未实现LLM摘要；后续若增加摘要必须保留依赖版本与失效条件。
+
+## 本机管理CLI
+
+先由已有项目启动方式显式配置VKA_DATABASE_URL。所有输出必须是未存在的文件，创建权限0600，不覆盖或跟随同名符号链接。输入JSON使用本机文件，避免把记忆/标题正文放在shell历史参数中。以下ID和路径均为占位示例，不自动执行：
+
+```sh
+vka-chat migrate --output /private/tmp/chat-migrate-new.json
+vka-chat create --owner-id local --topic-id YOUR_TOPIC --conversation-id YOUR_UUID \
+  --input /private/tmp/title.json --output /private/tmp/conversation-new.json
+vka-chat history --owner-id local --topic-id YOUR_TOPIC --conversation-id YOUR_UUID \
+  --after 0 --output /private/tmp/history-new.json
+vka-chat memory-put --owner-id local --topic-id YOUR_TOPIC \
+  --input /private/tmp/memory.json --output /private/tmp/memory-new.json
+vka-chat memory-list --owner-id local --output /private/tmp/profile-new.json
+vka-chat recover --owner-id local --output /private/tmp/recover-new.json
+```
+
+title.json恰为`{"title":"本次对话"}`；memory.json恰为`{"key":"style","value":"简洁中文","expected_version":0}`。省略memory命令的topic-id代表显式操作跨主题profile；更新使用已读版本。memory-delete输入只含key/expected_version。history最多50条并返回next_after；list最多50会话。取消/get通过response-id，删除会话通过conversation-id。CLI没有模型调用命令。
+
+退出0表示回执已写；2表示输入/配置/操作失败（DB提交结果可能未知）；3表示写入已提交但回执失败。收到2/3先读取当前状态，不盲改key或expected_version。与真实收费有关的unknown结算由下一票账本负责；取消不等于供应商未收费。
+
+## 启用与回退
+
+现有HTTP/Web行为不自动启用chat，也不会读取模型凭据或运行SDK。适配器细节及实际版本见[agents-runtime.md](agents-runtime.md)。关停后续chat入口即可回到原workspace，保留chat表/历史，不DROP、不清库。
+
+## 版本记录
+
+|版本|日期|作者|内容|
+|---|---|---|---|
+|v1.0.0|2026-11-05|Codex|记录对话/记忆核心、CLI操作、证据与隐私边界及后续接线|
+|v1.1.0|2026-11-05|Codex|补调用前撤销、begin取消收束和旧key重放重验语义，以及正式回归/包验证入口|
+
+## 并发与复现
+
+调用前resolve返回后再次核对response状态及context revision/snapshot；旧key重放也在引用resolve返回后复验，避免等待期间忘记/取消已提交却继续外发或交付旧正文。begin在独立线程事务中执行：协程取消后等待本次begin完成，仅清理本次created=true的response/token；重复取消也保持本地slot直到清理结束，不改其他写者的幂等response。
+
+这些检查关闭已确认的等待窗口，不能代替下一票同owner/scope锁内的持久外发准入。完整回归见evals/chat-core-v1/README.md；独立探针已纳入tests/test_chat_independent_core.py、test_chat_cancel_settle.py和integration/test_chat_independent_pg.py。模型为实际SDK加明确MockTransport，PG是真实自建隔离集群。
+
+```sh
+.venv/bin/python -m pytest tests --ignore=tests/integration -q
+.venv/bin/python scripts/test_pg_queue.py
+uv build --offline
+.venv/bin/python scripts/verify_chat_package.py --report /absolute/new-package-report.json
+```
+
+包校验脚本从uv.lock导出无开发依赖集合，在新临时环境离线安装已构建0.13.0 wheel，核对源码/SQL资源，执行9个CLI help、离线Worker及API启停。需要已有uv依赖缓存和本机loopback权限；不启动聊天API或供应商请求。
