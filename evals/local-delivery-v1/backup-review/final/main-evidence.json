@@ -1,0 +1,56 @@
+{
+  "path": "/private/tmp/vka-dev015-main/backup-bge-format2.json",
+  "sha256": "abb4cb31d58fd9753a845ff514dc4ac4a4fa5fef1fb4d981ba06b86fcc521029",
+  "evidence_owner": "main coordinator, read-only report inspection by reviewer; not independently rerun by reviewer",
+  "script_sha256": "10dbd7cf681e110bc0658fdd77a414bda15a1284af4ddbfc1cf61f48f4f30cc7",
+  "snapshot_helper_sha256": "7744e6b6f12186315e8135a61dbf29cf7d20ae6e27cf36b7813ffb6c0802ec49",
+  "status": "passed",
+  "stage": "complete",
+  "restore": {
+    "all_table_contents_equal": true,
+    "base_vectors": "synthetic_unit_vectors_not_BGE",
+    "content_encoding": "postgres_to_jsonb_text",
+    "dispatching_reserved_microusd": 20,
+    "late_upload_to_deleted_source_rejected": true,
+    "old_index_search_and_resolve_equal": true,
+    "original_bytes_equal": true,
+    "public_repository_reads_equal": true,
+    "reserved_microusd": 40,
+    "schema_catalog_equal": true,
+    "sequence_count": 2,
+    "sequence_state_equal": true,
+    "spent_microusd": 8,
+    "status": "passed",
+    "tombstones_not_resurrected": true,
+    "unfinished_calls_not_redispatched": true,
+    "unknown_reserved_microusd": 20
+  },
+  "rebuild": {
+    "assets": {
+      "file_count": 7,
+      "total_bytes": 2284696739
+    },
+    "assets_sha256": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b",
+    "chunks": 1,
+    "coverage": "all_restored_live_facts",
+    "model_approval": false,
+    "model_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "old_chat_delivery_snapshot_invalidated": true,
+    "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+    "search_and_resolve": true,
+    "seconds": 3.434,
+    "sources": 1,
+    "status": "passed"
+  },
+  "cleanup": {
+    "source": {
+      "directory_removed": true,
+      "stopped": true
+    },
+    "target": {
+      "directory_removed": true,
+      "stopped": true
+    }
+  },
+  "main_stack_and_71_checks": "user reported; not executed by this A/helper reviewer"
+}

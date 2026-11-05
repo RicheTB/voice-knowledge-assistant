@@ -1,0 +1,179 @@
+{
+  "mode": "base",
+  "script_sha256": "10dbd7cf681e110bc0658fdd77a414bda15a1284af4ddbfc1cf61f48f4f30cc7",
+  "helper_sha256": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5",
+  "source": {
+    "raw_operation_triggers": [
+      [
+        "RI_ConstraintTrigger_a_17251",
+        "O",
+        false,
+        false,
+        "receipts_operation_id_fkey",
+        "\"RI_FKey_noaction_del\"()",
+        9
+      ],
+      [
+        "RI_ConstraintTrigger_a_17252",
+        "O",
+        false,
+        false,
+        "receipts_operation_id_fkey",
+        "\"RI_FKey_noaction_upd\"()",
+        17
+      ],
+      [
+        "RI_ConstraintTrigger_c_17222",
+        "O",
+        false,
+        false,
+        "operations_response_id_fkey",
+        "\"RI_FKey_check_ins\"()",
+        5
+      ],
+      [
+        "RI_ConstraintTrigger_c_17223",
+        "O",
+        false,
+        false,
+        "operations_response_id_fkey",
+        "\"RI_FKey_check_upd\"()",
+        17
+      ],
+      [
+        "RI_ConstraintTrigger_c_17227",
+        "O",
+        false,
+        false,
+        "operations_owner_id_topic_id_fkey",
+        "\"RI_FKey_check_ins\"()",
+        5
+      ],
+      [
+        "RI_ConstraintTrigger_c_17228",
+        "O",
+        false,
+        false,
+        "operations_owner_id_topic_id_fkey",
+        "\"RI_FKey_check_upd\"()",
+        17
+      ],
+      [
+        "RI_ConstraintTrigger_c_17232",
+        "O",
+        false,
+        false,
+        "operations_owner_id_month_fkey",
+        "\"RI_FKey_check_ins\"()",
+        5
+      ],
+      [
+        "RI_ConstraintTrigger_c_17233",
+        "O",
+        false,
+        false,
+        "operations_owner_id_month_fkey",
+        "\"RI_FKey_check_upd\"()",
+        17
+      ]
+    ],
+    "raw_check": "CHECK ((((stream_seq >= 0) AND (stream_seq <= 512)) AND ((batch_seq >= 0) AND (batch_seq <= stream_seq))))"
+  },
+  "restored": {
+    "raw_operation_triggers": [
+      [
+        "RI_ConstraintTrigger_a_17171",
+        "O",
+        false,
+        false,
+        "receipts_operation_id_fkey",
+        "\"RI_FKey_noaction_del\"()",
+        9
+      ],
+      [
+        "RI_ConstraintTrigger_a_17172",
+        "O",
+        false,
+        false,
+        "receipts_operation_id_fkey",
+        "\"RI_FKey_noaction_upd\"()",
+        17
+      ],
+      [
+        "RI_ConstraintTrigger_c_17158",
+        "O",
+        false,
+        false,
+        "operations_owner_id_month_fkey",
+        "\"RI_FKey_check_ins\"()",
+        5
+      ],
+      [
+        "RI_ConstraintTrigger_c_17159",
+        "O",
+        false,
+        false,
+        "operations_owner_id_month_fkey",
+        "\"RI_FKey_check_upd\"()",
+        17
+      ],
+      [
+        "RI_ConstraintTrigger_c_17163",
+        "O",
+        false,
+        false,
+        "operations_owner_id_topic_id_fkey",
+        "\"RI_FKey_check_ins\"()",
+        5
+      ],
+      [
+        "RI_ConstraintTrigger_c_17164",
+        "O",
+        false,
+        false,
+        "operations_owner_id_topic_id_fkey",
+        "\"RI_FKey_check_upd\"()",
+        17
+      ],
+      [
+        "RI_ConstraintTrigger_c_17168",
+        "O",
+        false,
+        false,
+        "operations_response_id_fkey",
+        "\"RI_FKey_check_ins\"()",
+        5
+      ],
+      [
+        "RI_ConstraintTrigger_c_17169",
+        "O",
+        false,
+        false,
+        "operations_response_id_fkey",
+        "\"RI_FKey_check_upd\"()",
+        17
+      ]
+    ],
+    "raw_check": "CHECK (((stream_seq >= 0) AND (stream_seq <= 512) AND ((batch_seq >= 0) AND (batch_seq <= stream_seq))))"
+  },
+  "roundtrip": {
+    "all_inventory_equal": true,
+    "catalog_equal": true,
+    "internal_triggers": {
+      "count": 128,
+      "sha256": "c28b9aa063e7410b9e444365143bef3eb00946d3ef759b2d0a72b3e3755eaea4"
+    },
+    "sequences": {
+      "vka_restore_probe.precision_id_seq": [
+        108,
+        true
+      ],
+      "vka_restore_probe.uncalled": [
+        700,
+        false
+      ]
+    },
+    "raw_check_different": true,
+    "raw_ri_names_different": true
+  }
+}

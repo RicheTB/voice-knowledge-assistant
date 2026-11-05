@@ -1,0 +1,5 @@
+{
+  "sentinel_exists_after": false,
+  "sentinel_after": null,
+  "pg_pidfile_present": false
+}

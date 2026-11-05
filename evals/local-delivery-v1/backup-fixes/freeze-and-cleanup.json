@@ -1,0 +1,192 @@
+{
+  "files": {
+    "scripts/verify_backup_restore.py": "10dbd7cf681e110bc0658fdd77a414bda15a1284af4ddbfc1cf61f48f4f30cc7",
+    "scripts/pg_snapshot.py": "7744e6b6f12186315e8135a61dbf29cf7d20ae6e27cf36b7813ffb6c0802ec49",
+    "tests/test_backup_restore_tool.py": "ab5afda8bbf8df519a53fc95051a089753cdf415c674f416332fd47a2c1589d1",
+    "tests/test_pg_snapshot.py": "78d1952d91fb9ca166e0fc0918ccb09ee89693075889212afac0cbcfaba5bbc9"
+  },
+  "reports": {
+    "base-first.json": {
+      "sha256": "2b1d7d39224f3d4eb35bd078570ecde179e5b00db523243209072e1971432294",
+      "status": "passed",
+      "stage": "complete",
+      "error_code": null,
+      "cleanup": {
+        "source": {
+          "directory_removed": true,
+          "stopped": true
+        },
+        "target": {
+          "directory_removed": true,
+          "stopped": true
+        }
+      }
+    },
+    "base-normalization.json": {
+      "sha256": "2c0fff7dd8b59ad7ee578ba0eb0dc10fa60ec2759e9cfcba543fb73b0d0f4851",
+      "status": "passed",
+      "stage": "complete",
+      "error_code": null,
+      "cleanup": {
+        "source": {
+          "directory_removed": true,
+          "stopped": true
+        },
+        "target": {
+          "directory_removed": true,
+          "stopped": true
+        }
+      }
+    },
+    "missing-constraint.json": {
+      "sha256": "50a47b085034e2049a11ecd79e24c97bff5f5e3ab204e1a4939c8e8f8a4894c6",
+      "status": "failed",
+      "stage": "restore_inventory_compare",
+      "error_code": "restored_inventory_mismatch",
+      "cleanup": {
+        "source": {
+          "directory_removed": true,
+          "stopped": true
+        },
+        "target": {
+          "directory_removed": true,
+          "stopped": true
+        }
+      }
+    },
+    "missing-index.json": {
+      "sha256": "f285c11023d012cf7bbd606fb99681ad53d5a60bf7270eb1aebda56965510a11",
+      "status": "failed",
+      "stage": "restore_inventory_compare",
+      "error_code": "restored_inventory_mismatch",
+      "cleanup": {
+        "source": {
+          "directory_removed": true,
+          "stopped": true
+        },
+        "target": {
+          "directory_removed": true,
+          "stopped": true
+        }
+      }
+    },
+    "missing-default.json": {
+      "sha256": "1458547d17d4d145071f67dcb91331658cb53511a0de6f2b866a60ff203eb889",
+      "status": "failed",
+      "stage": "restore_inventory_compare",
+      "error_code": "restored_inventory_mismatch",
+      "cleanup": {
+        "source": {
+          "directory_removed": true,
+          "stopped": true
+        },
+        "target": {
+          "directory_removed": true,
+          "stopped": true
+        }
+      }
+    },
+    "precision-changed.json": {
+      "sha256": "acf8102e90bd0a5d9ff3e64801a0b87cf25922b2d923ff0ad24a2386327cbbe1",
+      "status": "failed",
+      "stage": "restore_inventory_compare",
+      "error_code": "restored_inventory_mismatch",
+      "cleanup": {
+        "source": {
+          "directory_removed": true,
+          "stopped": true
+        },
+        "target": {
+          "directory_removed": true,
+          "stopped": true
+        }
+      }
+    }
+  },
+  "old_author_evidence_unchanged": true,
+  "owned_postmaster_pid_files": [],
+  "owned_pgdata_files": [],
+  "real_archive_files": [],
+  "synthetic_pytest_inputs": [
+    "/private/tmp/vka-dev015-backup-fixes/pytest-final/test_checksum_rejection_never_0/tampered.dump",
+    "/private/tmp/vka-dev015-backup-fixes/pytest-first/test_checksum_rejection_never_0/tampered.dump"
+  ],
+  "sequence_state": {
+    "vka_restore_probe.precision_id_seq": [
+      108,
+      true
+    ],
+    "vka_restore_probe.uncalled": [
+      700,
+      false
+    ]
+  },
+  "catalog": {
+    "excluded": [
+      "owner",
+      "acl"
+    ],
+    "normalization": "pg17-temp-check-fixed-point-v1",
+    "objects": {
+      "aggregates": {
+        "count": 4,
+        "sha256": "3c39f7df1c7f11fe99361dbf62041e79bd9ac47932e0d9365c584cc94dbaf6ed"
+      },
+      "columns": {
+        "count": 244,
+        "sha256": "db55c1aed0bcf05908283c377c3f65708e76084315bc8e8366429d8c4ecca3e3"
+      },
+      "constraints": {
+        "count": 156,
+        "sha256": "326d906de1baa24e516936bfd3f24fe6af4d63f3f94febf7783b59472a344e05"
+      },
+      "extensions": {
+        "count": 2,
+        "sha256": "8fc4dc3f2e66834463c78237f3709993b5ca35886b04e93707218a771ba683e6"
+      },
+      "functions": {
+        "count": 124,
+        "sha256": "ac526b07c84166496edc49becd206b5c1ad63176059c01c05985313a51472f39"
+      },
+      "indexes": {
+        "count": 63,
+        "sha256": "17dcd1210ed9262b2454a5cb2751431e2bcb88e43d35366239d271737031d929"
+      },
+      "inheritance": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "policies": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "relations": {
+        "count": 100,
+        "sha256": "fad9de00fd26d455504af1158d21196e75cf5e428b60fa09913746240eb3e435"
+      },
+      "rules": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "schemas": {
+        "count": 7,
+        "sha256": "4f42cfd941ffd0ff2c0a8802e265f8bfcefd1b0738c5d99745b5bf5e03c4e20c"
+      },
+      "sequences": {
+        "count": 2,
+        "sha256": "6619591a1d9cd93643a42781988114f3322c1f5f76fdc22689c292c61cb6d151"
+      },
+      "triggers": {
+        "count": 6,
+        "sha256": "946bde3d2eb7fe8b7a26763f60af01f403df6b4f9d65deab6da8a71d465b47e5"
+      },
+      "views": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "schema_version": 1,
+    "scope": "non_system_non_temporary_schemas",
+    "sha256": "35a193a9d2c1493f46fa73fcf4a0e055e751c7a7b3e9dd329f50d8122a4057cd"
+  }
+}

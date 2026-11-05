@@ -1,0 +1,8 @@
+{
+  "processes": {
+    "57823": "/opt/homebrew/Cellar/redis/8.10.2/bin/redis-server unixsocket:/private/tmp/vka-dev015-local-review/held/redis/cache.sock",
+    "57824": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python -I -B -m vka_api.main"
+  },
+  "sources_enabled": "false",
+  "text_key_absent": true
+}

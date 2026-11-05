@@ -1,0 +1,64 @@
+{
+  "current_source_sha256": {
+    "scripts/verify_backup_restore.py": "2703d62740aa0b07c50b9f81e36956f1c290ba728af593a54f97f34d181e858d",
+    "tests/test_backup_restore_tool.py": "9745b389cfffd5fe61fbbf55f79e35d92d73a63387e03075c8b84bb587ec8642"
+  },
+  "author_report_hashes_still_match_freeze": {
+    "base-final-poisoned.json": {
+      "actual": "70d8355c8c73a470f72f6c4e60ba2b9cd2ea0ace2ae724d3f0c1ab0fb292a76e",
+      "expected": "70d8355c8c73a470f72f6c4e60ba2b9cd2ea0ace2ae724d3f0c1ab0fb292a76e",
+      "match": true
+    },
+    "base-first.json": {
+      "actual": "898b0f500604e2d940174eafbd92d1f1ecd11854a615e8fb4648a952a086d27d",
+      "expected": "898b0f500604e2d940174eafbd92d1f1ecd11854a615e8fb4648a952a086d27d",
+      "match": true
+    },
+    "base-fourth.json": {
+      "actual": "e9e0dde209efeb47fce0e9ee2adcae1e3dae3f69b67b002629cb74a0f2ba79a2",
+      "expected": "e9e0dde209efeb47fce0e9ee2adcae1e3dae3f69b67b002629cb74a0f2ba79a2",
+      "match": true
+    },
+    "base-second.json": {
+      "actual": "ed8641f7deb1681717118f49c8614ce0b68598e6c64827bd113d542f1fab8fc6",
+      "expected": "ed8641f7deb1681717118f49c8614ce0b68598e6c64827bd113d542f1fab8fc6",
+      "match": true
+    },
+    "base-third.json": {
+      "actual": "a1bb5c324f3a1937bfe92c2ea93b8d0dd509987958948c4e78e5e0a502bdbbb2",
+      "expected": "a1bb5c324f3a1937bfe92c2ea93b8d0dd509987958948c4e78e5e0a502bdbbb2",
+      "match": true
+    },
+    "real-bge-final.json": {
+      "actual": "b33154038458d47a3d0dcfbe847393e69f1e011c1dc34e03502c91814165f092",
+      "expected": "b33154038458d47a3d0dcfbe847393e69f1e011c1dc34e03502c91814165f092",
+      "match": true
+    },
+    "real-bge-first.json": {
+      "actual": "35ecdb71644fbf35fcf3cc9203e608db285fe40e14c69993ab0aab46055ca37c",
+      "expected": "35ecdb71644fbf35fcf3cc9203e608db285fe40e14c69993ab0aab46055ca37c",
+      "match": true
+    }
+  },
+  "owned_postmaster_pid_files": [],
+  "owned_pg_version_files": [],
+  "owned_dump_files": [],
+  "owned_postgres_processes": [],
+  "review_root_mode": "0o700",
+  "baseline_only_task_supplied_no_git_commands": true,
+  "prior_final_audit_assertion_failed": true,
+  "retained_offline_tamper_test_inputs": [
+    {
+      "path": "pytest/test_checksum_rejection_never_0/tampered.dump",
+      "bytes": 14,
+      "sha256": "21c92ee7a55b436ffcfd3d6766e2bc8a342902b884b44c440f29b248321c3f75"
+    },
+    {
+      "path": "pytest-integrated/test_checksum_rejection_never_0/tampered.dump",
+      "bytes": 14,
+      "sha256": "21c92ee7a55b436ffcfd3d6766e2bc8a342902b884b44c440f29b248321c3f75"
+    }
+  ],
+  "audit_status": "passed",
+  "prior_assertion_explanation": "First audit treated expected pytest synthetic checksum fixtures as real pg_dump archives; retained as evidence, distinguished by exact bytes and test path."
+}

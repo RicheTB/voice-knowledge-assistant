@@ -1,0 +1,12 @@
+.....................................................ssssssssssssssssss  [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_pg_snapshot.py:126: Explicit DEV015_SNAPSHOT_PG=1 creates a NEW private PG17 cluster
+SKIPPED [10] tests/test_pg_snapshot.py:154: Explicit DEV015_SNAPSHOT_PG=1 creates a NEW private PG17 cluster
+SKIPPED [1] tests/test_pg_snapshot.py:188: Explicit DEV015_SNAPSHOT_PG=1 creates a NEW private PG17 cluster
+SKIPPED [1] tests/test_pg_snapshot.py:200: Explicit DEV015_SNAPSHOT_PG=1 creates a NEW private PG17 cluster
+SKIPPED [1] tests/test_pg_snapshot.py:233: Explicit DEV015_SNAPSHOT_PG=1 creates a NEW private PG17 cluster
+SKIPPED [1] tests/test_pg_snapshot.py:244: Explicit DEV015_SNAPSHOT_PG=1 creates a NEW private PG17 cluster
+SKIPPED [1] tests/test_pg_snapshot.py:280: Explicit DEV015_SNAPSHOT_PG=1 creates a NEW private PG17 cluster
+SKIPPED [1] tests/test_pg_snapshot.py:292: Explicit DEV015_SNAPSHOT_PG=1 creates a NEW private PG17 cluster
+SKIPPED [1] tests/test_pg_snapshot.py:301: Explicit DEV015_SNAPSHOT_PG=1 creates a NEW private PG17 cluster
+53 passed, 18 skipped in 0.37s

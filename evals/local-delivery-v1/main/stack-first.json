@@ -1,0 +1,33 @@
+{
+  "status": "failed",
+  "root": "/private/tmp/vka-local-check-zb89xtgf",
+  "checks": [],
+  "external_calls": 0,
+  "stage": "initialize",
+  "commands": [
+    {
+      "args": [
+        "init",
+        "--root",
+        "/private/tmp/vka-local-check-zb89xtgf/original",
+        "--pg-bin",
+        "/opt/homebrew/opt/postgresql@17/bin",
+        "--redis-bin",
+        "/opt/homebrew/bin/redis-server",
+        "--web-dist",
+        "/private/tmp/vka-dev014-browser-dist",
+        "--model-root",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/models/bge-m3-5617a9f",
+        "--assets",
+        "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/bge-m3-cpu-v1/assets.json",
+        "--api-port",
+        "63755"
+      ],
+      "returncode": 2,
+      "stdout": "",
+      "stderr": "{\"status\": \"failed\", \"code\": \"postgres_endpoint_configuration_changed\"}\n"
+    }
+  ],
+  "diagnostic": "(('init', '--root', PosixPath('/private/tmp/vka-local-check-zb89xtgf/original'), '--pg-bin', '/opt/homebrew/opt/postgresql@17/bin', '--redis-bin', '/opt/homebrew/bin/redis-server', '--web-dist', '/private/tmp/vka-dev014-browser-dist', '--model-root', PosixPath('/Users/zyb/Desktop/mcp/voice-knowledge-assistant/models/bge-m3-5617a9f'), '--assets', PosixPath('/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/bge-m3-cpu-v1/assets.json'), '--api-port', 63755), 2, '{\"status\": \"failed\", \"code\": \"postgres_endpoint_configuration_changed\"}\\n')",
+  "retained_private_fixture": "/private/tmp/vka-local-check-zb89xtgf"
+}

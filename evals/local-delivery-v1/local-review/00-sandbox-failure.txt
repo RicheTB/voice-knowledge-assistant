@@ -1,0 +1,2 @@
+Command: .venv/bin/python -B /private/tmp/vka-dev015-local-review/probe.py
+First attempt in default sandbox: PermissionError [Errno 1] Operation not permitted at probe.py:18 socket.bind(('127.0.0.1',0)). No cluster created. Repeat requires local socket allowance; not a product defect.

@@ -1,0 +1,54 @@
+{
+  "evidence_mode": "0o700",
+  "owned_dump_files": [],
+  "owned_pgdata_files": [],
+  "owned_postmaster_pid_files": [],
+  "reports": {
+    "base-final-poisoned.json": {
+      "script_sha256": "1625580829c93db40d7951b0d0c5bb514f7d20cce9955e6e9711101ed7f513f8",
+      "sha256": "70d8355c8c73a470f72f6c4e60ba2b9cd2ea0ace2ae724d3f0c1ab0fb292a76e",
+      "stage": "complete",
+      "status": "passed"
+    },
+    "base-first.json": {
+      "script_sha256": "03cacd64c64c4bb66d3af800d7bb5ddccef7076ec5a203d40add5286e8ee4a13",
+      "sha256": "898b0f500604e2d940174eafbd92d1f1ecd11854a615e8fb4648a952a086d27d",
+      "stage": "source_cluster_init",
+      "status": "failed"
+    },
+    "base-fourth.json": {
+      "script_sha256": "7cd8a268fb0c7cef8621d18c9a7fcdfaded5653eb0fbdfe743018f69fb1dbcb8",
+      "sha256": "e9e0dde209efeb47fce0e9ee2adcae1e3dae3f69b67b002629cb74a0f2ba79a2",
+      "stage": "complete",
+      "status": "passed"
+    },
+    "base-second.json": {
+      "script_sha256": "83acbb3bef234a4138ae045c5b928f4bed2394666f73f15b9ae01b05553eef32",
+      "sha256": "ed8641f7deb1681717118f49c8614ce0b68598e6c64827bd113d542f1fab8fc6",
+      "stage": "seed_repository_fixtures",
+      "status": "failed"
+    },
+    "base-third.json": {
+      "script_sha256": "64c2606cb66c8a1554a7b22996441c2edd4f8a09a593a2b94a12e5eedf849738",
+      "sha256": "a1bb5c324f3a1937bfe92c2ea93b8d0dd509987958948c4e78e5e0a502bdbbb2",
+      "stage": "seed_repository_fixtures",
+      "status": "failed"
+    },
+    "real-bge-final.json": {
+      "script_sha256": "1625580829c93db40d7951b0d0c5bb514f7d20cce9955e6e9711101ed7f513f8",
+      "sha256": "b33154038458d47a3d0dcfbe847393e69f1e011c1dc34e03502c91814165f092",
+      "stage": "complete",
+      "status": "passed"
+    },
+    "real-bge-first.json": {
+      "script_sha256": "dc17762315272ca467644d10f3a273fe12277325eb914db94d5308fb54eeb5eb",
+      "sha256": "35ecdb71644fbf35fcf3cc9203e608db285fe40e14c69993ab0aab46055ca37c",
+      "stage": "complete",
+      "status": "passed"
+    }
+  },
+  "source_files": {
+    "scripts/verify_backup_restore.py": "1625580829c93db40d7951b0d0c5bb514f7d20cce9955e6e9711101ed7f513f8",
+    "tests/test_backup_restore_tool.py": "90473957f64d3025859777fd310f6dac23b436ed9980b80411c08da64cb64b91"
+  }
+}

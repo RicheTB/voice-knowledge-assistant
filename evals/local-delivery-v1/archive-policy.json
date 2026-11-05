@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "exact_files": 389,
+  "selection": "top-level reports, scripts and explicitly named frozen snapshots; only selected synthetic PG logs",
+  "excluded": [
+    "database dumps",
+    "PG data",
+    "private local.json and text-model.json",
+    "api-token",
+    "config and passfiles",
+    "pytest fixture files",
+    "runtime roots",
+    "model/frontend binaries"
+  ],
+  "external_provider_calls": 0
+}

@@ -1,0 +1,34 @@
+{
+  "inventory_equal": true,
+  "summary": {
+    "month": "2026-11",
+    "owner_version": 1,
+    "monthly_limit_microusd": 1000,
+    "spent": 0,
+    "reserved": 20,
+    "frozen": false,
+    "grant": {
+      "version": 1,
+      "active": true,
+      "spec": {
+        "endpoint": "https://api.deepseek.com",
+        "model_id": "deepseek-flash",
+        "provider": "deepseek",
+        "expires_at": "2026-11-06T06:36:38.338725+00:00",
+        "allowed_data": [
+          "question"
+        ],
+        "price_version": "probe-v1",
+        "input_token_limit": 1000,
+        "output_token_limit": 100,
+        "call_limit_microusd": 1000,
+        "topic_limit_microusd": 1000,
+        "monthly_limit_microusd": 1000,
+        "input_price_microusd_per_million": 1000000,
+        "output_price_microusd_per_million": 2000000
+      }
+    },
+    "topic_spent": 0,
+    "topic_reserved": 20
+  }
+}

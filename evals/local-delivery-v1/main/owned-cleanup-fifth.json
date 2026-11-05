@@ -1,0 +1,11 @@
+{
+  "root": "/private/tmp/vka-local-check-z_clr6st",
+  "owned_roots_checked": true,
+  "pg_pidfile_absent": true,
+  "socket_absent": true,
+  "removed": true,
+  "saved_logs": {
+    "original": "/private/tmp/vka-dev015-main/fifth-original-postgres.log",
+    "restored": "/private/tmp/vka-dev015-main/fifth-restored-postgres.log"
+  }
+}

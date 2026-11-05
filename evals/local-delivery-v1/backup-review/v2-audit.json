@@ -1,0 +1,218 @@
+{
+  "scope": "original source; only EVIDENCE reassigned; start/stop/restore hooks add read-only observations",
+  "clusters": [
+    {
+      "name": "source",
+      "identity": "7704574229361346177",
+      "settings": {
+        "data_directory": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/source/data",
+        "listen_addresses": "",
+        "unix_socket_directories": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/source/socket",
+        "unix_socket_permissions": "0700"
+      },
+      "root_mode": "0o700",
+      "socket_mode": "0o700",
+      "pid": 59029
+    },
+    {
+      "name": "target",
+      "identity": "7704574235447236384",
+      "settings": {
+        "data_directory": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/target/data",
+        "listen_addresses": "",
+        "unix_socket_directories": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/target/socket",
+        "unix_socket_permissions": "0700"
+      },
+      "root_mode": "0o700",
+      "socket_mode": "0o700",
+      "pid": 59190
+    }
+  ],
+  "restores": [
+    {
+      "archive": "corrupt.dump",
+      "result": "VerificationError",
+      "code": "backup_checksum_mismatch"
+    },
+    {
+      "archive": "backup.dump",
+      "result": "VerificationError",
+      "code": "target_unavailable"
+    },
+    {
+      "archive": "backup.dump",
+      "result": "VerificationError",
+      "code": "target_not_empty"
+    },
+    {
+      "archive": "truncated.dump",
+      "result": "VerificationError",
+      "code": "pg_tool_failed"
+    },
+    {
+      "archive": "backup.dump",
+      "result": "success",
+      "operations": [
+        [
+          "dispatching",
+          20,
+          null
+        ],
+        [
+          "settled",
+          20,
+          "8"
+        ],
+        [
+          "unknown",
+          20,
+          null
+        ]
+      ],
+      "constraint_count": 155,
+      "index_count": 62
+    }
+  ],
+  "environment": [
+    {
+      "binary": "initdb",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    },
+    {
+      "binary": "pg_ctl",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    },
+    {
+      "binary": "postgres",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    },
+    {
+      "binary": "pg_dump",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    },
+    {
+      "binary": "pg_restore",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    },
+    {
+      "binary": "initdb",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    },
+    {
+      "binary": "pg_ctl",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    },
+    {
+      "binary": "pg_dump",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    },
+    {
+      "binary": "pg_ctl",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    },
+    {
+      "binary": "initdb",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    },
+    {
+      "binary": "pg_ctl",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    },
+    {
+      "binary": "pg_restore",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    },
+    {
+      "binary": "pg_restore",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    },
+    {
+      "binary": "pg_ctl",
+      "home_preserved": true,
+      "work_dir": "/private/tmp/vka-dev015-backup-review/v2-evidence/run-m6zj34t4/config",
+      "passfile_mode": "0o600",
+      "passfile_empty": true,
+      "inherited_pg_host_removed": true,
+      "inherited_vka_removed": true
+    }
+  ],
+  "stops": [
+    {
+      "name": "source",
+      "postmaster_pid_absent": true
+    },
+    {
+      "name": "target",
+      "postmaster_pid_absent": true
+    },
+    {
+      "name": "source",
+      "postmaster_pid_absent": true
+    }
+  ]
+}

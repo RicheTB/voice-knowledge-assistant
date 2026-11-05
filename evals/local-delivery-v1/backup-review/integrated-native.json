@@ -1,0 +1,79 @@
+{
+  "baseline_supplied_by_task": "d4df252329a655754ffc992808065e15d47cdef0",
+  "business_workers_started": 0,
+  "cleanup": {
+    "source": {
+      "directory_removed": true,
+      "stopped": true
+    }
+  },
+  "corpus": "synthetic_only",
+  "error_code": "pg_tool_failed",
+  "evidence_directory": "/private/tmp/vka-dev015-backup-review/integrated-native-evidence/run-e_n4ugqf",
+  "exception_type": "VerificationError",
+  "external_fetches": 0,
+  "failure_locations": [
+    {
+      "file": "verify_backup_restore.py",
+      "function": "execute",
+      "line": 817
+    },
+    {
+      "file": "run_base.py",
+      "function": "start",
+      "line": 21
+    },
+    {
+      "file": "verify_backup_restore.py",
+      "function": "start",
+      "line": 164
+    },
+    {
+      "file": "verify_backup_restore.py",
+      "function": "run_tool",
+      "line": 113
+    },
+    {
+      "file": "verify_backup_restore.py",
+      "function": "require",
+      "line": 47
+    }
+  ],
+  "finished_at": "2026-11-05T06:42:20.708558+00:00",
+  "limitations": [
+    "Quiescent synthetic drill; not production RPO or quality acceptance.",
+    "Stop API/workers and reconcile post-backup deletion/cost events before real recovery. Old backups can lose newer facts; retention is user-owned."
+  ],
+  "prerequisites": {
+    "model_assets_required_for_basic_restore": false,
+    "model_weights_in_backup": false,
+    "packages": {
+      "jieba": "0.42.1",
+      "psycopg": "3.3.7",
+      "pydantic": "2.14.2",
+      "pypdf": "6.21.4"
+    },
+    "pg_tools": {
+      "initdb": "initdb (PostgreSQL) 17.11 (Homebrew)",
+      "pg_ctl": "pg_ctl (PostgreSQL) 17.11 (Homebrew)",
+      "pg_dump": "pg_dump (PostgreSQL) 17.11 (Homebrew)",
+      "pg_restore": "pg_restore (PostgreSQL) 17.11 (Homebrew)",
+      "postgres": "postgres (PostgreSQL) 17.11 (Homebrew)"
+    },
+    "python": "3.11.16",
+    "redis_in_backup": false,
+    "uv_lock_sha256": "7a8fb2d125bb85af15b82c502c15d9279c8a67c97adb0dc446941a39ae9b4d15"
+  },
+  "rebuild": {
+    "status": "not_requested"
+  },
+  "restore": {
+    "status": "not_run"
+  },
+  "schema_version": 1,
+  "script_sha256": "2703d62740aa0b07c50b9f81e36956f1c290ba728af593a54f97f34d181e858d",
+  "stage": "source_cluster_init",
+  "started_at": "2026-11-05T06:42:20.061489+00:00",
+  "status": "failed",
+  "supplier_calls": 0
+}

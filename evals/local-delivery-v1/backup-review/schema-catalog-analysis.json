@@ -1,0 +1,41 @@
+{
+  "raw_catalog_equal": false,
+  "only_difference": [
+    {
+      "category": "constraints",
+      "source": [
+        "vka_chat",
+        "responses",
+        "chat_stream_bound",
+        "c",
+        true,
+        false,
+        false,
+        "CHECK ((((stream_seq >= 0) AND (stream_seq <= 512)) AND ((batch_seq >= 0) AND (batch_seq <= stream_seq))))"
+      ],
+      "target": [
+        "vka_chat",
+        "responses",
+        "chat_stream_bound",
+        "c",
+        true,
+        false,
+        false,
+        "CHECK (((stream_seq >= 0) AND (stream_seq <= 512) AND ((batch_seq >= 0) AND (batch_seq <= stream_seq))))"
+      ]
+    }
+  ],
+  "equivalence_explanation": "PostgreSQL pg_restore parses the same AND chain with associative parentheses flattened; all operands and other metadata are identical. This is not a missing constraint. No other normalization was applied.",
+  "catalog_semantically_equal_for_this_exact_difference": true,
+  "counts": {
+    "schemas": 6,
+    "relations": 96,
+    "columns": 365,
+    "constraints": 155,
+    "indexes": 62,
+    "functions": 120,
+    "triggers": 6,
+    "extensions": 2
+  },
+  "original_reviewer_assertion_failure_preserved": "schema-baseline.json, exit 1 at pg_restore due reviewer assertion; underlying actual pg_restore succeeded before catalog comparison"
+}

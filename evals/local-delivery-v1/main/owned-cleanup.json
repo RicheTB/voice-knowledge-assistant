@@ -1,0 +1,30 @@
+[
+  {
+    "report": "stack-first",
+    "root": "/private/tmp/vka-local-check-zb89xtgf",
+    "pg_pidfile_absent": true,
+    "redis_socket_absent": true,
+    "removed": true
+  },
+  {
+    "report": "stack-second",
+    "root": "/private/tmp/vka-local-check-o79qpuci",
+    "pg_pidfile_absent": true,
+    "redis_socket_absent": true,
+    "removed": true
+  },
+  {
+    "report": "stack-third",
+    "root": "/private/tmp/vka-local-check-y2cfeg0l",
+    "pg_pidfile_absent": true,
+    "redis_socket_absent": true,
+    "removed": true
+  },
+  {
+    "report": "stack-fourth",
+    "root": "/private/tmp/vka-local-check-bb3_g3oy",
+    "pg_pidfile_absent": true,
+    "redis_socket_absent": true,
+    "removed": true
+  }
+]

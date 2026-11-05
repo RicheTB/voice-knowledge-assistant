@@ -1,0 +1,13 @@
+{
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "/private/tmp/vka-dev015-local-review/local_mvp.v2.py",
+    "run",
+    "--root",
+    "/private/tmp/vka-dev015-local-review/held"
+  ],
+  "returncode": 2,
+  "stdout": "",
+  "stderr": "{\"status\": \"failed\", \"code\": \"restored_stack_requires_review_only\"}\n"
+}

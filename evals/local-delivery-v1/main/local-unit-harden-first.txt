@@ -1,0 +1,66 @@
+.......................F.                                                [100%]
+=================================== FAILURES ===================================
+_____ test_partial_start_error_reaps_owned_pidfile_before_releasing_stack ______
+
+root = PosixPath('/private/var/folders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-207/test_partial_start_error_reaps0/owned')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x109036910>
+
+    def test_partial_start_error_reaps_owned_pidfile_before_releasing_stack(root, monkeypatch):
+        """Regression for the start-before-flag window; deterministic fault, not an OS signal test."""
+        (root / "pgdata").mkdir(mode=0o700)
+        (root / "socket").mkdir(mode=0o700)
+        (root / "postgres.log").touch(mode=0o600)
+        c = {"root": str(root), "pg_bin": "/owned-pg", "system_id": "123"}
+        commands = []
+        monkeypatch.setattr(local, "pg_configuration", lambda root: {})
+        c["pg_config"] = {}
+        monkeypatch.setattr(local, "binary", lambda c, name: name)
+        expected = {
+            "listen_addresses": "",
+            "unix_socket_directories": str(root / "socket"),
+            "unix_socket_permissions": "448",
+            "port": "5432",
+            "data_directory": str(root / "pgdata"),
+            "config_file": str(root / "pgdata/postgresql.conf"),
+            "hba_file": str(root / "pgdata/pg_hba.conf"),
+            "ident_file": str(root / "pgdata/pg_ident.conf"),
+            "external_pid_file": "",
+            "logging_collector": "off",
+            "archive_mode": "off",
+            "restore_command": "",
+            "shared_preload_libraries": "",
+        }
+        monkeypatch.setattr(local, "run_command", lambda args: expected[args[-1]].encode() + b"\n")
+    
+        def pg(config, *args):
+            commands.append(args[-1])
+            if args[-1] == "start":
+                (root / "pgdata/postmaster.pid").write_text("synthetic owned startup marker")
+                raise local.LocalError("owned_command_failed")
+            assert args[-1] == "stop"
+            (root / "pgdata/postmaster.pid").unlink()
+    
+        monkeypatch.setattr(local, "pg", pg)
+        with pytest.raises(local.LocalError, match="owned_command_failed"):
+>           with local.database(c):
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_mvp.py:254: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/local_mvp.py:380: in database
+    control = run_command([binary(c, "pg_controldata"), "-D", str(root / "pgdata")])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = ['pg_controldata', '-D', '/private/var/folders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-207/test_partial_start_error_reaps0/owned/pgdata']
+
+>   monkeypatch.setattr(local, "run_command", lambda args: expected[args[-1]].encode() + b"\n")
+                                                           ^^^^^^^^^^^^^^^^^^
+E   KeyError: '/private/var/folders/vh/_gkw97x91bzb3sq3hdpxs7380000gn/T/pytest-of-zyb/pytest-207/test_partial_start_error_reaps0/owned/pgdata'
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_local_mvp.py:242: KeyError
+=========================== short test summary info ============================
+FAILED tests/test_local_mvp.py::test_partial_start_error_reaps_owned_pidfile_before_releasing_stack
+1 failed, 24 passed in 0.29s

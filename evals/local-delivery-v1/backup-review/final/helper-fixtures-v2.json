@@ -1,0 +1,209 @@
+{
+  "source_sha256": {
+    "scripts/verify_backup_restore.py": "10dbd7cf681e110bc0658fdd77a414bda15a1284af4ddbfc1cf61f48f4f30cc7",
+    "scripts/pg_snapshot.py": "7744e6b6f12186315e8135a61dbf29cf7d20ae6e27cf36b7813ffb6c0802ec49"
+  },
+  "home_preserved": true,
+  "schema_fixture_sql": [
+    "CREATE SCHEMA review_check",
+    "CREATE TABLE review_check.t (a int NOT NULL,b int NOT NULL,CONSTRAINT bounds CHECK ((a>=0 AND a<=512) AND (b>=0 AND b<=a)))",
+    "ALTER TABLE review_check.t DROP CONSTRAINT bounds",
+    "ALTER TABLE review_check.t DROP CONSTRAINT bounds",
+    "ALTER TABLE review_check.t ADD CONSTRAINT bounds CHECK ((a>=0 OR b>=0) AND a<=512)",
+    "ALTER TABLE review_check.t DROP CONSTRAINT bounds",
+    "ALTER TABLE review_check.t ADD CONSTRAINT bounds CHECK (a>=0 OR (b>=0 AND a<=512))",
+    "CREATE TABLE public.hash_precision (doc jsonb NOT NULL,n numeric(30,20) NOT NULL)",
+    "INSERT INTO public.hash_precision VALUES (%s::jsonb,%s::numeric)",
+    "UPDATE public.hash_precision SET doc=%s::jsonb",
+    "UPDATE public.hash_precision SET n=0.10000000000000000002"
+  ],
+  "outcome": "passed",
+  "equivalent_check": {
+    "original": "CHECK (((a >= 0) AND (a <= 512) AND ((b >= 0) AND (b <= a))))",
+    "reparsed": "CHECK (((a >= 0) AND (a <= 512) AND ((b >= 0) AND (b <= a))))",
+    "raw_text_differs": false,
+    "catalog_equal": true,
+    "before_catalog": {
+      "schema_version": 1,
+      "normalization": "pg17-temp-check-fixed-point-v1",
+      "scope": "non_system_non_temporary_schemas",
+      "excluded": [
+        "owner",
+        "acl"
+      ],
+      "objects": {
+        "schemas": {
+          "count": 2,
+          "sha256": "c6569c85c96f0d52cf3d55bcc0103bd33b3ec6fade21460c3e306de47f3b0110"
+        },
+        "relations": {
+          "count": 1,
+          "sha256": "5027e5110a2d8cd6dcfc3d4b2843d18258795c8bf59743256a1d374a986a8dbe"
+        },
+        "columns": {
+          "count": 2,
+          "sha256": "7f76ea75e8bb20227169ee93db0a4bf8817c46fb37f3a2542dee3b839acfc254"
+        },
+        "indexes": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "functions": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "aggregates": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "triggers": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "views": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "rules": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "sequences": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "inheritance": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "policies": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "extensions": {
+          "count": 1,
+          "sha256": "021a7a16670fca354ea6d4183f87836f59a18997b6ae4732a041651489709a0a"
+        },
+        "constraints": {
+          "count": 1,
+          "sha256": "a9242aad72c8ef55e4121fcce732824b351b7bafb03855005a5d634dd6953002"
+        }
+      },
+      "sha256": "52b09cc9c9902982382ea2608552c50b717f38e1be0135a39bc192a03a128619"
+    },
+    "after_catalog": {
+      "schema_version": 1,
+      "normalization": "pg17-temp-check-fixed-point-v1",
+      "scope": "non_system_non_temporary_schemas",
+      "excluded": [
+        "owner",
+        "acl"
+      ],
+      "objects": {
+        "schemas": {
+          "count": 2,
+          "sha256": "c6569c85c96f0d52cf3d55bcc0103bd33b3ec6fade21460c3e306de47f3b0110"
+        },
+        "relations": {
+          "count": 1,
+          "sha256": "5027e5110a2d8cd6dcfc3d4b2843d18258795c8bf59743256a1d374a986a8dbe"
+        },
+        "columns": {
+          "count": 2,
+          "sha256": "7f76ea75e8bb20227169ee93db0a4bf8817c46fb37f3a2542dee3b839acfc254"
+        },
+        "indexes": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "functions": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "aggregates": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "triggers": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "views": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "rules": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "sequences": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "inheritance": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "policies": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "extensions": {
+          "count": 1,
+          "sha256": "021a7a16670fca354ea6d4183f87836f59a18997b6ae4732a041651489709a0a"
+        },
+        "constraints": {
+          "count": 1,
+          "sha256": "a9242aad72c8ef55e4121fcce732824b351b7bafb03855005a5d634dd6953002"
+        }
+      },
+      "sha256": "52b09cc9c9902982382ea2608552c50b717f38e1be0135a39bc192a03a128619"
+    }
+  },
+  "different_or_grouping": {
+    "grouped_constraint_hash": {
+      "count": 1,
+      "sha256": "a6f552c101de12cb3d51fc7f950f40cc5816507f94282fb4c9ba60f3f1e37ed3"
+    },
+    "different_constraint_hash": {
+      "count": 1,
+      "sha256": "3da9d7b7fc558b9aeb9b541d7ae5998acd8a0da530e72fdd99c1f430124a67e8"
+    },
+    "catalog_differs": true,
+    "witness_row": [
+      600,
+      -1
+    ],
+    "sql_truth_values": [
+      false,
+      true
+    ],
+    "left_insert_rejected": true,
+    "right_insert_accepted_then_rolled_back": true
+  },
+  "original_F2_precision": {
+    "jsonb_before_text": "{\"value\": 0.10000000000000000001}",
+    "jsonb_after_text": "{\"value\": 0.10000000000000000002}",
+    "postgres_considers_jsonb_values_different": true,
+    "before": {
+      "rows": 1,
+      "sha256": "d5f66d60ed374f2edc4ead369af535923b97f1e1e268baceb1a2fa6e07c4dbb7",
+      "columns_sha256": "ef06473da76d8dc245bbae0376e43a8923ac678e30c96c445bdffcdb2c08248d"
+    },
+    "after_jsonb": {
+      "rows": 1,
+      "sha256": "6dd964b8d118384c7bb253d17d41af7730a85303104f121b861e3b1b8bab9818",
+      "columns_sha256": "ef06473da76d8dc245bbae0376e43a8923ac678e30c96c445bdffcdb2c08248d"
+    },
+    "after_numeric": {
+      "rows": 1,
+      "sha256": "f14ce88212c68e564c5156f585e3a302a4c45f5fe1cb665ad66ef70ea0901f0e",
+      "columns_sha256": "ef06473da76d8dc245bbae0376e43a8923ac678e30c96c445bdffcdb2c08248d"
+    },
+    "catalog_unchanged": true
+  },
+  "cleanup": {
+    "stopped": true,
+    "directory_removed": true
+  }
+}

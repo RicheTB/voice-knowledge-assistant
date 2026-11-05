@@ -1,0 +1,19 @@
+{
+  "changed_tables": [
+    "vka_chat.memory_heads",
+    "vka_chat.memory_versions",
+    "vka_chat.owner_context",
+    "vka_queue.events",
+    "vka_queue.import_jobs",
+    "vka_queue.tasks",
+    "vka_vector.scopes",
+    "vka_vector.topic_labels"
+  ],
+  "unknown_rows": [
+    [
+      "unknown",
+      20,
+      null
+    ]
+  ]
+}

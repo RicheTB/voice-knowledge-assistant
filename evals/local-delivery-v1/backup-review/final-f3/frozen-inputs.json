@@ -1,0 +1,81 @@
+{
+  "four_sources": {
+    "scripts/verify_backup_restore.py": "10dbd7cf681e110bc0658fdd77a414bda15a1284af4ddbfc1cf61f48f4f30cc7",
+    "scripts/pg_snapshot.py": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5",
+    "tests/test_backup_restore_tool.py": "ab5afda8bbf8df519a53fc95051a089753cdf415c674f416332fd47a2c1589d1",
+    "tests/test_pg_snapshot.py": "f14a2fb165638394156b63bfb2d747614fe6a8559369fb8fe27c9ed5d7da42b5"
+  },
+  "previous_manifests": {
+    "SHA256SUMS.json": {
+      "sha256": "4ee4623dfabeee3bb72a3b4b46be91c22443f0c243f19e999531f309caf3d6d8",
+      "entries": 86
+    },
+    "SHA256SUMS-final.json": {
+      "sha256": "6382b1ea102e74587114356b01e7df6937194ef04d14772a97a4e81e09b64d38",
+      "entries": 92
+    }
+  },
+  "author_top_level_files": {
+    "/private/tmp/vka-dev015-backup": {
+      "A-implementation.patch": "98055d26d5647ac9477266587b2012592fc849c4a9812a4dd384d94d985ad4c5",
+      "RECEIPT.md": "89a8e5ff85429800dafd686cb72da99d3078616a49eb785af59a907e8c3595a8",
+      "base-final-poisoned.json": "70d8355c8c73a470f72f6c4e60ba2b9cd2ea0ace2ae724d3f0c1ab0fb292a76e",
+      "base-final-poisoned.log": "13ff28f11730d057d479fee30e3116bd7b57037c59fc37147a89caface1e46bf",
+      "base-first.json": "898b0f500604e2d940174eafbd92d1f1ecd11854a615e8fb4648a952a086d27d",
+      "base-fourth.json": "e9e0dde209efeb47fce0e9ee2adcae1e3dae3f69b67b002629cb74a0f2ba79a2",
+      "base-second.json": "ed8641f7deb1681717118f49c8614ce0b68598e6c64827bd113d542f1fab8fc6",
+      "base-third.json": "a1bb5c324f3a1937bfe92c2ea93b8d0dd509987958948c4e78e5e0a502bdbbb2",
+      "freeze-and-cleanup.json": "8e06cd44fd325267fb144888aa864ca89ce29aae6ceeae1a1abd7c1dafd63e13",
+      "real-bge-final.json": "b33154038458d47a3d0dcfbe847393e69f1e011c1dc34e03502c91814165f092",
+      "real-bge-final.log": "13ff28f11730d057d479fee30e3116bd7b57037c59fc37147a89caface1e46bf",
+      "real-bge-first.json": "35ecdb71644fbf35fcf3cc9203e608db285fe40e14c69993ab0aab46055ca37c"
+    },
+    "/private/tmp/vka-dev015-backup-fixes": {
+      "F1-F2.patch": "a0050899a29ae0a28ce145b867db4b1d29246c12872c4a42c0f4f4e581e8858b",
+      "RECEIPT.md": "2432756df25e2e236094efe18d6766c7dd2bb0d787be678fa46c9c0aacf4acb0",
+      "base-first.json": "2b1d7d39224f3d4eb35bd078570ecde179e5b00db523243209072e1971432294",
+      "base-first.log": "13ff28f11730d057d479fee30e3116bd7b57037c59fc37147a89caface1e46bf",
+      "base-normalization.json": "2c0fff7dd8b59ad7ee578ba0eb0dc10fa60ec2759e9cfcba543fb73b0d0f4851",
+      "base-normalization.log": "13ff28f11730d057d479fee30e3116bd7b57037c59fc37147a89caface1e46bf",
+      "check-normalization.json": "54d023216bfe0b1eac8dab5af87d514202045762740b79e718822dfd84a6e3b4",
+      "check_normalization.py": "11e9d0f82bc5ef9f8c034e46c3d90da9b66fafd31cb848c3c77fc8bfd0b39214",
+      "format-final.log": "177f260a5645724013185e4b140c7045cc39e56c0c97b120f5cb23599f85f0de",
+      "freeze-and-cleanup.json": "88b76f8f99f0149b1bb00a9241052caf16b5513416d7b3cf97d4248ee5bf8fda",
+      "missing-constraint-injection.json": "67071f821c5c1db4cdd9cfeba91180842063f3d5e163ccd3c812ed4c15109e64",
+      "missing-constraint.json": "50a47b085034e2049a11ecd79e24c97bff5f5e3ab204e1a4939c8e8f8a4894c6",
+      "missing-constraint.log": "73dc3a35d77967f657db9877ec1f5daf8e1e19da82684d3ec29341a3c35abe67",
+      "missing-default-injection.json": "00bd9db8d8d7f5403f62fa13f8366c10a00dc6ce88591e8f14961d2588d0fd5d",
+      "missing-default.json": "1458547d17d4d145071f67dcb91331658cb53511a0de6f2b866a60ff203eb889",
+      "missing-default.log": "73dc3a35d77967f657db9877ec1f5daf8e1e19da82684d3ec29341a3c35abe67",
+      "missing-index-injection.json": "5655149e2f3861b43c38314b7e1e920faeafaf3c874d8bf38ae294ec408cca38",
+      "missing-index.json": "f285c11023d012cf7bbd606fb99681ad53d5a60bf7270eb1aebda56965510a11",
+      "missing-index.log": "73dc3a35d77967f657db9877ec1f5daf8e1e19da82684d3ec29341a3c35abe67",
+      "negative-matrix.json": "e572ef2948927b63486f3467723b58cfbf914429bb8a6da377b5552200eb29b2",
+      "old-evidence-sha256.json": "3f7f15a6065ff3de5f2ff58dd0693635f4062f0f34e41de0f812285bb4877bc9",
+      "precision-changed-injection.json": "debb18c148981293c729ca52f130860b41ef11aae12b4b8158729bac15e051b2",
+      "precision-changed.json": "acf8102e90bd0a5d9ff3e64801a0b87cf25922b2d923ff0ad24a2386327cbbe1",
+      "precision-changed.log": "73dc3a35d77967f657db9877ec1f5daf8e1e19da82684d3ec29341a3c35abe67",
+      "ruff-final.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "run_checks.py": "3619765b4f18a738e3ad2300149b97ecca2dc7bec8e536639a4c50622cd27199",
+      "tests-final.log": "e00fabec639da7f9a9374402bdd4af8d8bd712a336c60fb059764cdae1faf518",
+      "tests-first.log": "4d4a7e4a46ab1167b9b1bb9230863ba7de0cc93cf522fc7679b60af6c7dad975"
+    },
+    "/private/tmp/vka-dev015-backup-f3": {
+      "F3.patch": "39b69975ee8d84cbc8c87a6157d8d81bc675baabdf9fa1ad9da1a038d566cbee",
+      "RECEIPT.md": "c266f461e0894b636dd1cc07475c1b8aa90f37d4154647623102b8cc1f841f6a",
+      "disabled-ri-audit.json": "e3c1e8de88451859a1b3a2c6787af8f86f13bf73b48afb92401be684ea0afb2a",
+      "disabled-ri.json": "4edffa524c2f4ccfb95f72fb790cdb07988e13dd5d6e2ffe48893fb436bff199",
+      "disabled-ri.log": "73dc3a35d77967f657db9877ec1f5daf8e1e19da82684d3ec29341a3c35abe67",
+      "freeze-and-cleanup.json": "1532cdb7cae875a71edf4c95c5a7c55e1ce7f0dec1b101d8298c369a93f7c6f6",
+      "frozen-inputs.json": "8b9c3bf378b55e4ca56f00c905d44828faaa5437eacaf8203b3f2af8cf23de10",
+      "replay.py": "142826040b87625c1255d159659418902ff8444fdf192e7ba678fd30859a7e5a",
+      "roundtrip-audit.json": "4d26a4a9304d766798b3a520f967cebea17911a5d068ffd7b7a85e40ee2d91bf",
+      "roundtrip.json": "e217296f9bc1287a3a6f4b3c868774e849f0e25de274d5296e3ac541166cb629",
+      "roundtrip.log": "13ff28f11730d057d479fee30e3116bd7b57037c59fc37147a89caface1e46bf",
+      "ruff-check.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "ruff-format.log": "3bc53bf3e981a98a34a852e175bf9b77af841edea74fca595d9aedcbaf9a4938",
+      "run-results.json": "7022252b162cc7abd6ef3154a659c42a26118f2b17c50dd95e5f41072fc361dc",
+      "tests-first.log": "3ae3a22a94a3651d98c2450f596089d0607b4f4324cf85efb44275c026aad67a"
+    }
+  }
+}

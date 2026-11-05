@@ -1,0 +1,15 @@
+{
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "/private/tmp/vka-dev015-local-review/local_mvp.v2.py",
+    "restore",
+    "--backup",
+    "/private/tmp/vka-dev015-local-review/matching-bad-archive",
+    "--root",
+    "/private/tmp/vka-dev015-local-review/bad-archive-dst"
+  ],
+  "returncode": 2,
+  "stdout": "",
+  "stderr": "{\"status\": \"failed\", \"code\": \"owned_command_failed\"}\n"
+}

@@ -1,0 +1,7 @@
+remote: 
+remote: Create a pull request for 'task/DEV-012-grounded-chat' on GitHub by visiting:        
+remote:      https://github.com/RicheTB/voice-knowledge-assistant/pull/new/task/DEV-012-grounded-chat        
+remote: 
+To github.com:RicheTB/voice-knowledge-assistant.git
+*	refs/heads/task/DEV-012-grounded-chat:refs/heads/task/DEV-012-grounded-chat	[new branch]
+Done

@@ -1,8 +1,14 @@
 # 语音知识助手 / Voice Knowledge Assistant
 
-个人本机优先的知识助手。首版完成有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
+个人本机优先的知识助手。首版目标是有界资料采集、可溯源 RAG 和文本多轮对话；后续支持中文优先、可打断的双向语音及移动端。
 
-**当前状态：DEV001～011已发布；DEV012/013/014已完成本地工程签收，GitHub引用更新故障仍待恢复。** 已有本机Web、PG持久导入/pgvector、混合检索/Redis，以及[授权文本对话、历史和显式记忆](docs/authorized-chat.md)。DEV014已通过有界网页/PDF/上传、原文溯源与持久采集工程验收；准确测试与未完成项读[任务票](docs/tasks/DEV-014.md)。本地工程通过不代表真实供应商、完整质量或MVP最终验收通过。
+**当前状态：DEV001～014已发布；DEV015本机运行/备份恢复已推送草稿PR13，完整MVP仍未验收。** 已有本机Web、PG持久导入/pgvector、混合检索/Redis，以及[授权文本对话、历史和显式记忆](docs/authorized-chat.md)。DEV014已通过有界网页/PDF/上传、原文溯源与持久采集工程验收；准确测试与未完成项读[任务票](docs/tasks/DEV-014.md)。本地工程通过不代表真实供应商、完整质量或MVP最终验收通过。
+
+## 本机试运行与当前交付
+
+已增加[统一启动、停机与备份恢复手册](docs/LOCAL-RUNBOOK.md)：`scripts/local_mvp.py`提供init/run/backup/restore，使用项目独有PG/Redis和显式私有目录。真实本机BGE、重启、独立恢复及检索一致性已验证；恢复默认hold，只开放核对页面。新版异常信号路径尚未独立动态签收，完整门禁见[DEV015](docs/tasks/DEV-015.md)。
+
+[最小MVP验收表](docs/MVP-ACCEPTANCE.md)逐项区分工程证据和剩余工作。下一步仍包括真实主题/DeepSeek质量、问题驱动搜索补采、用户保留/RPO与最终验收。GitHub写入已恢复：DEV012/013/014分别PR10/11/12已合并，[DEV015 PR13](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)保留草稿。
 
 ## 仓库划分
 
@@ -101,7 +107,7 @@ TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符of
 
 ## 当前任务与下一步
 
-任务真源为[docs/tasks](docs/tasks/)；DEV001～011已合并PR1～9，DEV012/013/014本地签收而发布待办。DEV015继续无答案/真实主题质量、备份恢复、一致启动停机和M1–M9端到端验收；搜索供应商与真实文本模型调用须有明确配置/授权。
+任务真源为[docs/tasks](docs/tasks/)；DEV001～014已发布，其中DEV012/013/014为PR10/11/12；DEV015为草稿PR13。DEV015继续无答案/真实主题质量、备份恢复、一致启动停机和M1–M9端到端验收；搜索供应商与真实文本模型调用须有明确配置/授权。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -202,3 +208,5 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 |---|---|---|---|
 |v0.15.0|2026-11-05|Codex|补来源模块和运行入口、PG原文取舍；区分工程签收、发布待办与MVP最终验收|
 |v0.15.1-doc|2026-11-05|Codex|更新DEV014工程签收与最终证据入口，保留发布和完整MVP未完成边界|
+|v0.15.2-doc|2026-11-05|Codex|增加DEV015本机运行/备份恢复和M1–M9验收入口，明确限定验证与发布待办|
+|v0.15.3-doc|2026-11-05|Codex|同步GitHub引用恢复、DEV012–014已合并与015草稿；保留完整MVP门禁|

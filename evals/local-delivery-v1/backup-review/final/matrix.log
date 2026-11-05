@@ -1,0 +1,10 @@
+base 0 passed complete
+combined 1 failed restore_inventory_compare
+constraint 1 failed restore_inventory_compare
+index 1 failed restore_inventory_compare
+default 1 failed restore_inventory_compare
+precision 1 failed restore_inventory_compare
+sequence_called 1 failed restore_inventory_compare
+sequence_config 1 failed restore_inventory_compare
+identity_state 1 failed restore_inventory_compare
+All independent A matrix results matched expectations.

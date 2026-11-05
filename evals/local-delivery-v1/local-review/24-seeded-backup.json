@@ -1,0 +1,15 @@
+{
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "/private/tmp/vka-dev015-local-review/local_mvp.v2.py",
+    "backup",
+    "--root",
+    "/private/tmp/vka-dev015-local-review/original-v2",
+    "--output",
+    "/private/tmp/vka-dev015-local-review/seed-backup"
+  ],
+  "returncode": 0,
+  "stdout": "{\"status\": \"backed_up_stopped\", \"backup\": \"/private/tmp/vka-dev015-local-review/seed-backup\", \"dump\": {\"sha256\": \"a3f4a94507d234ad92739dd15b334407fb03ecea9ed4af2898c5c03aa42cdb83\", \"bytes\": 80464}, \"snapshot_at\": \"2026-11-05 06:36:38.734102+00\", \"elapsed_seconds\": 0.36757674999535084}\n",
+  "stderr": ""
+}

@@ -1,0 +1,34 @@
+{
+  "scope": "legal arbitrary JSONB in a new synthetic table; not an assertion that the frozen 88-row fixture contains fractional JSON numbers",
+  "script_sha256": "2703d62740aa0b07c50b9f81e36956f1c290ba728af593a54f97f34d181e858d",
+  "source_jsonb_text": "{\"value\": 0.10000000000000000001}",
+  "changed_jsonb_text": "{\"value\": 0.10000000000000000002}",
+  "postgres_considers_values_different": true,
+  "first_inventory": {
+    "tables": {
+      "public.hash_precision": {
+        "rows": 1,
+        "sha256": "16d56c2de5f078b20611a72c2fce02630a70b0de4acd88693840ff314b98436c",
+        "columns_sha256": "8b47d9a58fbdf918ffac641267493c51e408e92806310be9256c6263227c8b26"
+      }
+    },
+    "sequences": {},
+    "sha256": "398b1693fe6b6c4dd37904c3006fc9156f86535b9c18fdc758d96580d1aa27d5"
+  },
+  "second_inventory": {
+    "tables": {
+      "public.hash_precision": {
+        "rows": 1,
+        "sha256": "16d56c2de5f078b20611a72c2fce02630a70b0de4acd88693840ff314b98436c",
+        "columns_sha256": "8b47d9a58fbdf918ffac641267493c51e408e92806310be9256c6263227c8b26"
+      }
+    },
+    "sequences": {},
+    "sha256": "398b1693fe6b6c4dd37904c3006fc9156f86535b9c18fdc758d96580d1aa27d5"
+  },
+  "inventory_equal_despite_real_change": true,
+  "cleanup": {
+    "stopped": true,
+    "directory_removed": true
+  }
+}

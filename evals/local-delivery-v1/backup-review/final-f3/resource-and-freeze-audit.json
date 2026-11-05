@@ -1,0 +1,128 @@
+{
+  "at_utc": "2026-11-05T07:45:45.292722+00:00",
+  "four_sources": {
+    "scripts/verify_backup_restore.py": "10dbd7cf681e110bc0658fdd77a414bda15a1284af4ddbfc1cf61f48f4f30cc7",
+    "scripts/pg_snapshot.py": "35522a14818833006f1019e18b1ff84adb988facd16bfa0c173199bcf7c68fc5",
+    "tests/test_backup_restore_tool.py": "ab5afda8bbf8df519a53fc95051a089753cdf415c674f416332fd47a2c1589d1",
+    "tests/test_pg_snapshot.py": "f14a2fb165638394156b63bfb2d747614fe6a8559369fb8fe27c9ed5d7da42b5"
+  },
+  "four_sources_unchanged": true,
+  "old_evidence": {
+    "SHA256SUMS.json": {
+      "manifest_unchanged": true,
+      "entries": 86,
+      "all_entries_unchanged": true
+    },
+    "SHA256SUMS-final.json": {
+      "manifest_unchanged": true,
+      "entries": 92,
+      "all_entries_unchanged": true
+    }
+  },
+  "author_top_level_files_unchanged": {
+    "/private/tmp/vka-dev015-backup": {
+      "A-implementation.patch": true,
+      "RECEIPT.md": true,
+      "base-final-poisoned.json": true,
+      "base-final-poisoned.log": true,
+      "base-first.json": true,
+      "base-fourth.json": true,
+      "base-second.json": true,
+      "base-third.json": true,
+      "freeze-and-cleanup.json": true,
+      "real-bge-final.json": true,
+      "real-bge-final.log": true,
+      "real-bge-first.json": true
+    },
+    "/private/tmp/vka-dev015-backup-fixes": {
+      "F1-F2.patch": true,
+      "RECEIPT.md": true,
+      "base-first.json": true,
+      "base-first.log": true,
+      "base-normalization.json": true,
+      "base-normalization.log": true,
+      "check-normalization.json": true,
+      "check_normalization.py": true,
+      "format-final.log": true,
+      "freeze-and-cleanup.json": true,
+      "missing-constraint-injection.json": true,
+      "missing-constraint.json": true,
+      "missing-constraint.log": true,
+      "missing-default-injection.json": true,
+      "missing-default.json": true,
+      "missing-default.log": true,
+      "missing-index-injection.json": true,
+      "missing-index.json": true,
+      "missing-index.log": true,
+      "negative-matrix.json": true,
+      "old-evidence-sha256.json": true,
+      "precision-changed-injection.json": true,
+      "precision-changed.json": true,
+      "precision-changed.log": true,
+      "ruff-final.log": true,
+      "run_checks.py": true,
+      "tests-final.log": true,
+      "tests-first.log": true
+    },
+    "/private/tmp/vka-dev015-backup-f3": {
+      "F3.patch": true,
+      "RECEIPT.md": true,
+      "disabled-ri-audit.json": true,
+      "disabled-ri.json": true,
+      "disabled-ri.log": true,
+      "freeze-and-cleanup.json": true,
+      "frozen-inputs.json": true,
+      "replay.py": true,
+      "roundtrip-audit.json": true,
+      "roundtrip.json": true,
+      "roundtrip.log": true,
+      "ruff-check.log": true,
+      "ruff-format.log": true,
+      "run-results.json": true,
+      "tests-first.log": true
+    }
+  },
+  "owned_pg_files": {
+    "postmaster.pid": [],
+    "PG_VERSION": []
+  },
+  "owned_postgres_processes": [],
+  "real_archive_files": [],
+  "retained_synthetic_pytest_inputs": [
+    {
+      "path": "pytest/test_checksum_rejection_never_0/tampered.dump",
+      "bytes": 14,
+      "sha256": "21c92ee7a55b436ffcfd3d6766e2bc8a342902b884b44c440f29b248321c3f75"
+    }
+  ],
+  "cleanup": {
+    "r0": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    },
+    "r1": {
+      "source": {
+        "directory_removed": true,
+        "stopped": true
+      },
+      "target": {
+        "directory_removed": true,
+        "stopped": true
+      }
+    },
+    "pytest": [
+      {
+        "stopped": true,
+        "directory_removed": true
+      }
+    ]
+  },
+  "root_mode": "0o700",
+  "reviewer_scope": "A/helper only, one 45-test invocation and two full-runs; no B, no old nine-case matrix"
+}

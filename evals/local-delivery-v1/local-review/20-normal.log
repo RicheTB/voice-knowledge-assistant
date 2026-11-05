@@ -1,0 +1,2 @@
+{"status": "serving", "url": "http://127.0.0.1:63993/app/", "review_only": false, "product_ready": false, "token_file": "/private/tmp/vka-dev015-local-review/original-v2/api-token"}
+{"status": "failed", "code": "owned_service_exited"}

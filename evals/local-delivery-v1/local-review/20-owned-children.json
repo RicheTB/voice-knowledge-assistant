@@ -1,0 +1,6 @@
+{
+  "57696": "/opt/homebrew/Cellar/redis/8.10.2/bin/redis-server unixsocket:/private/tmp/vka-dev015-local-review/original-v2/redis/cache.sock",
+  "57697": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python -I -B -m vka_api.main",
+  "57699": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python -I -B -m vka_worker.main --sources",
+  "57700": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python -I -B -m vka_worker.main --imports --model-root /Users/zyb/Desktop/mcp/voice-knowledge-assistant/models/bge-m3-5617a9f --assets /Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/bge-m3-cpu-v1/assets.json"
+}

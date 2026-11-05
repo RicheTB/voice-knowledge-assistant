@@ -1,0 +1,146 @@
+{
+  "source": {
+    "raw_check": "CHECK ((((stream_seq >= 0) AND (stream_seq <= 512)) AND ((batch_seq >= 0) AND (batch_seq <= stream_seq))))",
+    "catalog": {
+      "schema_version": 1,
+      "normalization": "pg17-temp-check-fixed-point-v1",
+      "scope": "non_system_non_temporary_schemas",
+      "excluded": [
+        "owner",
+        "acl"
+      ],
+      "objects": {
+        "schemas": {
+          "count": 7,
+          "sha256": "4f42cfd941ffd0ff2c0a8802e265f8bfcefd1b0738c5d99745b5bf5e03c4e20c"
+        },
+        "relations": {
+          "count": 100,
+          "sha256": "fad9de00fd26d455504af1158d21196e75cf5e428b60fa09913746240eb3e435"
+        },
+        "columns": {
+          "count": 244,
+          "sha256": "db55c1aed0bcf05908283c377c3f65708e76084315bc8e8366429d8c4ecca3e3"
+        },
+        "indexes": {
+          "count": 63,
+          "sha256": "17dcd1210ed9262b2454a5cb2751431e2bcb88e43d35366239d271737031d929"
+        },
+        "functions": {
+          "count": 124,
+          "sha256": "ac526b07c84166496edc49becd206b5c1ad63176059c01c05985313a51472f39"
+        },
+        "aggregates": {
+          "count": 4,
+          "sha256": "3c39f7df1c7f11fe99361dbf62041e79bd9ac47932e0d9365c584cc94dbaf6ed"
+        },
+        "triggers": {
+          "count": 6,
+          "sha256": "946bde3d2eb7fe8b7a26763f60af01f403df6b4f9d65deab6da8a71d465b47e5"
+        },
+        "views": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "rules": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "sequences": {
+          "count": 2,
+          "sha256": "6619591a1d9cd93643a42781988114f3322c1f5f76fdc22689c292c61cb6d151"
+        },
+        "inheritance": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "policies": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "extensions": {
+          "count": 2,
+          "sha256": "8fc4dc3f2e66834463c78237f3709993b5ca35886b04e93707218a771ba683e6"
+        },
+        "constraints": {
+          "count": 156,
+          "sha256": "326d906de1baa24e516936bfd3f24fe6af4d63f3f94febf7783b59472a344e05"
+        }
+      },
+      "sha256": "35a193a9d2c1493f46fa73fcf4a0e055e751c7a7b3e9dd329f50d8122a4057cd"
+    }
+  },
+  "restored": {
+    "raw_check": "CHECK (((stream_seq >= 0) AND (stream_seq <= 512) AND ((batch_seq >= 0) AND (batch_seq <= stream_seq))))",
+    "catalog": {
+      "schema_version": 1,
+      "normalization": "pg17-temp-check-fixed-point-v1",
+      "scope": "non_system_non_temporary_schemas",
+      "excluded": [
+        "owner",
+        "acl"
+      ],
+      "objects": {
+        "schemas": {
+          "count": 7,
+          "sha256": "4f42cfd941ffd0ff2c0a8802e265f8bfcefd1b0738c5d99745b5bf5e03c4e20c"
+        },
+        "relations": {
+          "count": 100,
+          "sha256": "fad9de00fd26d455504af1158d21196e75cf5e428b60fa09913746240eb3e435"
+        },
+        "columns": {
+          "count": 244,
+          "sha256": "db55c1aed0bcf05908283c377c3f65708e76084315bc8e8366429d8c4ecca3e3"
+        },
+        "indexes": {
+          "count": 63,
+          "sha256": "17dcd1210ed9262b2454a5cb2751431e2bcb88e43d35366239d271737031d929"
+        },
+        "functions": {
+          "count": 124,
+          "sha256": "ac526b07c84166496edc49becd206b5c1ad63176059c01c05985313a51472f39"
+        },
+        "aggregates": {
+          "count": 4,
+          "sha256": "3c39f7df1c7f11fe99361dbf62041e79bd9ac47932e0d9365c584cc94dbaf6ed"
+        },
+        "triggers": {
+          "count": 6,
+          "sha256": "946bde3d2eb7fe8b7a26763f60af01f403df6b4f9d65deab6da8a71d465b47e5"
+        },
+        "views": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "rules": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "sequences": {
+          "count": 2,
+          "sha256": "6619591a1d9cd93643a42781988114f3322c1f5f76fdc22689c292c61cb6d151"
+        },
+        "inheritance": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "policies": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "extensions": {
+          "count": 2,
+          "sha256": "8fc4dc3f2e66834463c78237f3709993b5ca35886b04e93707218a771ba683e6"
+        },
+        "constraints": {
+          "count": 156,
+          "sha256": "326d906de1baa24e516936bfd3f24fe6af4d63f3f94febf7783b59472a344e05"
+        }
+      },
+      "sha256": "35a193a9d2c1493f46fa73fcf4a0e055e751c7a7b3e9dd329f50d8122a4057cd"
+    }
+  },
+  "raw_checks_differ": true,
+  "normalized_catalog_equal": true
+}

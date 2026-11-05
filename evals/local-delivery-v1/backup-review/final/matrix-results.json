@@ -1,0 +1,290 @@
+[
+  {
+    "mode": "base",
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-I",
+      "-B",
+      "/private/tmp/vka-dev015-backup-review/final/replay.py",
+      "base",
+      "m0"
+    ],
+    "environment_poison": {
+      "PGHOST": "/private/tmp/dev015-final-unowned",
+      "PGHOSTADDR": "203.0.113.1",
+      "PGPORT": "1",
+      "PGDATABASE": "unowned",
+      "PGUSER": "unowned",
+      "PGSERVICE": "unowned",
+      "PGSERVICEFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGPASSFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGOPTIONS": "-c search_path=unsafe",
+      "VKA_DATABASE_URL": "postgresql://invalid/unowned",
+      "VKA_API_TOKEN": "synthetic-final",
+      "LIBPQ_PATH": "/private/tmp/dev015-final-do-not-load"
+    },
+    "exit_code": 0,
+    "expected_exit": 0,
+    "status": "passed",
+    "stage": "complete",
+    "error_code": null,
+    "report": "m0.json",
+    "audit": "m0-audit.json"
+  },
+  {
+    "mode": "combined",
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-I",
+      "-B",
+      "/private/tmp/vka-dev015-backup-review/final/replay.py",
+      "combined",
+      "m1"
+    ],
+    "environment_poison": {
+      "PGHOST": "/private/tmp/dev015-final-unowned",
+      "PGHOSTADDR": "203.0.113.1",
+      "PGPORT": "1",
+      "PGDATABASE": "unowned",
+      "PGUSER": "unowned",
+      "PGSERVICE": "unowned",
+      "PGSERVICEFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGPASSFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGOPTIONS": "-c search_path=unsafe",
+      "VKA_DATABASE_URL": "postgresql://invalid/unowned",
+      "VKA_API_TOKEN": "synthetic-final",
+      "LIBPQ_PATH": "/private/tmp/dev015-final-do-not-load"
+    },
+    "exit_code": 1,
+    "expected_exit": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "report": "m1.json",
+    "audit": "m1-audit.json"
+  },
+  {
+    "mode": "constraint",
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-I",
+      "-B",
+      "/private/tmp/vka-dev015-backup-review/final/replay.py",
+      "constraint",
+      "m2"
+    ],
+    "environment_poison": {
+      "PGHOST": "/private/tmp/dev015-final-unowned",
+      "PGHOSTADDR": "203.0.113.1",
+      "PGPORT": "1",
+      "PGDATABASE": "unowned",
+      "PGUSER": "unowned",
+      "PGSERVICE": "unowned",
+      "PGSERVICEFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGPASSFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGOPTIONS": "-c search_path=unsafe",
+      "VKA_DATABASE_URL": "postgresql://invalid/unowned",
+      "VKA_API_TOKEN": "synthetic-final",
+      "LIBPQ_PATH": "/private/tmp/dev015-final-do-not-load"
+    },
+    "exit_code": 1,
+    "expected_exit": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "report": "m2.json",
+    "audit": "m2-audit.json"
+  },
+  {
+    "mode": "index",
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-I",
+      "-B",
+      "/private/tmp/vka-dev015-backup-review/final/replay.py",
+      "index",
+      "m3"
+    ],
+    "environment_poison": {
+      "PGHOST": "/private/tmp/dev015-final-unowned",
+      "PGHOSTADDR": "203.0.113.1",
+      "PGPORT": "1",
+      "PGDATABASE": "unowned",
+      "PGUSER": "unowned",
+      "PGSERVICE": "unowned",
+      "PGSERVICEFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGPASSFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGOPTIONS": "-c search_path=unsafe",
+      "VKA_DATABASE_URL": "postgresql://invalid/unowned",
+      "VKA_API_TOKEN": "synthetic-final",
+      "LIBPQ_PATH": "/private/tmp/dev015-final-do-not-load"
+    },
+    "exit_code": 1,
+    "expected_exit": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "report": "m3.json",
+    "audit": "m3-audit.json"
+  },
+  {
+    "mode": "default",
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-I",
+      "-B",
+      "/private/tmp/vka-dev015-backup-review/final/replay.py",
+      "default",
+      "m4"
+    ],
+    "environment_poison": {
+      "PGHOST": "/private/tmp/dev015-final-unowned",
+      "PGHOSTADDR": "203.0.113.1",
+      "PGPORT": "1",
+      "PGDATABASE": "unowned",
+      "PGUSER": "unowned",
+      "PGSERVICE": "unowned",
+      "PGSERVICEFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGPASSFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGOPTIONS": "-c search_path=unsafe",
+      "VKA_DATABASE_URL": "postgresql://invalid/unowned",
+      "VKA_API_TOKEN": "synthetic-final",
+      "LIBPQ_PATH": "/private/tmp/dev015-final-do-not-load"
+    },
+    "exit_code": 1,
+    "expected_exit": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "report": "m4.json",
+    "audit": "m4-audit.json"
+  },
+  {
+    "mode": "precision",
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-I",
+      "-B",
+      "/private/tmp/vka-dev015-backup-review/final/replay.py",
+      "precision",
+      "m5"
+    ],
+    "environment_poison": {
+      "PGHOST": "/private/tmp/dev015-final-unowned",
+      "PGHOSTADDR": "203.0.113.1",
+      "PGPORT": "1",
+      "PGDATABASE": "unowned",
+      "PGUSER": "unowned",
+      "PGSERVICE": "unowned",
+      "PGSERVICEFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGPASSFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGOPTIONS": "-c search_path=unsafe",
+      "VKA_DATABASE_URL": "postgresql://invalid/unowned",
+      "VKA_API_TOKEN": "synthetic-final",
+      "LIBPQ_PATH": "/private/tmp/dev015-final-do-not-load"
+    },
+    "exit_code": 1,
+    "expected_exit": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "report": "m5.json",
+    "audit": "m5-audit.json"
+  },
+  {
+    "mode": "sequence_called",
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-I",
+      "-B",
+      "/private/tmp/vka-dev015-backup-review/final/replay.py",
+      "sequence_called",
+      "m6"
+    ],
+    "environment_poison": {
+      "PGHOST": "/private/tmp/dev015-final-unowned",
+      "PGHOSTADDR": "203.0.113.1",
+      "PGPORT": "1",
+      "PGDATABASE": "unowned",
+      "PGUSER": "unowned",
+      "PGSERVICE": "unowned",
+      "PGSERVICEFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGPASSFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGOPTIONS": "-c search_path=unsafe",
+      "VKA_DATABASE_URL": "postgresql://invalid/unowned",
+      "VKA_API_TOKEN": "synthetic-final",
+      "LIBPQ_PATH": "/private/tmp/dev015-final-do-not-load"
+    },
+    "exit_code": 1,
+    "expected_exit": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "report": "m6.json",
+    "audit": "m6-audit.json"
+  },
+  {
+    "mode": "sequence_config",
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-I",
+      "-B",
+      "/private/tmp/vka-dev015-backup-review/final/replay.py",
+      "sequence_config",
+      "m7"
+    ],
+    "environment_poison": {
+      "PGHOST": "/private/tmp/dev015-final-unowned",
+      "PGHOSTADDR": "203.0.113.1",
+      "PGPORT": "1",
+      "PGDATABASE": "unowned",
+      "PGUSER": "unowned",
+      "PGSERVICE": "unowned",
+      "PGSERVICEFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGPASSFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGOPTIONS": "-c search_path=unsafe",
+      "VKA_DATABASE_URL": "postgresql://invalid/unowned",
+      "VKA_API_TOKEN": "synthetic-final",
+      "LIBPQ_PATH": "/private/tmp/dev015-final-do-not-load"
+    },
+    "exit_code": 1,
+    "expected_exit": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "report": "m7.json",
+    "audit": "m7-audit.json"
+  },
+  {
+    "mode": "identity_state",
+    "command": [
+      "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+      "-I",
+      "-B",
+      "/private/tmp/vka-dev015-backup-review/final/replay.py",
+      "identity_state",
+      "m8"
+    ],
+    "environment_poison": {
+      "PGHOST": "/private/tmp/dev015-final-unowned",
+      "PGHOSTADDR": "203.0.113.1",
+      "PGPORT": "1",
+      "PGDATABASE": "unowned",
+      "PGUSER": "unowned",
+      "PGSERVICE": "unowned",
+      "PGSERVICEFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGPASSFILE": "/private/tmp/dev015-final-do-not-read",
+      "PGOPTIONS": "-c search_path=unsafe",
+      "VKA_DATABASE_URL": "postgresql://invalid/unowned",
+      "VKA_API_TOKEN": "synthetic-final",
+      "LIBPQ_PATH": "/private/tmp/dev015-final-do-not-load"
+    },
+    "exit_code": 1,
+    "expected_exit": 1,
+    "status": "failed",
+    "stage": "restore_inventory_compare",
+    "error_code": "restored_inventory_mismatch",
+    "report": "m8.json",
+    "audit": "m8-audit.json"
+  }
+]

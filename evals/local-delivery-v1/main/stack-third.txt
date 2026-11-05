@@ -1,0 +1,1 @@
+{"status": "failed", "stage": "review_only_restore", "root": "/private/tmp/vka-local-check-y2cfeg0l"}

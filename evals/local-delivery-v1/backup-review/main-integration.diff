@@ -1,0 +1,55 @@
+--- author-frozen/scripts/verify_backup_restore.py
++++ main-integrated/scripts/verify_backup_restore.py
+@@ -105,7 +105,7 @@
+     result = subprocess.run(
+         [str(binary), *map(str, args)],
+         env=env,
+-        cwd=env["HOME"],
++        cwd=env["DEV015_WORK_DIR"],
+         stdin=subprocess.DEVNULL,
+         capture_output=True,
+         timeout=timeout,
+@@ -776,17 +776,17 @@
+         EVIDENCE.chmod(0o700)
+         run_root = Path(tempfile.mkdtemp(prefix="run-", dir=EVIDENCE))
+         report["evidence_directory"] = str(run_root)
+-        home = run_root / "home"
+-        home.mkdir(mode=0o700)
+-        passfile = home / "empty.pgpass"
++        task_config = run_root / "config"
++        task_config.mkdir(mode=0o700)
++        passfile = task_config / "empty.pgpass"
+         passfile.touch(mode=0o600)
+-        servicefile = home / "empty.pg_service.conf"
++        servicefile = task_config / "empty.pg_service.conf"
+         servicefile.touch(mode=0o600)
+         env.update(
+-            HOME=str(home),
++            DEV015_WORK_DIR=str(task_config),
+             PGPASSFILE=str(passfile),
+             PGSERVICEFILE=str(servicefile),
+-            PGSYSCONFDIR=str(home),
++            PGSYSCONFDIR=str(task_config),
+             HF_HUB_OFFLINE="1",
+             TRANSFORMERS_OFFLINE="1",
+             TOKENIZERS_PARALLELISM="false",
+@@ -977,7 +977,7 @@
+         if run_root and not report.get("cleanup_failed"):
+             for filename in ("backup.dump", "corrupt.dump", "truncated.dump"):
+                 (run_root / filename).unlink(missing_ok=True)
+-            shutil.rmtree(run_root / "home", ignore_errors=True)
++            shutil.rmtree(run_root / "config", ignore_errors=True)
+         os.environ.clear()
+         os.environ.update(previous_env)
+ 
+--- author-frozen/tests/test_backup_restore_tool.py
++++ main-integrated/tests/test_backup_restore_tool.py
+@@ -177,7 +177,7 @@
+     assert value["error_code"] == "verification_failed"
+     assert "synthetic-secret" not in report.read_text()
+     assert os.environ == inherited
+-    assert not (Path(value["evidence_directory"]) / "home").exists()
++    assert not (Path(value["evidence_directory"]) / "config").exists()
+     assert tool.main(["--report", str(report)]) == 2
+ 
+ 

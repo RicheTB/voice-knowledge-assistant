@@ -1,0 +1,5 @@
+To github.com:RicheTB/voice-knowledge-assistant.git
+*	refs/heads/task/DEV-013-authorized-chat:refs/heads/task/DEV-013-authorized-chat	[new branch]
+*	refs/heads/task/DEV-014-bounded-sources:refs/heads/task/DEV-014-bounded-sources	[new branch]
+*	refs/heads/task/DEV-015-local-delivery:refs/heads/task/DEV-015-local-delivery	[new branch]
+Done

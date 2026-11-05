@@ -1,0 +1,45 @@
+{
+  "baseline_supplied_by_task": "d4df252329a655754ffc992808065e15d47cdef0",
+  "business_workers_started": 0,
+  "cleanup": {
+    "source": {
+      "directory_removed": true,
+      "stopped": true
+    }
+  },
+  "corpus": "synthetic_only",
+  "error_code": "verification_failed",
+  "evidence_directory": "/private/tmp/vka-dev015-backup/run-g0e8ko1u",
+  "external_fetches": 0,
+  "finished_at": "2026-11-05T06:27:31.166587+00:00",
+  "limitations": [
+    "Quiescent synthetic drill; not production RPO or quality acceptance.",
+    "Stop API/workers and reconcile post-backup deletion/cost events before real recovery. Old backups can lose newer facts; retention is user-owned."
+  ],
+  "prerequisites": {
+    "model_assets_required_for_basic_restore": false,
+    "model_weights_in_backup": false,
+    "packages": {
+      "jieba": "0.42.1",
+      "psycopg": "3.3.7",
+      "pydantic": "2.14.2",
+      "pypdf": "6.21.4"
+    },
+    "pg_tools": {
+      "initdb": "initdb (PostgreSQL) 17.11 (Homebrew)",
+      "pg_ctl": "pg_ctl (PostgreSQL) 17.11 (Homebrew)",
+      "pg_dump": "pg_dump (PostgreSQL) 17.11 (Homebrew)",
+      "pg_restore": "pg_restore (PostgreSQL) 17.11 (Homebrew)",
+      "postgres": "postgres (PostgreSQL) 17.11 (Homebrew)"
+    },
+    "python": "3.11.16",
+    "redis_in_backup": false,
+    "uv_lock_sha256": "7a8fb2d125bb85af15b82c502c15d9279c8a67c97adb0dc446941a39ae9b4d15"
+  },
+  "schema_version": 1,
+  "script_sha256": "83acbb3bef234a4138ae045c5b928f4bed2394666f73f15b9ae01b05553eef32",
+  "stage": "seed_repository_fixtures",
+  "started_at": "2026-11-05T06:27:29.617275+00:00",
+  "status": "failed",
+  "supplier_calls": 0
+}

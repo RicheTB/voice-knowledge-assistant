@@ -1,0 +1,10 @@
+[
+  {
+    "mode": "constraint",
+    "inventory_changed": true,
+    "catalog_changed": true,
+    "tables_changed": false,
+    "before_sha256": "6cbf8dc3de9e59217b39ec6189fe29381a05bbe3fb8da1622a682e9a94d6523a",
+    "after_sha256": "2116ddcd51bda71c4a8a721bc2cd7fc6a6df115043fd52dd225cec9df897dd36"
+  }
+]

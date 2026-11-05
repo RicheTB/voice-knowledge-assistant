@@ -1,0 +1,11 @@
+{
+  "scope": "original source; only EVIDENCE reassigned; start/stop/restore hooks add read-only observations",
+  "clusters": [],
+  "restores": [],
+  "stops": [
+    {
+      "name": "source",
+      "postmaster_pid_absent": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "/private/tmp/vka-dev015-local-review/local_mvp.v2.py",
+    "backup",
+    "--root",
+    "/private/tmp/vka-dev015-local-review/original-v2",
+    "--output",
+    "/private/tmp/vka-dev015-local-review/pid-clobber-clean"
+  ],
+  "returncode": 0,
+  "stdout": "{\"status\": \"backed_up_stopped\", \"backup\": \"/private/tmp/vka-dev015-local-review/pid-clobber-clean\", \"dump\": {\"sha256\": \"bce64d081f8fea5b2e4917c6c6c96515931fc63070817d8b3e07c6506d839b97\", \"bytes\": 80464}, \"snapshot_at\": \"2026-11-05 06:40:54.722805+00\", \"elapsed_seconds\": 0.4216080000041984}\n",
+  "stderr": ""
+}

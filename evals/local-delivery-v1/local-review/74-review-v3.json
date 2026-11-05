@@ -1,0 +1,103 @@
+{
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "/private/tmp/vka-dev015-local-review/local_mvp.v3.py",
+    "run",
+    "--root",
+    "/private/tmp/vka-dev015-local-review/held",
+    "--review-only"
+  ],
+  "responses": {
+    "topic": {
+      "path": "/v1/topics",
+      "body": {
+        "topic_id": "written-v3",
+        "name": "write should fail"
+      },
+      "status": 409,
+      "response": {
+        "error": {
+          "code": "restore_review_only"
+        }
+      }
+    },
+    "memory": {
+      "path": "/v1/memories",
+      "body": {
+        "topic_id": null,
+        "key": "probe",
+        "value": "mutated-in-review",
+        "expected_version": 2
+      },
+      "status": 409,
+      "response": {
+        "error": {
+          "code": "restore_review_only"
+        }
+      }
+    },
+    "import": {
+      "path": "/v1/topics/audit/imports",
+      "body": {
+        "key": "review-import-v3",
+        "documents": [
+          {
+            "source_id": "review-source",
+            "filename": "a.txt",
+            "content_base64": "c3ludGhldGljIHJldmlldyBkYXRh"
+          }
+        ]
+      },
+      "status": 409,
+      "response": {
+        "error": {
+          "code": "restore_review_only"
+        }
+      }
+    },
+    "search": {
+      "path": "/v1/topics/audit/search",
+      "body": {},
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "invalid_body"
+        }
+      }
+    },
+    "resolve": {
+      "path": "/v1/topics/audit/evidence/resolve",
+      "body": {},
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "invalid_body"
+        }
+      }
+    },
+    "encoded-import": {
+      "path": "/v1/topics/audit/%69mports",
+      "body": {},
+      "status": 409,
+      "response": {
+        "error": {
+          "code": "restore_review_only"
+        }
+      }
+    },
+    "encoded-search": {
+      "path": "/v1/topics/audit/%73earch",
+      "body": {},
+      "status": 409,
+      "response": {
+        "error": {
+          "code": "restore_review_only"
+        }
+      }
+    },
+    "get": {
+      "status": 200
+    }
+  }
+}
