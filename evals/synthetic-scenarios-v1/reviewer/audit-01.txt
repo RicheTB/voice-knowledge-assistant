@@ -1,0 +1,26 @@
+{
+  "status": "passed",
+  "scope": "independent raw-report arithmetic/provenance audit; not semantics",
+  "evidence_rows_checked": 80,
+  "literal_gold_quotes": 19,
+  "followups": [
+    {
+      "case": "q12",
+      "previous_context_used": true,
+      "query": "青岚资料室的便携阅览包可以借几天？\n追问：那它能续借几次，每次延长几天，需要什么时候登记？"
+    },
+    {
+      "case": "q13",
+      "previous_context_used": false,
+      "query": "那这份电子副本会保留多久，逾期怎样处理？"
+    }
+  ],
+  "deletion_condition_false_positives": [
+    "invalid_model_answer",
+    "retrieval_unavailable",
+    "provider_outcome_unknown"
+  ],
+  "runtime_sources_unchanged": true,
+  "baseline_core_worker_diff_empty": true
+}
+Removed owned generated reviewer/pytest-tmp-01; raw reports/logs retained.

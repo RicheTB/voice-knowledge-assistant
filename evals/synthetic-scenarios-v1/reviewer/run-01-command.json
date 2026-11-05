@@ -1,0 +1,11 @@
+{
+  "command": "PYTHONDONTWRITEBYTECODE=1 PATH=/opt/homebrew/opt/postgresql@17/bin:$PATH .venv/bin/python scripts/test_pg_queue.py --import-smoke-only --scenario-report evals/synthetic-scenarios-v1/reviewer/run-01.json --model-root models/bge-m3-5617a9f --assets evals/bge-m3-cpu-v1/assets.json > evals/synthetic-scenarios-v1/reviewer/run-01.txt 2>&1",
+  "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+  "sandbox_permissions": "require_escalated",
+  "exit_code": 0,
+  "approval": "explicit main GO before launch; normal harness lifecycle",
+  "model_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "model_profile": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+  "source_manifest_before": "source-manifest-before.json",
+  "source_manifest_after": "source-manifest-after-run-01.json"
+}

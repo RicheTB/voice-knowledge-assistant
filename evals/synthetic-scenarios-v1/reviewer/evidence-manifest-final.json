@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "frozen_utc": "2026-11-05T12:01:11.147747+00:00",
+  "reviewer_thread_id": "01a1ab8a-d06f-7752-8f38-86601c0912c8",
+  "verdict": "PASS for covered synthetic evaluator and exercised engineering contracts only",
+  "source_commit": "4f0a0c0b20df36acbd55fc292384607d538581d3",
+  "files": {
+    "audit-01-command.json": {
+      "bytes": 4298,
+      "sha256": "9d63920f4e996d7622f496848ef5636ad8b1811b738c9f64541ca4c16825cea7"
+    },
+    "audit-01.txt": {
+      "bytes": 849,
+      "sha256": "c6292aeff199e40cb5a3bbcf3532a1f75159a6ca3ea72886dd119b44767691e7"
+    },
+    "audit-02-command.json": {
+      "bytes": 5496,
+      "sha256": "1ec19dc00b8bd6920fbcd3b11e24b479642247c3ce6122f8ec5c48bea3385035"
+    },
+    "audit-02.txt": {
+      "bytes": 1134,
+      "sha256": "7e20c15dca2b2ef4542e975732dd5b70748b529af480df5dd4ffefb0083ea3d6"
+    },
+    "lint-01-command.json": {
+      "bytes": 576,
+      "sha256": "003fc4ef9a19ee1c44a5ec8354cc66d55f6b860fabd89d9573acc1370e42e25a"
+    },
+    "lint-01.txt": {
+      "bytes": 319,
+      "sha256": "27dc0dac0667bdddca9d3458ede2d95724acb6424a89a3b5b08c2b02caf9b8af"
+    },
+    "offline-01-command.json": {
+      "bytes": 484,
+      "sha256": "addae768f1c2718da3684bd3f696297f4d606c6883b5d11bd6916da5aa6b40c4"
+    },
+    "offline-01.txt": {
+      "bytes": 179,
+      "sha256": "e3eb0925ef979bc84490cd14c477c00866b0e52610847ab569ab128e4c7bccf6"
+    },
+    "offline-02-command.json": {
+      "bytes": 3906,
+      "sha256": "db7197f8208deda491bc4435a1668252496954b57a7822c4ca34d5c0e0c390d6"
+    },
+    "offline-02.txt": {
+      "bytes": 1708,
+      "sha256": "1885c5f1ae59111d78057076f91fb6ec451b00cb464b5bb0de2e458020552507"
+    },
+    "offline-03-command.json": {
+      "bytes": 413,
+      "sha256": "5851f52638e94977158cf581fa1c2097e23fed2d884dfd803914eb78035b8236"
+    },
+    "offline-03.txt": {
+      "bytes": 99,
+      "sha256": "fc2856eed3be2a8ffac36f955860d8c8e18375defe2e802f43b3ccfff5068c68"
+    },
+    "offline-04-command.json": {
+      "bytes": 3882,
+      "sha256": "ecc447e0dd5cbb847c459feb075387939085c9c20479e88feae4cf9cd570c53f"
+    },
+    "offline-04.txt": {
+      "bytes": 1708,
+      "sha256": "1885c5f1ae59111d78057076f91fb6ec451b00cb464b5bb0de2e458020552507"
+    },
+    "report.md": {
+      "bytes": 9795,
+      "sha256": "38dd6a790fb1a753b167cd036d681c140b6371b57d6a188929cf6788497bc992"
+    },
+    "run-01-command.json": {
+      "bytes": 794,
+      "sha256": "6ff340ab6ebde5d5d48a547bd10e943a0d50db61e633f37e57059680c782e372"
+    },
+    "run-01.json": {
+      "bytes": 86892,
+      "sha256": "7eaedbbff7b4669096b01f92c859f757b290588e8d49f4be3a6c9bda93a87026"
+    },
+    "run-01.txt": {
+      "bytes": 688,
+      "sha256": "f9b4981647449869321314709ac097642fb96cf1841579213483c8102014b716"
+    },
+    "run-02-command.json": {
+      "bytes": 706,
+      "sha256": "919df42ef16e1fadc1a9e81d8bdde50fdedc65a9914d3657c97270d1de911320"
+    },
+    "run-02.json": {
+      "bytes": 89071,
+      "sha256": "a5d2bd5a59621286a012e4d7f35b5c83af0d5d852a918db4d8798d2cff356a79"
+    },
+    "run-02.txt": {
+      "bytes": 688,
+      "sha256": "f9b4981647449869321314709ac097642fb96cf1841579213483c8102014b716"
+    },
+    "source-manifest-after-run-01.json": {
+      "bytes": 7928,
+      "sha256": "2f8d31eef392306ab775ee575732183bc3584e864a0e36437bac29272eca2172"
+    },
+    "source-manifest-before-run-02.json": {
+      "bytes": 8150,
+      "sha256": "c0dc44d4da6042e9f19aac8e21dc54fd4632b52e627bffd96f625e0c68a4db76"
+    },
+    "source-manifest-before.json": {
+      "bytes": 6821,
+      "sha256": "6ce13f900e683ee94b58ef460569d3be47ca16649f69f812be61562e581f37fb"
+    },
+    "source-manifest-final.json": {
+      "bytes": 14880,
+      "sha256": "e368bc97577f13c2c4a37eab8043e6df8e33b337d2cae448b4c931c1df36373e"
+    }
+  }
+}

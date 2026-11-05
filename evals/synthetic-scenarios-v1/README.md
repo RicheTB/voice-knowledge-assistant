@@ -1,6 +1,8 @@
 # 中文合成主题分层评测
 
-版本v0.1.0（2026-11-05）；实施/结果以[DEV016](../../docs/tasks/DEV-016.md)为准。虚构8来源16题，语料与标签在实际模型运行前冻结，设计与来源题号矩阵见[DATASET.md](DATASET.md)。
+版本v1.0.0（2026-11-05）；已完成独立工程签收，结果以[DEV016](../../docs/tasks/DEV-016.md)为准。虚构8来源16题，语料与标签在实际模型运行前冻结，设计与来源题号矩阵见[DATASET.md](DATASET.md)。
+
+最终主run-03与独立run-02：13有答案题source Recall@5/MRR@5=1，19/19 gold片段可定位；3无答案题均有候选。16项对话契约通过，真实供应商调用0。主242定向离线、独立22新回归/9840评分组合/288删除谓词组合通过；集合重叠不相加。独立发现并修正两处评测证据缺口，详见[主回执](main/MAIN-FINAL.md)和[独立报告](reviewer/report.md)。
 
 |层|实际执行|能验证的范围|
 |---|---|---|
@@ -23,10 +25,13 @@ PATH=/opt/homebrew/opt/postgresql@17/bin:$PATH .venv/bin/python scripts/test_pg_
 
 ## 原始证据
 
-`main/run-01.*`为默认沙箱initdb失败，未进入模型/场景；具体initdb stderr未被历史脚本输出，因此只记录exit1，不猜根因。`main/run-02.*`是获准沙箱外的正常自建集群评测；`run-02.inputs.json`记录59项运行源码/固定输入身份。`main/offline-01.txt`保留首次测试命令引用不存在文件的错误；更正命令见`offline-02.txt`（234 passed，包括14新增测试）。独立结论在reviewer/，主签收结果待实际运行完成后更新。
+`main/run-01.*`为默认沙箱initdb失败，未进入模型/场景；具体initdb stderr未被历史脚本输出，因此只记录exit1，不猜根因。`main/run-02.*`和`reviewer/run-01.*`是返工前正常自建集群结果，保留不覆盖。最终改进报告在`main/run-03.*`和`reviewer/run-02.*`，各自输入manifest明确源码身份。`main/offline-01.txt`保留首次测试路径错误，后续结果亦保留。主准确命令见`main/commands.json`；独立每条命令在相邻`*-command.json`。`ARTIFACTS.json`索引main/reviewer全部冻结证据，独立另有自己的签收manifest。
+
+q12有效采用上一问，q13未触发产品原有指代启发式；本票只将该限制显式报告，未改变冻结资料或产品规则。真实引用配错误断言仍可通过契约，不能表述为质量通过。
 
 ## 版本记录
 
 |版本|日期|实际成员|内容|
 |---|---|---|---|
 |v0.1.0|2026-11-05|Codex|建立重跑入口、质量声明边界与原始失败索引|
+|v1.0.0|2026-11-05|Codex|独立F1/F2返工签收与最终主/独立结果，补冻结证据索引和实际产品限制|

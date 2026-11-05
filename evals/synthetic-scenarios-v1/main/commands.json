@@ -1,0 +1,93 @@
+{
+  "cwd": "repository root",
+  "commands": {
+    "offline-01": {
+      "argv": [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_scenario_smoke.py",
+        "tests/test_chat_contracts.py",
+        "tests/test_grounded_chat.py",
+        "tests/test_agent_runtime.py",
+        "-q"
+      ],
+      "exit_code": 4,
+      "outcome": "nonexistent test path; no tests ran"
+    },
+    "offline-02": {
+      "argv": [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_scenario_smoke.py",
+        "tests/test_grounded_chat.py",
+        "tests/test_agent_runtime.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "passed": 234
+    },
+    "offline-03": {
+      "argv": [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_scenario_smoke.py",
+        "tests/test_grounded_chat.py",
+        "tests/test_agent_runtime.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "passed": 242
+    },
+    "run-01": {
+      "argv": [
+        ".venv/bin/python",
+        "scripts/test_pg_queue.py",
+        "--import-smoke-only",
+        "--scenario-report",
+        "evals/synthetic-scenarios-v1/main/run-01.json",
+        "--model-root",
+        "models/bge-m3-5617a9f",
+        "--assets",
+        "evals/bge-m3-cpu-v1/assets.json"
+      ],
+      "PATH_prefix": "/opt/homebrew/opt/postgresql@17/bin",
+      "exit_code": 1,
+      "execution_scope": "default sandbox"
+    },
+    "run-02": {
+      "argv": [
+        ".venv/bin/python",
+        "scripts/test_pg_queue.py",
+        "--import-smoke-only",
+        "--scenario-report",
+        "evals/synthetic-scenarios-v1/main/run-02.json",
+        "--model-root",
+        "models/bge-m3-5617a9f",
+        "--assets",
+        "evals/bge-m3-cpu-v1/assets.json"
+      ],
+      "PATH_prefix": "/opt/homebrew/opt/postgresql@17/bin",
+      "exit_code": 0,
+      "execution_scope": "approved escalation; normal owned scratch PG only"
+    },
+    "run-03": {
+      "argv": [
+        ".venv/bin/python",
+        "scripts/test_pg_queue.py",
+        "--import-smoke-only",
+        "--scenario-report",
+        "evals/synthetic-scenarios-v1/main/run-03.json",
+        "--model-root",
+        "models/bge-m3-5617a9f",
+        "--assets",
+        "evals/bge-m3-cpu-v1/assets.json"
+      ],
+      "PATH_prefix": "/opt/homebrew/opt/postgresql@17/bin",
+      "exit_code": 0,
+      "execution_scope": "approved escalation; normal owned scratch PG only"
+    }
+  }
+}
