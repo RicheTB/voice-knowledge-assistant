@@ -1,0 +1,9 @@
+{
+  "command": "PYTHONDONTWRITEBYTECODE=1 PATH=/opt/homebrew/opt/postgresql@17/bin:$PATH .venv/bin/python scripts/test_pg_queue.py --import-smoke-only --scenario-report evals/synthetic-scenarios-v1/reviewer/run-02.json --model-root models/bge-m3-5617a9f --assets evals/bge-m3-cpu-v1/assets.json > evals/synthetic-scenarios-v1/reviewer/run-02.txt 2>&1",
+  "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+  "sandbox_permissions": "require_escalated",
+  "exit_code": 0,
+  "authorization": "explicit main GO after main run-03 completed; normal owned harness lifecycle only",
+  "source_manifest_before": "source-manifest-before-run-02.json",
+  "source_manifest_after": "source-manifest-final.json"
+}

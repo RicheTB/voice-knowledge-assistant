@@ -1,0 +1,4 @@
+[".venv/bin/ruff", "check", "--no-cache", "scripts/scenario_smoke.py", "scripts/test_pg_queue.py", "tests/test_scenario_smoke.py"]
+All checks passed!
+[".venv/bin/ruff", "format", "--check", "--no-cache", "scripts/scenario_smoke.py", "scripts/test_pg_queue.py", "tests/test_scenario_smoke.py"]
+3 files already formatted

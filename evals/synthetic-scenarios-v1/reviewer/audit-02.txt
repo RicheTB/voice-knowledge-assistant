@@ -1,0 +1,46 @@
+{
+  "status": "passed",
+  "scope": "independent final report audit and negative predicate matrix",
+  "evidence_rows_checked": 80,
+  "literal_gold_quotes": 19,
+  "followups": [
+    {
+      "id": "q12",
+      "previous_context_used": true,
+      "context_limitations": []
+    },
+    {
+      "id": "q13",
+      "previous_context_used": false,
+      "context_limitations": [
+        "previous_question_not_used"
+      ]
+    }
+  ],
+  "deletion_observation": {
+    "case": "source_deletion",
+    "error_code": "evidence_changed",
+    "callback_count": 1,
+    "fixture_calls": 2
+  },
+  "chat_checks": 16,
+  "mock_calls": 9,
+  "deletion_predicate_combinations": 288,
+  "runtime_sources_unchanged": true,
+  "baseline_core_worker_diff_empty": true,
+  "retrieval_summary": {
+    "answerable_count": 13,
+    "mean_source_recall_at_5": 1.0,
+    "mrr_at_5": 1.0,
+    "all_source_hits": 13,
+    "unknown_count": 3,
+    "unknown_with_candidates": 3,
+    "unknown_answer_quality": "not_evaluated"
+  },
+  "wall_seconds": 62.166,
+  "worker": {
+    "wall_seconds": 4.658,
+    "sampled_worker_tree_peak_rss_bytes": 1778991104,
+    "rss_samples": 36
+  }
+}

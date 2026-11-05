@@ -1,0 +1,20 @@
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+SKIP: PG regression; explicit real import smoke only
+PASS: restart retained queued task and stable event IDs
+scenario q01: candidates=5
+scenario q02: candidates=5
+scenario q03: candidates=5
+scenario q04: candidates=5
+scenario q05: candidates=5
+scenario q06: candidates=5
+scenario q07: candidates=5
+scenario q08: candidates=5
+scenario q09: candidates=5
+scenario q10: candidates=5
+scenario q11: candidates=5
+scenario q12: candidates=5
+scenario q13: candidates=5
+scenario q14: candidates=5
+scenario q15: candidates=5
+scenario q16: candidates=5
+PASS: synthetic scenario engineering checks; quality limits in report

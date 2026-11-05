@@ -1,0 +1,28 @@
+{
+  "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+  "commands": [
+    {
+      "argv": [
+        ".venv/bin/ruff",
+        "check",
+        "--no-cache",
+        "scripts/scenario_smoke.py",
+        "scripts/test_pg_queue.py",
+        "tests/test_scenario_smoke.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        ".venv/bin/ruff",
+        "format",
+        "--check",
+        "--no-cache",
+        "scripts/scenario_smoke.py",
+        "scripts/test_pg_queue.py",
+        "tests/test_scenario_smoke.py"
+      ],
+      "exit_code": 0
+    }
+  ]
+}

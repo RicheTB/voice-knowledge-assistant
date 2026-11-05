@@ -1,0 +1,36 @@
+scenario q01: candidates=5
+scenario q02: candidates=5
+scenario q03: candidates=5
+scenario q04: candidates=5
+scenario q05: candidates=5
+scenario q06: candidates=5
+scenario q07: candidates=5
+scenario q08: candidates=5
+scenario q09: candidates=5
+scenario q10: candidates=5
+scenario q11: candidates=5
+scenario q12: candidates=5
+scenario q13: candidates=5
+scenario q14: candidates=5
+scenario q15: candidates=5
+scenario q16: candidates=5
+scenario MUTATED-q01: candidates=5
+scenario MUTATED-q02: candidates=5
+scenario MUTATED-q03: candidates=5
+scenario MUTATED-q04: candidates=5
+scenario MUTATED-q05: candidates=5
+scenario MUTATED-q06: candidates=5
+scenario MUTATED-q07: candidates=5
+scenario MUTATED-q08: candidates=5
+scenario MUTATED-q09: candidates=5
+scenario MUTATED-q10: candidates=5
+scenario MUTATED-q11: candidates=5
+scenario MUTATED-q12: candidates=5
+scenario MUTATED-q13: candidates=5
+scenario MUTATED-q14: candidates=5
+scenario MUTATED-q15: candidates=5
+scenario MUTATED-q16: candidates=5
+PASS actual evaluator orchestration with stubbed I/O: all 16 query calls invariant to id/category/note/relevance/gold mutation; score rows changed. No PG or real encoder invoked.
+{"case": "q12", "query": "青岚资料室的便携阅览包可以借几天？\n追问：那它能续借几次，每次延长几天，需要什么时候登记？", "previous_question": "青岚资料室的便携阅览包可以借几天？", "previous_context_used": true}
+{"case": "q13", "query": "那这份电子副本会保留多久，逾期怎样处理？", "previous_question": "青岚资料室的扫描申请能选择哪种电子副本交付格式？", "previous_context_used": false}
+PASS independent score oracle permutations: 9840

@@ -1,0 +1,18 @@
+{
+  "argv": [
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "tests/test_scenario_smoke.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/synthetic-scenarios-v1/reviewer/pytest-tmp-03"
+  ],
+  "cwd": "/Users/zyb/Desktop/mcp/voice-knowledge-assistant",
+  "env_overrides": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "exit_code": 0
+}
