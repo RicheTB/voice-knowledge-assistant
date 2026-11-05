@@ -1,0 +1,42 @@
+{
+  "command": [
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/.venv/bin/python",
+    "-B",
+    "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/conversation-digest-v1/reviewer/run_newton_final2.py",
+    "child"
+  ],
+  "returncode": 0,
+  "before": {
+    "packages/core/vka_core/chat_store.py": "aeabcf49e1454458bb3f505408cd63e4b9a59f472a11f20008c756a914ab2ca3",
+    "packages/core/vka_core/conversation_digest.py": "2919eb47b4a1e79dd74f18aa0be184e32186f604bdda246c1c925033be173ce2",
+    "packages/core/vka_core/chat_contracts.py": "b17e9bdfdc5ab8421dce93ad68186c227eb426ff523afa7da53db42762723373",
+    "packages/core/vka_core/grounded_chat.py": "aebdb0d4019cfc040751062ed0387c3cafd7760c382f871012407e634919938c",
+    "packages/core/vka_core/agent_runtime.py": "3b53ab8a9c74eb31ac10e5b995be633d0db9cb6fa0a1314911b8858bcf3d2994",
+    "packages/core/vka_core/authorized_chat.py": "9d8e2261bdf0afaecebc202d90dcd541bb141263170a55d0198c14931c27da30",
+    "packages/core/vka_core/vector_sql/001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+    "packages/core/vka_core/vector_sql/002_index_lifecycle.sql": "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495",
+    "tests/integration/test_conversation_digest_pg.py": "1b2612e06dee6c3a68c65fb6373acf6aa40c0872c55d05aa8870ddbb2d74c72c",
+    "tests/integration/test_chat_store_pg.py": "f3ddad6076eaddc245e17b69514dd7ed3db13d1d02104b123a570fdb118e2779",
+    "tests/integration/conftest.py": "957ba44b44c2affee87c1536d90f00a8805fe807f07e8c961205265f66ed0dd6",
+    "scripts/test_pg_queue.py": "b8a84c26949258b7cabee5952e1e43f9783611aaa9057b94f4a62617abdcdff3",
+    "evals/conversation-digest-v1/reviewer/test_independent_pg.py": "223c36203dfc734a1b48a23372d0d4db550da8c58b32e9efeb1091aba01ab481",
+    "evals/conversation-digest-v1/reviewer/conftest.py": "c0be573ddf7820a184dad68424d4005327a398c1023e8e269570fb4eb32e6298"
+  },
+  "after": {
+    "packages/core/vka_core/chat_store.py": "aeabcf49e1454458bb3f505408cd63e4b9a59f472a11f20008c756a914ab2ca3",
+    "packages/core/vka_core/conversation_digest.py": "2919eb47b4a1e79dd74f18aa0be184e32186f604bdda246c1c925033be173ce2",
+    "packages/core/vka_core/chat_contracts.py": "b17e9bdfdc5ab8421dce93ad68186c227eb426ff523afa7da53db42762723373",
+    "packages/core/vka_core/grounded_chat.py": "aebdb0d4019cfc040751062ed0387c3cafd7760c382f871012407e634919938c",
+    "packages/core/vka_core/agent_runtime.py": "3b53ab8a9c74eb31ac10e5b995be633d0db9cb6fa0a1314911b8858bcf3d2994",
+    "packages/core/vka_core/authorized_chat.py": "9d8e2261bdf0afaecebc202d90dcd541bb141263170a55d0198c14931c27da30",
+    "packages/core/vka_core/vector_sql/001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+    "packages/core/vka_core/vector_sql/002_index_lifecycle.sql": "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495",
+    "tests/integration/test_conversation_digest_pg.py": "1b2612e06dee6c3a68c65fb6373acf6aa40c0872c55d05aa8870ddbb2d74c72c",
+    "tests/integration/test_chat_store_pg.py": "f3ddad6076eaddc245e17b69514dd7ed3db13d1d02104b123a570fdb118e2779",
+    "tests/integration/conftest.py": "957ba44b44c2affee87c1536d90f00a8805fe807f07e8c961205265f66ed0dd6",
+    "scripts/test_pg_queue.py": "b8a84c26949258b7cabee5952e1e43f9783611aaa9057b94f4a62617abdcdff3",
+    "evals/conversation-digest-v1/reviewer/test_independent_pg.py": "223c36203dfc734a1b48a23372d0d4db550da8c58b32e9efeb1091aba01ab481",
+    "evals/conversation-digest-v1/reviewer/conftest.py": "c0be573ddf7820a184dad68424d4005327a398c1023e8e269570fb4eb32e6298"
+  },
+  "changed_during_run": []
+}

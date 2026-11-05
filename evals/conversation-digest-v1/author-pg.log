@@ -1,0 +1,392 @@
+
+=== AUTHOR RUN 1 2026-11-05T22:17:19.684360+08:00 ===
+Role: test author, not independent acceptance.
+Preflight: initial ruff check --fix reported three E501 lines; ruff format corrected layout; pytest --collect-only: 35 collected (not PG pass).
+COMMAND: PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH" PYTEST_ADDOPTS='-q -k "conversation_digest_pg or chat_store_pg or grounded_chat_pg or chat_independent_pg"' .venv/bin/python scripts/test_pg_queue.py
+HEAD: 6ebd7c2629bdebbac56f776b07fad0e05712eb2a
+SHA256 14a8f740eaa672a5912b497eba446bdf30d02345bcf4fabd2bd03e72ab653060  tests/integration/test_conversation_digest_pg.py
+SHA256 f3ddad6076eaddc245e17b69514dd7ed3db13d1d02104b123a570fdb118e2779  tests/integration/test_chat_store_pg.py
+SHA256 962ad1ec7e75961a85f29006c0de40a4ace9c95ada9c632d0c25357dbdd7c14f  packages/core/vka_core/chat_store.py
+SHA256 2919eb47b4a1e79dd74f18aa0be184e32186f604bdda246c1c925033be173ce2  packages/core/vka_core/conversation_digest.py
+SHA256 b17e9bdfdc5ab8421dce93ad68186c227eb426ff523afa7da53db42762723373  packages/core/vka_core/chat_contracts.py
+SHA256 aebdb0d4019cfc040751062ed0387c3cafd7760c382f871012407e634919938c  packages/core/vka_core/grounded_chat.py
+SHA256 3b53ab8a9c74eb31ac10e5b995be633d0db9cb6fa0a1314911b8858bcf3d2994  packages/core/vka_core/agent_runtime.py
+SHA256 e923b88127fabcc858872d885a071436bdbd103d241148bcf55523d894517b4c  docs/tasks/DEV-020.md
+Traceback (most recent call last):
+  File "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/test_pg_queue.py", line 321, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/Users/zyb/Desktop/mcp/voice-knowledge-assistant/scripts/test_pg_queue.py", line 110, in main
+    subprocess.run(
+  File "/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/opt/homebrew/opt/postgresql@17/bin/initdb', '-D', '/private/tmp/vka-pg-86og_d2_/data', '-U', 'vka_test', '-A', 'trust', '--no-locale', '-E', 'UTF8']' returned non-zero exit status 1.
+EXIT: 1
+
+=== AUTHOR RUN 2 2026-11-05T22:17:47.140222+08:00 ===
+Run 1 failed during sandboxed initdb before pytest. Run 2 requests local process permissions for the same owned scratch-cluster runner.
+COMMAND: PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH" PYTEST_ADDOPTS='-q -k "conversation_digest_pg or chat_store_pg or grounded_chat_pg or chat_independent_pg"' .venv/bin/python scripts/test_pg_queue.py
+HEAD: 6ebd7c2629bdebbac56f776b07fad0e05712eb2a
+SHA256 14a8f740eaa672a5912b497eba446bdf30d02345bcf4fabd2bd03e72ab653060  tests/integration/test_conversation_digest_pg.py
+SHA256 f3ddad6076eaddc245e17b69514dd7ed3db13d1d02104b123a570fdb118e2779  tests/integration/test_chat_store_pg.py
+SHA256 962ad1ec7e75961a85f29006c0de40a4ace9c95ada9c632d0c25357dbdd7c14f  packages/core/vka_core/chat_store.py
+SHA256 2919eb47b4a1e79dd74f18aa0be184e32186f604bdda246c1c925033be173ce2  packages/core/vka_core/conversation_digest.py
+SHA256 b17e9bdfdc5ab8421dce93ad68186c227eb426ff523afa7da53db42762723373  packages/core/vka_core/chat_contracts.py
+SHA256 aebdb0d4019cfc040751062ed0387c3cafd7760c382f871012407e634919938c  packages/core/vka_core/grounded_chat.py
+SHA256 3b53ab8a9c74eb31ac10e5b995be633d0db9cb6fa0a1314911b8858bcf3d2994  packages/core/vka_core/agent_runtime.py
+SHA256 c4fc3c2fd99513bcc4d90c4a15e66d2b268faab56332a91cd5a6795218af765b  docs/tasks/DEV-020.md
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+.......................................................................F [ 90%]
+FF......                                                                 [100%]
+=================================== FAILURES ===================================
+_____ test_real_pg_summary_reaches_sdk_as_history_data_without_extra_calls _____
+
+state = (<vka_core.chat_store.ChatRepository object at 0x1129b1a10>, <vka_core.index_lifecycle.IndexRepository object at 0x112...user=vka_test connect_timeout=3 dbname=test_b35ca825d27e4098a7bcaebb93bc7fca host=/private/tmp/vka-pg-hemvtqjd/socket')
+
+    def test_real_pg_summary_reaches_sdk_as_history_data_without_extra_calls(state):
+        repo, index, conversation, _ = state
+        snapshot = activate(state, text="PostgreSQL用于保存项目资料。")
+        ids = rounds(state, 8, snapshot=snapshot)
+        messages = audit(repo, conversation)
+        calls = []
+        search = SearchService(
+            index,
+            Path("/unused"),
+            Path("/unused"),
+            encoder=lambda *args, **kwargs: [[1.0] + [0.0] * 1023],
+        )
+    
+        async def scenario():
+            model = runtime(calls)
+            try:
+                service = GroundedChatService(repo, search, model)
+                result = await service.answer(
+                    "owner", "topic", conversation, "sdk", "项目资料存在哪里？"
+                )
+                assert result["state"] == "succeeded", result
+                assert result["result"]["context_limited"] is True
+                assert len(calls) == 1
+                assert calls[0]["conversation_summary"] == {
+                    "kind": "extractive-v1",
+                    "entries": [expected_entry(messages, rid) for rid in ids[:2]],
+                }
+                assert calls[0]["history"] == [
+                    {"role": m["role"], "text": m["text"]} for m in messages[-12:]
+                ]
+                assert compact_size(calls[0]) <= 30000
+                assert {c["source_id"] for c in result["result"]["citations"]} == {"source"}
+                assert (
+                    await service.answer("owner", "topic", conversation, "sdk", "项目资料存在哪里？")
+                    == result
+                )
+                assert len(calls) == 1
+            finally:
+                await model.close()
+    
+        try:
+>           asyncio.run(scenario())
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_conversation_digest_pg.py:445: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario():
+        model = runtime(calls)
+        try:
+            service = GroundedChatService(repo, search, model)
+            result = await service.answer(
+                "owner", "topic", conversation, "sdk", "项目资料存在哪里？"
+            )
+>           assert result["state"] == "succeeded", result
+E           AssertionError: {'response_id': '0c0c4f3d-09e6-4602-b18a-c3108c2bdddd', 'conversation_id': '89db9477-0fdd-4b65-ada6-e4cfe22c432f', 'topic_id': 'topic', 'state': 'failed', ...}
+E           assert 'failed' == 'succeeded'
+E             
+E             - succeeded
+E             + failed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_conversation_digest_pg.py:424: AssertionError
+___ test_context_to_search_snapshot_change_blocks_sdk_and_persistence[False] ___
+
+state = (<vka_core.chat_store.ChatRepository object at 0x112bee1d0>, <vka_core.index_lifecycle.IndexRepository object at 0x112...user=vka_test connect_timeout=3 dbname=test_33d3ec9916c24e379397830d3ff562ab host=/private/tmp/vka-pg-hemvtqjd/socket')
+empty_evidence = False
+
+    @pytest.mark.parametrize("empty_evidence", [False, True])
+    def test_context_to_search_snapshot_change_blocks_sdk_and_persistence(state, empty_evidence):
+        repo, index, conversation, _ = state
+        snapshot = activate(state, text="PostgreSQL用于保存项目资料。")
+        rounds(state, 7, snapshot=snapshot)
+        calls = []
+        search = SearchService(
+            index,
+            Path("/unused"),
+            Path("/unused"),
+            encoder=lambda *args, **kwargs: [[1.0] + [0.0] * 1023],
+        )
+        real_search = search.search
+    
+        def changed_search(*args):
+            activate(state, key="racing-activation", text="PostgreSQL用于保存项目资料。")
+            found = real_search(*args)
+            assert found["snapshot"]["index_revision"] != snapshot["index_revision"]
+            return {**found, "evidence": []} if empty_evidence else found
+    
+        search.search = changed_search
+    
+        async def scenario():
+            model = runtime(calls)
+            try:
+                service = GroundedChatService(repo, search, model)
+                response = await service.answer(
+                    "owner", "topic", conversation, "race", "项目资料存在哪里？"
+                )
+                assert response["state"] == "failed" and response["result"] is None, response
+                assert response["error_code"] == "evidence_changed"
+                assert calls == []
+                assert len(audit(repo, conversation)) == 15
+                assert (
+                    await service.answer("owner", "topic", conversation, "race", "项目资料存在哪里？")
+                    == response
+                )
+                assert calls == []
+            finally:
+                await model.close()
+    
+        try:
+>           asyncio.run(scenario())
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_conversation_digest_pg.py:492: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario():
+        model = runtime(calls)
+        try:
+            service = GroundedChatService(repo, search, model)
+            response = await service.answer(
+                "owner", "topic", conversation, "race", "项目资料存在哪里？"
+            )
+            assert response["state"] == "failed" and response["result"] is None, response
+>           assert response["error_code"] == "evidence_changed"
+E           AssertionError: assert 'retrieval_unavailable' == 'evidence_changed'
+E             
+E             - evidence_changed
+E             + retrieval_unavailable
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_conversation_digest_pg.py:480: AssertionError
+___ test_context_to_search_snapshot_change_blocks_sdk_and_persistence[True] ____
+
+state = (<vka_core.chat_store.ChatRepository object at 0x112bedb50>, <vka_core.index_lifecycle.IndexRepository object at 0x112...user=vka_test connect_timeout=3 dbname=test_715744128aa54ec48998f75959d663b8 host=/private/tmp/vka-pg-hemvtqjd/socket')
+empty_evidence = True
+
+    @pytest.mark.parametrize("empty_evidence", [False, True])
+    def test_context_to_search_snapshot_change_blocks_sdk_and_persistence(state, empty_evidence):
+        repo, index, conversation, _ = state
+        snapshot = activate(state, text="PostgreSQL用于保存项目资料。")
+        rounds(state, 7, snapshot=snapshot)
+        calls = []
+        search = SearchService(
+            index,
+            Path("/unused"),
+            Path("/unused"),
+            encoder=lambda *args, **kwargs: [[1.0] + [0.0] * 1023],
+        )
+        real_search = search.search
+    
+        def changed_search(*args):
+            activate(state, key="racing-activation", text="PostgreSQL用于保存项目资料。")
+            found = real_search(*args)
+            assert found["snapshot"]["index_revision"] != snapshot["index_revision"]
+            return {**found, "evidence": []} if empty_evidence else found
+    
+        search.search = changed_search
+    
+        async def scenario():
+            model = runtime(calls)
+            try:
+                service = GroundedChatService(repo, search, model)
+                response = await service.answer(
+                    "owner", "topic", conversation, "race", "项目资料存在哪里？"
+                )
+                assert response["state"] == "failed" and response["result"] is None, response
+                assert response["error_code"] == "evidence_changed"
+                assert calls == []
+                assert len(audit(repo, conversation)) == 15
+                assert (
+                    await service.answer("owner", "topic", conversation, "race", "项目资料存在哪里？")
+                    == response
+                )
+                assert calls == []
+            finally:
+                await model.close()
+    
+        try:
+>           asyncio.run(scenario())
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_conversation_digest_pg.py:492: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario():
+        model = runtime(calls)
+        try:
+            service = GroundedChatService(repo, search, model)
+            response = await service.answer(
+                "owner", "topic", conversation, "race", "项目资料存在哪里？"
+            )
+            assert response["state"] == "failed" and response["result"] is None, response
+>           assert response["error_code"] == "evidence_changed"
+E           AssertionError: assert 'retrieval_unavailable' == 'evidence_changed'
+E             
+E             - evidence_changed
+E             + retrieval_unavailable
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_conversation_digest_pg.py:480: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/test_conversation_digest_pg.py::test_real_pg_summary_reaches_sdk_as_history_data_without_extra_calls
+FAILED tests/integration/test_conversation_digest_pg.py::test_context_to_search_snapshot_change_blocks_sdk_and_persistence[False]
+FAILED tests/integration/test_conversation_digest_pg.py::test_context_to_search_snapshot_change_blocks_sdk_and_persistence[True]
+3 failed, 77 passed, 346 deselected in 13.73s
+EXIT: 1
+
+=== AUTHOR RUN 3 2026-11-05T22:20:04.867847+08:00 ===
+Changes: correct synthetic search profile to import_profile(); add update-without-activate checks and maximum scoped identifiers plus JSON escaping boundary. Run 2 failures retained above.
+COMMAND: PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH" PYTEST_ADDOPTS='-q -k "conversation_digest_pg or chat_store_pg or grounded_chat_pg or chat_independent_pg"' .venv/bin/python scripts/test_pg_queue.py
+HEAD: 6ebd7c2629bdebbac56f776b07fad0e05712eb2a
+SHA256 93a9ee18621089e8c92eb17a607a1cd00b659a1e3e568b2c394d8a5d259bef96  tests/integration/test_conversation_digest_pg.py
+SHA256 f3ddad6076eaddc245e17b69514dd7ed3db13d1d02104b123a570fdb118e2779  tests/integration/test_chat_store_pg.py
+SHA256 962ad1ec7e75961a85f29006c0de40a4ace9c95ada9c632d0c25357dbdd7c14f  packages/core/vka_core/chat_store.py
+SHA256 2919eb47b4a1e79dd74f18aa0be184e32186f604bdda246c1c925033be173ce2  packages/core/vka_core/conversation_digest.py
+SHA256 b17e9bdfdc5ab8421dce93ad68186c227eb426ff523afa7da53db42762723373  packages/core/vka_core/chat_contracts.py
+SHA256 aebdb0d4019cfc040751062ed0387c3cafd7760c382f871012407e634919938c  packages/core/vka_core/grounded_chat.py
+SHA256 3b53ab8a9c74eb31ac10e5b995be633d0db9cb6fa0a1314911b8858bcf3d2994  packages/core/vka_core/agent_runtime.py
+SHA256 9d8e2261bdf0afaecebc202d90dcd541bb141263170a55d0198c14931c27da30  packages/core/vka_core/authorized_chat.py
+SHA256 c4fc3c2fd99513bcc4d90c4a15e66d2b268faab56332a91cd5a6795218af765b  docs/tasks/DEV-020.md
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+.......................................................F................ [ 88%]
+.........                                                                [100%]
+=================================== FAILURES ===================================
+_ test_json_byte_limit_includes_scoped_provenance_with_maximum_length_identifiers _
+
+state = (<vka_core.chat_store.ChatRepository object at 0x111382b90>, <vka_core.index_lifecycle.IndexRepository object at 0x111...user=vka_test connect_timeout=3 dbname=test_b2d8347ac21340f8ab9fefbf9946794a host=/private/tmp/vka-pg-htspnfmx/socket')
+
+    def test_json_byte_limit_includes_scoped_provenance_with_maximum_length_identifiers(state):
+        repo, _, conversation, dsn = state
+        owner, topic = "o" * 128, "t" * 128
+        with psycopg.connect(dsn) as conn:
+            conn.execute(
+                "INSERT INTO vka_vector.scopes(owner_id,scope_id) VALUES (%s,%s)", (owner, topic)
+            )
+        repo.create_conversation(owner, topic, conversation, "max scoped identifiers")
+        snapshot = activate_search(state, owner=owner, topic=topic)
+        ids = rounds(
+            state,
+            18,
+            snapshot=snapshot,
+            question='"\\\n\t' * 170,
+            answer='"\\\n\t' * 250,
+            owner=owner,
+            topic=topic,
+        )
+        messages = audit(repo, conversation, owner, topic)
+        context = repo.context(owner, topic, conversation)
+        selected = [e["response_id"] for e in context["summary"]["entries"]]
+        assert selected == ids[12 - len(selected) : 12]
+>       check_summary(context, messages, selected, owner, topic, conversation)
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_conversation_digest_pg.py:235: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+context = {'revision': 0, 'snapshot': {'generation_id': 'e69e9f91-102d-49b6-9724-b2caece7b68d', 'index_revision': 1, 'data_revis...\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'response_id': 'ddfe19a0-03a6-4fbc-bc98-f78ed5b39242'}, ...], 'memories': [], ...}
+messages = [{'seq': 1, 'role': 'user', 'text': '"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\..."\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t"\\\n\t', 'response_id': '81abe861-3678-4f92-8066-e7069c3dda26'}, ...]
+ids = ['22527f93-4c9d-4294-9d68-fc41b9408c8d', '4d77b8fd-af87-4709-8c42-d0b676e464ce', '4b7e13cd-7a78-4b5f-bca4-c82c5cf6c354', '3fdb9506-8584-4f04-b10d-576cf26d1f37', 'a6f68ecd-a12b-46ba-9f25-4e12c5242f4b', '4e8ab00f-19d4-4ef4-b9ae-6bbcbc6c4af1']
+owner = 'oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo'
+topic = 'tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt'
+conversation = '8e78cee0-19ae-4ac1-881b-ad1af1a3648d'
+
+    def check_summary(context, messages, ids, owner="owner", topic="topic", conversation=None):
+        summary = context["summary"]
+        assert set(summary) == {
+            "kind",
+            "owner_id",
+            "topic_id",
+            "conversation_id",
+            "context_revision",
+            "snapshot",
+            "entries",
+        }
+        assert summary["kind"] == "extractive-v1"
+        assert summary["owner_id"] == owner and summary["topic_id"] == topic
+        assert summary["conversation_id"] == conversation
+        assert summary["context_revision"] == context["revision"]
+        assert summary["snapshot"] == context["snapshot"]
+        assert summary["entries"] == [expected_entry(messages, rid) for rid in ids]
+        assert 1 <= len(ids) <= 12
+        assert sum(len(e["question"]) + len(e["answer"]) for e in summary["entries"]) <= 2400
+>       assert compact_size(summary) <= 6000
+E       AssertionError: assert 6089 <= 6000
+E        +  where 6089 = compact_size({'kind': 'extractive-v1', 'owner_id': 'ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo...ttttttttttttttttttttttttttttttttttttttttttttttttttttt', 'conversation_id': '8e78cee0-19ae-4ac1-881b-ad1af1a3648d', ...})
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/integration/test_conversation_digest_pg.py:142: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/test_conversation_digest_pg.py::test_json_byte_limit_includes_scoped_provenance_with_maximum_length_identifiers
+1 failed, 80 passed, 346 deselected in 14.73s
+EXIT: 1
+
+=== AUTHOR RUN 4 2026-11-05T22:21:30.170085+08:00 ===
+Main confirmed strict complete context.summary <=6000 UTF-8 bytes and changed chat_store.py to evict oldest complete entries after including provenance metadata. Test file and byte assertion unchanged since run 3. All previous failure output retained.
+COMMAND: PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH" PYTEST_ADDOPTS='-q -k "conversation_digest_pg or chat_store_pg or grounded_chat_pg or chat_independent_pg"' .venv/bin/python scripts/test_pg_queue.py
+HEAD: 6ebd7c2629bdebbac56f776b07fad0e05712eb2a
+SHA256 93a9ee18621089e8c92eb17a607a1cd00b659a1e3e568b2c394d8a5d259bef96  tests/integration/test_conversation_digest_pg.py
+SHA256 f3ddad6076eaddc245e17b69514dd7ed3db13d1d02104b123a570fdb118e2779  tests/integration/test_chat_store_pg.py
+SHA256 d6a1fd575570653aaea2f5e86921ca8d6231d5eb6b3b8ed466dd147a72e21b2e  tests/integration/test_grounded_chat_pg.py
+SHA256 c88971a999abef9d7532105da2ca74ef71b4f946fcaad53d65c95ddcd4548096  tests/integration/test_chat_independent_pg.py
+SHA256 b8a84c26949258b7cabee5952e1e43f9783611aaa9057b94f4a62617abdcdff3  scripts/test_pg_queue.py
+SHA256 79dd41841432b67e7bb0eac6f7e08afe048ec2127c444ceb1b77c9ab5b43e8e2  packages/core/vka_core/chat_store.py
+SHA256 2919eb47b4a1e79dd74f18aa0be184e32186f604bdda246c1c925033be173ce2  packages/core/vka_core/conversation_digest.py
+SHA256 b17e9bdfdc5ab8421dce93ad68186c227eb426ff523afa7da53db42762723373  packages/core/vka_core/chat_contracts.py
+SHA256 aebdb0d4019cfc040751062ed0387c3cafd7760c382f871012407e634919938c  packages/core/vka_core/grounded_chat.py
+SHA256 3b53ab8a9c74eb31ac10e5b995be633d0db9cb6fa0a1314911b8858bcf3d2994  packages/core/vka_core/agent_runtime.py
+SHA256 9d8e2261bdf0afaecebc202d90dcd541bb141263170a55d0198c14931c27da30  packages/core/vka_core/authorized_chat.py
+SHA256 c4fc3c2fd99513bcc4d90c4a15e66d2b268faab56332a91cd5a6795218af765b  docs/tasks/DEV-020.md
+Isolated postgres (PostgreSQL) 17.11 (Homebrew); private Unix socket, no TCP
+........................................................................ [ 88%]
+.........                                                                [100%]
+81 passed, 346 deselected in 13.85s
+PASS: restart retained queued task and stable event IDs
+EXIT: 0
+
+AUTHOR STATIC VALIDATION
+Collection only, not extra executed tests: {'tests/integration/test_conversation_digest_pg.py': 36, 'tests/integration/test_chat_store_pg.py': 36, 'tests/integration/test_grounded_chat_pg.py': 5, 'tests/integration/test_chat_independent_pg.py': 4}
+COMMAND: .venv/bin/ruff check tests/integration/test_conversation_digest_pg.py
+All checks passed!
+EXIT: 0
+COMMAND: .venv/bin/ruff format --check tests/integration/test_conversation_digest_pg.py
+1 file already formatted
+EXIT: 0

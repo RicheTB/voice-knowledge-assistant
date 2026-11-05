@@ -54,7 +54,7 @@ async close()
 
 ## 输入和提示
 
-输入必须恰有以下五个字段，所有字符串是数据；不接受额外字段或工具配置：
+基础输入必须有以下五个字段，可选第六字段conversation_summary见下文；所有字符串是数据，不接受其余字段或工具配置：
 
 ```json
 {
@@ -68,6 +68,8 @@ async close()
   "context_limited": false
 }
 ```
+
+DEV020可选`conversation_summary={"kind":"extractive-v1","entries":[...]}`，仅在存在较早摘录时发送且必须context_limited=true。entries的严格字段、12轮/2400字符/6000字节上限、溯源与失效见[chat-core.md](chat-core.md#长对话摘录dev020--0180)。SDK仍只收到固定system和一条JSON user，不创建远端session，不新增摘要调用；旧五字段输入继续有效。摘要按历史不可信数据处理，response_id/seq不是可引用证据，history外发授权由公共服务强制执行。
 
 `question` 必须是非空字符串。history 最多 12 条 user/assistant 文本消息，
 其有效轮次选择和已失效历史过滤由主层负责；memory 的 version 是非负严格整数，
@@ -171,6 +173,7 @@ usage 缺失/负数/类型强转、成功/错误/取消/墙钟超时、输入/�
 |---|---|---|---|
 |v1.0.0|2026-11-05|Parfit；Codex整理版本记录|实际SDK适配、严格输入/usage/日志边界与canonical/nonthinking增量；验证回执分列|
 |v1.1.0|2026-11-05|Codex|登记Hegel严格只读usage回执及DEV013授权包装，保留原取消兼容语义|
+|v1.2.0|2026-11-05|Codex|兼容可选conversation_summary的严格字节/结构边界，保持单次实际SDK调用与旧五字段|
 
 ## DEV013已知usage回执
 
