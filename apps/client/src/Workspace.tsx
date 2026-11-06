@@ -50,9 +50,14 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
       const next = { ...previous }; delete next[id]; return next;
     });
   }
+  function refreshIndexedSources() {
+    setSearchVersion(value => value + 1);
+    void loadSources();
+    onFactsChanged();
+  }
   function sourcesChanged() {
-    setSearchVersion(value => value + 1); setJobsVersion(value => value + 1);
-    void loadSources(); onFactsChanged();
+    setJobsVersion(value => value + 1);
+    refreshIndexedSources();
   }
   async function loadSources() {
     requests.cancel(); setSourceLoading(true); setSourceError('');
@@ -73,10 +78,10 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
     {view === 'settings' && <ChatSettings api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}
     {view === 'materials' && <><div className="workflow-note"><strong>先整理，再检索。</strong><span>采集指定资料，等待索引完成后检索候选；在使用证据前重新核验。</span></div>
     <div className="workbench-jumps"><a href="#workspace-upload">添加资料</a><a href="#workspace-search">跳到检索</a></div>
-    <div className="workbench"><div className="materials-column"><div className="upload-slot" id="workspace-upload" tabIndex={-1}><SourcePanel api={api} topicId={topic.topic_id} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} /></div><details className="advanced-import" open={advancedImport} onToggle={event => setAdvancedImport(event.currentTarget.open)}><summary>高级操作：完整 TXT 快照导入</summary><section className="panel" aria-labelledby="import-title"><div className="section-heading"><div><p className="eyebrow">01 / MATERIALS</p><h2 id="import-title">高级完整快照 · TXT</h2></div><button className="button-quiet" disabled={sourceLoading} onClick={() => void loadSources()}>刷新来源</button></div>
+    <div className="workbench"><div className="materials-column"><div className="upload-slot" id="workspace-upload" tabIndex={-1}><SourcePanel api={api} topicId={topic.topic_id} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} /></div><details className="advanced-import" open={advancedImport} onToggle={event => setAdvancedImport(event.currentTarget.open)}><summary>高级操作：完整 TXT 快照导入</summary><section className="panel" aria-labelledby="import-title"><div className="section-heading"><div><p className="eyebrow">01 / MATERIALS</p><h2 id="import-title">高级完整快照 · TXT</h2></div><button className="button-quiet" disabled={sourceLoading} onClick={refreshIndexedSources}>刷新来源</button></div>
       {sourceLoading && <Notice>正在读取当前来源…</Notice>}{sourceError && <Notice error>{sourceError}</Notice>}
       <ImportPanel api={api} topicId={topic.topic_id} sources={sources} sourcesReady={!sourceLoading && !sourceError} hasMore={hasMore} recoveryKey={recoveryKey} rememberKey={rememberKey} onJob={() => { setJobsVersion(value => value + 1); void loadSources(); }} />
-    </section></details><MaterialRemoval api={api} topicId={topic.topic_id} sources={sources} sourcesReady={!sourceLoading && !sourceError} hasMore={hasMore} onStart={() => setSearchVersion(value => value + 1)} onChanged={sourcesChanged} /><Jobs api={api} topicId={topic.topic_id} refreshVersion={jobsVersion} onSuccess={() => { void loadSources(); onFactsChanged(); }} /></div>
+    </section></details><MaterialRemoval api={api} topicId={topic.topic_id} sources={sources} sourcesReady={!sourceLoading && !sourceError} hasMore={hasMore} onStart={() => setSearchVersion(value => value + 1)} onChanged={sourcesChanged} /><Jobs api={api} topicId={topic.topic_id} refreshVersion={jobsVersion} onSuccess={refreshIndexedSources} /></div>
     <div className="search-slot" id="workspace-search" tabIndex={-1}><SearchPanel key={searchVersion} api={api} topicId={topic.topic_id} /></div>
     </div></>}
   </section>;

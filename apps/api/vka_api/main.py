@@ -27,7 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 app.state.search_service.close()
             app.state.started = False
 
-    app = FastAPI(title="Voice Knowledge Assistant", version="0.33.0", lifespan=lifespan)
+    app = FastAPI(title="Voice Knowledge Assistant", version="0.34.0", lifespan=lifespan)
     app.state.settings = config
     app.state.started = False
 

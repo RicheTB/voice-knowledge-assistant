@@ -1,0 +1,12 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+ ✓ ../../evals/topic-relations-v1/reviewer-ui.test.tsx > old query and old topic cannot replace the latest wire receipt, even after ABA 94ms
+ ✓ ../../evals/topic-relations-v1/reviewer-ui.test.tsx > known newly published current generation clears the visible old graph 32ms
+ ✓ ../../evals/topic-relations-v1/reviewer-ui.test.tsx > prohibited format character at entity boundary cannot submit a different entity 4ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  11:27:00
+   Duration  785ms (environment 63%, tests 18%, setup 9%, transform 8%, import 2%)
+

@@ -18,10 +18,15 @@ from vka_core.vector_store import (
 
 MAX_READERS = 128
 HARD_LEASE_SECONDS = 300
+TOPIC_RELATION_CHUNKS = 64
 
 
 class IndexSnapshotChanged(VectorError):
     """The reader snapshot is no longer the currently deliverable snapshot."""
+
+
+class RelationScopeLimit(VectorError):
+    """The current visible topic exceeds the complete relation scan budget."""
 
 
 class LexicalIndexNotReady(VectorError):
@@ -324,6 +329,35 @@ class IndexRepository(VectorRepository):
             visible = {r["chunk_id"]: r for r in rows}
             return [dict(visible[key]) for key in chunk_ids if key in visible]
 
+    def _lock_current_snapshot(self, conn, owner, scope, token, profile):
+        """Lock and validate current delivery context; callers must recheck the lease."""
+        self._lock_scope(conn, owner, scope)
+        lease, table = self._lease(conn, owner, scope, token, profile)
+        state = self._scope(conn, owner, scope)
+        if (
+            state["active_generation_id"] != lease["generation_id"]
+            or state["index_revision"] != lease["index_revision"]
+            or state["data_revision"] != lease["data_revision"]
+        ):
+            raise IndexSnapshotChanged("index snapshot changed")
+        return lease, table
+
+    def read_topic_relation_rows(self, owner_id, scope_id, lease_token, profile_id) -> list[dict]:
+        """Read the complete visible topic or reject it if it exceeds the relation budget."""
+        owner, scope, profile = map(_identifier, (owner_id, scope_id, profile_id))
+        token = _generation_id(lease_token)
+        with self._transaction() as conn:
+            lease, table = self._lock_current_snapshot(conn, owner, scope, token, profile)
+            rows = conn.execute(
+                self._visible_query(table, provenance=True)
+                + sql.SQL('ORDER BY c.chunk_id COLLATE "C" ASC LIMIT %s'),
+                (str(lease["generation_id"]), profile, owner, scope, TOPIC_RELATION_CHUNKS + 1),
+            ).fetchall()
+            self._lease(conn, owner, scope, token, profile)
+            if len(rows) > TOPIC_RELATION_CHUNKS:
+                raise RelationScopeLimit("relation_scope_limit")
+            return [dict(row) for row in rows]
+
     def resolve_current_snapshot(self, owner_id, scope_id, lease_token, profile_id, chunk_ids):
         """Revalidate the delivery snapshot and visible evidence under one scope lock.
 
@@ -340,15 +374,7 @@ class IndexRepository(VectorRepository):
         if len(set(chunk_ids)) != len(chunk_ids):
             raise ValueError("duplicate chunk IDs")
         with self._transaction() as conn:
-            self._lock_scope(conn, owner, scope)
-            lease, table = self._lease(conn, owner, scope, token, profile)
-            state = self._scope(conn, owner, scope)
-            if (
-                state["active_generation_id"] != lease["generation_id"]
-                or state["index_revision"] != lease["index_revision"]
-                or state["data_revision"] != lease["data_revision"]
-            ):
-                raise IndexSnapshotChanged("index snapshot changed")
+            lease, table = self._lock_current_snapshot(conn, owner, scope, token, profile)
             rows = conn.execute(
                 self._visible_query(table, provenance=True)
                 + sql.SQL("AND c.chunk_id=ANY(%s::text[])"),

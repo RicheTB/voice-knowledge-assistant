@@ -1,0 +1,10 @@
+{
+  "seed_paths_out": 1,
+  "seed_paths_in": 1,
+  "cross_source_path": true,
+  "updated_version_replaced": true,
+  "removed_source_absent": true,
+  "other_topic_isolated": true,
+  "requires_vector_search": false,
+  "temporary_trial_stopped_and_removed": true
+}

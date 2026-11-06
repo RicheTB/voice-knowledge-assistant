@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from itertools import islice
 
 MAX_EDGES = 16
 MAX_PATHS = 12
@@ -29,24 +30,21 @@ def _declarations(row):
         }
 
 
-def _bounded_edges(rows):
+def _unique_declarations(rows):
     seen = set()
-    edges = []
     # Overlapping chunks may contain the same declaration. Pick its first stable citation.
     for row in sorted(rows, key=lambda r: (r["source_id"], r["start"], r["chunk_id"])):
         for edge in _declarations(row):
             position = (edge["source_id"], edge["version_sha256"], edge["start"], edge["end"])
             if position in seen:
                 continue
-            if len(edges) == MAX_EDGES:
-                return edges, True
             seen.add(position)
-            edges.append(edge)
-    return edges, False
+            yield edge
 
 
 def relation_view(rows):
-    edges, truncated = _bounded_edges(rows)
+    bounded = list(islice(_unique_declarations(rows), MAX_EDGES + 1))
+    edges, truncated = bounded[:MAX_EDGES], len(bounded) > MAX_EDGES
     paths = []
     for i, first in enumerate(edges):
         for j, second in enumerate(edges):
@@ -55,3 +53,36 @@ def relation_view(rows):
                     return edges, paths, True
                 paths.append([i, j])
     return edges, paths, truncated
+
+
+def entity_view(rows, entity, direction):
+    """Traverse declared edges from an exact entity. Give direct edges first claim on the limit."""
+    if direction not in {"outgoing", "incoming"}:
+        raise ValueError("invalid relation direction")
+    outward = direction == "outgoing"
+    near, far = ("subject", "object") if outward else ("object", "subject")
+    direct = (edge for edge in _unique_declarations(rows) if edge[near] == entity)
+    edges = list(islice(direct, MAX_EDGES + 1))
+    if len(edges) > MAX_EDGES:
+        return edges[:MAX_EDGES], [], True
+    if not edges:
+        return [], [], False
+
+    # Index only the first hop. Unrelated topic declarations never consume an output slot.
+    neighbors = {}
+    for index, edge in enumerate(edges):
+        neighbors.setdefault(edge[far], []).append(index)
+    paths = []
+    for extension in _unique_declarations(rows):
+        parents = neighbors.get(extension[near])
+        if not parents or extension[far] == entity:
+            continue
+        if len(edges) == MAX_EDGES or len(paths) == MAX_PATHS:
+            return edges, paths, True
+        extension_index = len(edges)
+        edges.append(extension)
+        for parent in parents:
+            if len(paths) == MAX_PATHS:
+                return edges, paths, True
+            paths.append([parent, extension_index] if outward else [extension_index, parent])
+    return edges, paths, False
