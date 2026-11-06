@@ -1,6 +1,12 @@
 # 实时 API
 
-版本v0.21.0（2026-11-06，Codex）。默认只有离线健康端点；显式开关启用TXT导入、检索/Redis、同源Web及DEV013授权对话/持久SSE。DEV014来源已发布，DEV019增加指定来源的问题补采；准确验收状态读任务票。
+版本v0.33.0（2026-11-06，Codex）。默认只有离线健康端点；显式开关启用TXT导入、检索/Redis、同源Web及DEV013授权对话/持久SSE。DEV014来源已发布，DEV019增加指定来源的问题补采；准确验收状态读任务票。
+
+## 当前候选原文的关系视图
+
+启用检索后，`POST /v1/topics/{topic_id}/evidence/relations` 复用 resolve 请求体及本机鉴权。请求传检索得到的 snapshot（generation_id、index_revision、data_revision）与 1–10 个候选 chunk_ids。响应包含当前 topic_id、完整 snapshot、有向 edges、引用边下标的两跳 paths 和 truncated 标记。每条边保留 quote、chunk_id、source_id、version_sha256、源文本的 Unicode 码点区间。证据缺失或索引变化返回409，主题清除返回410。
+
+来源正文写入完整的 `【关系：主体｜谓词｜客体】` 后，两个声明可通过相同实体名连接。仅在当前候选内投影，最多16条边、12条两跳路径。重叠片段中的相同声明按来源版本及字符区间去重。选用时仍可核对原始证据。[DEV036](../../docs/tasks/DEV-036.md)
 
 ## 启用与恢复
 
@@ -281,3 +287,5 @@ workspace开关增加privacy-preview、privacy-purge（POST/原key GET）、priv
 |版本|日期|作者|内容|
 |---|---|---|---|
 |v0.21.0|2026-11-06|Codex|补自动补采五端点/PUT传输边界与006显式升级|
+
+DEV036 / v0.33.0（2026-11-06）：登记当前快照的有界关系读取接口与证据语法。

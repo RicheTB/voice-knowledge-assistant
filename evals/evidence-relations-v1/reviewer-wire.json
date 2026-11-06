@@ -1,0 +1,94 @@
+{
+  "search": {
+    "schema_version": 1,
+    "snapshot": {
+      "generation_id": "12345678-abcd-1234-abcd-123456789abc",
+      "index_revision": 2,
+      "data_revision": 3,
+      "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1"
+    },
+    "result_kind": "evidence_candidates",
+    "retrieval_mode": "dense",
+    "evidence": [
+      {
+        "chunk_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_id": "source-a",
+        "version_sha256": "cdfb3b7bab272c6257f04d3a56fddf3d485787c2293f3fe78f7ab3a67282a8a6",
+        "chunker": "synthetic-codepoint-v1",
+        "ordinal": 0,
+        "start": 23,
+        "end": 66,
+        "text": "😀é前缀【关系： 青岚资料室 ｜ 位于 ｜ 书林路 】\n【关系：书林路｜属于｜城区】",
+        "score": 0.8
+      },
+      {
+        "chunk_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "source_id": "source-a",
+        "version_sha256": "cdfb3b7bab272c6257f04d3a56fddf3d485787c2293f3fe78f7ab3a67282a8a6",
+        "chunker": "synthetic-codepoint-v1",
+        "ordinal": 0,
+        "start": 28,
+        "end": 51,
+        "text": "【关系： 青岚资料室 ｜ 位于 ｜ 书林路 】",
+        "score": 0.8
+      }
+    ]
+  },
+  "request": {
+    "snapshot": {
+      "generation_id": "12345678-abcd-1234-abcd-123456789abc",
+      "index_revision": 2,
+      "data_revision": 3
+    },
+    "chunk_ids": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ]
+  },
+  "relations": {
+    "schema_version": 1,
+    "snapshot": {
+      "generation_id": "12345678-abcd-1234-abcd-123456789abc",
+      "index_revision": 2,
+      "data_revision": 3,
+      "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1"
+    },
+    "topic_id": "topic-a",
+    "edges": [
+      {
+        "subject": "青岚资料室",
+        "predicate": "位于",
+        "object": "书林路",
+        "chunk_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_id": "source-a",
+        "version_sha256": "cdfb3b7bab272c6257f04d3a56fddf3d485787c2293f3fe78f7ab3a67282a8a6",
+        "start": 28,
+        "end": 51,
+        "quote": "【关系： 青岚资料室 ｜ 位于 ｜ 书林路 】"
+      },
+      {
+        "subject": "书林路",
+        "predicate": "属于",
+        "object": "城区",
+        "chunk_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_id": "source-a",
+        "version_sha256": "cdfb3b7bab272c6257f04d3a56fddf3d485787c2293f3fe78f7ab3a67282a8a6",
+        "start": 52,
+        "end": 66,
+        "quote": "【关系：书林路｜属于｜城区】"
+      }
+    ],
+    "paths": [
+      [
+        0,
+        1
+      ]
+    ],
+    "truncated": false
+  },
+  "stale": {
+    "error": {
+      "code": "snapshot_changed"
+    }
+  }
+}

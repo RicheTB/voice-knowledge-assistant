@@ -20,7 +20,10 @@ CATALOG = {
     "rules": ("借阅规则", "青岚资料室借阅资料需要登记，最多借阅两本，七天内归还。"),
 }
 PAGES = {f"https://example.org/{slug}": excerpt for slug, (_, excerpt) in CATALOG.items()}
-SEED = "青岚资料室位于合成城市的书林路十八号。本资料仅用于模拟试用。"
+SEED = (
+    "青岚资料室位于合成城市的书林路十八号。本资料仅用于模拟试用。\n"
+    "【关系：青岚资料室｜位于｜书林路】\n【关系：书林路｜位于｜合成城市】"
+)
 
 
 async def discovery_preview(request: Request):

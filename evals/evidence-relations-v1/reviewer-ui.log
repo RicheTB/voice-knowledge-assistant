@@ -1,0 +1,75 @@
+(node:18731) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+ ✓ src/search.test.tsx > query edit discards a delayed search result even if fetch ignores abort 87ms
+ ✓ src/search.test.tsx > conflict resolve clears every stale candidate and selected body 28ms
+ ✓ src/search.test.tsx > missing resolve clears every stale candidate and selected body 21ms
+ ✓ src/search.test.tsx > every selection re-resolves, and literal HTML remains text 35ms
+ ✓ src/search.test.tsx > query change during slow resolve clears the selected excerpt and rejects late text 16ms
+ ✓ src/relations.test.tsx > explicit request displays source, version, codepoint quote and two-hop path 116ms
+ ✓ src/relations.test.tsx > rejects malformed or mismatched relation response 0 24ms
+ ✓ src/relations.test.tsx > rejects malformed or mismatched relation response 1 20ms
+ ✓ src/relations.test.tsx > rejects malformed or mismatched relation response 2 21ms
+ ✓ src/relations.test.tsx > rejects malformed or mismatched relation response 3 20ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > actual ASGI search and relation JSON accepted, with Unicode overlap citation 128ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: foreign topic 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: wrong profile 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: wrong generation 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: index ABA 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: data ABA 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: wrong source 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: wrong version 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: unknown chunk 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: UTF16 instead of codepoints 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: start outside candidate 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: end outside candidate 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: zero span 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: fractional span 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: quote forged 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: field forged 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: self-loop forged 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: duplicate edge 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: duplicate overlapping citation 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: duplicate path 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: path index outside graph 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: path direction reversed 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: path three edges 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: too many edges 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > rejects forged relation: too many paths 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > duplicate candidate is rejected before relation use 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > forbidden marker content "\t" cannot render 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > forbidden marker content "​" cannot render 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > forbidden marker content " " cannot render 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > forbidden marker content " " cannot render 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > forbidden marker content "｜" cannot render 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > forbidden marker content "【" cannot render 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > forbidden marker content "】" cannot render 0ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > late relation JSON ignored after query 21ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > late relation JSON ignored after topic 19ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > late relation JSON ignored after query ABA 17ms
+ ✓ src/relations.test.tsx > rejects malformed or mismatched relation response 4 15ms
+ ✓ src/relations.test.tsx > rejects malformed or mismatched relation response 5 13ms
+ ✓ src/relations.test.tsx > rejects malformed or mismatched relation response 6 14ms
+ ✓ src/relations.test.tsx > rejects malformed or mismatched relation response 7 16ms
+ ✓ src/relations.test.tsx > status 409 clears stale candidates 14ms
+ ✓ src/relations.test.tsx > status 410 clears stale candidates 13ms
+ ✓ src/relations.test.tsx > query and topic changes reject late replies 12ms
+ ✓ src/relations.test.tsx > malformed search candidate is rejected without rendering 7ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > late relation JSON ignored after count 16ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > late relation JSON ignored after unmount 12ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > late old status 200 cannot overwrite or clear a newer successful query 30ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > late old status 409 cannot overwrite or clear a newer successful query 30ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > already displayed relations and all candidate bodies clear on status 409 24ms
+ ✓ src/relations.test.tsx > empty and truncated result explains its scope and limits 13ms
+ ✓ src/relations.test.tsx > material refresh unmount rejects late response 11ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > already displayed relations and all candidate bodies clear on status 410 21ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > resolve expiry after displaying relations also clears graph and old sources 20ms
+ ✓ ../../evals/evidence-relations-v1/reviewer-ui.test.tsx > resolve takes over a pending relation; late graph cannot reappear 19ms
+
+ Test Files  3 passed (3)
+      Tests  64 passed (64)
+   Start at  11:12:31
+   Duration  1.13s (environment 57%, tests 30%, setup 10%, transform 2%, import 1%, worker 1%)
+
