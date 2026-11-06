@@ -1,0 +1,104 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Api, ApiError, Requests, aborted, errorMessage } from './api';
+import { parseTargets, trimSupplementQuestion } from './source-contracts';
+import { Notice } from './ui';
+
+type Target = { source_id: string; url: string };
+type Candidate = Target & { title: string; excerpt: string };
+type Props = { api: Api; disabled: boolean; urls: string; onAdd: (candidate: Target) => void };
+
+function hasFields(value: unknown, fields: string[]): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+    && Object.keys(value).length === fields.length && fields.every(key => Object.hasOwn(value, key));
+}
+
+function displayText(value: unknown, limit: number): value is string {
+  return typeof value === 'string' && value.length <= limit && !!value.trim() && !/[\p{Cc}\p{Cs}]/u.test(value);
+}
+
+function readCandidates(value: unknown, query: string): Candidate[] {
+  const invalid = () => new ApiError(502, 'invalid_response');
+  if (!hasFields(value, ['provider', 'query', 'candidates']) || value.provider !== 'trial_catalog_v1'
+      || value.query !== query || !Array.isArray(value.candidates) || value.candidates.length > 3) throw invalid();
+  const seen = new Set<string>();
+  return value.candidates.map(item => {
+    if (!hasFields(item, ['source_id', 'title', 'url', 'excerpt']) || typeof item.url !== 'string'
+        || typeof item.source_id !== 'string' || !displayText(item.title, 128) || !displayText(item.excerpt, 2048)) throw invalid();
+    const match = /^https:\/\/example\.org\/(hours|fees|rules)$/.exec(item.url);
+    if (!match || item.source_id !== `trial-${match[1]}` || seen.has(item.source_id)) throw invalid();
+    seen.add(item.source_id);
+    return { source_id: item.source_id, url: item.url, title: item.title, excerpt: item.excerpt };
+  });
+}
+
+// Use the same check when rendering the button and when applying it to the latest draft.
+export function appendTrialTarget(current: string, candidate: Target): string | null {
+  const targets = current.trim() ? parseTargets(current) : [];
+  if (!targets || targets.length >= 5) return null;
+  const urls = new Set(targets.map(target => new URL(target.url).href));
+  if (urls.size !== targets.length || urls.has(candidate.url) || targets.some(target => target.source_id === candidate.source_id)) return null;
+  const line = `${candidate.source_id} ${candidate.url}`;
+  const next = current ? `${current}${current.endsWith('\n') ? '' : '\n'}${line}` : line;
+  return next.length <= 11000 && parseTargets(next) ? next : null;
+}
+
+export function TrialDiscovery({ api, disabled, urls, onAdd }: Props) {
+  const requests = useMemo(() => new Requests(api), [api]);
+  const [query, setQuery] = useState('');
+  const [items, setItems] = useState<Candidate[] | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const inFlight = useRef(false);
+  useEffect(() => () => requests.cancel(), [requests]);
+
+  function clearPreview() {
+    requests.cancel();
+    inFlight.current = false;
+    setLoading(false);
+    setItems(null);
+    setError('');
+  }
+  useEffect(() => { if (disabled) clearPreview(); }, [disabled, requests]);
+
+  const trimmed = trimSupplementQuestion(query);
+  const valid = !!trimmed && Array.from(trimmed).length <= 120 && !/[\p{Cc}\p{Cs}]/u.test(query);
+
+  async function preview() {
+    if (disabled || !valid || inFlight.current) return;
+    clearPreview();
+    inFlight.current = true;
+    setLoading(true);
+    const revision = requests.revision;
+    try {
+      const receipt = await requests.get<unknown>('/v1/trial/discovery-preview', { query: trimmed });
+      setItems(readCandidates(receipt, trimmed));
+    } catch (cause) {
+      if (!aborted(cause)) setError(cause instanceof ApiError && cause.code === 'invalid_response'
+        ? '预览回执格式无效，请重新查询。' : `${errorMessage(cause)} 请手动重试预览。`);
+    } finally {
+      if (requests.revision === revision) { inFlight.current = false; setLoading(false); }
+    }
+  }
+  return <div className="trial-discovery">
+    <h3>模拟目录候选预览</h3>
+    <p className="field-help">输入“费用”“开放”或“借阅”搜索本机示例。选中的网址会加入采集草稿。</p>
+    <label htmlFor="trial-discovery-query">模拟目录查询</label>
+    <input id="trial-discovery-query" value={query} disabled={disabled} onKeyDown={event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (!event.nativeEvent.isComposing) void preview();
+      }
+    }} onChange={event => { clearPreview(); setQuery(event.target.value); }} />
+    {query && !valid && <Notice error>请输入 1–120 个字符，并移除控制字符。</Notice>}
+    <button type="button" disabled={disabled || loading || !valid} onClick={() => void preview()}>{loading ? '正在预览…' : '预览模拟候选'}</button>
+    {error && <Notice error>{error}</Notice>}
+    {items && (items.length ? <ul>{items.map(item => <li key={item.source_id}>
+      <strong>{item.title}</strong><p>{item.excerpt}</p><p>{item.url} · {item.source_id}</p>
+      <button type="button" disabled={disabled || loading || appendTrialTarget(urls, item) === null} onClick={() => onAdd(item)}>
+        添加到网址草稿 · {item.title}
+      </button>
+    </li>)}</ul> : <p>没有匹配的模拟候选。</p>)}
+    {items?.length && items.every(item => appendTrialTarget(urls, item) === null)
+      ? <Notice>草稿已有该候选、格式有误或已满。请核对上方的网址。</Notice> : null}
+  </div>;
+}

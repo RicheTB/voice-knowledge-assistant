@@ -220,6 +220,7 @@ def run(args, trial, *, session=None, retained=None):
         app.state.search_service.encoder = lambda *a, **kw: [[1.0] + [0.0] * 1023]
         control_state = {"mode": "normal", "calls": 0}
         if trial:
+            trial.register_discovery(app)
             control_state["worker_failed"] = False
         original_search = app.state.search_service.search
 

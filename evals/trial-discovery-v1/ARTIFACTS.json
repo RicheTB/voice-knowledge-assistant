@@ -1,0 +1,93 @@
+{
+  "product_commit": "cfa23a8c2fa54d5872fdc4eda2e0511526420941",
+  "evidence": [
+    {
+      "path": "evals/trial-discovery-v1/backend-final.txt",
+      "sha256": "db7253aa88c4f145b99e37e515e66cc88607b6303515703db1737c00df586232"
+    },
+    {
+      "path": "evals/trial-discovery-v1/backend-run.txt",
+      "sha256": "53ae54068f4726a32be641a180dc29a907314e388e63e0b8105712110af50f63"
+    },
+    {
+      "path": "evals/trial-discovery-v1/release-check.json",
+      "sha256": "5fa6033e878323b758dbf1783c5d811645a50571e9fb1728fdd34c9a1434fdd7"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/README.md",
+      "sha256": "f82c15bc2c9d15373abcf4c2ee397005410e0e5203e7b6128524575d4b9d52a2"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/backend-run.txt",
+      "sha256": "604b1e86f7a2b042281ef864b19edace439720e7abd9cbd4796fdd77d44aa651"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/package.json",
+      "sha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/persistent-shell.html",
+      "sha256": "1e7f68c120989cf93e4df4fd56be6763ae232b5b9a22c1a4a1a69c583f32905f"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/real-asgi-contract.json",
+      "sha256": "806774efced20d78fa3668a2ce7efdf5e9696f0e348cc7fdb9bc497c7c05419a"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/ruff-run.txt",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/source-hashes-after.json",
+      "sha256": "2f7172778f1241bb785e648c4b91857f29a43d20f13a0a32f6c64fc1c529fa76"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/source-hashes-before.json",
+      "sha256": "2f7172778f1241bb785e648c4b91857f29a43d20f13a0a32f6c64fc1c529fa76"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/source-hashes-final.json",
+      "sha256": "2f7172778f1241bb785e648c4b91857f29a43d20f13a0a32f6c64fc1c529fa76"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/temporary-shell.html",
+      "sha256": "a9f3ae9d14971652ec1933db2a028fad9ca60a6f562c24c461b6a444c9623935"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/test_backend.py",
+      "sha256": "d2104581ad24732713a684d214f0ee3260a77e7ea0d26f3b939ffb4ca88ea5f9"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/typecheck-run.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/ui-regression-run.txt",
+      "sha256": "0b5f6b70c616e987ba931a0919b6e403b0007c42cc189b94dd4058edeff6a883"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/ui-run.txt",
+      "sha256": "6a6a41b52bd5b0b325b9ab4779edc2bac2277a70215aa2ebb8f0c0e39d3c98d6"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/ui.test.tsx",
+      "sha256": "c88d4ed70b502d6053db99e157531e407c77f626dd17675ec9291f8379c0a1a0"
+    },
+    {
+      "path": "evals/trial-discovery-v1/reviewer-independent/vitest.config.mjs",
+      "sha256": "9755da65c20f5a53593f943e2c215ebbd5087c57937d964f2ec94325d6ecfc8f"
+    },
+    {
+      "path": "evals/trial-discovery-v1/web-build.txt",
+      "sha256": "7aadb32eca3fbd43dcd153ac5eaad7e7ab424bd94197520692110ef970949616"
+    },
+    {
+      "path": "evals/trial-discovery-v1/web-final.txt",
+      "sha256": "9d9e59fde25dfe552d4bd7cf203cadd1437d7586b53812ec7c7ed97c907b0a81"
+    },
+    {
+      "path": "evals/trial-discovery-v1/web-related.txt",
+      "sha256": "17ad2e19939714c4d2d0666d36595244dc9183e1d2108811aadbb3e682050ec0"
+    }
+  ]
+}

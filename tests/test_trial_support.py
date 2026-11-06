@@ -148,6 +148,8 @@ def test_banner_is_copy_only_and_compatible_with_self_only_csp(tmp_path):
     assert (source / "index.html").read_bytes() == original
     assert not (source / "assets" / "vka-trial-mode.css").exists()
     assert html.index("模拟模式 · 临时数据") < html.index('<div id="root">')
+    assert 'data-vka-discovery="trial_catalog_v1"' in html
+    assert b"data-vka-discovery" not in original
     assert "退出演示后本次资料与会话会删除" in html
     assert '<link rel="stylesheet" href="/app/assets/vka-trial-mode.css">' in html
     assert "<style" not in html and "style=" not in html
@@ -173,3 +175,71 @@ def test_css_name_collision_never_modifies_original(tmp_path):
     with pytest.raises(FileExistsError):
         trial.prepare_web(source, tmp_path / "copy")
     assert existing.read_text() == "original"
+
+
+@pytest.fixture
+def discovery_client():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from pydantic import SecretStr
+    from vka_api.local_http import LocalHTTP
+
+    app = FastAPI()
+    trial.register_discovery(app)
+    config = SimpleNamespace(
+        api_host="127.0.0.1", api_port=8000, api_token=SecretStr("trial-token")
+    )
+    with TestClient(
+        LocalHTTP(app, config=config),
+        base_url="http://127.0.0.1:8000",
+        client=("127.0.0.1", 1),
+        headers={"Authorization": "Bearer trial-token"},
+    ) as client:
+        yield client
+
+
+def test_preview_matches_fetchable_pages_and_limits_query_data(discovery_client):
+    path = "/v1/trial/discovery-preview"
+    all_pages = discovery_client.post(path, json={"query": "青岚资料室"})
+    assert all_pages.status_code == 200
+    assert all_pages.headers["cache-control"] == "no-store"
+    assert all_pages.json()["provider"] == "trial_catalog_v1"
+    assert {item["url"]: item["excerpt"] for item in all_pages.json()["candidates"]} == trial.PAGES
+    found = discovery_client.post(path, json={"query": "  复印 免费  "}).json()
+    assert found["query"] == "复印 免费"
+    assert [item["source_id"] for item in found["candidates"]] == ["trial-fees"]
+    assert discovery_client.post(path, json={"query": "木星"}).json()["candidates"] == []
+    assert (
+        discovery_client.post(
+            path, json={"query": "费用"}, headers={"Authorization": ""}
+        ).status_code
+        == 401
+    )
+    assert discovery_client.post(path + "?q=hidden", json={"query": "费用"}).status_code == 400
+
+
+@pytest.mark.parametrize(
+    "payload,code",
+    [
+        (b'{"query":"a","query":"b"}', 400),
+        (b'{"query":"a","memory":"secret"}', 422),
+        (b'{"query":null}', 422),
+        (b'{"query":"  "}', 422),
+        (b'{"query":"x\\ny"}', 422),
+        (b'{"query":"' + b"a" * 121 + b'"}', 422),
+        (b"x" * 2049, 413),
+    ],
+)
+def test_preview_rejects_invalid_queries_without_reflecting_input(discovery_client, payload, code):
+    response = discovery_client.post(
+        "/v1/trial/discovery-preview", content=payload, headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == code
+    assert set(response.json()) == {"error"}
+
+
+def test_discovery_route_requires_explicit_trial_wiring():
+    from vka_api.main import create_app
+
+    app = create_app(trial.TrialSettings(_env_file=None))
+    assert "/v1/trial/discovery-preview" not in {route.path for route in app.routes}

@@ -1,0 +1,123 @@
+{
+  "资料室": {
+    "query": "资料室",
+    "provider": "trial_catalog_v1",
+    "candidates": [
+      {
+        "title": "开放时间",
+        "source_id": "trial-hours",
+        "url": "https://example.org/hours",
+        "excerpt": "青岚资料室每周六上午九点开放，下午五点关闭。周日闭馆。"
+      },
+      {
+        "title": "查阅与复印费用",
+        "source_id": "trial-fees",
+        "url": "https://example.org/fees",
+        "excerpt": "青岚资料室查阅资料免费。复印每页人民币一元。"
+      },
+      {
+        "title": "借阅规则",
+        "source_id": "trial-rules",
+        "url": "https://example.org/rules",
+        "excerpt": "青岚资料室借阅资料需要登记，最多借阅两本，七天内归还。"
+      }
+    ]
+  },
+  "开放": {
+    "query": "开放",
+    "provider": "trial_catalog_v1",
+    "candidates": [
+      {
+        "title": "开放时间",
+        "source_id": "trial-hours",
+        "url": "https://example.org/hours",
+        "excerpt": "青岚资料室每周六上午九点开放，下午五点关闭。周日闭馆。"
+      }
+    ]
+  },
+  "费用": {
+    "query": "费用",
+    "provider": "trial_catalog_v1",
+    "candidates": [
+      {
+        "title": "查阅与复印费用",
+        "source_id": "trial-fees",
+        "url": "https://example.org/fees",
+        "excerpt": "青岚资料室查阅资料免费。复印每页人民币一元。"
+      }
+    ]
+  },
+  "借阅": {
+    "query": "借阅",
+    "provider": "trial_catalog_v1",
+    "candidates": [
+      {
+        "title": "借阅规则",
+        "source_id": "trial-rules",
+        "url": "https://example.org/rules",
+        "excerpt": "青岚资料室借阅资料需要登记，最多借阅两本，七天内归还。"
+      }
+    ]
+  },
+  "青岚": {
+    "query": "青岚",
+    "provider": "trial_catalog_v1",
+    "candidates": [
+      {
+        "title": "开放时间",
+        "source_id": "trial-hours",
+        "url": "https://example.org/hours",
+        "excerpt": "青岚资料室每周六上午九点开放，下午五点关闭。周日闭馆。"
+      },
+      {
+        "title": "查阅与复印费用",
+        "source_id": "trial-fees",
+        "url": "https://example.org/fees",
+        "excerpt": "青岚资料室查阅资料免费。复印每页人民币一元。"
+      },
+      {
+        "title": "借阅规则",
+        "source_id": "trial-rules",
+        "url": "https://example.org/rules",
+        "excerpt": "青岚资料室借阅资料需要登记，最多借阅两本，七天内归还。"
+      }
+    ]
+  },
+  "青岚 免费": {
+    "query": "青岚 免费",
+    "provider": "trial_catalog_v1",
+    "candidates": [
+      {
+        "title": "查阅与复印费用",
+        "source_id": "trial-fees",
+        "url": "https://example.org/fees",
+        "excerpt": "青岚资料室查阅资料免费。复印每页人民币一元。"
+      }
+    ]
+  },
+  "不存在": {
+    "query": "不存在",
+    "provider": "trial_catalog_v1",
+    "candidates": []
+  },
+  "<script>alert(1)</script>": {
+    "query": "<script>alert(1)</script>",
+    "provider": "trial_catalog_v1",
+    "candidates": []
+  },
+  "https://127.0.0.1/private": {
+    "query": "https://127.0.0.1/private",
+    "provider": "trial_catalog_v1",
+    "candidates": []
+  },
+  "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀": {
+    "query": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "provider": "trial_catalog_v1",
+    "candidates": []
+  },
+  "﻿开放": {
+    "query": "﻿开放",
+    "provider": "trial_catalog_v1",
+    "candidates": []
+  }
+}
