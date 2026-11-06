@@ -320,12 +320,15 @@ async def check_chat(dsn, search, question):
                     "simulated_insufficient_persisted",
                 )
             else:
-                observations.append(
-                    {
-                        "case": mode,
-                        "state": result["state"],
-                        "limitation": "valid_quote_does_not_prove_answer_entailment",
-                    }
+                output = result["result"] or {}
+                check(
+                    result["state"] == "succeeded"
+                    and output.get("status") == "insufficient_evidence"
+                    and (output.get("evidence_assessment") or {}).get("outcome")
+                    == "location_unverified"
+                    and not output.get("citations")
+                    and "火星" not in output.get("answer", ""),
+                    "unsupported_location_with_valid_quote_withheld",
                 )
         finally:
             await runtime.close()

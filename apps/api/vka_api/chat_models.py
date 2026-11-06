@@ -76,7 +76,9 @@ class Usage(_StrictModel):
 
 
 class EvidenceAssessment(_StrictModel):
-    outcome: Literal["no_candidates", "model_abstained", "citations_validated"]
+    outcome: Literal[
+        "no_candidates", "model_abstained", "location_unverified", "citations_validated"
+    ]
     provided_count: int = Field(ge=0, le=5)
 
 

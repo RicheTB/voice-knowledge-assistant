@@ -1,0 +1,66 @@
+{
+  "archived_retrieval": "evals/synthetic-scenarios-v1/main/run-03.json",
+  "archived_retrieval_sha256": "a39569a10c348084f28ed999b0bd5531fb3cbad8f71a53cc395138c6b62ffe35",
+  "files": [
+    {
+      "path": "evals/location-grounding-v1/build.txt",
+      "sha256": "982116745a3eb9a76a32b4a176577c3a9a2153202dc6714580fdd2197598bca2"
+    },
+    {
+      "path": "evals/location-grounding-v1/fix-boundaries.txt",
+      "sha256": "c183758b594316cd1d3bbc05e5c8f9638e88ddaec72762f9b03e86a0803ce88b"
+    },
+    {
+      "path": "evals/location-grounding-v1/new-backend.txt",
+      "sha256": "8da0ac20300eb7a40efb8114af75151b25c0284a18ee1a6ef34b30dc0936fc69"
+    },
+    {
+      "path": "evals/location-grounding-v1/package-check.json",
+      "sha256": "c5ae89b0038d7c7c0ba5ed6a3997602e55e3ddbd9f719053b66d45d2253c998d"
+    },
+    {
+      "path": "evals/location-grounding-v1/reviewer-artifact-hashes.json",
+      "sha256": "8358499c1e526e5f18402ae55e3cab282ad3abf3a609e535ff72e3df6690c88f"
+    },
+    {
+      "path": "evals/location-grounding-v1/reviewer-boundaries.json",
+      "sha256": "ee5dbd040026a4b8802992d8e125dbbf5e7fb9f1532e945f156dacea4f56077e"
+    },
+    {
+      "path": "evals/location-grounding-v1/reviewer-boundaries.log",
+      "sha256": "760cd2cf3250843938b38927f090d3e313a0cde5c2301fba6299bb11dd7cb813"
+    },
+    {
+      "path": "evals/location-grounding-v1/reviewer-boundaries.py",
+      "sha256": "fea35f7feda62f1a439b19811034f2e354b841538a0e6b1141acc8756e79b8bc"
+    },
+    {
+      "path": "evals/location-grounding-v1/reviewer-final-signoff.md",
+      "sha256": "d43d2d7cf102efa1da470192107508e339915ae46d1cda0189e1ea0c14ec4eaf"
+    },
+    {
+      "path": "evals/location-grounding-v1/reviewer-r1-artifact-hashes.json",
+      "sha256": "0a3d08383e90a3500661712e9b11f93307bcc23f22f17656decbc34de748907a"
+    },
+    {
+      "path": "evals/location-grounding-v1/reviewer-r1-recheck.json",
+      "sha256": "ec2c1224364cb82ade6b8a50c2c7a07d43319e669fd4d31c18612f1f3d860bfb"
+    },
+    {
+      "path": "evals/location-grounding-v1/reviewer-r1-recheck.log",
+      "sha256": "69be5b27cbadcfdb36c2807435ee3ead6840e5a180ced5194e3587354fe5981a"
+    },
+    {
+      "path": "evals/location-grounding-v1/reviewer-r1-recheck.py",
+      "sha256": "285fc3abf62a04a754bf5c0a5f7fe7ffe6269c18ed991063ba263fa66b375e08"
+    },
+    {
+      "path": "evals/location-grounding-v1/reviewer-report.md",
+      "sha256": "d79e7595a2ba5e9cb66ab6d015499a7226effa4c95bf680ad286bd13a68a58de"
+    },
+    {
+      "path": "evals/location-grounding-v1/reviewer-static.md",
+      "sha256": "5331df1103c7494d3ad59434a376b352374324ce6f07fcd727ebf0d03c3e85fd"
+    }
+  ]
+}

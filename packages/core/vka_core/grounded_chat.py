@@ -182,7 +182,7 @@ class GroundedChatService:
             # Re-resolve every supplied chunk, not only the citations the model chose to show.
             if bundle.evidence:
                 await self._resolve(owner, topic, snapshot, bundle)
-            result = assess_evidence(result, len(bundle.evidence))
+            result = assess_evidence(result, len(bundle.evidence), evidence=bundle.evidence)
             result.update(
                 snapshot=snapshot,
                 context_revision=bundle.context_revision,

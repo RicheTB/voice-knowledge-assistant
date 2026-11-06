@@ -5,6 +5,7 @@ import unicodedata
 from dataclasses import dataclass
 
 from vka_core.conversation_digest import KIND, validate_summary
+from vka_core.location_grounding import location_claims_supported
 
 
 class AnswerError(RuntimeError):
@@ -17,6 +18,10 @@ INSUFFICIENT_ANSWERS = {
     "no_candidates": (
         "本次检索没有返回可用资料片段。请补充资料，或明确问题中的对象和时间范围后重试。"
     ),
+    "location_unverified": (
+        "回答中的位置陈述没有得到所引原文的逐句支持。"
+        "请核对资料中的地点、时间或限定条件后再问。"
+    ),
     "model_abstained": (
         "已检索到资料片段，但模型未能据此给出有证据支持的回答。"
         "请补充相关资料，或缩小问题范围后重试。"
@@ -24,7 +29,7 @@ INSUFFICIENT_ANSWERS = {
 }
 
 
-def assess_evidence(result, provided_count):
+def assess_evidence(result, provided_count, *, evidence=()):
     """Describe the executed path, never semantic confidence or model accuracy.
 
     Called only after validating the model's original response. Refusal text is
@@ -33,7 +38,11 @@ def assess_evidence(result, provided_count):
     if type(provided_count) is not int or not 0 <= provided_count <= 5:
         raise AnswerError("invalid_evidence")
     if result["status"] == "answered":
-        outcome = "citations_validated"
+        if location_claims_supported(result["answer"], evidence, result["citations"]):
+            outcome = "citations_validated"
+        else:
+            outcome = "location_unverified"
+            result = {**result, "status": "insufficient_evidence", "citations": []}
     else:
         outcome = "model_abstained" if provided_count else "no_candidates"
     result = {

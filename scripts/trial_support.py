@@ -100,7 +100,7 @@ def answer(bundle):
             quote = text.strip()[:240]
             return {
                 "status": "answered",
-                "answer": "【模拟摘录：仅验证流程，未作语义判断】\n" + quote,
+                "answer": "【模拟摘录：仅验证流程，未作语义判断】。\n" + quote,
                 "citations": [{"chunk_id": evidence["chunk_id"], "quote": quote}],
             }
     return {

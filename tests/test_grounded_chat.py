@@ -330,3 +330,103 @@ def test_cancelled_coroutine_persists_unknown_without_leaking_slot():
         service._slot.release()
 
     asyncio.run(scenario())
+
+
+def test_location_guard_replays_archived_semantic_mismatch_at_service_finish(monkeypatch):
+    from pathlib import Path
+
+    from vka_api.chat_models import Answer
+
+    root = Path(__file__).resolve().parents[1]
+    monkeypatch.syspath_prepend(str(root / "scripts"))
+    from scenario_smoke import SimulatedModel
+
+    previous = json.loads((root / "evals/synthetic-scenarios-v1/main/run-03.json").read_text())
+    case = next(row for row in previous["retrieval"]["cases"] if row["id"] == "q01")
+    fixture = SimulatedModel("semantic_mismatch")
+    repo, search = Repository(), Search()
+    search.evidence = case["evidence"]
+
+    async def replay():
+        runtime = fixture.runtime()
+        try:
+            svc = GroundedChatService(repo, search, runtime)
+            return await svc.answer(
+                "owner", "topic", "conversation", "location-probe", case["query"]
+            )
+        finally:
+            await runtime.close()
+
+    response = asyncio.run(replay())
+    assert len(fixture.calls) == 1 and repo.finished == 1 and response["state"] == "succeeded"
+    saved = repo.rows[response["response_id"]]["result"]
+    wire = Answer.model_validate(saved)
+    assert wire.status == "insufficient_evidence" and wire.citations == []
+    assert wire.evidence_assessment.outcome == "location_unverified"
+    assert wire.evidence_assessment.provided_count == len(fixture.calls[0]["evidence"]) == 5
+    assert "火星" not in wire.answer and wire.model_id == "synthetic-deepseek-model"
+    assert wire.usage.model_dump() == {"input_tokens": 100, "output_tokens": 40}
+
+
+@pytest.mark.parametrize(
+    "source,quote,answer,expected",
+    [
+        ("公告。资料室位于东厅。", "资料室位于东厅", "资料室位于东厅。", "citations_validated"),
+        ("资料室并非位于东厅。", "位于东厅", "资料室位于东厅。", "location_unverified"),
+        (
+            "资料室位于东厅，但仅在三月。",
+            "资料室位于东厅",
+            "资料室位于东厅。",
+            "location_unverified",
+        ),
+        ("资料室位于东厅，实际", "资料室位于东厅", "资料室位于东厅。", "location_unverified"),
+        ("阅览服务免费。", "服务免费", "查阅资料无需付费。", "citations_validated"),
+    ],
+)
+def test_location_guard_new_claim_boundaries(source, quote, answer, expected):
+    from vka_core.chat_contracts import assess_evidence
+
+    original = EVIDENCE | {"text": source, "start": 0, "end": len(source)}
+    prompt = build_prompt(
+        "资料在哪里？", {"revision": 0, "messages": [], "memories": []}, [original]
+    )
+    output = model_answer(
+        answer=answer, citations=[{"chunk_id": original["chunk_id"], "quote": quote}]
+    )
+    result = assess_evidence(validate_answer(output, prompt), 1, evidence=prompt.evidence)
+    assert result["evidence_assessment"]["outcome"] == expected
+    if expected == "citations_validated":
+        assert result["answer"] == answer and result["citations"][0]["quote"] == quote
+    else:
+        assert result["status"] == "insufficient_evidence" and not result["citations"]
+
+
+@pytest.mark.parametrize(
+    "bridge,expected", [(True, "citations_validated"), (False, "location_unverified")]
+)
+def test_location_guard_requires_supplied_prefix_to_establish_attribution(bridge, expected):
+    from vka_core.chat_contracts import assess_evidence
+
+    # The second chunk alone starts after a gap; punctuation there cannot prove
+    # whether a quote was opened in the missing prefix.
+    prior = "小院公告。"
+    statement = "资料室位于东厅。"
+    head = EVIDENCE | {"text": prior, "start": 0, "end": len(prior)}
+    tail = EVIDENCE | {
+        "chunk_id": "d" * 64,
+        "text": "附录。" + statement,
+        "start": len(prior),
+        "end": len(prior) + 3 + len(statement),
+    }
+    prompt = build_prompt(
+        "地点？",
+        {"revision": 0, "messages": [], "memories": []},
+        [head, tail] if bridge else [tail],
+    )
+    output = model_answer(
+        answer=statement, citations=[{"chunk_id": tail["chunk_id"], "quote": statement}]
+    )
+    result = assess_evidence(
+        validate_answer(output, prompt), len(prompt.evidence), evidence=prompt.evidence
+    )
+    assert result["evidence_assessment"]["outcome"] == expected

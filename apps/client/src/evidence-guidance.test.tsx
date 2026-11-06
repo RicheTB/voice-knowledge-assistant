@@ -21,6 +21,43 @@ const refusal = (assessment?: EvidenceAssessment | null) => result({
   evidence_assessment: assessment,
 });
 const noCandidates = () => result({ ...refusal({ outcome: 'no_candidates', provided_count: 0 }).result!, model_id: null, usage: { input_tokens: 0, output_tokens: 0 } });
+const locationAnswer = '回答中的位置陈述没有得到所引原文的逐句支持。请核对资料中的地点、时间或限定条件后再问。';
+const locationRefusal = () => result({ status: 'insufficient_evidence', answer: locationAnswer, citations: [], evidence_assessment: { outcome: 'location_unverified', provided_count: 2 }, model_id: 'synthetic-model', usage: { input_tokens: 123, output_tokens: 45 } });
+
+test('DEV038 location_unverified strictly decodes the new refusal', () => {
+  for (const provided_count of [1, 5]) {
+    const value = locationRefusal();
+    value.result!.evidence_assessment!.provided_count = provided_count;
+    expect(isChatResponse(value)).toBe(true);
+  }
+  const valid = locationRefusal().result!;
+  for (const invalid of [
+    { ...valid, status: 'answered', citations: answer.result!.citations },
+    { ...valid, citations: answer.result!.citations },
+    { ...valid, answer: `${locationAnswer} ` },
+    { ...valid, evidence_assessment: { outcome: 'location_unverified', provided_count: 0 } },
+    { ...valid, evidence_assessment: { outcome: 'location_unverified', provided_count: 6 } },
+    { ...valid, evidence_assessment: { outcome: 'location_unverified', provided_count: 1, extra: true } },
+  ]) expect(isChatResponse({ ...answer, result: invalid })).toBe(false);
+});
+
+test('DEV038 location_unverified displays validation refusal and preserves explicit actions and usage', () => {
+  const onOpenMaterials = vi.fn();
+  const onOpenSupplement = vi.fn();
+  const value = locationRefusal();
+  render(<ChatResult response={value} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} />);
+  expect(screen.getByText('证据分类：位置陈述未通过校验，已拒答')).toBeTruthy();
+  expect(screen.queryByText('证据分类：模型未能据资料作答')).toBe(null);
+  expect(screen.getByText(locationAnswer)).toBeTruthy();
+  expect(screen.getByText(/模型 synthetic-model/)).toBeTruthy();
+  expect(screen.getByText(/输入 123 \/ 输出 45 token/)).toBeTruthy();
+  expect(onOpenMaterials).not.toHaveBeenCalled();
+  expect(onOpenSupplement).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '前往当前主题“资料与检索”' }));
+  fireEvent.click(screen.getByRole('button', { name: '为此问题补采指定网址' }));
+  expect(onOpenMaterials).toHaveBeenCalledTimes(1);
+  expect(onOpenSupplement).toHaveBeenCalledWith(value.question);
+});
 
 describe('evidence assessment response boundary', () => {
   test('accepts omitted/null historical metadata without modifying the stored text or adding metadata', () => {
