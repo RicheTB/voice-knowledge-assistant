@@ -1,0 +1,77 @@
+{
+  "product_commit": "e426793f1bf25c7b9a820b949b0364b1f478d98a",
+  "files": [
+    {
+      "path": "evals/evidence-relations-v1/backend.txt",
+      "sha256": "2a45921b34372467e6f6510e17c684151200008981a621873dad351c1e45e3ef"
+    },
+    {
+      "path": "evals/evidence-relations-v1/build.txt",
+      "sha256": "9c4a8badc4b80f63a5c3903ba6608a5f93ec1f0bee7860d2ea7f0dc0ad33bd54"
+    },
+    {
+      "path": "evals/evidence-relations-v1/package-check.json",
+      "sha256": "795315b6cdd46555f223417f467242685084764f92f174cf70fa952bad4ad674"
+    },
+    {
+      "path": "evals/evidence-relations-v1/reviewer-backend-results.xml",
+      "sha256": "f89c2f77a40b9239b0989c042477ff7ba56c7852654167ca6c87a9a7aac95123"
+    },
+    {
+      "path": "evals/evidence-relations-v1/reviewer-backend-test.py",
+      "sha256": "7fb4d7d53d682249de2877ac933f7b8d41a61d5426660b6151f691cb7a822bb2"
+    },
+    {
+      "path": "evals/evidence-relations-v1/reviewer-backend.log",
+      "sha256": "59ee10094fa0aa747a5ca81f99c00f70149ad5f15b0b0ada1b794889e1f62006"
+    },
+    {
+      "path": "evals/evidence-relations-v1/reviewer-baseline.json",
+      "sha256": "ee49e8e34b9497a57e39e6f9d872e232e0debf6bc56607c6dd7f09e3ef0d64e7"
+    },
+    {
+      "path": "evals/evidence-relations-v1/reviewer-existing-backend.log",
+      "sha256": "77f4c3cc383c75fdec3ceed68887a0a1ef26e572280143418802a8d717e9b46a"
+    },
+    {
+      "path": "evals/evidence-relations-v1/reviewer-report.md",
+      "sha256": "5413a0936a2daf8efa15f92363955a5b12064e94d6fc7ee4e1856648855c8b6b"
+    },
+    {
+      "path": "evals/evidence-relations-v1/reviewer-typecheck.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evals/evidence-relations-v1/reviewer-ui.log",
+      "sha256": "e1324dde73ff28300624b766bec8ab2abe5a31b65aca51a2ba9d9b70491da0da"
+    },
+    {
+      "path": "evals/evidence-relations-v1/reviewer-ui.test.tsx",
+      "sha256": "6ff76015b9187c3f40f631a74d49cd145c4ee5643a49d58b52cf545d7b9b621b"
+    },
+    {
+      "path": "evals/evidence-relations-v1/reviewer-vitest.config.mjs",
+      "sha256": "bb1708ceb35b18a3cdbb1c00bc22269964608e71e929cae0ed22b4731dd24325"
+    },
+    {
+      "path": "evals/evidence-relations-v1/reviewer-wire.json",
+      "sha256": "75c5515e35ba7d85d10bd0a014c73931ed78cd3f005bb9c6816a80ff0e4f946d"
+    },
+    {
+      "path": "evals/evidence-relations-v1/trial-smoke.json",
+      "sha256": "b682377a5d4fe9b72bf3f3c0015b15d035a9f0fa4bf346148992fdeb5699afc3"
+    },
+    {
+      "path": "evals/evidence-relations-v1/trial-smoke.py",
+      "sha256": "0e621d0bebddc6275585c8034e345e8f60f76378e64be51f9f705e7974a89ba3"
+    },
+    {
+      "path": "evals/evidence-relations-v1/web-final.txt",
+      "sha256": "a76a87d5385c49ea42791821712bf6cca08a33cd26da96830a8a685e55c05353"
+    },
+    {
+      "path": "evals/evidence-relations-v1/web-full.txt",
+      "sha256": "80e76fc61f2cea51a5c55717c45e09779ba6b8f919ef68ea072df7ca0ac98925"
+    }
+  ]
+}

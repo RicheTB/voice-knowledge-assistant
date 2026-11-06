@@ -1,0 +1,28 @@
+{
+  "created_utc": "2026-11-06T03:12:32.051856+00:00",
+  "python": "3.11.16",
+  "packages": {
+    "fastapi": "0.162.0",
+    "starlette": "1.10.0",
+    "pydantic": "2.14.2",
+    "httpx": "0.28.1",
+    "pytest": "9.2.0"
+  },
+  "reviewed_files_sha256": {
+    "AGENTS.md": "566c10526c3e8d26d15f8f361548d59ab60cba5f217b5c496a6c72a9bd9928c1",
+    "docs/tasks/DEV-036.md": "fefb8ae2c64af6c34e08fafb223c16c4a7ae95a2bde58e165e420dc73996c7f9",
+    "packages/core/vka_core/evidence_relations.py": "22db95a4c826cfac922ee37851955497f21b90fa4cb457cba16cf94572ac4576",
+    "packages/core/vka_core/local_search.py": "efcfd01922bf7931091d43a87078433b495ea709c24a56df392a8aed6764faa3",
+    "packages/core/vka_core/index_lifecycle.py": "b5b39e488861105a73b639b20ab526a69f74380fc9e36807134659656f615293",
+    "packages/core/vka_core/vector_store.py": "aee95a9d406cf353d23538ced2c9f6a523dac97c523361ac688f2e1749c05b06",
+    "apps/api/vka_api/search_routes.py": "99d4673e2fe279a4ec2addc7474bc7b990dcf024a1ee267d42876e98cb09edb9",
+    "apps/api/vka_api/local_http.py": "40c20cc177c572135ef658b79f068133838b90c116cf0cf432572efd485bf243",
+    "apps/client/src/SearchPanel.tsx": "430e2f0d01bd17d65c59e1a1501fa0a9a316061311109b1e4782fff162a4cbf7",
+    "apps/client/src/Relations.tsx": "c41546f2779ce494b321e6647d528f1c4f2232a6ea5593e478f8c7ac81bf1f53",
+    "apps/client/src/relations.test.tsx": "2eda05bd9744d7fcf39577529f87c96082abdd532ee6732d43fb2e57e97a822f",
+    "apps/client/src/api.ts": "a36361584fa313e62bbf5605a5453c85f53dffb76b592a12428be28cd74737cb",
+    "apps/client/src/ui.tsx": "b12d605f26f1ca9abe382910d5969eec7e056b0a3ee8de8e8b23adb85233cbbd",
+    "apps/client/src/Workspace.tsx": "cafd9e80c7ae2b1d0b1cc5443fd56c0f9a38318b7fd26d5402e6e4efe43c412a"
+  },
+  "scope": "Offline ASGI/synthetic repository, pure projection, jsdom UI; no PG/browser/network/install/Git/BM/DEV015 probes"
+}
