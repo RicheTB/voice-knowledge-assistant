@@ -8,7 +8,7 @@ from pathlib import Path
 from uuid import UUID
 
 from vka_core.embedding_eval import PROFILE
-from vka_core.index_lifecycle import IndexSnapshotChanged, LexicalIndexNotReady
+from vka_core.index_lifecycle import IndexSnapshotChanged, LexicalIndexNotReady, RelationScopeLimit
 from vka_core.lexical import (
     CANDIDATE_K,
     HYBRID_STRATEGY,
@@ -110,19 +110,20 @@ class SearchService:
             except Exception:
                 pass
 
-    def _ready(self, owner, topic):
+    def _ready(self, owner, topic, *, require_lexical=True):
         if self._stop.is_set():
             raise SearchError("retrieval_unavailable")
+        lexical = require_lexical and self.mode == "hybrid"
         state = (
             self.repository.status(owner, topic, include_lexical=True)
-            if self.mode == "hybrid"
+            if lexical
             else self.repository.status(owner, topic)
         )
         if state["active_generation_id"] is None:
             raise SearchError("index_not_ready")
         if state["profile_id"] != PROFILE:
             raise SearchError("profile_mismatch")
-        if self.mode == "hybrid" and state.get("lexical_profile_id") != LEXICAL_PROFILE:
+        if lexical and state.get("lexical_profile_id") != LEXICAL_PROFILE:
             raise SearchError("lexical_index_not_ready")
         return state
 
@@ -302,3 +303,35 @@ class SearchService:
             raise SearchError("topic_purged") from None
         except VectorError:
             raise SearchError("retrieval_unavailable") from None
+
+    def read_topic_evidence(self, owner, topic):
+        try:
+            _context(owner, topic)
+        except ValueError:
+            raise SearchError("invalid_request") from None
+        if not self._slot.acquire(blocking=False):
+            raise SearchError("search_busy")
+        try:
+            self._ready(owner, topic, require_lexical=False)
+            lease = self.repository.acquire(owner, topic, PROFILE)
+            try:
+                evidence = self.repository.read_topic_relation_rows(
+                    owner, topic, lease["lease_token"], PROFILE
+                )
+                return {
+                    "schema_version": 1,
+                    "snapshot": _snapshot(lease),
+                    "evidence": [_evidence(row) for row in evidence],
+                }
+            finally:
+                self.repository.release(owner, topic, lease["lease_token"])
+        except RelationScopeLimit:
+            raise SearchError("relation_scope_limit") from None
+        except IndexSnapshotChanged:
+            raise SearchError("snapshot_changed") from None
+        except TopicPurged:
+            raise SearchError("topic_purged") from None
+        except VectorError:
+            raise SearchError("retrieval_unavailable") from None
+        finally:
+            self._slot.release()

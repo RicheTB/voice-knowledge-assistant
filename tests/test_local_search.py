@@ -240,3 +240,26 @@ def test_resolve_bad_snapshot_never_connects(setup, key, value):
     with pytest.raises(SearchError, match="invalid_request"):
         service.resolve("owner", "topic", {**expected(lease), key: value}, ["a" * 64])
     assert not repo.mock_calls
+
+
+def test_topic_evidence_uses_current_lease_without_query_model_or_lexical_index(setup):
+    service, repo, encoder, lease = setup
+    service.mode = "hybrid"
+    repo.read_topic_relation_rows.return_value = repo.resolve_current_snapshot.return_value
+    view = service.read_topic_evidence("owner", "topic")
+    assert view["snapshot"]["generation_id"] == lease["generation_id"]
+    assert "private" not in view["evidence"][0]
+    repo.status.assert_called_once_with("owner", "topic")
+    repo.release.assert_called_once_with("owner", "topic", lease["lease_token"])
+    encoder.assert_not_called()
+
+
+def test_scope_overflow_releases_lease_and_allows_followup(setup):
+    from vka_core.index_lifecycle import RelationScopeLimit
+
+    service, repo, encoder, lease = setup
+    repo.read_topic_relation_rows.side_effect = [RelationScopeLimit(), []]
+    with pytest.raises(SearchError, match="relation_scope_limit"):
+        service.read_topic_evidence("owner", "topic")
+    assert service.read_topic_evidence("owner", "topic")["evidence"] == []
+    assert repo.release.call_count == 2 and not encoder.called

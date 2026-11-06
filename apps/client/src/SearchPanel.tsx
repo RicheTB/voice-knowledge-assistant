@@ -5,6 +5,7 @@ import { topicPath } from './contracts';
 import type { Evidence, ResolveResult, SearchResult } from './contracts';
 import { Empty, Notice, shortHash, useRequests } from './ui';
 import { parseRelations, RelationsView, validSearch } from './Relations';
+import { EntityRelations } from './EntityRelations';
 
 export function SearchPanel({ api, topicId }: { api: Api; topicId: string }) {
   return <SearchPanelContent key={topicId} api={api} topicId={topicId} />;
@@ -92,5 +93,6 @@ function SearchPanelContent({ api, topicId }: { api: Api; topicId: string }) {
       <ol className="evidence-list">{result.evidence.map((evidence, index) => <li className="evidence-card" key={evidence.chunk_id}><div className="evidence-heading"><span className="evidence-number">{String(index + 1).padStart(2, '0')}</span><strong className="break-word">{evidence.source_id}</strong><span className="score">相关分数 {evidence.score.toFixed(4)}</span></div><pre className="evidence-text">{evidence.text}</pre><div className="evidence-meta"><span>第 {evidence.ordinal + 1} 块 · 字符 [{evidence.start}, {evidence.end})</span><abbr title={evidence.version_sha256}>版本 {shortHash(evidence.version_sha256)}</abbr></div><button className="button-outline" onClick={() => void resolve(evidence)} disabled={!!resolving}>{resolving === evidence.chunk_id ? '核验中…' : '核验并选用此证据'}</button></li>)}</ol>
     </div>}
     {resolved && <section className="resolved-evidence" aria-labelledby="resolved-title"><p className="eyebrow">VERIFIED EXCERPT</p><h3 id="resolved-title">本次核验通过的原文</h3><p className="break-word"><strong>{resolved.source_id}</strong> · 字符 [{resolved.start}, {resolved.end})</p><pre className="evidence-text">{resolved.text}</pre><dl className="evidence-identifiers"><dt>Chunk ID</dt><dd>{resolved.chunk_id}</dd><dt>来源版本</dt><dd>{resolved.version_sha256}</dd><dt>分块器</dt><dd>{resolved.chunker}</dd></dl><p className="field-help">这是本次核验回传的纯文本；每次选用都会重新 resolve。</p></section>}
+    <EntityRelations api={api} topicId={topicId} />
   </section>;
 }

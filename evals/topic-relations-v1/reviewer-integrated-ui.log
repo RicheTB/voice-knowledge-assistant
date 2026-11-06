@@ -1,0 +1,142 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+ ✓ ../../evals/topic-relations-v1/reviewer-ui.test.tsx > old query and old topic cannot replace the latest wire receipt, even after ABA 90ms
+ × ../../evals/topic-relations-v1/reviewer-ui.test.tsx > known newly published current generation clears the visible old graph 38ms
+   → expected <section …(1)>…(5)</section> to be null
+ ✓ ../../evals/topic-relations-v1/reviewer-ui.test.tsx > prohibited format character at entity boundary cannot submit a different entity 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../evals/topic-relations-v1/reviewer-ui.test.tsx > known newly published current generation clears the visible old graph
+AssertionError: expected <section …(1)>…(5)</section> to be null
+
+- Expected:
+null
+
++ Received:
+<section
+  aria-label="实体原文声明的关系"
+>
+  <h3>
+    实体原文声明的关系
+  </h3>
+  <p>
+    查看当前主题已发布索引中的可见片段
+    ，最多 16 条关系、12 条两跳路径。未显示关系不代表其他资料中没有声明。
+  </p>
+  <ol>
+    <li
+      id="entity-relation-edge-0"
+    >
+      <span>
+        直接关系 · 
+      </span>
+      <strong>
+        根
+         → 
+        至
+         → 
+        桥
+      </strong>
+      <p
+        class="break-word"
+      >
+        来源 
+        src-62
+         · 版本 
+        b187663d76be25e73d034366c78bd9262e8edcbe9e88d2712f5394e57e0f82fa
+         · Unicode 码点 [
+        1
+        , 
+        11
+        )
+      </p>
+      <pre
+        class="evidence-text"
+      >
+        【关系：根｜至｜桥】
+      </pre>
+    </li>
+    <li
+      id="entity-relation-edge-1"
+    >
+      <span>
+        两跳关系 · 
+      </span>
+      <strong>
+        桥
+         → 
+        至
+         → 
+        终
+      </strong>
+      <p
+        class="break-word"
+      >
+        来源 
+        src-62
+         · 版本 
+        b187663d76be25e73d034366c78bd9262e8edcbe9e88d2712f5394e57e0f82fa
+         · Unicode 码点 [
+        11
+        , 
+        21
+        )
+      </p>
+      <pre
+        class="evidence-text"
+      >
+        【关系：桥｜至｜终】
+      </pre>
+    </li>
+  </ol>
+  <h4>
+    两跳路径
+  </h4>
+  <ol>
+    <li>
+      <a
+        href="#entity-relation-edge-0"
+      >
+        关系 
+        1
+      </a>
+       → 
+      <a
+        href="#entity-relation-edge-1"
+      >
+        关系 
+        2
+      </a>
+      <p>
+        根
+         → 
+        至
+         → 
+        桥
+         → 
+        至
+         → 
+        终
+      </p>
+    </li>
+  </ol>
+</section>
+
+ ❯ ../../evals/topic-relations-v1/reviewer-ui.test.tsx:57:19
+     55|   await act(async () => jobs.resolve(response({jobs: [next], has_more:…
+     56|   await screen.findByText('结果仍是当前有效索引');
+     57|   expect(graph()).toBeNull();
+       |                   ^
+     58| });
+     59|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  11:24:43
+   Duration  809ms (environment 61%, tests 18%, transform 10%, setup 9%, import 2%)
+

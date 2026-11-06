@@ -17,20 +17,24 @@ const digest = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v)
 const publicText = (v: unknown) => typeof v === 'string' && !!v.trim()
   && !/[\0\p{Cs}]/u.test(v) && new TextEncoder().encode(v).length <= 512;
 
-function validSnapshot(v: unknown): v is SearchResult['snapshot'] {
+export function validSnapshot(v: unknown): v is SearchResult['snapshot'] {
   return hasFields(v, ['generation_id', 'index_revision', 'data_revision', 'profile_id'])
     && typeof v.generation_id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(v.generation_id)
     && integer(v.index_revision, 0, Number.MAX_SAFE_INTEGER) && integer(v.data_revision, 0, Number.MAX_SAFE_INTEGER)
     && publicText(v.profile_id);
 }
-function validCandidate(e: unknown): e is SearchResult['evidence'][number] {
-  if (!hasFields(e, ['chunk_id', 'source_id', 'version_sha256', 'chunker', 'ordinal', 'start', 'end', 'text', 'score'])) return false;
+export function validEvidence(e: unknown): e is Evidence {
+  if (!hasFields(e, ['chunk_id', 'source_id', 'version_sha256', 'chunker', 'ordinal', 'start', 'end', 'text'])) return false;
   return digest(e.chunk_id) && digest(e.version_sha256) && publicText(e.chunker)
     && typeof e.source_id === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(e.source_id)
     && integer(e.ordinal, 0, 2147483647) && integer(e.start, 0, 250000) && integer(e.end, 1, 250000)
     && typeof e.text === 'string' && !/[\0\p{Cs}]/u.test(e.text) && e.end > e.start && e.end - e.start <= 8000
-    && Array.from(e.text).length === e.end - e.start && typeof e.score === 'number' && Number.isFinite(e.score)
-    && e.score >= -1 && e.score <= 1;
+    && Array.from(e.text).length === e.end - e.start;
+}
+function validCandidate(e: unknown): e is SearchResult['evidence'][number] {
+  if (!hasFields(e, ['chunk_id', 'source_id', 'version_sha256', 'chunker', 'ordinal', 'start', 'end', 'text', 'score'])) return false;
+  const { score, ...evidence } = e;
+  return validEvidence(evidence) && typeof score === 'number' && Number.isFinite(score) && score >= -1 && score <= 1;
 }
 export function validSearch(v: unknown): v is SearchResult {
   if (!hasFields(v, ['schema_version', 'result_kind', 'retrieval_mode', 'snapshot', 'evidence'])) return false;
@@ -54,7 +58,7 @@ function matchesEdge(e: unknown, candidates: Evidence[]): e is Edge {
     && Array.from(candidate.text).slice(e.start - candidate.start, e.end - candidate.start).join('') === e.quote;
 }
 
-export function parseRelations(v: unknown, topic: string, result: SearchResult): Relations | null {
+export function parseRelations(v: unknown, topic: string, result: { snapshot: SearchResult['snapshot']; evidence: Evidence[] }): Relations | null {
   if (!hasFields(v, ['schema_version', 'topic_id', 'snapshot', 'edges', 'paths', 'truncated'])
       || v.schema_version !== 1 || v.topic_id !== topic || !validSnapshot(v.snapshot)) return null;
   const actual = v.snapshot, expected = result.snapshot;
@@ -82,22 +86,23 @@ export function parseRelations(v: unknown, topic: string, result: SearchResult):
   return { edges, paths, truncated: v.truncated };
 }
 
-export function RelationsView({ relations }: { relations: Relations }) {
+export function RelationsView({ relations, scope = 'candidate', root, direction }: { relations: Relations; scope?: 'candidate' | 'entity'; root?: string; direction?: 'outgoing' | 'incoming' }) {
   const { edges, paths, truncated } = relations;
-  return <section aria-labelledby="relations-title">
-    <h3 id="relations-title">候选原文声明的关系</h3>
-    <p>只查看当前候选，最多 16 条关系、12 条两跳路径。未显示关系不代表其他资料中没有声明。</p>
+  const prefix = scope === 'candidate' ? 'relation-edge' : 'entity-relation-edge';
+  return <section aria-label={scope === 'candidate' ? '候选原文声明的关系' : '实体原文声明的关系'}>
+    <h3>{scope === 'candidate' ? '候选原文声明的关系' : '实体原文声明的关系'}</h3>
+    <p>{scope === 'candidate' ? '只查看当前候选' : '查看当前主题已发布索引中的可见片段'}，最多 16 条关系、12 条两跳路径。未显示关系不代表其他资料中没有声明。</p>
     {truncated && <p>结果达到上限，部分关系或路径未显示。</p>}
-    {!edges.length && <p>当前候选中没有可展示的关系声明。</p>}
-    <ol>{edges.map((edge, i) => <li id={`relation-edge-${i}`} key={i}>
-      <strong>{edge.subject} → {edge.predicate} → {edge.object}</strong>
+    {!edges.length && <p>{scope === 'candidate' ? '当前候选中没有可展示的关系声明。' : '当前主题中没有可展示的关系声明。'}</p>}
+    <ol>{edges.map((edge, i) => <li id={`${prefix}-${i}`} key={i}>
+      {scope === 'entity' && <span>{(direction === 'outgoing' ? edge.subject === root : edge.object === root) ? '直接关系 · ' : '两跳关系 · '}</span>}<strong>{edge.subject} → {edge.predicate} → {edge.object}</strong>
       <p className="break-word">来源 {edge.source_id} · 版本 {edge.version_sha256} · Unicode 码点 [{edge.start}, {edge.end})</p>
       <pre className="evidence-text">{edge.quote}</pre>
     </li>)}</ol>
     {!!edges.length && <><h4>两跳路径</h4>
-      {!paths.length && <p>当前候选中没有可展示的两跳路径。</p>}
+      {!paths.length && <p>{scope === 'candidate' ? '当前候选中没有可展示的两跳路径。' : '当前主题中没有可展示的两跳路径。'}</p>}
       <ol>{paths.map(([a, b]) => <li key={`${a}-${b}`}>
-        <a href={`#relation-edge-${a}`}>关系 {a + 1}</a> → <a href={`#relation-edge-${b}`}>关系 {b + 1}</a>
+        <a href={`#${prefix}-${a}`}>关系 {a + 1}</a> → <a href={`#${prefix}-${b}`}>关系 {b + 1}</a>
         <p>{edges[a].subject} → {edges[a].predicate} → {edges[a].object} → {edges[b].predicate} → {edges[b].object}</p>
       </li>)}</ol>
     </>}
