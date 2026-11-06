@@ -1,0 +1,212 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____ test_conflict_answer_replays_archived_two_source_booking_disagreement _____
+
+    def test_conflict_answer_replays_archived_two_source_booking_disagreement():
+        from pathlib import Path
+    
+        from vka_api.chat_models import Answer
+    
+        report = Path(__file__).resolve().parents[1] / "evals/synthetic-scenarios-v1/main/run-03.json"
+        case = next(
+            row for row in json.loads(report.read_text())["retrieval"]["cases"] if row["id"] == "q06"
+        )
+        repo, search = Repository(), Search()
+        search.evidence = case["evidence"]
+        quotes = {
+            "qinglan-booking-rules": "研读桌须提前3天预约，每个研读小组最多4人。",
+            "qinglan-booking-notice": "研读桌须提前5天预约，每个研读小组最多6人。",
+        }
+    
+        class Model(Runtime):
+            async def generate(self, payload):
+                self.calls.append(payload)
+                cited = [
+                    {"chunk_id": row["chunk_id"], "quote": quotes[row["source_id"]]}
+                    for row in payload["evidence"]
+                    if row["source_id"] in quotes
+                ]
+                assert len(cited) == 2
+                return {
+                    "text": model_answer(
+                        status="conflicting_evidence",
+                        answer="随意裁决：统一提前五天。",
+                        citations=cited,
+                    ),
+                    "input_tokens": 80,
+                    "output_tokens": 30,
+                }
+    
+        model = Model()
+>       response = run(GroundedChatService(repo, search, model), question=case["query"])
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_grounded_chat.py:471: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/tests/test_grounded_chat.py:201: in run
+    return asyncio.run(service.answer("owner", "topic", "conversation", key, question))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/Users/zyb/.local/share/uv/python/cpython-3.11.16-macos-aarch64-none/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <vka_core.grounded_chat.GroundedChatService object at 0x1094cce10>
+owner = 'owner', topic = 'topic', conversation_id = 'conversation', key = 'k'
+question = '青岚资料室同日发布的预约细则和预约通知，对西厅研读桌应提前几天预约是否一致？请分别列出。'
+
+    async def answer(self, owner, topic, conversation_id, key, question):
+        question = question_text(question)
+        # Recovering an existing key cannot dispatch a second model call.
+        previous = await self._db("get_by_key", owner, topic, conversation_id, key)
+        if previous is not None:
+            # begin also validates that the key still identifies the exact input.
+            begun = await self._begin(owner, topic, conversation_id, key, question)
+            return await self._validated_response(owner, topic, begun["response"])
+        if not self._slot.acquire(blocking=False):
+            raise AnswerError("chat_busy")
+        response_id = token = None
+        dispatched = False
+        try:
+            begun = await self._begin(owner, topic, conversation_id, key, question)
+            if not begun["created"]:
+                return await self._validated_response(owner, topic, begun["response"])
+            response_id, token = begun["response"]["response_id"], begun["token"]
+            context = await self._db("context", owner, topic, conversation_id)
+            # begin has persisted the current user message; it is sent as question, not history.
+            context = {
+                **context,
+                "messages": [m for m in context["messages"] if m.get("response_id") != response_id],
+            }
+            query = retrieval_query(question, context["messages"])
+            found = await self._empty_search(owner, topic, context)
+            if found is None:
+                found = await asyncio.to_thread(self.search.search, owner, topic, query, 5)
+            # A source change between context read and retrieval must not carry
+            # obsolete excerpts into an otherwise current evidence request.
+            snapshot = (
+                {
+                    k: found["snapshot"][k]
+                    for k in ("generation_id", "index_revision", "data_revision")
+                }
+                if found["snapshot"] is not None
+                else None
+            )
+            if context["snapshot"] != snapshot:
+                raise AnswerError("evidence_changed")
+            bundle = build_prompt(question, context, found["evidence"])
+            usage = {"input_tokens": 0, "output_tokens": 0}
+            model_id = None
+            if not bundle.evidence:
+                result = {
+                    "status": "insufficient_evidence",
+                    "answer": "当前资料中没有找到可核验的证据，请补充资料或换一种问法。",
+                    "citations": [],
+                }
+            else:
+                if self.runtime is None:
+                    raise AnswerError("provider_not_configured")
+                current = await self._db("get_response", owner, topic, response_id)
+                if current["state"] != "running":
+                    return current
+                # Re-read just before outbound dispatch; final durable commit repeats this check.
+                fresh = await self._db("context", owner, topic, conversation_id)
+                if fresh["revision"] != bundle.context_revision:
+                    raise AnswerError("context_changed")
+                await self._resolve(owner, topic, snapshot, bundle)
+                current = await self._db("get_response", owner, topic, response_id)
+                if current["state"] != "running":
+                    return current
+                fresh = await self._db("context", owner, topic, conversation_id)
+                if fresh["revision"] != bundle.context_revision:
+                    raise AnswerError("context_changed")
+                if fresh["snapshot"] != snapshot:
+                    raise AnswerError("evidence_changed")
+                # This post-await check closes the resolve waiting window. DEV013 adds
+                # transactional dispatch admission; this is not an atomic external-call lock.
+                dispatched = True
+                generation = asyncio.create_task(
+                    self._generate(owner, topic, response_id, token, snapshot, bundle)
+                )
+                try:
+                    output = await asyncio.wait_for(asyncio.shield(generation), timeout=125)
+                except BaseException:
+                    # Own the child through cancellation/timeout and its billing cleanup.
+                    # Repeated cancellation of this answer must not detach that child.
+                    if not generation.done():
+                        generation.cancel()
+                    try:
+                        await self._settle(generation)
+                    except (Exception, asyncio.CancelledError):
+                        pass
+                    raise
+                if not isinstance(output, dict):
+                    raise AnswerError("invalid_provider_response")
+                for name in usage:
+                    if type(output.get(name)) is not int or not 0 <= output[name] <= 1_000_000:
+                        raise AnswerError("invalid_provider_response")
+                    usage[name] = output[name]
+                result = validate_answer(output.get("text"), bundle)
+                model_id = getattr(self.runtime, "model_id", None)
+            # Re-resolve every supplied chunk, not only the citations the model chose to show.
+            if bundle.evidence:
+                await self._resolve(owner, topic, snapshot, bundle)
+            result = assess_evidence(result, len(bundle.evidence), evidence=bundle.evidence)
+            result.update(
+                snapshot=snapshot,
+                context_revision=bundle.context_revision,
+                context_limited=bundle.payload["context_limited"],
+                usage=usage,
+                model_id=model_id,
+            )
+            validate_evidence_assessment(result)
+            accepted = await self._db(
+                "finish",
+                owner,
+                topic,
+                response_id,
+                token,
+                result,
+                snapshot,
+                bundle.context_revision,
+            )
+            if not accepted:
+                await self._db("fail", owner, topic, response_id, token, "context_changed")
+            saved = await self._db("get_response", owner, topic, response_id)
+            return await self._validated_response(owner, topic, saved)
+        except asyncio.CancelledError:
+            if response_id is not None:
+                cleanup = asyncio.create_task(
+                    self._db(
+                        "fail",
+                        owner,
+                        topic,
+                        response_id,
+                        token,
+                        "provider_outcome_unknown" if dispatched else "process_interrupted",
+                    )
+                )
+                await self._settle(cleanup)
+            raise
+        except Exception as exc:
+            if response_id is None:
+                raise
+            code = self._error_code(exc, dispatched)
+            await self._db("fail", owner, topic, response_id, token, code)
+            saved = await self._db("get_response", owner, topic, response_id)
+            if saved["state"] == "succeeded":
+                # A successful DB commit may have been followed by a stale-response check.
+                # Do not turn that rejection into an unchecked replay of the audit record.
+>               raise AnswerError(code) from None
+E               vka_core.chat_contracts.AnswerError: evidence_changed
+
+/Users/zyb/Desktop/mcp/voice-knowledge-assistant/packages/core/vka_core/grounded_chat.py:231: AnswerError
+=========================== short test summary info ============================
+FAILED tests/test_grounded_chat.py::test_conflict_answer_replays_archived_two_source_booking_disagreement
+1 failed, 44 deselected in 0.23s

@@ -141,13 +141,13 @@ def _result(value, snapshot, revision):
     # Semantic citation/format validation belongs to the service. Bind its result
     # to the exact version checked in this transaction, including null snapshots.
     if (
-        result.get("status") not in ("answered", "insufficient_evidence")
+        result.get("status") not in ("answered", "insufficient_evidence", "conflicting_evidence")
         or not isinstance(result.get("answer"), str)
         or "\0" in result["answer"]
         or result.get("snapshot") != snapshot
         or type(result.get("context_revision")) is not int
         or result["context_revision"] != revision
-        or (result["status"] == "answered" and snapshot is None)
+        or (result["status"] != "insufficient_evidence" and snapshot is None)
     ):
         raise ChatError("invalid_request")
     try:

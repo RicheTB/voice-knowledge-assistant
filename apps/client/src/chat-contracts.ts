@@ -1,8 +1,8 @@
-import type { Snapshot } from './contracts';
+import { identifier, type Snapshot } from './contracts';
 export type Conversation = { conversation_id: string; topic_id: string; title: string; created_at: string; updated_at: string };
 export type Message = { seq: number; role: string; text: string; response_id: string };
 export type Citation = { chunk_id: string; quote: string; source_id: string; version_sha256: string; start: number; end: number };
-export type EvidenceAssessment = { outcome: 'no_candidates' | 'model_abstained' | 'citations_validated' | 'location_unverified'; provided_count: number };
+export type EvidenceAssessment = { outcome: 'no_candidates' | 'model_abstained' | 'citations_validated' | 'location_unverified' | 'possible_conflict'; provided_count: number };
 export type ChatResponse = {
   response_id: string; conversation_id: string; topic_id: string; state: string; question: string;
   result: null | { status: string; answer: string; citations: Citation[]; snapshot: Omit<Snapshot, 'profile_id'> | null; context_revision: number; context_limited: boolean; model_id: string | null; usage: { input_tokens?: number; output_tokens?: number } | null; evidence_assessment?: EvidenceAssessment | null };
@@ -17,14 +17,15 @@ export function isChatResponse(value: unknown): value is ChatResponse {
   if (![item.response_id, item.conversation_id, item.topic_id, item.question].every(field => typeof field === 'string') || !['running', 'succeeded', 'failed', 'cancelled'].includes(item.state)) return false;
   if (item.state !== 'succeeded') return item.result === null;
   const result = item.result;
-  if (!result || typeof result !== 'object' || typeof result.answer !== 'string' || !['answered', 'insufficient_evidence'].includes(result.status) || !Array.isArray(result.citations)) return false;
+  if (!result || typeof result !== 'object' || typeof result.answer !== 'string' || !['answered', 'insufficient_evidence', 'conflicting_evidence'].includes(result.status) || !Array.isArray(result.citations)) return false;
   // Status and citation consistency applies to historical results too.
-  if ((result.status === 'answered') !== (result.citations.length > 0)) return false;
+  if ((result.status !== 'insufficient_evidence') !== (result.citations.length > 0)) return false;
   if (typeof result.context_limited !== 'boolean' || !Number.isSafeInteger(result.context_revision) || (result.model_id !== null && typeof result.model_id !== 'string')) return false;
   if (!result.citations.every(citation => citation && [citation.chunk_id, citation.quote, citation.source_id, citation.version_sha256].every(field => typeof field === 'string') && Number.isSafeInteger(citation.start) && Number.isSafeInteger(citation.end))) return false;
   if (result.snapshot !== null && (!result.snapshot || typeof result.snapshot.generation_id !== 'string' || !Number.isSafeInteger(result.snapshot.index_revision) || !Number.isSafeInteger(result.snapshot.data_revision))) return false;
   if (result.usage !== null && (!result.usage || typeof result.usage !== 'object' || [result.usage.input_tokens, result.usage.output_tokens].some(count => count !== undefined && (!Number.isSafeInteger(count) || count < 0)))) return false;
   const assessment = result.evidence_assessment;
+  if (result.status === 'conflicting_evidence' && assessment?.outcome !== 'possible_conflict') return false;
   // Missing/null means unrecorded: never infer a classification from model/usage.
   if (assessment !== undefined && assessment !== null) {
     if (typeof assessment !== 'object' || Array.isArray(assessment) || Object.keys(assessment).length !== 2 || !Object.hasOwn(assessment, 'outcome') || !Object.hasOwn(assessment, 'provided_count')) return false;
@@ -43,6 +44,27 @@ export function isChatResponse(value: unknown): value is ChatResponse {
       case 'citations_validated':
         if (result.status !== 'answered' || count < 1 || new Set(result.citations.map(citation => citation.chunk_id)).size > count) return false;
         break;
+      case 'possible_conflict': {
+        if (result.status !== 'conflicting_evidence' || count < 2 || result.citations.length !== 2 || !result.snapshot) return false;
+        if (typeof result.model_id !== 'string' || !result.model_id.trim() || !result.usage
+            || Object.keys(result.usage).length !== 2 || ![result.usage.input_tokens, result.usage.output_tokens]
+              .every(n => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= 1_000_000)) return false;
+        const snapshot = result.snapshot;
+        if (Object.keys(snapshot).length !== 3) return false;
+        if (!/^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(?![\s\S])/.test(snapshot.generation_id) || snapshot.index_revision < 0 || snapshot.data_revision < 0) return false;
+        const [first, second] = result.citations;
+        const digest = /^[0-9a-f]{64}(?![\s\S])/;
+        const compact = (quote: string) => quote.normalize('NFC').replace(/[\p{White_Space}\u001c-\u001f]/gu, '');
+        if (!result.citations.every(citation => {
+          const length = Array.from(citation.quote).length;
+          return Object.keys(citation).length === 6 && identifier.test(citation.source_id) && !/[\r\n\u2028\u2029]/u.test(citation.source_id) && digest.test(citation.chunk_id) && digest.test(citation.version_sha256) &&
+            length >= 2 && length <= 1200 && compact(citation.quote).length > 0 && !/[\p{Cc}\p{Cs}\p{Cf}]/u.test(citation.quote.replace(/[\t\n]/g, '')) &&
+            citation.start >= 0 && citation.end <= 250000 && citation.end - citation.start === length;
+        })) return false;
+        if (first.source_id === second.source_id || first.chunk_id === second.chunk_id || compact(first.quote) === compact(second.quote)) return false;
+        if (result.answer !== `两份资料的说法可能不一致。请核对日期和适用范围。\n\n来源 ${first.source_id}：${first.quote}\n\n来源 ${second.source_id}：${second.quote}`) return false;
+        break;
+      }
       default: return false;
     }
   }
