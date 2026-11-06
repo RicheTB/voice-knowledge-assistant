@@ -220,3 +220,80 @@ def test_profile_policy_denied_before_any_database_mutation(api):
             json={"spec": invalid, "expected_owner_version": 0, "expected_grant_version": 0},
         )
         assert r.status_code == 422 and not repo.mock_calls
+
+
+def test_supplement_plan_builds_two_usable_drafts_from_one_current_read(api):
+    from vka_core.chat_contracts import conflict_answer
+    from vka_core.source_jobs import supplement_spec
+
+    app, client, repo = api
+    citations = [
+        {
+            "chunk_id": digit * 64,
+            "version_sha256": digit * 64,
+            "source_id": source,
+            "quote": quote,
+            "start": 0,
+            "end": len(quote),
+        }
+        for digit, source, quote in [
+            ("a", "rules-old", "须提前三天预约。"),
+            ("b", "rules-new", "须提前七天预约。"),
+        ]
+    ]
+    question = "这项规定适用于谁？"
+    response = {
+        "response_id": CID,
+        "conversation_id": CID,
+        "topic_id": "topic",
+        "question": question,
+        "state": "succeeded",
+        "error_code": None,
+        "created_at": "2026-11-06T00:00:00Z",
+        "updated_at": "2026-11-06T00:00:01Z",
+        "result": {
+            "status": "conflicting_evidence",
+            "answer": conflict_answer(citations),
+            "citations": citations,
+            "snapshot": {"generation_id": CID, "index_revision": 1, "data_revision": 3},
+            "context_revision": 2,
+            "context_limited": False,
+            "usage": {"input_tokens": 10, "output_tokens": 8},
+            "model_id": "synthetic",
+            "evidence_assessment": {"outcome": "possible_conflict", "provided_count": 2},
+        },
+    }
+    app.state.chat_streams.snapshot.return_value = {"response": response}
+    url = BASE + f"/responses/{CID}/supplement-plan"
+    got = client.get(url)
+    assert got.status_code == 200 and got.headers["cache-control"] == "no-store"
+    assert got.json()["response"] == response
+    steps = got.json()["steps"]
+    assert [s["kind"] for s in steps] == ["effective_date", "applicability"]
+    assert steps[0]["question"] != steps[1]["question"]
+    for step in steps:
+        draft = step["question"]
+        assert question in draft and all(c["source_id"] in draft for c in citations)
+        _, spec = supplement_spec(
+            ["https://example.org/rules"],
+            question=draft,
+            gap_kind="conflicting_evidence",
+            request_limit=1,
+            run_seconds=30,
+        )
+        assert spec["question"] == draft
+    app.state.chat_streams.snapshot.assert_called_once_with(
+        app.state.settings.api_owner_id, "topic", CID
+    )
+    assert not repo.mock_calls and not app.state.chat_service.mock_calls
+
+
+@pytest.mark.parametrize("question", ["问" * 2000, "甲\n乙", "乙\u007f甲"])
+def test_supplement_plan_keeps_both_source_ids_when_original_will_not_fit(question):
+    from vka_core.source_jobs import supplement_question
+    from vka_core.supplement_plan import conflict_steps
+
+    for step in conflict_steps(question, "source-left", "source-right"):
+        draft = step["question"]
+        assert question not in draft and "source-left" in draft and "source-right" in draft
+        assert supplement_question(draft) == draft

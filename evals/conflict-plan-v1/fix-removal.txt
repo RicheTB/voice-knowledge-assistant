@@ -1,0 +1,13 @@
+
+> vka-local-workspace@0.0.0 test
+> vitest run src/conflict-plan.test.tsx -t a removed response or topic
+
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed | 6 skipped (8)
+   Start at  12:35:28
+   Duration  1.27s (environment 52%, tests 29%, transform 9%, setup 8%, import 3%)
+

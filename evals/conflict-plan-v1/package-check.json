@@ -1,0 +1,13 @@
+{
+  "version": "0.37.0",
+  "wheel": "voice_knowledge_assistant-0.37.0-py3-none-any.whl",
+  "wheel_sha256": "64f9910c89590cddc1d8f459a2c184b6378dfc8ec00816619f89eb011ce1e107",
+  "local_source_bytes_match": [
+    "apps/api/vka_api/main.py",
+    "apps/api/vka_api/chat_routes.py",
+    "apps/api/vka_api/chat_models.py",
+    "packages/core/vka_core/source_jobs.py",
+    "packages/core/vka_core/supplement_plan.py"
+  ],
+  "external_locked_records_unchanged": 70
+}

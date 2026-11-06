@@ -1,0 +1,7 @@
+astral: actual ASGI step opens editable, initially locked form; manual inputs enable submit, zero POST
+newline: actual ASGI step opens editable, initially locked form; manual inputs enable submit, zero POST
+tab: actual ASGI step opens editable, initially locked form; manual inputs enable submit, zero POST
+late-view: delayed selection ignored, independently opened draft preserved
+late-topic: delayed selection ignored, independently opened draft preserved
+changed-citation: no directed draft after revalidation
+expired-memory: no directed draft after revalidation

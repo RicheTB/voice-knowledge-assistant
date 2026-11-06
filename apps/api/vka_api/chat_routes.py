@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from vka_core.chat_contracts import AnswerError
 from vka_core.chat_store import ChatError, _identifier, _uuid
 from vka_core.provider_profiles import provider_profile, verify_policy_profile
+from vka_core.supplement_plan import conflict_steps
 from vka_core.vector_store import TopicPurged
 
 from vka_api import chat_models as m
@@ -247,15 +248,38 @@ async def cancel(request: Request, topic_id: str, response_id: str):
     return reply(m.Response, await current(request, topic_id, row), "response")
 
 
+async def current_snapshot(request, topic_id, response_id):
+    path(topic_id, response_id)
+    await query(request)
+    return await asyncio.to_thread(
+        request.app.state.chat_streams.snapshot, owner(request), topic_id, response_id
+    )
+
+
+@router.get(
+    "/topics/{topic_id}/responses/{response_id}/supplement-plan", response_model=m.SupplementPlan
+)
+@guarded
+async def supplement_plan(request: Request, topic_id: str, response_id: str):
+    snapshot = await current_snapshot(request, topic_id, response_id)
+    response = m.Response.model_validate(snapshot["response"])
+    if response.topic_id != topic_id or response.response_id != str(_uuid(response_id)):
+        raise RequestError(500, "operation_failed")
+    if (
+        response.state != "succeeded"
+        or response.result is None
+        or response.result.status != "conflicting_evidence"
+    ):
+        raise RequestError(409, "plan_unavailable")
+    first, second = response.result.citations
+    steps = conflict_steps(response.question, first.source_id, second.source_id)
+    return reply(m.SupplementPlan, {"response": response, "steps": steps})
+
+
 @router.get("/topics/{topic_id}/responses/{response_id}/snapshot", response_model=m.Snapshot)
 @guarded
 async def snapshot(request: Request, topic_id: str, response_id: str):
-    path(topic_id, response_id)
-    await query(request)
-    result = await asyncio.to_thread(
-        request.app.state.chat_streams.snapshot, owner(request), topic_id, response_id
-    )
-    return reply(m.Snapshot, result)
+    return reply(m.Snapshot, await current_snapshot(request, topic_id, response_id))
 
 
 @router.get("/topics/{topic_id}/responses/{response_id}/events")

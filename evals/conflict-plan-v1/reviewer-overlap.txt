@@ -1,0 +1,21 @@
+核验当前响应: plan signal aborted before 409 = true
+核验当前响应: delayed other 200 {"citations":2,"history":1,"shortcut":true,"draft":false}
+重连 / 重取快照: plan signal aborted before 409 = true
+重连 / 重取快照: delayed other 200 {"citations":2,"history":1,"shortcut":true,"draft":false}
+AssertionError [ERR_ASSERTION]: invalidated content survived or reappeared
++ actual - expected
+
++ [
++   '核验当前响应: delayed other 200',
++   '重连 / 重取快照: delayed other 200'
++ ]
+- []
+
+    at run (/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/conflict-plan-v1/reviewer-recheck.cjs:48:10) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}

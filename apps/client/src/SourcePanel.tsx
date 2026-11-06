@@ -9,7 +9,7 @@ import { Notice } from './ui';
 import { prepareSourceUpload, UploadReadError } from './upload-file';
 import { appendTrialTarget, TrialDiscovery } from './TrialDiscovery';
 
-type Props = { api: Api; topicId: string; onFactsChanged: () => void; initialKind?: 'supplement'; initialQuestion?: string; onOpenChat?: () => void };
+type Props = { api: Api; topicId: string; onFactsChanged: () => void; initialKind?: 'supplement'; initialQuestion?: string; initialGapKind?: Supplement['gap_kind']; onOpenChat?: () => void };
 export function SourcePanel(props: Props) {
   return <SourceSession key={props.topicId} {...props} />;
 }
@@ -25,7 +25,7 @@ function useSourceRequests(api: Api) {
   useEffect(() => () => requests.cancel(), [requests]);
   return requests;
 }
-function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuestion, onOpenChat }: Props) {
+function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuestion, initialGapKind, onOpenChat }: Props) {
   const policyRequests = useSourceRequests(api);
   const actions = useSourceRequests(api);
   const polls = useSourceRequests(api);
@@ -46,7 +46,7 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
   const [sourceId, setSourceId] = useState('');
   const [urls, setUrls] = useState('');
   const [question, setQuestion] = useState(initialQuestion ?? '');
-  const [gapKind, setGapKind] = useState<Supplement['gap_kind'] | ''>('');
+  const [gapKind, setGapKind] = useState<Supplement['gap_kind'] | ''>(initialGapKind ?? '');
   const [supplementUrls, setSupplementUrls] = useState('');
   const [requestLimit, setRequestLimit] = useState('');
   const [runSeconds, setRunSeconds] = useState('');
