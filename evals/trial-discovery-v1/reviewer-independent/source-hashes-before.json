@@ -1,0 +1,19 @@
+{
+  "scripts/trial_support.py": "aba2cf8ac962425b2c80ff32013a77c22c7afa8a779eb388b47398282b94d5fc",
+  "scripts/chat_fixture.py": "c3dd080a9453d230e2ff8de0645ff9721a30c56979d2375e7f8ed2317ef20252",
+  "apps/api/vka_api/main.py": "dd8751a48411fc3d18635ed0cda6357cb98fdcff6699564abb5fb9abdc659543",
+  "apps/api/vka_api/local_http.py": "40c20cc177c572135ef658b79f068133838b90c116cf0cf432572efd485bf243",
+  "apps/api/vka_api/import_routes.py": "de47ce7a83296eb5245852f789d637fa131d5a7836e33eaeebcc1c039acb6429",
+  "apps/api/vka_api/source_routes.py": "07e996a55f799a3588fa4ca6714df978eb6927da6f8c0ce37cce67775469a5d1",
+  "apps/client/src/TrialDiscovery.tsx": "6c1dd23fb425998df04edff1bd7c8c6f0474886bed6dd69948a7d766aa03c4a3",
+  "apps/client/src/SourcePanel.tsx": "075a5eed92e3a64963c512f59da3cd0135b38e41e84d66f7533c9cd176dffda3",
+  "apps/client/src/api.ts": "a36361584fa313e62bbf5605a5453c85f53dffb76b592a12428be28cd74737cb",
+  "apps/client/src/source-contracts.ts": "5ffee5d79a39196b91fe88130475840043a5827c445b6fa23079aa67fc59fbbd",
+  "docs/tasks/DEV-035.md": "76ee7a5c1cf3f9a0d49b6a762aeb908ffb129000a81546a47d82aa20a8ed5206",
+  "packages/core/vka_core/source_jobs.py": "a02c3ce96d4aed95bac2ec6e1d4cdb32bc7076f9905e08c306b891fad5c40c0c",
+  "packages/core/vka_core/source_fetch.py": "82bb9e6d8cec9d3060410d6c9e1dc6638ef809b76ade9dc6089c5ef3c83cae71",
+  "packages/core/vka_core/source_worker.py": "14108418348c5f221748dcb29c0d4fa98a682d73b39f78cbdb63af971873ac03",
+  "apps/client/src/trial-discovery.test.tsx": "2c55618a93941bc78c718b36494018cb5b719d9d44b34269b8f4ce4c426fc468",
+  "apps/client/src/source.test.tsx": "41b5943276a5f32adc49dc89efd72fb0102cb6632e205ba26a658015bf5ec035",
+  "apps/client/src/supplement.test.tsx": "961d85874b7d7d4228aabd28f0cd84987e2360351d2e3c8bfd887a6bbda3574d"
+}

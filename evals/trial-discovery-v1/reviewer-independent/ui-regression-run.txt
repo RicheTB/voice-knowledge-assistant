@@ -1,0 +1,12 @@
+
+ RUN  v5.1.0 /Users/zyb/Desktop/mcp/voice-knowledge-assistant
+
+
+ Test Files  4 passed (4)
+      Tests  168 passed (168)
+   Start at  10:50:58
+   Duration  4.57s (tests 63%, environment 28%, setup 4%, transform 4%, import 1%)
+
+    Isolate  4 workers spawned · ~355ms startup each (spawn + environment, per file)
+             at least ~1.07s faster with isolate: false — reuses workers across files instead of one per file
+
