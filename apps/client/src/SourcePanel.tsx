@@ -7,6 +7,7 @@ import { cancelledResponse, canonicalHost, collectionTerminal, envelope, fileMed
 import type { CollectionJob, CollectionPolicy, Provenance, Supplement } from './source-contracts';
 import { Notice } from './ui';
 import { prepareSourceUpload, UploadReadError } from './upload-file';
+import { appendTrialTarget, TrialDiscovery } from './TrialDiscovery';
 
 type Props = { api: Api; topicId: string; onFactsChanged: () => void; initialKind?: 'supplement'; initialQuestion?: string; onOpenChat?: () => void };
 export function SourcePanel(props: Props) {
@@ -193,6 +194,10 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
   function pausePolling() { stopPoll.current(); setWatch(null); }
 
   const targets = parseTargets(urls);
+  function addTrialCandidate(candidate: { source_id: string; url: string }) {
+    if (inFlight.current || pendingRef.current || api.collectionKeys.has(topicId)) return;
+    setUrls(current => appendTrialTarget(current, candidate) ?? current);
+  }
   const supplementTargets = parseSupplementUrls(supplementUrls);
   const networkLive = !!policy && !policyBusy && !policyLocked && policy.mode === 'progressive' && policy.network_authorized && !!policy.expires_at && Date.parse(policy.expires_at) > Date.now();
   const allowedTargets = networkLive && !!targets && targets.every(target => policy!.allowed_hosts.includes(specifiedUrl(target.url)!));
@@ -303,6 +308,7 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
         <label htmlFor="collection-source-id">文件来源 ID</label><input id="collection-source-id" value={sourceId} maxLength={128} autoCapitalize="off" spellCheck={false} onChange={event => setSourceId(event.target.value)} placeholder="my-source-01" />
       </> : kind === 'urls' ? <><label htmlFor="collection-urls">指定网址（每行：来源 ID 空格 HTTPS URL，1–5 行）</label><textarea id="collection-urls" value={urls} maxLength={11000} onChange={event => setUrls(event.target.value)} placeholder="guide-01 https://docs.example.org/guide" />
         <p className="field-help">网址保持为你填写的目标，不追加搜索参数。仅支持公开静态网页和文件，不登录、不读取浏览器 cookie。每次请求与每次重定向都重新核对精确主机及有效期限。</p>{urls && !targets && <Notice error>每行须有一个有效且不重复的来源 ID 和公开 HTTPS 网址，共 1–5 行。</Notice>}{targets && !allowedTargets && <Notice>请先明确授权全部目标主机，并核对到期时间。</Notice>}
+        {document.querySelector('.vka-trial-banner[data-vka-discovery="trial_catalog_v1"]') && <TrialDiscovery api={api} disabled={busy || !!pendingKey} urls={urls} onAdd={addTrialCandidate} />}
       </> : <>
         <label htmlFor="supplement-question">待补充证据的问题</label><textarea id="supplement-question" value={question} onChange={event => setQuestion(event.target.value)} placeholder="例如：这项政策在 2026 年的适用范围是什么？" />
         <p className="field-help">去除首尾空格后 1–2000 个 Unicode 字符 / 最多 8192 UTF-8 字节，不含控制字符（包括换行和制表）。问题仅在本机保存，不拼入网址或发给搜索服务。</p>

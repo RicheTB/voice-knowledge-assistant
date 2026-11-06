@@ -2,19 +2,65 @@
 
 import html
 import shutil
+import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 
+from fastapi import Request
+from starlette.responses import JSONResponse
+from vka_api.import_routes import _parse_json
+from vka_api.local_http import problem
 from vka_core.config import Settings
 from vka_core.fetch_supervisor import FetchProcessError
 from vka_core.import_jobs import ImportJobError
 
-PAGES = {
-    "https://example.org/hours": "青岚资料室每周六上午九点开放，下午五点关闭。周日闭馆。",
-    "https://example.org/fees": "青岚资料室查阅资料免费。复印每页人民币一元。",
-    "https://example.org/rules": "青岚资料室借阅资料需要登记，最多借阅两本，七天内归还。",
+CATALOG = {
+    "hours": ("开放时间", "青岚资料室每周六上午九点开放，下午五点关闭。周日闭馆。"),
+    "fees": ("查阅与复印费用", "青岚资料室查阅资料免费。复印每页人民币一元。"),
+    "rules": ("借阅规则", "青岚资料室借阅资料需要登记，最多借阅两本，七天内归还。"),
 }
+PAGES = {f"https://example.org/{slug}": excerpt for slug, (_, excerpt) in CATALOG.items()}
 SEED = "青岚资料室位于合成城市的书林路十八号。本资料仅用于模拟试用。"
+
+
+async def discovery_preview(request: Request):
+    """Preview only the built-in pages, using the terms in the explicit query."""
+    if request.scope.get("query_string"):
+        return problem(400, "invalid_query")
+    raw = await request.body()
+    if len(raw) > 2048:
+        return problem(413, "body_too_large")
+    try:
+        body = _parse_json(raw)
+    except (ValueError, RecursionError):
+        return problem(400, "invalid_json")
+    if not isinstance(body, dict) or set(body) != {"query"}:
+        return problem(422, "invalid_query")
+    value = body["query"]
+    if not isinstance(value, str) or any(unicodedata.category(c) in {"Cc", "Cs"} for c in value):
+        return problem(422, "invalid_query")
+    query = value.strip()
+    if not 1 <= len(query) <= 120:
+        return problem(422, "invalid_query")
+    terms = query.casefold().split()
+    candidates = [
+        {
+            "title": title,
+            "source_id": f"trial-{slug}",
+            "url": f"https://example.org/{slug}",
+            "excerpt": excerpt,
+        }
+        for slug, (title, excerpt) in CATALOG.items()
+        if all(term in (title + " " + excerpt).casefold() for term in terms)
+    ]
+    return JSONResponse(
+        {"query": query, "provider": "trial_catalog_v1", "candidates": candidates},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+def register_discovery(app):
+    app.add_api_route("/v1/trial/discovery-preview", discovery_preview, methods=["POST"])
 
 
 class TrialSettings(Settings):
@@ -105,7 +151,8 @@ def prepare_web(source: Path, destination: Path, *, persistent=False):
         )
     )
     banner = (
-        '<aside class="vka-trial-banner" aria-label="模拟试用提示">'
+        '<aside class="vka-trial-banner" data-vka-discovery="trial_catalog_v1" '
+        'aria-label="模拟试用提示">'
         + notice
         + "<details><summary>试用步骤与可用示例网址</summary>"
         "<p>先选择“青岚资料室 · 模拟试用”，在“模型与授权”明确设置模拟额度与数据类别，"
