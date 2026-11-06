@@ -91,8 +91,8 @@ def _urls(entries):
     return sorted(result, key=lambda d: d["source_id"])
 
 
-def supplement_spec(urls, *, question, gap_kind, request_limit, run_seconds):
-    """Validate a user-specified gap; this never discovers URLs or infers consent."""
+def supplement_question(question):
+    """Normalize a question under the manual supplement input limits."""
     if (
         not isinstance(question, str)
         or not 1 <= len(question.strip()) <= 2000
@@ -102,6 +102,12 @@ def supplement_spec(urls, *, question, gap_kind, request_limit, run_seconds):
     question = question.strip()
     if len(question.encode("utf-8")) > 8192:
         raise ValueError("invalid supplement question")
+    return question
+
+
+def supplement_spec(urls, *, question, gap_kind, request_limit, run_seconds):
+    """Validate a user-specified gap; this never discovers URLs or infers consent."""
+    question = supplement_question(question)
     if gap_kind not in ("missing_evidence", "stale_evidence", "conflicting_evidence"):
         raise ValueError("invalid gap kind")
     _integer(request_limit, "request limit", maximum=20)

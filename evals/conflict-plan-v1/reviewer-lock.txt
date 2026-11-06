@@ -1,0 +1,6 @@
+核验当前响应: disabled during pending selection; no competing GET; 409 cleared current data
+重连 / 重取快照: disabled during pending selection; no competing GET; 409 cleared current data
+completed-ok: controls released; an explicit current-response GET succeeded
+completed-error: controls released; an explicit current-response GET succeeded
+hidden: controls released; an explicit current-response GET succeeded
+view-change: controls released; an explicit current-response GET succeeded

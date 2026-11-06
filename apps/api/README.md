@@ -1,8 +1,10 @@
 # 实时 API
 
-版本v0.36.0（2026-11-06，Codex）。默认只有离线健康端点；显式开关启用TXT导入、检索/Redis、同源Web及DEV013授权对话/持久SSE。DEV014来源已发布，DEV019增加指定来源的问题补采；准确验收状态读任务票。
+版本v0.37.0（2026-11-06，Codex）。默认只有离线健康端点；显式开关启用TXT导入、检索/Redis、同源Web及DEV013授权对话/持久SSE。DEV014来源已发布，DEV019增加指定来源的问题补采；准确验收状态读任务票。
 
 聊天结果支持 `conflicting_evidence`，对应 `possible_conflict` 分类。客户端可取两条定位引文，历史与 SSE 可读到同一正文。读取和降级契约见[问答核心](../../docs/chat-core.md)。
+
+读取 `GET /v1/topics/{topic_id}/responses/{response_id}/supplement-plan` 可预览分歧回答的两项核对建议。接口返回当前答复和建议列表，沿用快照与授权检查。[请求及错误码](../../docs/automatic-research.md#从分歧答复定向核对)
 
 ## 当前候选原文的关系视图
 
@@ -299,3 +301,4 @@ workspace开关增加privacy-preview、privacy-purge（POST/原key GET）、priv
 DEV036 / v0.33.0（2026-11-06）：登记当前快照的有界关系读取接口与证据语法。
 DEV037 / v0.34.0（2026-11-06）：登记主题实体关系查询、可见性和数量边界。
 DEV039 / v0.36.0（2026-11-06）登记两来源分歧响应。
+DEV040 / v0.37.0（2026-11-06）登记分歧核对建议的只读接口。

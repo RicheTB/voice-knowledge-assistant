@@ -1,0 +1,17 @@
+normal: 200, both drafts accepted by supplement_spec
+astral: 200, both drafts accepted by supplement_spec
+newline: 200, both drafts accepted by supplement_spec
+tab: 200, both drafts accepted by supplement_spec
+c1_saved: 200, both drafts accepted by supplement_spec
+token: 401 unauthorized
+owner query: 400 invalid_query
+other existing topic: 404 not_found
+foreign response, same topic: 404 not_found
+source: 409 snapshot_changed
+memory: 409 context_changed
+model grant: 409 authorization_changed
+answered without assessment: 409 plan_unavailable
+insufficient_evidence without assessment: 409 plan_unavailable
+running: 409 plan_unavailable
+failed: 409 plan_unavailable
+cancelled: 409 plan_unavailable

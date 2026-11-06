@@ -1,0 +1,13 @@
+{
+  "preview_then_handoff": [
+    "effective_date",
+    "applicability"
+  ],
+  "job_ids_unchanged_after_two_plan_reads": true,
+  "explicit_supplement_phase": "complete",
+  "selected_question_persisted": true,
+  "old_plan_after_new_index": "409 snapshot_changed",
+  "external_network_and_model_calls": 0,
+  "data": "synthetic",
+  "temporary_trial_stopped_and_removed": true
+}

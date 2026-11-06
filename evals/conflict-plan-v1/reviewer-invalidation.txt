@@ -1,0 +1,21 @@
+context_changed: {"citations":2,"historyRows":1,"legacyEntry":true,"selectedDraft":false,"oldQuestionCopied":true}
+snapshot_changed: {"citations":2,"historyRows":1,"legacyEntry":true,"selectedDraft":false,"oldQuestionCopied":true}
+authorization_changed: {"citations":2,"historyRows":1,"legacyEntry":true,"selectedDraft":false,"oldQuestionCopied":true}
+AssertionError [ERR_ASSERTION]: authoritative invalidation must clear the displayed response and history
++ actual - expected
+
++ [
++   'context_changed',
++   'snapshot_changed',
++   'authorization_changed'
++ ]
+- []
+
+    at run (/Users/zyb/Desktop/mcp/voice-knowledge-assistant/evals/conflict-plan-v1/reviewer-ui.cjs:97:12) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}

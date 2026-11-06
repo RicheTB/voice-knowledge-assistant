@@ -120,6 +120,16 @@ class Response(_StrictModel):
     updated_at: str
 
 
+class PlanStep(_StrictModel):
+    kind: Literal["effective_date", "applicability"]
+    question: str
+
+
+class SupplementPlan(_StrictModel):
+    response: Response
+    steps: list[PlanStep] = Field(min_length=2, max_length=2)
+
+
 class Snapshot(_StrictModel):
     response: Response
     text: str

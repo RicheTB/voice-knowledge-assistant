@@ -12,7 +12,7 @@ import { deletedReceipt, removalSession } from './removal-contracts';
 import type { ConversationRemoval } from './removal-contracts';
 import { conversationCreated, conversationHistory, conversationPage } from './conversation-contracts';
 
-export function ChatPanel({ api, topicId, recovery, remember, forgetConversation, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; forgetConversation?: (id: string) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string) => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
+export function ChatPanel({ api, topicId, recovery, remember, forgetConversation, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; forgetConversation?: (id: string) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence') => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
   const requests = useRequests(api);
   const configuration = useRequests(api);
   const removalRequests = useRequests(api);
@@ -123,7 +123,7 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
   </section>;
 }
 
-function ChatConversation({ api, topicId, conversation, canSend, recovery, remember, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; conversation: Conversation; canSend: boolean; recovery?: { key: string; pending: boolean }; remember: (key: string, pending: boolean) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string) => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
+function ChatConversation({ api, topicId, conversation, canSend, recovery, remember, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; conversation: Conversation; canSend: boolean; recovery?: { key: string; pending: boolean }; remember: (key: string, pending: boolean) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence') => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
   const historyRequests = useRequests(api);
   const control = useRequests(api);
   const sending = useRequests(api);
@@ -138,7 +138,9 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   const originalKey = useRef(recovery?.key ?? '');
   const linkedResponse = useRef<{ key: string; responseId: string } | null>(null);
   const [posting, setPosting] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [actionBusy, setBusy] = useState(false);
+  const [planReading, setPlanReading] = useState(false);
+  const busy = actionBusy || planReading;
   const [response, setResponse] = useState<ChatResponse | null>(null);
   const current = useRef<ChatResponse | null>(null);
   const [error, setError] = useState('');
@@ -161,11 +163,22 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
     }
   }
   function clear() { current.current = null; setResponse(null); }
+  function clearInvalidatedAnswer() {
+    historyRequests.cancel();
+    control.cancel();
+    stream.cancel();
+    clear();
+    setHistory([]);
+    setAfter(null);
+    setHistoryReady(false);
+    setHistoryBusy(false);
+    setBusy(false);
+    setStreamStatus('当前资料、记忆或授权已变化，旧回答与引用已清除；请刷新历史后再继续。');
+  }
   function failure(cause: unknown) {
     if (aborted(cause)) return;
     if (cause instanceof ApiError && cause.status === 409) {
-      historyRequests.cancel();
-      clear(); setHistory([]); setHistoryReady(false); setStreamStatus('当前资料、记忆或授权已变化，旧回答与引用已清除；请重新核对当前上下文。');
+      clearInvalidatedAnswer();
     }
     setError(errorMessage(cause));
   }
@@ -260,7 +273,13 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
       <ResearchOutcome api={api} topicId={topicId} responseId={response.response_id} responseState={response.state} onOpenPolicy={onOpenResearch} onIndexed={onIndexed} />
       {response.state === 'cancelled' && <Notice>响应已取消；取消不代表免收费。</Notice>}
       {response.state === 'failed' && <Notice error>{response.error_code === 'grant_scope_denied' ? '问题或上下文包含未授权的数据类别。请到“模型与授权”核对数据类别（包括新保存的个人或主题记忆），或到“记忆管理”调整记忆，再手动提问。不会自动扩大授权或重发。' : '响应失败，请核对当前资料、授权和费用状态。'}</Notice>}
-      {response.state === 'succeeded' && response.result && <ChatResult response={response} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} />}
+      {response.state === 'succeeded' && response.result && <ChatResult key={JSON.stringify(response)} api={api} response={response}
+        onPlanReading={setPlanReading}
+        onInvalidated={cause => {
+          if (current.current !== response) return;
+          clearInvalidatedAnswer();
+          setError(errorMessage(cause));
+        }} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} />}
     </div>}
   </div>;
 }
