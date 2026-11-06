@@ -1,0 +1,160 @@
+{
+  "scope": "three new offline semantic probes; no old suites",
+  "hashes_before": {
+    "packages/core/vka_core/location_grounding.py": "5449cdd5ce3859e45cf20fb2bf288566b8897e25deabb73cf7d6a424d91995d0",
+    "packages/core/vka_core/chat_contracts.py": "92cf9b6d68c1e87e7e770b7acce6f744eee475db41a0bbc1ad451e60f889c760",
+    "packages/core/vka_core/grounded_chat.py": "285a2c754d532edaee482c67f6333413bd1bf58421f2eb013aeebfb4d9eeca76",
+    "packages/core/vka_core/authorized_chat.py": "c0d42ab26cc39d3a8bef3f525b21ad33c5bed3eea17d7acd1d48ad744ea39d54",
+    "packages/core/vka_core/chat_store.py": "d2ec9388e98dd8b802a1e16e696b5d8aec1195feec2665b95a7fea8e95500cdd",
+    "packages/core/vka_core/chat_stream.py": "2403355c4342f2a0e2eb09acefd37ed6688ad5fc0398a941275ced3d38c4f2b7",
+    "packages/core/vka_core/research.py": "851b8032bd141ecbb31d8478df32a7b882adacb6f796f1e15bdca4105576bab7",
+    "packages/core/vka_core/chat_sql/002_chat_events.sql": "a5b5b7da2ad26ddb4d5f1f883a0af0be2bb47ec8b6a28ebf94b99c890ca69170",
+    "apps/api/vka_api/chat_models.py": "1546a0c20d7ed6e2b8839628b4ffcddde799202d44fa4c9b992eca822276929d",
+    "apps/api/vka_api/chat_routes.py": "70694c63205a3c56001dbc368200e55af7bd8cb8873be37115d76d1a4e7d0220",
+    "apps/client/src/chat-contracts.ts": "d63f27b57a4871a8955c8715697fa6410a21924418464f5f866a5e4e8b32ba0f",
+    "apps/client/src/chat-stream.ts": "c2bcc659963e4aa5cfb8a5cc79271add217f6ad7b98d8624768db8080399310d",
+    "apps/client/src/ChatPanel.tsx": "1e382175e579712626205480165cc8170b435296d3bf562f92a6b9bad6b6480e"
+  },
+  "hashes_after": {
+    "packages/core/vka_core/location_grounding.py": "5449cdd5ce3859e45cf20fb2bf288566b8897e25deabb73cf7d6a424d91995d0",
+    "packages/core/vka_core/chat_contracts.py": "92cf9b6d68c1e87e7e770b7acce6f744eee475db41a0bbc1ad451e60f889c760",
+    "packages/core/vka_core/grounded_chat.py": "285a2c754d532edaee482c67f6333413bd1bf58421f2eb013aeebfb4d9eeca76",
+    "packages/core/vka_core/authorized_chat.py": "c0d42ab26cc39d3a8bef3f525b21ad33c5bed3eea17d7acd1d48ad744ea39d54",
+    "packages/core/vka_core/chat_store.py": "d2ec9388e98dd8b802a1e16e696b5d8aec1195feec2665b95a7fea8e95500cdd",
+    "packages/core/vka_core/chat_stream.py": "2403355c4342f2a0e2eb09acefd37ed6688ad5fc0398a941275ced3d38c4f2b7",
+    "packages/core/vka_core/research.py": "851b8032bd141ecbb31d8478df32a7b882adacb6f796f1e15bdca4105576bab7",
+    "packages/core/vka_core/chat_sql/002_chat_events.sql": "a5b5b7da2ad26ddb4d5f1f883a0af0be2bb47ec8b6a28ebf94b99c890ca69170",
+    "apps/api/vka_api/chat_models.py": "1546a0c20d7ed6e2b8839628b4ffcddde799202d44fa4c9b992eca822276929d",
+    "apps/api/vka_api/chat_routes.py": "70694c63205a3c56001dbc368200e55af7bd8cb8873be37115d76d1a4e7d0220",
+    "apps/client/src/chat-contracts.ts": "d63f27b57a4871a8955c8715697fa6410a21924418464f5f866a5e4e8b32ba0f",
+    "apps/client/src/chat-stream.ts": "c2bcc659963e4aa5cfb8a5cc79271add217f6ad7b98d8624768db8080399310d",
+    "apps/client/src/ChatPanel.tsx": "1e382175e579712626205480165cc8170b435296d3bf562f92a6b9bad6b6480e"
+  },
+  "cases": [
+    {
+      "name": "cross_chunk_uncited_match",
+      "expected": "location_unverified",
+      "passed": true,
+      "input": {
+        "answer": "青禾馆位于北城。",
+        "evidence": [
+          {
+            "chunk_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source_id": "synthetic-a",
+            "version_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "start": 0,
+            "end": 8,
+            "text": "青禾馆周一开放。"
+          },
+          {
+            "chunk_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "source_id": "synthetic-b",
+            "version_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "start": 0,
+            "end": 8,
+            "text": "青禾馆位于北城。"
+          }
+        ],
+        "cited": [
+          [
+            0,
+            "青禾馆周一开放。"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "insufficient_evidence",
+        "answer": "回答中的位置陈述没有得到所引原文的逐句支持。请核对资料中的地点、时间或限定条件后再问。",
+        "citations": [],
+        "evidence_assessment": {
+          "outcome": "location_unverified",
+          "provided_count": 2
+        }
+      }
+    },
+    {
+      "name": "second_location_uncited",
+      "expected": "location_unverified",
+      "passed": true,
+      "input": {
+        "answer": "青禾馆位于北城。白榆馆地处南城。",
+        "evidence": [
+          {
+            "chunk_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source_id": "synthetic-a",
+            "version_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "start": 0,
+            "end": 8,
+            "text": "青禾馆位于北城。"
+          },
+          {
+            "chunk_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "source_id": "synthetic-b",
+            "version_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "start": 0,
+            "end": 8,
+            "text": "白榆馆地处南城。"
+          }
+        ],
+        "cited": [
+          [
+            0,
+            "青禾馆位于北城。"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "insufficient_evidence",
+        "answer": "回答中的位置陈述没有得到所引原文的逐句支持。请核对资料中的地点、时间或限定条件后再问。",
+        "citations": [],
+        "evidence_assessment": {
+          "outcome": "location_unverified",
+          "provided_count": 2
+        }
+      }
+    },
+    {
+      "name": "multi_sentence_reported_rumour",
+      "expected": "location_unverified",
+      "passed": false,
+      "input": {
+        "answer": "青禾馆位于北城。",
+        "evidence": [
+          {
+            "chunk_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source_id": "synthetic-a",
+            "version_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "start": 0,
+            "end": 41,
+            "text": "核查公告：以下是待核实传言：“前一段待核实。青禾馆位于北城。”公告未确认上述传言。"
+          }
+        ],
+        "cited": [
+          [
+            0,
+            "青禾馆位于北城。"
+          ]
+        ]
+      },
+      "actual": {
+        "status": "answered",
+        "answer": "青禾馆位于北城。",
+        "citations": [
+          {
+            "chunk_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "quote": "青禾馆位于北城。",
+            "source_id": "synthetic-a",
+            "version_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "start": 22,
+            "end": 30
+          }
+        ],
+        "evidence_assessment": {
+          "outcome": "citations_validated",
+          "provided_count": 1
+        }
+      }
+    }
+  ],
+  "stable": true
+}

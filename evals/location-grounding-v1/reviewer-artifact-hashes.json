@@ -1,0 +1,10 @@
+{
+  "runtime": "3.11.16 (main, Sep  1 2026, 14:08:22) [Clang 22.1.3 ]",
+  "sha256": {
+    "reviewer-static.md": "5331df1103c7494d3ad59434a376b352374324ce6f07fcd727ebf0d03c3e85fd",
+    "reviewer-boundaries.py": "fea35f7feda62f1a439b19811034f2e354b841538a0e6b1141acc8756e79b8bc",
+    "reviewer-boundaries.json": "ee5dbd040026a4b8802992d8e125dbbf5e7fb9f1532e945f156dacea4f56077e",
+    "reviewer-boundaries.log": "760cd2cf3250843938b38927f090d3e313a0cde5c2301fba6299bb11dd7cb813",
+    "reviewer-report.md": "d79e7595a2ba5e9cb66ab6d015499a7226effa4c95bf680ad286bd13a68a58de"
+  }
+}

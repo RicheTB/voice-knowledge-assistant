@@ -1,0 +1,9 @@
+{
+  "sha256": {
+    "reviewer-r1-recheck.py": "285fc3abf62a04a754bf5c0a5f7fe7ffe6269c18ed991063ba263fa66b375e08",
+    "reviewer-r1-recheck.json": "ec2c1224364cb82ade6b8a50c2c7a07d43319e669fd4d31c18612f1f3d860bfb",
+    "reviewer-r1-recheck.log": "69be5b27cbadcfdb36c2807435ee3ead6840e5a180ced5194e3587354fe5981a",
+    "reviewer-final-signoff.md": "d43d2d7cf102efa1da470192107508e339915ae46d1cda0189e1ea0c14ec4eaf",
+    "reviewer-artifact-hashes.json": "8358499c1e526e5f18402ae55e3cab282ad3abf3a609e535ff72e3df6690c88f"
+  }
+}

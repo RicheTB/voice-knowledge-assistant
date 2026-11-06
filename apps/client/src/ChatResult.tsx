@@ -3,6 +3,7 @@ import type { ChatResponse, EvidenceAssessment } from './chat-contracts';
 const assessmentLabels: Record<EvidenceAssessment['outcome'], string> = {
   no_candidates: '未返回片段',
   model_abstained: '模型未能据资料作答',
+  location_unverified: '位置陈述未通过校验，已拒答',
   citations_validated: '引用位置已核验',
 };
 export function ChatResult({ response, onOpenMaterials, onOpenSupplement }: { response: ChatResponse; onOpenMaterials?: () => void; onOpenSupplement?: (question: string) => void }) {
