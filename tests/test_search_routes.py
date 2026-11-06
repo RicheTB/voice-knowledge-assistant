@@ -727,3 +727,84 @@ def test_response_generation_is_canonical(routes, suffix, method):
     response = client.post(BASE + suffix, json=request_body(method))
     assert response.status_code == 200
     assert response.json()["snapshot"]["generation_id"] == GENERATION
+
+
+def relation_row(key, source, start, text):
+    return result("resolve")["evidence"][0] | {
+        "chunk_id": key,
+        "source_id": source,
+        "start": start,
+        "end": start + len(text),
+        "text": text,
+    }
+
+
+def test_relation_view_rechecks_candidates_and_cites_both_hops(routes):
+    _, client, service = routes
+    first = "【关系：青岚资料室｜位于｜书林路】"
+    second = "【关系：书林路｜位于｜合成城市】"
+    rows = [
+        relation_row(CHUNK, "a", 10, "🌿" + first),
+        relation_row(OTHER_CHUNK, "b", 0, second),
+        relation_row("d" * 64, "a", 11, first),  # overlap at the same source position
+    ]
+    ids = [item["chunk_id"] for item in rows]
+    service.resolve.return_value = result("resolve") | {"evidence": list(reversed(rows))}
+    reply = client.post(
+        BASE + "/evidence/relations", json={"snapshot": snapshot(), "chunk_ids": ids}
+    )
+    assert reply.status_code == 200
+    service.resolve.assert_called_once_with(OWNER, "topic-one", snapshot(), ids)
+    body = reply.json()
+    assert body["topic_id"] == "topic-one" and not body["truncated"]
+    assert body["paths"] == [[0, 1]] and len(body["edges"]) == 2
+    for row, edge, declaration in zip(rows[:2], body["edges"], [first, second], strict=True):
+        assert (
+            edge["source_id"] == row["source_id"]
+            and edge["version_sha256"] == row["version_sha256"]
+        )
+        assert (
+            edge["quote"]
+            == declaration
+            == row["text"][edge["start"] - row["start"] : edge["end"] - row["start"]]
+        )
+    assert body["edges"][0]["start"] == 11
+    assert reply.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("change", ["missing", "wrong_snapshot", "unrequested", "duplicate"])
+def test_relation_view_never_serves_a_partial_or_mixed_graph(routes, change):
+    _, client, service = routes
+    value = result("resolve")
+    if change == "missing":
+        value["missing_chunk_ids"] = [CHUNK]
+    elif change == "wrong_snapshot":
+        value["snapshot"]["index_revision"] += 1
+    elif change == "unrequested":
+        value["evidence"][0]["chunk_id"] = OTHER_CHUNK
+    else:
+        value["evidence"].append(value["evidence"][0])
+    service.resolve.return_value = value
+    reply = client.post(BASE + "/evidence/relations", json=request_body("resolve"))
+    assert_error(reply, 409, "snapshot_changed")
+
+
+def test_relations_require_complete_markers_and_bound_output(routes):
+    _, client, service = routes
+
+    def inspect(text):
+        service.resolve.return_value = result("resolve") | {
+            "evidence": [relation_row(CHUNK, "a", 0, text)]
+        }
+        res = client.post(BASE + "/evidence/relations", json=request_body("resolve"))
+        assert res.status_code == 200
+        return res.json()
+
+    empty = inspect("A接近B。关系：A｜在｜B】【关系：X｜同于｜X】【关系：A\u200b｜在｜B】")
+    assert empty["edges"] == empty["paths"] == [] and not empty["truncated"]
+    many = inspect("".join(f"【关系：A｜属于｜N{i}】" for i in range(17)))
+    assert len(many["edges"]) == 16 and many["truncated"]
+    chains = inspect("".join(f"【关系：N{i}｜到｜B】【关系：B｜到｜N{i}】" for i in range(5)))
+    assert len(chains["edges"]) == 10 and len(chains["paths"]) == 12 and chains["truncated"]
+    for i, j in chains["paths"]:
+        assert chains["edges"][i]["subject"] != chains["edges"][j]["object"]

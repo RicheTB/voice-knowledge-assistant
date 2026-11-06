@@ -1,0 +1,9 @@
+{
+  "seed_edges": 2,
+  "seed_paths": 1,
+  "stale_status": 409,
+  "fresh_edges": 3,
+  "fresh_paths": 2,
+  "cross_source_paths": 1,
+  "temporary_trial_stopped_and_removed": true
+}

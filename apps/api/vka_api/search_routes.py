@@ -8,6 +8,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import Field, ValidationError, field_validator, model_validator
 from starlette.concurrency import run_in_threadpool
+from vka_core.evidence_relations import MAX_EDGES, MAX_PATHS, relation_view
 from vka_core.local_search import SearchError, normalize_query
 
 from vka_api.import_routes import (
@@ -147,6 +148,25 @@ class ResolveEvidenceResponse(_VersionedResponse):
         return value
 
 
+class RelationEdge(_StrictModel):
+    subject: str = Field(min_length=1, max_length=64)
+    predicate: str = Field(min_length=1, max_length=32)
+    object: str = Field(min_length=1, max_length=64)
+    chunk_id: EvidenceDigest
+    source_id: Identifier
+    version_sha256: EvidenceDigest
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+    quote: str = Field(min_length=1, max_length=170)
+
+
+class RelationResponse(_VersionedResponse):
+    topic_id: Identifier
+    edges: list[RelationEdge] = Field(max_length=MAX_EDGES)
+    paths: list[list[int]] = Field(max_length=MAX_PATHS)
+    truncated: bool
+
+
 class _ErrorDetail(_StrictModel):
     code: str
 
@@ -217,7 +237,7 @@ async def _body(request, topic_id, model):
         return problem(422, "invalid_body")
 
 
-async def _call(request, topic_id, method, model, evidence_model, *args):
+async def _call(request, topic_id, method, model, evidence_model, *args, project=None):
     try:
         service = request.app.state.search_service
         if service is None:
@@ -243,7 +263,8 @@ async def _call(request, topic_id, method, model, evidence_model, *args):
         ]
         response = model.model_validate(public)
         return JSONResponse(
-            content=response.model_dump(mode="json"), headers={"Cache-Control": "no-store"}
+            content=(project(response) if project else response).model_dump(mode="json"),
+            headers={"Cache-Control": "no-store"},
         )
     except SearchError as exc:
         status = _ERROR_STATUS.get(exc.code) if isinstance(exc.code, str) else None
@@ -283,4 +304,47 @@ async def resolve_evidence(request: Request, topic_id: TopicPath):
         Evidence,
         body.snapshot.model_dump(),
         body.chunk_ids,
+    )
+
+
+@router.post(
+    "/{topic_id}/evidence/relations",
+    response_model=RelationResponse,
+    openapi_extra=_request_schema(ResolveEvidenceRequest),
+)
+async def relations(request: Request, topic_id: TopicPath):
+    body = await _body(request, topic_id, ResolveEvidenceRequest)
+    if isinstance(body, JSONResponse):
+        return body
+    snapshot = body.snapshot.model_dump()
+
+    def project(result: ResolveEvidenceResponse):
+        if any(getattr(result.snapshot, key) != value for key, value in snapshot.items()):
+            raise SearchError("snapshot_changed")
+        ids = [item.chunk_id for item in result.evidence]
+        if (
+            result.missing_chunk_ids
+            or len(ids) != len(body.chunk_ids)
+            or set(ids) != set(body.chunk_ids)
+        ):
+            raise SearchError("snapshot_changed")
+        edges, paths, truncated = relation_view([item.model_dump() for item in result.evidence])
+        return RelationResponse(
+            schema_version=1,
+            snapshot=result.snapshot,
+            topic_id=topic_id,
+            edges=edges,
+            paths=paths,
+            truncated=truncated,
+        )
+
+    return await _call(
+        request,
+        topic_id,
+        "resolve",
+        ResolveEvidenceResponse,
+        Evidence,
+        snapshot,
+        body.chunk_ids,
+        project=project,
     )
