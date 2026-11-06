@@ -24,6 +24,57 @@ const noCandidates = () => result({ ...refusal({ outcome: 'no_candidates', provi
 const locationAnswer = '回答中的位置陈述没有得到所引原文的逐句支持。请核对资料中的地点、时间或限定条件后再问。';
 const locationRefusal = () => result({ status: 'insufficient_evidence', answer: locationAnswer, citations: [], evidence_assessment: { outcome: 'location_unverified', provided_count: 2 }, model_id: 'synthetic-model', usage: { input_tokens: 123, output_tokens: 45 } });
 
+const conflict = () => {
+  const citations = [
+    { source_id: 'source-1', chunk_id: 'a'.repeat(64), version_sha256: 'c'.repeat(64), quote: '😀上午预约', start: 10, end: 15 },
+    { source_id: 'source-2', chunk_id: 'b'.repeat(64), version_sha256: 'd'.repeat(64), quote: '下午预约', start: 20, end: 24 },
+  ];
+  return result({ status: 'conflicting_evidence', citations, answer: `两份资料的说法可能不一致。请核对日期和适用范围。\n\n来源 ${citations[0].source_id}：${citations[0].quote}\n\n来源 ${citations[1].source_id}：${citations[1].quote}`, snapshot: { generation_id: '12345678-1234-1234-1234-123456789abc', index_revision: 0, data_revision: 1 }, evidence_assessment: { outcome: 'possible_conflict', provided_count: 2 }, model_id: 'synthetic-model', usage: { input_tokens: 123, output_tokens: 45 } });
+};
+
+test('DEV039 strictly decodes two distinct traceable citations and canonical text', () => {
+  const valid = conflict().result!;
+  for (const provided_count of [2, 5]) expect(isChatResponse(result({ ...valid, evidence_assessment: { outcome: 'possible_conflict', provided_count } }))).toBe(true);
+  const [first, second] = valid.citations;
+  const invalid: Partial<Result>[] = [
+    { model_id: null }, { model_id: ' ' }, { usage: null }, { usage: { input_tokens: 10 } },
+    { evidence_assessment: undefined }, { evidence_assessment: null },
+    { evidence_assessment: { outcome: 'citations_validated', provided_count: 2 } },
+    { evidence_assessment: { outcome: 'possible_conflict', provided_count: 1 } }, { evidence_assessment: { outcome: 'possible_conflict', provided_count: 6 } },
+    { status: 'answered' }, { status: 'insufficient_evidence' }, { snapshot: null },
+    { snapshot: { ...valid.snapshot!, generation_id: '' } }, { snapshot: { ...valid.snapshot!, index_revision: -1 } },
+    { citations: [first] }, { citations: [first, second, first] },
+    { citations: [first, { ...second, source_id: first.source_id }] }, { citations: [first, { ...second, chunk_id: first.chunk_id }] },
+    { citations: [first, { ...second, source_id: 'bad id' }] }, { citations: [first, { ...second, chunk_id: 'b'.repeat(64) + '\n' }] },
+    { citations: [first, { ...second, version_sha256: 'D'.repeat(64) }] },
+    { citations: [{ ...first, start: -1 }, second] }, { citations: [{ ...first, end: 16 }, second] }, { citations: [first, { ...second, end: 250001 }] },
+    { citations: [first, { ...second, quote: '  ', end: 22 }] },
+    { answer: valid.answer + ' ' },
+  ];
+  for (const change of invalid) expect(isChatResponse(result({ ...valid, ...change }))).toBe(false);
+  const same = [{ ...first, quote: 'é 中', end: 13 }, { ...second, quote: 'e\u0301中', end: 23 }];
+  const sameAnswer = `两份资料的说法可能不一致。请核对日期和适用范围。\n\n来源 ${same[0].source_id}：${same[0].quote}\n\n来源 ${same[1].source_id}：${same[1].quote}`;
+  expect(isChatResponse(result({ ...valid, citations: same, answer: sameAnswer }))).toBe(false);
+});
+
+test('DEV039 displays both quotes once with locations and only explicit navigation', () => {
+  const value = conflict();
+  const onOpenMaterials = vi.fn(); const onOpenSupplement = vi.fn();
+  render(<ChatResult response={value} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} />);
+  expect(screen.getByText('证据分类：两份资料可能存在分歧')).toBeTruthy();
+  expect(screen.getByText('两份资料的说法可能不一致。请核对日期和适用范围。')).toBeTruthy();
+  for (const citation of value.result!.citations) {
+    expect(screen.getAllByText(citation.quote)).toHaveLength(1);
+    expect(screen.getByText(citation.version_sha256)).toBeTruthy();
+    expect(screen.getByText(`${citation.start}–${citation.end}`)).toBeTruthy();
+    expect(screen.getByText(new RegExp(citation.source_id))).toBeTruthy();
+  }
+  expect(onOpenMaterials).not.toHaveBeenCalled(); expect(onOpenSupplement).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '前往当前主题“资料与检索”' }));
+  fireEvent.click(screen.getByRole('button', { name: '为此问题补采指定网址' }));
+  expect(onOpenMaterials).toHaveBeenCalledTimes(1); expect(onOpenSupplement).toHaveBeenCalledWith(value.question);
+});
+
 test('DEV038 location_unverified strictly decodes the new refusal', () => {
   for (const provided_count of [1, 5]) {
     const value = locationRefusal();

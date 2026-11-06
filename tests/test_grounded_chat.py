@@ -430,3 +430,70 @@ def test_location_guard_requires_supplied_prefix_to_establish_attribution(bridge
         validate_answer(output, prompt), len(prompt.evidence), evidence=prompt.evidence
     )
     assert result["evidence_assessment"]["outcome"] == expected
+
+
+def test_conflict_answer_replays_archived_two_source_booking_disagreement():
+    from pathlib import Path
+
+    from vka_api.chat_models import Answer
+
+    report = Path(__file__).resolve().parents[1] / "evals/synthetic-scenarios-v1/main/run-03.json"
+    case = next(
+        row for row in json.loads(report.read_text())["retrieval"]["cases"] if row["id"] == "q06"
+    )
+
+    class ArchivedSearch(Search):
+        def resolve(self, owner, topic, snapshot, ids):
+            result = super().resolve(owner, topic, snapshot, ids)
+            return {
+                **result,
+                "evidence": [row for row in result["evidence"] if row["chunk_id"] in ids],
+            }
+
+    repo, search = Repository(), ArchivedSearch()
+    search.evidence = case["evidence"]
+    quotes = {
+        "qinglan-booking-rules": "研读桌须提前3天预约，每个研读小组最多4人。",
+        "qinglan-booking-notice": "研读桌须提前5天预约，每个研读小组最多6人。",
+    }
+
+    class Model(Runtime):
+        async def generate(self, payload):
+            self.calls.append(payload)
+            cited = [
+                {"chunk_id": row["chunk_id"], "quote": quotes[row["source_id"]]}
+                for row in payload["evidence"]
+                if row["source_id"] in quotes
+            ]
+            assert len(cited) == 2
+            return {
+                "text": model_answer(
+                    status="conflicting_evidence",
+                    answer="随意裁决：统一提前五天。",
+                    citations=cited,
+                ),
+                "input_tokens": 80,
+                "output_tokens": 30,
+            }
+
+    model = Model()
+    response = run(GroundedChatService(repo, search, model), question=case["query"])
+    assert len(model.calls) == repo.finished == 1 and response["state"] == "succeeded"
+    saved = Answer.model_validate(repo.rows[response["response_id"]]["result"])
+    assert (
+        saved.status == "conflicting_evidence"
+        and saved.evidence_assessment.outcome == "possible_conflict"
+    )
+    assert saved.evidence_assessment.provided_count == len(model.calls[0]["evidence"]) == 5
+    assert saved.model_id == model.model_id and saved.usage.model_dump() == {
+        "input_tokens": 80,
+        "output_tokens": 30,
+    }
+    assert "随意裁决" not in saved.answer
+    assert saved.answer == "两份资料的说法可能不一致。请核对日期和适用范围。\n\n" + "\n\n".join(
+        f"来源 {c.source_id}：{quotes[c.source_id]}" for c in saved.citations
+    )
+    for c in saved.citations:
+        row = next(item for item in search.evidence if item["chunk_id"] == c.chunk_id)
+        assert c.quote == row["text"][c.start - row["start"] : c.end - row["start"]]
+        assert c.version_sha256 == row["version_sha256"]

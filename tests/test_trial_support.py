@@ -243,3 +243,171 @@ def test_discovery_route_requires_explicit_trial_wiring():
 
     app = create_app(trial.TrialSettings(_env_file=None))
     assert "/v1/trial/discovery-preview" not in {route.path for route in app.routes}
+
+
+@pytest.fixture
+def conflict_demo_bundle():
+    examples = Path(__file__).parents[1] / "examples" / "conflict"
+    return {
+        "question": "2026年11月6日，青岚资料室查阅资料需要提前几天预约？",
+        "evidence": [
+            {
+                "source_id": "uploaded-source-z",
+                "chunk_id": "actual-chunk-17",
+                "text": (examples / "advance-three-days.txt").read_text(encoding="utf-8"),
+            },
+            {
+                "source_id": "uploaded-source-a",
+                "chunk_id": "actual-chunk-42",
+                "text": (examples / "advance-seven-days.txt").read_text(encoding="utf-8"),
+            },
+        ],
+    }
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_conflict_demo_returns_three_fields_and_two_real_chunk_quotes(
+    conflict_demo_bundle, reverse
+):
+    bundle = conflict_demo_bundle
+    if reverse:
+        bundle["evidence"].reverse()
+    result = trial.answer(bundle)
+    assert set(result) == {"status", "answer", "citations"}
+    assert result["status"] == "conflicting_evidence"
+    assert result["answer"].startswith("【模拟分歧：仅验证流程，未作语义判断】")
+    assert result["citations"] == [
+        {
+            "chunk_id": "actual-chunk-17",
+            "quote": "2026年11月6日，青岚资料室查阅资料须提前三天预约。",
+        },
+        {
+            "chunk_id": "actual-chunk-42",
+            "quote": "2026年11月6日，青岚资料室查阅资料须提前七天预约。",
+        },
+    ]
+    by_id = {row["chunk_id"]: row for row in bundle["evidence"]}
+    assert len({by_id[c["chunk_id"]]["source_id"] for c in result["citations"]}) == 2
+    for citation in result["citations"]:
+        assert citation["quote"] in by_id[citation["chunk_id"]]["text"]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        None,
+        "青岚资料室什么时候开放？",
+        "两份资料是否冲突？",
+        "2026年11月6日，青岚资料室查阅资料需要提前几天预约",
+    ],
+)
+def test_conflict_demo_requires_exact_question(conflict_demo_bundle, question):
+    bundle = conflict_demo_bundle
+    if question is None:
+        del bundle["question"]
+    else:
+        bundle["question"] = question
+    result = trial.answer(bundle)
+    first = bundle["evidence"][0]
+    assert result == {
+        "status": "answered",
+        "answer": "【模拟摘录：仅验证流程，未作语义判断】。\n" + first["text"].strip(),
+        "citations": [{"chunk_id": first["chunk_id"], "quote": first["text"].strip()}],
+    }
+
+
+@pytest.mark.parametrize("missing", [0, 1])
+def test_conflict_demo_requires_both_uploaded_examples(conflict_demo_bundle, missing):
+    bundle = conflict_demo_bundle
+    bundle["evidence"].pop(missing)
+    result = trial.answer(bundle)
+    remaining = bundle["evidence"][0]
+    assert result["status"] == "answered"
+    assert result["answer"].startswith("【模拟摘录：仅验证流程，未作语义判断】")
+    assert result["citations"] == [
+        {"chunk_id": remaining["chunk_id"], "quote": remaining["text"].strip()}
+    ]
+
+
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        ("七天", "五天"),
+        ("七天", "7天"),
+        ("11月6日", "11月7日"),
+        ("青岚", "青山"),
+        ("须提前", "须 提前"),
+    ],
+)
+def test_conflict_demo_requires_exact_sentences(conflict_demo_bundle, old, new):
+    bundle = conflict_demo_bundle
+    bundle["evidence"][1]["text"] = bundle["evidence"][1]["text"].replace(old, new)
+    result = trial.answer(bundle)
+    assert result["status"] == "answered"
+    assert len(result["citations"]) == 1
+    assert result["citations"][0]["chunk_id"] == "actual-chunk-17"
+
+
+@pytest.mark.parametrize("combined", [False, True])
+def test_conflict_demo_rejects_same_source_even_across_chunks(conflict_demo_bundle, combined):
+    bundle = conflict_demo_bundle
+    first, second = bundle["evidence"]
+    second["source_id"] = first["source_id"]
+    if combined:
+        first["text"] += second["text"]
+        bundle["evidence"] = [first]
+    result = trial.answer(bundle)
+    assert result["status"] == "answered"
+    assert result["answer"].startswith("【模拟摘录：仅验证流程，未作语义判断】")
+    assert len(result["citations"]) == 1
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("source_id", None),
+        ("source_id", ""),
+        ("source_id", " "),
+        ("chunk_id", ""),
+        ("chunk_id", "actual-chunk-17"),
+    ],
+)
+def test_conflict_demo_requires_distinct_real_identifiers(conflict_demo_bundle, key, value):
+    bundle = conflict_demo_bundle
+    if value is None:
+        del bundle["evidence"][1][key]
+    else:
+        bundle["evidence"][1][key] = value
+    assert trial.answer(bundle)["status"] == "answered"
+
+
+def test_conflict_demo_uses_only_supplied_chunks_not_history_or_labels(conflict_demo_bundle):
+    bundle = conflict_demo_bundle
+    bundle["history"] = [row["text"] for row in bundle["evidence"]]
+    for row in bundle["evidence"]:
+        row["title"] = row["text"]
+        row["text"] = "与预约无关的合成正文。"
+    assert trial.answer(bundle)["status"] == "answered"
+    bundle["evidence"] = []
+    assert trial.answer(bundle) == {
+        "status": "insufficient_evidence",
+        "answer": "现有资料不足以回答该问题。",
+        "citations": [],
+    }
+
+
+def test_conflict_demo_finds_valid_pair_after_same_source_match(conflict_demo_bundle):
+    bundle = conflict_demo_bundle
+    first, second = bundle["evidence"]
+    bundle["evidence"] = [
+        {"source_id": "unrelated", "chunk_id": "unrelated-chunk", "text": "其他合成资料。"},
+        first,
+        {**second, "source_id": first["source_id"], "chunk_id": "same-source-chunk"},
+        second,
+    ]
+    result = trial.answer(bundle)
+    assert result["status"] == "conflicting_evidence"
+    assert [row["chunk_id"] for row in result["citations"]] == [
+        "actual-chunk-17",
+        "actual-chunk-42",
+    ]

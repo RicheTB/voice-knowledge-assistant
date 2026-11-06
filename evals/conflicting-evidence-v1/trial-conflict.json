@@ -1,0 +1,16 @@
+{
+  "current_cited_sources": [
+    "advance-seven-days",
+    "advance-three-days"
+  ],
+  "outcome": "possible_conflict",
+  "history_snapshot_sse_same": true,
+  "usage": {
+    "input_tokens": 100,
+    "output_tokens": 40
+  },
+  "data": "synthetic",
+  "model_calls_to_real_suppliers": 0,
+  "scope": "new conflict-response normal entry only",
+  "temporary_trial_stopped_and_removed": true
+}

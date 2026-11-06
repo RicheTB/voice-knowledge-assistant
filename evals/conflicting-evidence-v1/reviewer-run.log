@@ -1,0 +1,9 @@
+different_months_only_possible PASS
+same_source_different_chunks PASS
+nfc_whitespace_twins PASS
+old_states_without_assessment PASS
+conflict_missing_assessment PASS
+conflict_missing_snapshot PASS
+conflict_missing_model PASS
+conflict_missing_usage PASS
+snapshot_resume_then_revision_change PASS

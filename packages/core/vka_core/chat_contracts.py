@@ -1,6 +1,7 @@
 """Bounded prompt and evidence contracts; citation validity is not model quality approval."""
 
 import json
+import re
 import unicodedata
 from dataclasses import dataclass
 
@@ -19,14 +20,60 @@ INSUFFICIENT_ANSWERS = {
         "本次检索没有返回可用资料片段。请补充资料，或明确问题中的对象和时间范围后重试。"
     ),
     "location_unverified": (
-        "回答中的位置陈述没有得到所引原文的逐句支持。"
-        "请核对资料中的地点、时间或限定条件后再问。"
+        "回答中的位置陈述没有得到所引原文的逐句支持。请核对资料中的地点、时间或限定条件后再问。"
     ),
     "model_abstained": (
         "已检索到资料片段，但模型未能据此给出有证据支持的回答。"
         "请补充相关资料，或缩小问题范围后重试。"
     ),
 }
+
+
+CONFLICT_NOTICE = "两份资料的说法可能不一致。请核对日期和适用范围。"
+
+
+def conflict_answer(citations):
+    """Build the deliverable text solely from the two validated source excerpts."""
+    if not isinstance(citations, list) or len(citations) != 2:
+        raise AnswerError("invalid_model_answer")
+    sources, chunks, excerpts = set(), set(), set()
+    lines = [CONFLICT_NOTICE]
+    for item in citations:
+        if not isinstance(item, dict) or set(item) != {
+            "source_id",
+            "chunk_id",
+            "version_sha256",
+            "quote",
+            "start",
+            "end",
+        }:
+            raise AnswerError("invalid_model_answer")
+        source, chunk, version = item["source_id"], item["chunk_id"], item["version_sha256"]
+        quote, start, end = item["quote"], item["start"], item["end"]
+        if (
+            not isinstance(source, str)
+            or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", source) is None
+            or not isinstance(chunk, str)
+            or re.fullmatch(r"[a-f0-9]{64}", chunk) is None
+            or not isinstance(version, str)
+            or re.fullmatch(r"[a-f0-9]{64}", version) is None
+            or not isinstance(quote, str)
+            or not 2 <= len(quote) <= 1200
+            or not quote.strip()
+            or any(unicodedata.category(c) in {"Cs", "Cf", "Cc"} and c not in "\t\n" for c in quote)
+            or type(start) is not int
+            or type(end) is not int
+            or not 0 <= start < end <= 250000
+            or end - start != len(quote)
+        ):
+            raise AnswerError("invalid_model_answer")
+        sources.add(source)
+        chunks.add(chunk)
+        excerpts.add("".join(unicodedata.normalize("NFC", quote).split()))
+        lines.append(f"来源 {source}：{quote}")
+    if len(sources) != 2 or len(chunks) != 2 or len(excerpts) != 2:
+        raise AnswerError("invalid_model_answer")
+    return "\n\n".join(lines)
 
 
 def assess_evidence(result, provided_count, *, evidence=()):
@@ -43,6 +90,8 @@ def assess_evidence(result, provided_count, *, evidence=()):
         else:
             outcome = "location_unverified"
             result = {**result, "status": "insufficient_evidence", "citations": []}
+    elif result["status"] == "conflicting_evidence":
+        outcome = "possible_conflict"
     else:
         outcome = "model_abstained" if provided_count else "no_candidates"
     result = {
@@ -57,10 +106,34 @@ def assess_evidence(result, provided_count, *, evidence=()):
     return result
 
 
+def _valid_conflict_metadata(result):
+    snapshot, usage = result.get("snapshot"), result.get("usage")
+    return (
+        isinstance(result.get("model_id"), str)
+        and bool(result["model_id"].strip())
+        and isinstance(usage, dict)
+        and set(usage) == {"input_tokens", "output_tokens"}
+        and all(type(v) is int and 0 <= v <= 1_000_000 for v in usage.values())
+        and isinstance(snapshot, dict)
+        and set(snapshot) == {"generation_id", "index_revision", "data_revision"}
+        and isinstance(snapshot["generation_id"], str)
+        and re.fullmatch(
+            r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", snapshot["generation_id"]
+        )
+        is not None
+        and all(
+            type(snapshot[k]) is int and 0 <= snapshot[k] <= 2**63 - 1
+            for k in ("index_revision", "data_revision")
+        )
+    )
+
+
 def validate_evidence_assessment(result):
     """Validate optional saved metadata without inventing a classification for legacy data."""
     assessment = result.get("evidence_assessment")
     if assessment is None:
+        if result.get("status") == "conflicting_evidence":
+            raise AnswerError("invalid_model_answer")
         return
     if not isinstance(assessment, dict) or set(assessment) != {"outcome", "provided_count"}:
         raise AnswerError("invalid_model_answer")
@@ -77,6 +150,14 @@ def validate_evidence_assessment(result):
         if len(ids) != len(citations) or any(not isinstance(i, str) for i in ids):
             raise AnswerError("invalid_model_answer")
         if len(set(ids)) > count:
+            raise AnswerError("invalid_model_answer")
+    elif outcome == "possible_conflict":
+        if (
+            result.get("status") != "conflicting_evidence"
+            or count < 2
+            or not _valid_conflict_metadata(result)
+            or result.get("answer") != conflict_answer(citations)
+        ):
             raise AnswerError("invalid_model_answer")
     elif outcome in INSUFFICIENT_ANSWERS:
         if result.get("status") != "insufficient_evidence" or citations:
@@ -275,7 +356,7 @@ def validate_answer(raw, bundle):
         )
         if not isinstance(result, dict) or set(result) != {"status", "answer", "citations"}:
             raise ValueError
-        if result["status"] not in ("answered", "insufficient_evidence"):
+        if result["status"] not in ("answered", "insufficient_evidence", "conflicting_evidence"):
             raise ValueError
         answer = result["answer"]
         if not isinstance(answer, str) or not answer.strip() or len(answer) > 6000:
@@ -285,7 +366,7 @@ def validate_answer(raw, bundle):
         citations = result["citations"]
         if not isinstance(citations, list) or len(citations) > 8:
             raise ValueError
-        if (result["status"] == "answered") != bool(citations):
+        if (result["status"] != "insufficient_evidence") != bool(citations):
             raise ValueError
         by_id = {r["chunk_id"]: r for r in bundle.evidence}
         normalized = []
@@ -313,6 +394,11 @@ def validate_answer(raw, bundle):
                     "end": evidence["start"] + offset + len(quote),
                 }
             )
-        return {"status": result["status"], "answer": answer.strip(), "citations": normalized}
+        answer = (
+            conflict_answer(normalized)
+            if result["status"] == "conflicting_evidence"
+            else answer.strip()
+        )
+        return {"status": result["status"], "answer": answer, "citations": normalized}
     except (KeyError, TypeError, ValueError, UnicodeError, RecursionError):
         raise AnswerError("invalid_model_answer") from None

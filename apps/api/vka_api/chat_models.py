@@ -77,13 +77,17 @@ class Usage(_StrictModel):
 
 class EvidenceAssessment(_StrictModel):
     outcome: Literal[
-        "no_candidates", "model_abstained", "location_unverified", "citations_validated"
+        "no_candidates",
+        "model_abstained",
+        "location_unverified",
+        "citations_validated",
+        "possible_conflict",
     ]
     provided_count: int = Field(ge=0, le=5)
 
 
 class Answer(_StrictModel):
-    status: Literal["answered", "insufficient_evidence"]
+    status: Literal["answered", "insufficient_evidence", "conflicting_evidence"]
     answer: str
     citations: list[Citation] = Field(max_length=10)
     snapshot: ResolveSnapshot | None
@@ -95,7 +99,7 @@ class Answer(_StrictModel):
 
     @model_validator(mode="after")
     def assessment_matches_answer(self):
-        if (self.status == "answered") != bool(self.citations):
+        if (self.status != "insufficient_evidence") != bool(self.citations):
             raise ValueError("invalid_answer")
         try:
             validate_evidence_assessment(self.model_dump())
