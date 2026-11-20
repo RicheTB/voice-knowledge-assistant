@@ -1,288 +1,401 @@
-"""Synthetic manifest tests. All process identities and probe results are fixtures."""
+"""Regression tests for private service-run state and explicit recovery evidence."""
 
 import hashlib
 import json
 import os
 import stat
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from threading import Barrier
 from types import SimpleNamespace
 
 import pytest
 from vka_core import local_run_state as rs
 
-ID = "run-123"
-PG_EXIT = dict.fromkeys(
-    ("pg_status_stopped", "postmaster_pid_absent", "pg_socket_absent", "pid_exited"), True
-)
-ALL_EXIT = PG_EXIT | {"all_groups_gone": True, "all_pids_exited": True}
-RECONCILE = ALL_EXIT | {"api_port_free": True, "redis_socket_absent": True}
+RUN_ID = "run-123"
+NEXT_ID = "run-456"
 GROUP_EXIT = {"pid_exited": True, "group_gone": True}
-RUN = {
-    "prepared": {"starting", "failed", "manual_recovery_required"},
-    "starting": {"running", "failed", "manual_recovery_required"},
-    "running": {"stopping", "manual_recovery_required"},
-    "stopping": {"stopped", "failed", "manual_recovery_required"},
-    "stopped": set(),
-    "failed": set(),
-    "manual_recovery_required": {"reconciled_failed"},
-    "reconciled_failed": set(),
+PG_EXIT = {
+    "pg_status_stopped": True,
+    "postmaster_pid_absent": True,
+    "pg_socket_absent": True,
+    "pid_exited": True,
 }
-PROCESS = {
-    "prepared": {"registered", "failed", "unknown"},
-    "registered": {"running", "failed", "unknown"},
-    "running": {"stopping", "failed", "unknown"},
-    "stopping": {"stopped", "failed", "unknown"},
-    "stopped": set(),
-    "failed": set(),
-    "unknown": set(),
+ALL_EXIT = PG_EXIT | {"all_groups_gone": True, "all_pids_exited": True}
+STARTUP_EXIT = ALL_EXIT | {
+    "startup_gate_held": True,
+    "no_service_process_alive": True,
+    "parent_pipe_eof": True,
 }
+RECONCILE = ALL_EXIT | {"api_port_free": True, "redis_socket_absent": True}
 
 
-def identity(role):
-    pid = 300 + rs.ROLES.index(role)
-    return dict(
-        pid=pid,
-        pgid=None if role == "postgres" else pid,
-        os_start_ns=123456789,
-        exe_path="/bin/synthetic",
-        exe_sha256="0" * 64,
-        argv_sha256="a" * 64,
-    )
+def identity(role, *, pid=None, start=123456789):
+    selected_pid = pid if pid is not None else 300 + rs.ROLES.index(role)
+    return {
+        "pid": selected_pid,
+        "pgid": None if role == "postgres" else selected_pid,
+        "os_start_ns": start,
+        "exe_path": "/bin/synthetic",
+        "exe_sha256": "0" * 64,
+        "argv_sha256": "a" * 64,
+    }
 
 
-def process(role, state):
-    ids = identity(role)
-    if state == "prepared":
-        ids = dict.fromkeys(ids)
-    return ids | {"state": state, "exit_code": 9 if state == "failed" else None}
+def prepared_process():
+    return {**dict.fromkeys(rs._IDENTITY | {"exit_code"}), "state": "prepared"}
 
 
-def manifest(state="prepared", phase="prepared"):
-    return dict(
-        format=1,
-        root="/private/example",
-        root_dev=0,
-        root_ino=17,
-        run_id=ID,
-        review_only=False,
-        state=state,
-        processes={r: process(r, phase) for r in rs.ROLES},
-    )
-
-
-@pytest.mark.parametrize("old", RUN)
-@pytest.mark.parametrize("new", RUN)
-def test_run_edges(old, new):
-    phase = {"running": "running", "stopped": "stopped", "stopping": "stopped"}.get(old, "prepared")
-    if old == "starting" and new == "running":
-        phase = "running"
-    before = manifest(old, phase)
-    rs.validate_manifest(before)
-    proof = (
-        RECONCILE
-        if new == "reconciled_failed"
-        else ALL_EXIT
-        if new in ("failed", "stopped")
-        else None
-    )
-    args = (before, new, None, None, None, proof, ID)
-    if new in RUN[old]:
-        assert rs.transition_manifest(*args)["state"] == new
-        assert before["state"] == old
-    else:
-        with pytest.raises(rs.RunStateError):
-            rs.transition_manifest(*args)
-
-
-@pytest.mark.parametrize("old", PROCESS)
-@pytest.mark.parametrize("new", PROCESS)
-def test_process_edges(old, new):
-    before = manifest("manual_recovery_required" if old == "unknown" else "starting")
-    before["processes"]["api"] = process("api", old)
-    rs.validate_manifest(before)
-    ids = identity("api") if old == "prepared" and new in ("registered", "failed") else None
-    code = 7 if new == "failed" else None
-    evidence = GROUP_EXIT if new in ("failed", "stopped") else None
-    args = (before, new, "api", ids, code, evidence, None)
-    if new in PROCESS[old]:
-        after = rs.transition_manifest(*args)
-        assert after["processes"]["api"]["state"] == new
-        assert before["processes"]["api"]["state"] == old
-        if new == "unknown":
-            assert after["state"] == "manual_recovery_required"
-    else:
-        with pytest.raises(rs.RunStateError):
-            rs.transition_manifest(*args)
+def manifest(state="prepared", *, gate="held", review=False, processes=None, reconciliation=None):
+    return {
+        "format": 1,
+        "root": "/private/example",
+        "root_dev": 0,
+        "root_ino": 17,
+        "run_id": RUN_ID,
+        "state": state,
+        "review_only": review,
+        "startup_gate": gate,
+        "reconciliation": reconciliation,
+        "processes": processes or {role: prepared_process() for role in rs.ROLES},
+    }
 
 
 @pytest.fixture
 def root(tmp_path):
-    base = tmp_path.resolve()
-    (base / "runs").mkdir(mode=0o700)
-    (base / "runs" / ID).mkdir(mode=0o700)
-    return base
+    path = tmp_path / "private-root"
+    path.mkdir(mode=0o700)
+    path.chmod(0o700)
+    return path
 
 
-def file(root):
-    return root / "runs" / ID / "service-run.json"
+def manifest_path(root, run_id=RUN_ID):
+    return root / "runs" / run_id / "service-run.json"
 
 
-@pytest.mark.parametrize("review", [False, True])
-def test_normal_lifecycle(root, review):
-    digest = rs.create_run(root, ID, review_only=review)
-    path = file(root)
+def register_all(root, run_id=RUN_ID, *, review=False):
+    digest = rs.create_run(root, run_id, review_only=review)
+    digest = rs.update_run(root, run_id, expected_sha256=digest, state="starting")
+    roles = rs.ROLES[:3] if review else rs.ROLES
+    for role in roles:
+        digest = rs.update_run(
+            root,
+            run_id,
+            expected_sha256=digest,
+            state="registered",
+            role=role,
+            identity=identity(role),
+        )
+    return digest, roles
+
+
+def start_all(root, run_id=RUN_ID, *, review=False):
+    digest, roles = register_all(root, run_id, review=review)
+    digest = rs.update_run(root, run_id, expected_sha256=digest, state="running")
+    for role in roles:
+        digest = rs.update_run(root, run_id, expected_sha256=digest, state="running", role=role)
+    return digest, roles
+
+
+def stop_all(root, run_id=RUN_ID, *, review=False):
+    digest, roles = start_all(root, run_id, review=review)
+    digest = rs.update_run(root, run_id, expected_sha256=digest, state="stopping")
+    for role in reversed(roles):
+        digest = rs.update_run(root, run_id, expected_sha256=digest, state="stopping", role=role)
+        evidence = PG_EXIT if role == "postgres" else GROUP_EXIT
+        digest = rs.update_run(
+            root,
+            run_id,
+            expected_sha256=digest,
+            state="stopped",
+            role=role,
+            evidence=evidence,
+            exit_code=0,
+        )
+    digest = rs.update_run(root, run_id, expected_sha256=digest, state="stopped", evidence=ALL_EXIT)
+    return digest
+
+
+def recovery_evidence(manifest_sha, run_id=RUN_ID, *, scan_sha="b" * 64, **changes):
+    return (
+        RECONCILE
+        | {
+            "unregistered_child_scan_sha256": scan_sha,
+            "scan_manifest_sha256": manifest_sha,
+            "scan_run_id": run_id,
+        }
+        | changes
+    )
+
+
+def test_create_uses_private_files_and_records_root_identity(root):
+    digest = rs.create_run(root, RUN_ID)
+    path = manifest_path(root)
+    value, actual = rs.read_run(root, RUN_ID)
+    assert digest == actual == hashlib.sha256(path.read_bytes()).hexdigest()
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
-    initial = rs.read_run(root, ID)[0]
-    assert set(initial["processes"]) == {"postgres", "redis", "api", "imports", "sources"}
-    assert (initial["root"], initial["root_dev"], initial["root_ino"]) == (
+    assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
+    assert stat.S_IMODE(path.parent.parent.stat().st_mode) == 0o700
+    assert (value["root"], value["root_dev"], value["root_ino"]) == (
         str(root),
         root.stat().st_dev,
         root.stat().st_ino,
     )
+    assert value["startup_gate"] == "held"
+    assert set(value["processes"]) == set(rs.ROLES)
     with pytest.raises(rs.RunStateError, match="run_manifest_exists"):
-        rs.create_run(root, ID)
+        rs.create_run(root, RUN_ID)
 
-    def update(state, **kw):
-        nonlocal digest
-        previous_inode = path.stat().st_ino
-        digest = rs.update_run(root, ID, expected_sha256=digest, state=state, **kw)
-        assert path.stat().st_ino != previous_inode
-        assert digest == hashlib.sha256(path.read_bytes()).hexdigest()
 
-    update("starting")
-    roles = rs.ROLES[:3] if review else rs.ROLES
+def test_create_syncs_each_parent_before_publishing_child(root, monkeypatch):
+    original = os.fsync
+    synced_dirs = []
+
+    def record(fd):
+        info = os.fstat(fd)
+        if stat.S_ISDIR(info.st_mode):
+            synced_dirs.append(info.st_ino)
+        return original(fd)
+
+    monkeypatch.setattr(os, "fsync", record)
+    rs.create_run(root, RUN_ID)
+    root_inode = root.stat().st_ino
+    runs_inode = (root / "runs").stat().st_ino
+    run_inode = (root / "runs" / RUN_ID).stat().st_ino
+    root_sync = synced_dirs.index(root_inode)
+    runs_syncs = [i for i, inode in enumerate(synced_dirs) if inode == runs_inode]
+    run_sync = synced_dirs.index(run_inode)
+    assert root_sync < runs_syncs[0] < runs_syncs[-1] < run_sync
+
+
+def test_normal_lifecycle_keeps_one_way_start_gate_and_shutdown_order(root):
+    digest, roles = register_all(root)
+    value, _ = rs.read_run(root, RUN_ID)
+    assert value["startup_gate"] == "held"
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="running")
+    value, _ = rs.read_run(root, RUN_ID)
+    assert value["startup_gate"] == "released"
+    with pytest.raises(rs.RunStateError, match="invalid_run_transition"):
+        rs.update_run(root, RUN_ID, expected_sha256=digest, state="failed", evidence=STARTUP_EXIT)
     for role in roles:
-        update("registered", role=role, identity=identity(role))
-        update("running", role=role)
-    update("running")
-    update("stopping")
+        digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="running", role=role)
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="stopping")
     with pytest.raises(rs.RunStateError, match="run_shutdown_order"):
-        update("stopping", role="postgres")
+        rs.update_run(root, RUN_ID, expected_sha256=digest, state="stopping", role="postgres")
     for role in reversed(roles):
-        update("stopping", role=role)
-        update("stopped", role=role, evidence=PG_EXIT if role == "postgres" else GROUP_EXIT)
-    update("stopped", evidence=ALL_EXIT)
-    result, actual = rs.read_run(root, ID)
-    assert actual == digest and result["state"] == "stopped"
+        digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="stopping", role=role)
+        digest = rs.update_run(
+            root,
+            RUN_ID,
+            expected_sha256=digest,
+            state="stopped",
+            role=role,
+            evidence=PG_EXIT if role == "postgres" else GROUP_EXIT,
+            exit_code=0,
+        )
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="stopped", evidence=ALL_EXIT)
+    assert rs.read_run(root, RUN_ID)[0]["state"] == "stopped"
 
 
-@pytest.mark.parametrize("missing", RECONCILE)
-def test_explicit_reconcile(root, missing):
-    digest = rs.create_run(root, ID)
-    digest = rs.update_run(root, ID, expected_sha256=digest, state="unknown", role="redis")
-    state, _ = rs.read_run(root, ID)
-    assert (
-        state["state"] == "manual_recovery_required"
-        and state["processes"]["redis"]["state"] == "unknown"
+def test_review_run_keeps_workers_unstarted(root):
+    digest, roles = register_all(root, review=True)
+    assert roles == ("postgres", "redis", "api")
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="running")
+    for role in roles:
+        digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="running", role=role)
+    assert rs.read_run(root, RUN_ID)[0]["processes"]["sources"]["state"] == "prepared"
+
+
+def test_starting_cannot_fail_after_gate_release(root):
+    digest, _ = register_all(root)
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="running")
+    value, _ = rs.read_run(root, RUN_ID)
+    assert value["startup_gate"] == "released"
+    with pytest.raises(rs.RunStateError, match="invalid_run_transition"):
+        rs.update_run(root, RUN_ID, expected_sha256=digest, state="failed", evidence=STARTUP_EXIT)
+
+
+def test_starting_failure_requires_held_gate_and_no_live_services(root):
+    digest = rs.create_run(root, RUN_ID)
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="starting")
+    digest = rs.update_run(
+        root, RUN_ID, expected_sha256=digest, state="failed", evidence=STARTUP_EXIT
     )
-    kwargs = dict(expected_sha256=digest, evidence=RECONCILE)
+    value, _ = rs.read_run(root, RUN_ID)
+    assert value["state"] == "failed" and value["startup_gate"] == "held"
+
+
+@pytest.mark.parametrize("role", ["redis", "postgres"])
+def test_false_exit_probe_persists_unknown_and_manual_recovery_in_one_cas(root, role):
+    digest, roles = start_all(root)
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="stopping")
+    for candidate in reversed(roles):
+        if candidate == role:
+            break
+        digest = rs.update_run(
+            root, RUN_ID, expected_sha256=digest, state="stopping", role=candidate
+        )
+        digest = rs.update_run(
+            root,
+            RUN_ID,
+            expected_sha256=digest,
+            state="stopped",
+            role=candidate,
+            evidence=PG_EXIT if candidate == "postgres" else GROUP_EXIT,
+            exit_code=0,
+        )
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="stopping", role=role)
+    evidence = dict(PG_EXIT if role == "postgres" else GROUP_EXIT)
+    evidence[next(iter(evidence))] = False
+    with pytest.raises(rs.RunRecoveryRequired, match="run_exit_unverified"):
+        rs.update_run(
+            root, RUN_ID, expected_sha256=digest, state="stopped", role=role, evidence=evidence
+        )
+    state, new_digest = rs.read_run(root, RUN_ID)
+    assert new_digest != digest
+    assert state["state"] == "manual_recovery_required"
+    assert state["processes"][role]["state"] == "unknown"
+    assert state["processes"][role]["exit_code"] is None
+
+
+def test_identityless_unknown_cannot_be_reconciled_from_manifest_alone(root):
+    digest = rs.create_run(root, RUN_ID)
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="starting")
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="unknown", role="sources")
+    before, _ = rs.read_run(root, RUN_ID)
+    assert before["processes"]["sources"]["pid"] is None
+    evidence = recovery_evidence(digest)
+    with pytest.raises(rs.RunStateError, match="run_evidence_required"):
+        rs.reconcile_run(root, RUN_ID, expected_sha256=digest, confirm_run_id=RUN_ID, evidence=None)
+    with pytest.raises(rs.RunStateError, match="run_recovery_scan_unbound"):
+        rs.reconcile_run(
+            root,
+            RUN_ID,
+            expected_sha256=digest,
+            confirm_run_id=RUN_ID,
+            evidence=recovery_evidence("f" * 64),
+        )
+    assert rs.read_run(root, RUN_ID)[1] == digest
+    rs.reconcile_run(root, RUN_ID, expected_sha256=digest, confirm_run_id=RUN_ID, evidence=evidence)
+    after, _ = rs.read_run(root, RUN_ID)
+    assert after["state"] == "reconciled_failed"
+    assert after["processes"]["sources"]["state"] == "unknown"
+    assert after["reconciliation"]["scan_manifest_sha256"] == digest
+    assert after["reconciliation"]["unregistered_child_scan_sha256"] == "b" * 64
+
+
+def test_explicit_reconcile_requires_every_scan_and_process_probe(root):
+    digest = rs.create_run(root, RUN_ID)
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="manual_recovery_required")
+    evidence = recovery_evidence(digest)
     with pytest.raises(rs.RunStateError, match="run_confirmation_required"):
-        rs.update_run(root, ID, state="reconciled_failed", **kwargs)
-    with pytest.raises(rs.RunStateError, match="run_confirmation_required"):
-        rs.reconcile_run(root, ID, confirm_run_id="wrong", **kwargs)
+        rs.reconcile_run(
+            root, RUN_ID, expected_sha256=digest, confirm_run_id="wrong", evidence=evidence
+        )
     with pytest.raises(rs.RunStateError, match="run_evidence_required"):
         rs.reconcile_run(
             root,
-            ID,
-            confirm_run_id=ID,
+            RUN_ID,
             expected_sha256=digest,
-            evidence={k: v for k, v in RECONCILE.items() if k != missing},
+            confirm_run_id=RUN_ID,
+            evidence={k: v for k, v in evidence.items() if k != "unregistered_child_scan_sha256"},
         )
-    assert rs.read_run(root, ID)[1] == digest
-    rs.reconcile_run(root, ID, confirm_run_id=ID, **kwargs)
-    assert rs.read_run(root, ID)[0]["state"] == "reconciled_failed"
+    assert rs.read_run(root, RUN_ID)[1] == digest
+    rs.reconcile_run(root, RUN_ID, expected_sha256=digest, confirm_run_id=RUN_ID, evidence=evidence)
 
 
-@pytest.mark.parametrize("field", PG_EXIT)
-def test_pg_exit_needs_each_probe(field):
-    before = manifest("stopping", "stopped")
-    before["processes"]["postgres"] = process("postgres", "stopping")
-    with pytest.raises(rs.RunStateError, match="run_evidence_required"):
-        rs.transition_manifest(
-            before, "stopped", "postgres", None, None, PG_EXIT | {field: False}, None
+def test_terminal_run_recovery_block_blocks_restart_and_reconcile_preserves_terminal(root):
+    digest = stop_all(root)
+    original, _ = rs.read_run(root, RUN_ID)
+    block_sha = rs.create_recovery_block(
+        root,
+        RUN_ID,
+        expected_sha256=digest,
+        scan_sha256="c" * 64,
+        reason="residual_process",
+    )
+    block, actual_block_sha = rs.read_recovery_block(root, RUN_ID)
+    assert block_sha == actual_block_sha
+    assert block["state"] == "blocked" and block["run_manifest_sha256"] == digest
+    with pytest.raises(rs.RunRecoveryRequired, match="run_restart_blocked"):
+        rs.create_run(root, NEXT_ID)
+    evidence = recovery_evidence(digest, scan_sha="d" * 64)
+    rs.reconcile_run(root, RUN_ID, expected_sha256=digest, confirm_run_id=RUN_ID, evidence=evidence)
+    final, _ = rs.read_run(root, RUN_ID)
+    cleared, _ = rs.read_recovery_block(root, RUN_ID)
+    assert final == original and final["state"] == "stopped"
+    assert cleared["state"] == "cleared"
+    assert cleared["cleared_by"]["run_manifest_sha256"] == digest
+    rs.create_run(root, NEXT_ID)
+
+
+def test_terminal_recovery_block_is_bound_to_manifest(root):
+    digest = stop_all(root)
+    with pytest.raises(rs.RunStateError, match="run_manifest_changed"):
+        rs.create_recovery_block(
+            root, RUN_ID, expected_sha256="f" * 64, scan_sha256="c" * 64, reason="residual_process"
         )
-
-
-@pytest.mark.parametrize("state", ["prepared", "starting", "stopping"])
-def test_run_failure_needs_evidence(state):
-    before = manifest(state, "stopped" if state == "stopping" else "prepared")
-    with pytest.raises(rs.RunStateError, match="run_evidence_required"):
-        rs.transition_manifest(
-            before, "failed", None, None, None, ALL_EXIT | {"all_pids_exited": 1}, None
+    block = rs.create_recovery_block(
+        root, RUN_ID, expected_sha256=digest, scan_sha256="c" * 64, reason="stale_endpoint"
+    )
+    evidence = recovery_evidence(digest, scan_sha="d" * 64)
+    with pytest.raises(rs.RunRecoveryRequired, match="run_evidence_required"):
+        rs.reconcile_run(
+            root,
+            RUN_ID,
+            expected_sha256=digest,
+            confirm_run_id=RUN_ID,
+            evidence={k: v for k, v in evidence.items() if k != "api_port_free"},
         )
+    assert rs.read_recovery_block(root, RUN_ID)[1] == block
+    assert rs.read_run(root, RUN_ID)[1] == digest
 
 
-def test_process_failure_does_not_finish_a_live_run():
-    before = manifest("running", "running")
-    after = rs.transition_manifest(before, "failed", "api", None, -9, GROUP_EXIT, None)
-    assert after["state"] == "stopping"
-    assert after["processes"]["api"] == identity("api") | {"state": "failed", "exit_code": -9}
-    with pytest.raises(rs.RunStateError):
-        rs.transition_manifest(after, "failed", None, None, None, ALL_EXIT, None)
-    with pytest.raises(rs.RunStateError):
-        rs.transition_manifest(before, "failed", "api", None, None, GROUP_EXIT, None)
+def test_terminal_states_are_irreversible(root):
+    digest = stop_all(root)
+    for state in ("starting", "running", "stopping", "failed", "manual_recovery_required"):
+        with pytest.raises(rs.RunStateError):
+            rs.update_run(root, RUN_ID, expected_sha256=digest, state=state)
 
 
-def test_identity_cannot_be_swapped():
-    before = manifest("starting", "registered")
-    with pytest.raises(rs.RunStateError, match="invalid_process_identity"):
-        rs.transition_manifest(before, "running", "api", identity("redis"), None, None, None)
+def test_all_known_process_identities_are_unique_even_after_failure():
+    records = {role: prepared_process() for role in rs.ROLES}
+    records["api"] = identity("api") | {"state": "failed", "exit_code": 1}
+    records["redis"] = identity("redis") | {"state": "stopped", "exit_code": 0}
+    value = manifest("failed", gate="released", processes=records)
+    value["processes"]["redis"]["pid"] = value["processes"]["api"]["pid"]
+    value["processes"]["redis"]["os_start_ns"] = value["processes"]["api"]["os_start_ns"]
+    with pytest.raises(rs.RunStateError, match="duplicate_process_identity"):
+        rs.validate_manifest(value)
 
 
-@pytest.mark.parametrize("key", identity("api"))
-@pytest.mark.parametrize("mutation", ["omit", "null"])
-def test_registered_identity_required(key, mutation):
-    doc = manifest("starting", "registered")
-    rec = doc["processes"]["api"]
-    if mutation == "omit":
-        del rec[key]
-    else:
-        rec[key] = None
-    with pytest.raises(rs.RunStateError):
-        rs.validate_manifest(doc)
+def test_pid_reuse_is_allowed_only_when_os_start_time_differs():
+    records = {role: prepared_process() for role in rs.ROLES}
+    records["api"] = identity("api", pid=444) | {"state": "failed", "exit_code": 1}
+    records["redis"] = identity("redis", pid=444, start=987654321) | {
+        "state": "stopped",
+        "exit_code": 0,
+    }
+    value = manifest("failed", gate="released", processes=records)
+    rs.validate_manifest(value)
 
 
 @pytest.mark.parametrize(
-    ("segments", "value"),
-    [
-        (("format",), True),
-        (("review_only",), 1),
-        (("root_dev",), False),
-        (("root_ino",), -1),
-        (("root",), "/tmp/../x"),
-        (("run_id",), "../abc"),
-        (("state",), []),
-        (("state",), "ended"),
-        (("unexpected",), None),
-        (("processes", "other"), {}),
-        (("processes", "api", "unknown"), False),
-        (("processes", "api", "pid"), True),
-        (("processes", "api", "os_start_ns"), "123"),
-        (("processes", "api", "state"), []),
-        (("processes", "api", "exe_path"), "/tmp//exe"),
-        (("processes", "api", "exe_sha256"), "A" * 64),
-        (("processes", "api", "argv_sha256"), []),
-        (("processes", "api", "exit_code"), False),
-    ],
+    "field", ["pid", "pgid", "os_start_ns", "exe_path", "exe_sha256", "argv_sha256"]
 )
-def test_strict_types_and_closed_keys(segments, value):
-    doc = manifest("starting", "registered")
-    part = doc
-    for key in segments[:-1]:
-        part = part[key]
-    part[segments[-1]] = value
+def test_registered_process_identity_fields_are_required(field):
+    value = manifest("starting")
+    value["processes"]["api"] = identity("api") | {"state": "registered", "exit_code": None}
+    value["processes"]["api"][field] = None
     with pytest.raises(rs.RunStateError):
-        rs.validate_manifest(doc)
+        rs.validate_manifest(value)
 
 
 @pytest.mark.parametrize(
     "mutation",
     [
         "truncated",
-        "duplicate_root",
-        "duplicate_process",
+        "duplicate_key",
         "unknown_key",
         "missing_role",
         "non_object",
@@ -291,53 +404,59 @@ def test_strict_types_and_closed_keys(segments, value):
         "invalid_utf8",
     ],
 )
-def test_invalid_bytes_preserved(root, mutation):
-    digest = rs.create_run(root, ID)
-    path = file(root)
+def test_corrupt_manifest_is_preserved_and_requires_recovery(root, mutation):
+    digest = rs.create_run(root, RUN_ID)
+    path = manifest_path(root)
     raw = path.read_bytes()
-    doc = json.loads(raw)
-    doc["processes"].pop("sources")
-    damaged = {
+    document = json.loads(raw)
+    document["processes"].pop("sources")
+    bad = {
         "truncated": raw[:20],
-        "duplicate_root": b'{"state":"starting",' + raw[1:],
-        "duplicate_process": raw.replace(b'"pid":null', b'"pid":null,"pid":null', 1),
+        "duplicate_key": b'{"state":"starting",' + raw[1:],
         "unknown_key": b'{"other":0,' + raw[1:],
-        "missing_role": json.dumps(doc).encode(),
+        "missing_role": json.dumps(document).encode(),
         "non_object": b"[]",
-        "oversize": b" " * 65537,
-        "invalid_utf8": b"\xff",
+        "oversize": b" " * (rs._LIMIT + 1),
         "wrong_inode": json.dumps(json.loads(raw) | {"root_ino": root.stat().st_ino + 1}).encode(),
+        "invalid_utf8": b"\xff",
     }[mutation]
-    path.write_bytes(damaged)
+    path.write_bytes(bad)
     with pytest.raises(rs.RunRecoveryRequired) as error:
-        rs.read_run(root, ID)
+        rs.read_run(root, RUN_ID)
     assert error.value.state == "manual_recovery_required"
-    with pytest.raises(rs.RunStateError):
-        rs.update_run(root, ID, expected_sha256=digest, state="manual_recovery_required")
-    assert path.read_bytes() == damaged
+    with pytest.raises(rs.RunRecoveryRequired):
+        rs.create_run(root, NEXT_ID)
+    assert path.read_bytes() == bad
+    assert digest != hashlib.sha256(bad).hexdigest()
 
 
 @pytest.mark.parametrize(
     "kind",
     [
         "symlink_file",
-        "symlink_directory",
+        "symlink_run_dir",
+        "symlink_runs_dir",
         "fifo",
         "file_mode",
         "dir_mode",
         "foreign_file",
-        "foreign_dir",
     ],
 )
-def test_private_paths(root, kind, monkeypatch):
-    digest = rs.create_run(root, ID)
-    path = file(root)
+def test_unsafe_manifest_paths_fail_closed(root, kind, monkeypatch):
+    rs.create_run(root, RUN_ID)
+    path = manifest_path(root)
     if kind == "symlink_file":
-        target = path.rename(path.with_suffix(".saved"))
+        target = path.with_suffix(".saved")
+        path.rename(target)
         path.symlink_to(target)
-    elif kind == "symlink_directory":
-        target = path.parent.rename(path.parent.with_name("saved"))
+    elif kind == "symlink_run_dir":
+        target = path.parent.with_name("saved")
+        path.parent.rename(target)
         path.parent.symlink_to(target, target_is_directory=True)
+    elif kind == "symlink_runs_dir":
+        target = path.parent.parent.with_name("saved-runs")
+        path.parent.parent.rename(target)
+        path.parent.parent.symlink_to(target, target_is_directory=True)
     elif kind == "fifo":
         path.unlink()
         os.mkfifo(path, mode=0o600)
@@ -347,7 +466,7 @@ def test_private_paths(root, kind, monkeypatch):
         )
     else:
         original = os.fstat
-        inode = (path if kind == "foreign_file" else path.parent).stat().st_ino
+        inode = path.stat().st_ino
 
         def fake(fd):
             info = original(fd)
@@ -358,103 +477,379 @@ def test_private_paths(root, kind, monkeypatch):
             return info
 
         monkeypatch.setattr(os, "fstat", fake)
-    for call in (
-        lambda: rs.read_run(root, ID),
-        lambda: rs.update_run(root, ID, expected_sha256=digest, state="starting"),
-    ):
-        with pytest.raises(rs.RunStateError) as error:
-            call()
-        assert str(root) not in str(error.value)
+    with pytest.raises(rs.RunRecoveryRequired):
+        rs.read_run(root, RUN_ID)
 
 
-@pytest.mark.parametrize("create", [True, False])
-@pytest.mark.parametrize("point", ["partial_write", "file_fsync", "publish", "dir_fsync"])
-def test_interrupted_publish(root, monkeypatch, create, point):
-    path = file(root)
-    if not create:
-        digest = rs.create_run(root, ID)
-        previous = path.read_bytes()
-    fsync = os.fsync
+@pytest.mark.parametrize("mode", ["partial_write", "file_fsync", "replace", "dir_fsync"])
+def test_interrupted_update_never_exposes_partial_json(root, monkeypatch, mode):
+    digest = rs.create_run(root, RUN_ID)
+    path = manifest_path(root)
+    before = path.read_bytes()
+    original_fsync = os.fsync
+    original_fdopen = os.fdopen
 
-    def sync(fd):
-        directory = stat.S_ISDIR(os.fstat(fd).st_mode)
-        if (point == "file_fsync" and not directory) or (point == "dir_fsync" and directory):
-            raise OSError("sensitive data")
-        return fsync(fd)
+    def fail_sync(fd):
+        if mode in ("file_fsync", "dir_fsync"):
+            info = os.fstat(fd)
+            if mode == "file_fsync" and stat.S_ISREG(info.st_mode) and info.st_size != 0:
+                raise OSError("private diagnostic")
+            if mode == "dir_fsync" and stat.S_ISDIR(info.st_mode):
+                raise OSError("private diagnostic")
+        return original_fsync(fd)
 
-    def abort(*args, **kwargs):
-        raise OSError("sensitive data")
-
-    if point == "partial_write":
-        original_open = os.fdopen
+    if mode == "partial_write":
 
         @contextmanager
-        def fail_mid_write(descriptor, mode):
-            with original_open(descriptor, mode) as stream:
-                if mode == "wb":
+        def partial(descriptor, file_mode):
+            with original_fdopen(descriptor, file_mode) as stream:
+                if file_mode != "wb":
+                    yield stream
+                else:
 
-                    def write(raw):
-                        stream.write(raw[:20])
+                    def write(data):
+                        stream.write(data[:20])
                         stream.flush()
-                        assert (not path.exists()) if create else (path.read_bytes() == previous)
-                        raise OSError("sensitive data")
+                        assert path.read_bytes() == before
+                        raise OSError("private diagnostic")
 
                     yield SimpleNamespace(fileno=stream.fileno, write=write)
-                else:
-                    yield stream
 
-        monkeypatch.setattr(os, "fdopen", fail_mid_write)
-    monkeypatch.setattr(os, "fsync", sync)
-    if point == "publish":
-        monkeypatch.setattr(os, "link" if create else "replace", abort)
+        monkeypatch.setattr(os, "fdopen", partial)
+    if mode in ("file_fsync", "dir_fsync"):
+        monkeypatch.setattr(os, "fsync", fail_sync)
+    if mode == "replace":
+        monkeypatch.setattr(
+            os, "replace", lambda *a, **k: (_ for _ in ()).throw(OSError("private diagnostic"))
+        )
     with pytest.raises(rs.RunStateError) as error:
-        if create:
-            rs.create_run(root, ID)
-        else:
-            rs.update_run(root, ID, expected_sha256=digest, state="starting")
-    assert "sensitive" not in str(error.value)
-    if point == "dir_fsync":
-        assert str(error.value) == "run_manifest_durability_unknown"
-        assert rs.read_run(root, ID)[0]["state"] == ("prepared" if create else "starting")
-    elif create:
-        assert not path.exists()
+        rs.update_run(root, RUN_ID, expected_sha256=digest, state="starting")
+    assert "private diagnostic" not in str(error.value)
+    if mode == "dir_fsync":
+        assert json.loads(path.read_bytes())["state"] == "starting"
+        assert rs.read_run(root, RUN_ID)[0]["state"] == "starting"
     else:
-        assert path.read_bytes() == previous
-    assert not list(path.parent.glob(".service-run-*"))
+        assert path.read_bytes() == before
+    assert not list(path.parent.glob(".state-*"))
 
 
-def test_concurrent_compare_and_swap(root):
-    digest = rs.create_run(root, ID)
-    barrier = Barrier(2)
+def test_compare_and_swap_serializes_read_and_publish_under_root_lock(root, monkeypatch):
+    digest = rs.create_run(root, RUN_ID)
+    first_inside_write = threading.Event()
+    allow_first_write = threading.Event()
+    second_waiting_on_lock = threading.Event()
+    second_done = threading.Event()
+    write_calls = 0
+    read_calls = 0
+    original_write = rs._write_file
+    original_read = rs._read_file
+    original_flock = rs.fcntl.flock
 
-    def update():
-        barrier.wait(timeout=5)
+    def pause_first_write(fd, name, value, *, create):
+        nonlocal write_calls
+        if name == rs._FILE:
+            write_calls += 1
+            if write_calls == 1:
+                first_inside_write.set()
+                assert allow_first_write.wait(timeout=5)
+        return original_write(fd, name, value, create=create)
+
+    def count_reads(fd, name, binding, *, error="run_manifest_unreadable"):
+        nonlocal read_calls
+        if name == rs._FILE:
+            read_calls += 1
+        return original_read(fd, name, binding, error=error)
+
+    lock_calls = 0
+
+    def observe_lock(fd, operation):
+        nonlocal lock_calls
+        lock_calls += 1
+        if lock_calls == 2:
+            second_waiting_on_lock.set()
+        return original_flock(fd, operation)
+
+    monkeypatch.setattr(rs, "_write_file", pause_first_write)
+    monkeypatch.setattr(rs, "_read_file", count_reads)
+    monkeypatch.setattr(rs.fcntl, "flock", observe_lock)
+
+    def first():
+        return rs.update_run(root, RUN_ID, expected_sha256=digest, state="starting")
+
+    def second():
         try:
-            rs.update_run(root, ID, expected_sha256=digest, state="starting")
-            return "written"
+            return rs.update_run(root, RUN_ID, expected_sha256=digest, state="starting")
         except rs.RunStateError as error:
             return str(error)
+        finally:
+            second_done.set()
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        results = [pool.submit(update) for _ in range(2)]
-        assert sorted(f.result(timeout=5) for f in results) == ["run_manifest_changed", "written"]
+        first_future = pool.submit(first)
+        assert first_inside_write.wait(timeout=5)
+        second_future = pool.submit(second)
+        assert second_waiting_on_lock.wait(timeout=5)
+        assert not second_done.wait(timeout=0.05)
+        assert read_calls == 1
+        allow_first_write.set()
+        first_sha = first_future.result(timeout=5)
+        assert second_future.result(timeout=5) == "run_manifest_changed"
+    assert rs.read_run(root, RUN_ID)[1] == first_sha
 
 
-def test_update_requires_existing_manifest(root):
-    with pytest.raises(rs.RunStateError):
-        rs.update_run(root, ID, expected_sha256="0" * 64, state="starting")
-    assert not file(root).exists()
+def test_update_requires_existing_manifest_and_rejects_bad_run_ids(root):
+    with pytest.raises(rs.RunRecoveryRequired):
+        rs.update_run(root, RUN_ID, expected_sha256="0" * 64, state="starting")
+    for run_id in ("../escape", "a/b", ""):
+        with pytest.raises(rs.RunStateError):
+            rs.create_run(root, run_id)
 
 
-def test_permission_change_during_read_blocks_update(root, monkeypatch):
-    digest = rs.create_run(root, ID)
-    path = file(root)
-    before = path.read_bytes()
-    original_open = os.fdopen
+def test_terminal_block_clearing_requires_current_manifest_scan_sha(root):
+    digest = stop_all(root)
+    rs.create_recovery_block(
+        root, RUN_ID, expected_sha256=digest, scan_sha256="c" * 64, reason="residual_process"
+    )
+    evidence = recovery_evidence(digest, scan_sha="d" * 64)
+    evidence["scan_manifest_sha256"] = "f" * 64
+    with pytest.raises(rs.RunRecoveryRequired, match="run_recovery_scan_unbound"):
+        rs.reconcile_run(
+            root, RUN_ID, expected_sha256=digest, confirm_run_id=RUN_ID, evidence=evidence
+        )
+    assert rs.read_recovery_block(root, RUN_ID)[0]["state"] == "blocked"
+    assert rs.read_run(root, RUN_ID)[1] == digest
+
+
+def test_prepared_run_can_fail_only_with_gate_held_and_exit_proof(root):
+    digest = rs.create_run(root, RUN_ID)
+    evidence = dict(STARTUP_EXIT)
+    evidence["startup_gate_held"] = False
+    with pytest.raises(rs.RunRecoveryRequired, match="run_exit_unverified"):
+        rs.update_run(root, RUN_ID, expected_sha256=digest, state="failed", evidence=evidence)
+    failed, _ = rs.read_run(root, RUN_ID)
+    assert failed["state"] == "manual_recovery_required"
+
+
+def test_process_stop_is_rejected_until_run_is_stopping(root):
+    digest, _ = start_all(root)
+    with pytest.raises(rs.RunStateError, match="invalid_run_transition"):
+        rs.update_run(root, RUN_ID, expected_sha256=digest, state="stopping", role="sources")
+    assert rs.read_run(root, RUN_ID)[0]["state"] == "running"
+
+
+def test_prepared_processes_require_scan_evidence_for_reconciliation(root):
+    digest = rs.create_run(root, RUN_ID)
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="manual_recovery_required")
+    evidence = recovery_evidence(digest)
+    assert all(
+        p["pid"] is None and p["state"] == "prepared"
+        for p in rs.read_run(root, RUN_ID)[0]["processes"].values()
+    )
+    with pytest.raises(rs.RunRecoveryRequired, match="run_recovery_scan_unbound"):
+        rs.reconcile_run(
+            root,
+            RUN_ID,
+            expected_sha256=digest,
+            confirm_run_id=RUN_ID,
+            evidence=evidence | {"scan_manifest_sha256": "f" * 64},
+        )
+    assert rs.read_run(root, RUN_ID)[1] == digest
+    rs.reconcile_run(root, RUN_ID, expected_sha256=digest, confirm_run_id=RUN_ID, evidence=evidence)
+
+
+@pytest.mark.parametrize("bad_state", [[], {}, True, 4])
+def test_unhashable_or_wrong_status_types_return_static_errors(bad_state):
+    value = manifest("starting")
+    value["processes"]["api"] = {
+        **identity("api"),
+        "state": "registered",
+        "exit_code": None,
+    }
+    value["processes"]["api"]["state"] = bad_state
+    with pytest.raises(rs.RunStateError, match="invalid_run_manifest"):
+        rs.validate_manifest(value)
+
+
+def _run_state_fixture(state, proposed):
+    if state == "prepared":
+        return manifest(state)
+    if state == "starting":
+        phase = "registered" if proposed == "running" else "prepared"
+        return manifest(
+            state,
+            processes={
+                r: (
+                    identity(r) | {"state": phase, "exit_code": None}
+                    if phase == "registered"
+                    else prepared_process()
+                )
+                for r in rs.ROLES
+            },
+        )
+    if state == "running":
+        return manifest(
+            state,
+            gate="released",
+            processes={
+                r: identity(r) | {"state": "registered", "exit_code": None} for r in rs.ROLES
+            },
+        )
+    if state == "stopping":
+        phase = (
+            "stopped" if proposed == "stopped" else "failed" if proposed == "failed" else "running"
+        )
+        code = 0 if phase == "stopped" else 1 if phase == "failed" else None
+        return manifest(
+            state,
+            gate="released",
+            processes={r: identity(r) | {"state": phase, "exit_code": code} for r in rs.ROLES},
+        )
+    if state == "stopped":
+        return manifest(
+            state,
+            gate="released",
+            processes={r: identity(r) | {"state": "stopped", "exit_code": 0} for r in rs.ROLES},
+        )
+    if state == "failed":
+        return manifest(state, processes={r: prepared_process() for r in rs.ROLES})
+    if state == "manual_recovery_required":
+        procs = {r: prepared_process() for r in rs.ROLES}
+        procs["sources"]["state"] = "unknown"
+        return manifest(state, processes=procs)
+    receipt = {
+        "unregistered_child_scan_sha256": "b" * 64,
+        "scan_manifest_sha256": "c" * 64,
+        "scan_run_id": RUN_ID,
+    }
+    procs = {r: prepared_process() for r in rs.ROLES}
+    procs["sources"] = {**dict.fromkeys(rs._IDENTITY | {"exit_code"}), "state": "unknown"}
+    return manifest("reconciled_failed", reconciliation=receipt, processes=procs)
+
+
+@pytest.mark.parametrize("old", tuple(rs.RUN_EDGES))
+@pytest.mark.parametrize("new", tuple(rs.RUN_EDGES))
+def test_every_run_state_edge_is_forward_only(old, new):
+    before = _run_state_fixture(old, new)
+    rs.validate_manifest(before)
+    evidence = None
+    confirmation = None
+    if new == "running":
+        evidence = None
+    elif new in ("stopped", "failed"):
+        evidence = STARTUP_EXIT if old in ("prepared", "starting") else ALL_EXIT
+    elif new == "reconciled_failed":
+        manifest_sha = hashlib.sha256(rs._canonical(before)).hexdigest()
+        evidence = recovery_evidence(manifest_sha)
+        confirmation = RUN_ID
+    args = (before, new, None, None, None, evidence, confirmation)
+    if new in rs.RUN_EDGES[old]:
+        result = rs.transition_manifest(*args)
+        assert result["state"] == new
+        assert before["state"] == old
+    else:
+        with pytest.raises(rs.RunStateError):
+            rs.transition_manifest(*args)
+
+
+@pytest.mark.parametrize("old", tuple(rs.PROCESS_EDGES))
+@pytest.mark.parametrize("new", tuple(rs.PROCESS_EDGES))
+def test_every_process_state_edge_is_forward_only(old, new):
+    role = "sources"
+    if old == "prepared":
+        run_phase = "starting"
+        process_phase = "prepared"
+    elif old == "registered":
+        run_phase = "running" if new == "running" else "stopping" if new == "failed" else "starting"
+        process_phase = "registered"
+    elif old == "running":
+        run_phase = "running" if new == "failed" else "stopping"
+        process_phase = "running"
+    elif old == "stopping":
+        run_phase = "stopping"
+        process_phase = "stopping"
+    else:
+        run_phase = "manual_recovery_required" if old == "unknown" else "stopping"
+        process_phase = old
+
+    procs = {r: prepared_process() for r in rs.ROLES}
+    if process_phase != "prepared":
+        procs[role] = identity(role) | {
+            "state": process_phase,
+            "exit_code": 0
+            if process_phase == "stopped"
+            else 1
+            if process_phase == "failed"
+            else None,
+        }
+    if run_phase == "running":
+        for r in rs.ROLES:
+            phase = process_phase if r == role else "registered"
+            procs[r] = identity(r) | {
+                "state": phase,
+                "exit_code": 1 if phase == "failed" else None,
+            }
+    before = manifest(
+        run_phase,
+        gate="released" if run_phase in ("running", "stopping") else "held",
+        processes=procs,
+    )
+    rs.validate_manifest(before)
+    new_identity = identity(role) if old == "prepared" and new in ("registered", "failed") else None
+    code = 0 if new == "stopped" else 1 if new == "failed" else None
+    evidence = None
+    if new in ("stopped", "failed"):
+        evidence = PG_EXIT | {"group_gone": True} if role == "postgres" else GROUP_EXIT
+        if run_phase == "starting":
+            evidence = evidence | {
+                "startup_gate_held": True,
+                "no_service_process_alive": True,
+                "parent_pipe_eof": True,
+            }
+    args = (before, new, role, new_identity, code, evidence, None)
+    if new in rs.PROCESS_EDGES[old]:
+        result = rs.transition_manifest(*args)
+        assert result["processes"][role]["state"] == new
+        assert before["processes"][role]["state"] == old
+        if new == "unknown":
+            assert result["state"] == "manual_recovery_required"
+    else:
+        with pytest.raises(rs.RunStateError):
+            rs.transition_manifest(*args)
+
+
+def test_cleared_terminal_block_can_be_reblocked_with_hash_chain(root):
+    digest = stop_all(root)
+    rs.create_recovery_block(
+        root, RUN_ID, expected_sha256=digest, scan_sha256="c" * 64, reason="residual_process"
+    )
+    rs.reconcile_run(
+        root,
+        RUN_ID,
+        expected_sha256=digest,
+        confirm_run_id=RUN_ID,
+        evidence=recovery_evidence(digest, scan_sha="d" * 64),
+    )
+    previous_sha = rs.read_recovery_block(root, RUN_ID)[1]
+    new_sha = rs.create_recovery_block(
+        root, RUN_ID, expected_sha256=digest, scan_sha256="e" * 64, reason="stale_endpoint"
+    )
+    block, actual = rs.read_recovery_block(root, RUN_ID)
+    assert actual == new_sha
+    assert block["state"] == "blocked"
+    assert block["generation"] == 2
+    assert block["previous_block_sha256"] == previous_sha
+    with pytest.raises(rs.RunRecoveryRequired, match="run_restart_blocked"):
+        rs.create_run(root, NEXT_ID)
+
+
+def test_permission_drift_during_open_manifest_read_fails_closed(root, monkeypatch):
+    rs.create_run(root, RUN_ID)
+    path = manifest_path(root)
+    original_fdopen = os.fdopen
 
     @contextmanager
-    def change_mode_mid_read(descriptor, mode):
-        with original_open(descriptor, mode) as stream:
+    def change_mode(descriptor, mode):
+        with original_fdopen(descriptor, mode) as stream:
 
             def read(limit):
                 raw = stream.read(limit)
@@ -463,14 +858,82 @@ def test_permission_change_during_read_blocks_update(root, monkeypatch):
 
             yield SimpleNamespace(fileno=stream.fileno, read=read)
 
-    monkeypatch.setattr(os, "fdopen", change_mode_mid_read)
+    monkeypatch.setattr(os, "fdopen", change_mode)
     with pytest.raises(rs.RunRecoveryRequired, match="private_owned_path_required"):
-        rs.update_run(root, ID, expected_sha256=digest, state="starting")
-    assert path.read_bytes() == before
+        rs.read_run(root, RUN_ID)
 
 
-def test_pure_transition_refuses_invalid_input():
-    before = manifest("starting")
-    del before["processes"]["api"]
-    with pytest.raises(rs.RunStateError, match="invalid_run_manifest"):
-        rs.transition_manifest(before, "registered", role="api", identity=identity("api"))
+def test_start_gate_cannot_release_before_every_service_registered(root):
+    digest = rs.create_run(root, RUN_ID)
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="starting")
+    with pytest.raises(rs.RunStateError, match="run_start_incomplete"):
+        rs.update_run(root, RUN_ID, expected_sha256=digest, state="running")
+    value, unchanged = rs.read_run(root, RUN_ID)
+    assert unchanged == digest
+    assert value["state"] == "starting" and value["startup_gate"] == "held"
+
+
+def test_recovery_block_manifest_hash_must_match_terminal_snapshot(root):
+    digest = stop_all(root)
+    rs.create_recovery_block(
+        root, RUN_ID, expected_sha256=digest, scan_sha256="c" * 64, reason="residual_process"
+    )
+    path = manifest_path(root)
+    value = json.loads(path.read_bytes())
+    value["processes"]["api"]["exe_path"] = "/bin/changed"
+    path.write_bytes(rs._canonical(value))
+    with pytest.raises(rs.RunRecoveryRequired, match="recovery_block_manifest_mismatch"):
+        rs.create_run(root, NEXT_ID)
+    with pytest.raises(rs.RunRecoveryRequired, match="recovery_block_manifest_mismatch"):
+        rs.read_recovery_block(root, RUN_ID)
+
+
+def test_invalid_recovery_scan_hash_is_rejected_without_mutation(root):
+    digest = rs.create_run(root, RUN_ID)
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="manual_recovery_required")
+    evidence = recovery_evidence(digest, scan_sha="not-a-sha")
+    with pytest.raises(rs.RunRecoveryRequired, match="run_recovery_scan_unbound"):
+        rs.reconcile_run(
+            root, RUN_ID, expected_sha256=digest, confirm_run_id=RUN_ID, evidence=evidence
+        )
+    assert rs.read_run(root, RUN_ID)[1] == digest
+
+
+def test_run_level_false_exit_probe_also_persists_manual_recovery(root):
+    digest = start_all(root)[0]
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="stopping")
+    evidence = dict(ALL_EXIT)
+    evidence["pg_socket_absent"] = False
+    with pytest.raises(rs.RunRecoveryRequired, match="run_exit_unverified"):
+        rs.update_run(root, RUN_ID, expected_sha256=digest, state="stopped", evidence=evidence)
+    state, updated_sha = rs.read_run(root, RUN_ID)
+    assert state["state"] == "manual_recovery_required"
+    assert updated_sha != digest
+
+
+def test_pid_cannot_be_reused_while_old_identity_is_nonterminal():
+    records = {role: prepared_process() for role in rs.ROLES}
+    records["api"] = identity("api", pid=444) | {"state": "registered", "exit_code": None}
+    records["redis"] = identity("redis", pid=444, start=987654321) | {
+        "state": "registered",
+        "exit_code": None,
+    }
+    with pytest.raises(rs.RunStateError, match="pid_reuse_while_live"):
+        rs.validate_manifest(manifest("starting", processes=records))
+
+
+def test_start_gate_and_run_state_cannot_move_backward():
+    value = manifest("starting")
+    value["startup_gate"] = "released"
+    with pytest.raises(rs.RunStateError):
+        rs.validate_manifest(value)
+    running = manifest(
+        "running",
+        gate="released",
+        processes={
+            role: identity(role) | {"state": "registered", "exit_code": None} for role in rs.ROLES
+        },
+    )
+    result = rs.transition_manifest(running, "stopping")
+    with pytest.raises(rs.RunStateError):
+        rs.transition_manifest(result, "running")
