@@ -142,9 +142,9 @@ def read_json(path):
     return parse_json(read_private(path))
 
 
-def write_new(path, value):
+def write_new(path, value, *, limit=2 * 1024**2):
     raw = json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2).encode() + b"\n"
-    if len(raw) > 2 * 1024**2:
+    if len(raw) > limit:
         fail("private_file_limit")
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "wb") as stream:
@@ -645,12 +645,13 @@ def assert_source_runtime_stopped(spec, api_port):
             fail("source_runtime_not_stopped")
 
 
-def _source_preflight_snapshot(conn, expected_system_id):
+def _source_preflight_snapshot(conn, expected_system_id, *, read_only=True):
     from vka_core.embedding_eval import PROFILE
     from vka_core.recovery_audit import _ledger_checks, capture
     from vka_core.schema_upgrade import verify_source_database
 
-    conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+    transaction_mode = ", READ ONLY" if read_only else ", READ WRITE"
+    conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ" + transaction_mode)
     actual_system_id = str(
         conn.execute("SELECT system_identifier FROM pg_control_system()").fetchone()[0]
     )
@@ -729,18 +730,144 @@ def _source_preflight_snapshot(conn, expected_system_id):
     return profile, projection
 
 
-def _write_private_report(path, value):
+_SOURCE_REMOVAL_COLUMNS = (
+    "owner_id",
+    "scope_id",
+    "source_id",
+    "version_sha256",
+    "task_id",
+    "created_at",
+    "source_deleted",
+    "current_version_sha256",
+    "task_kind",
+    "task_state",
+    "task_attempts",
+    "task_deadline_at",
+    "import_job_exists",
+    "import_job_owner_id",
+    "import_job_scope_id",
+    "import_job_error_code",
+    "result_generation_id",
+    "result_index_revision",
+    "result_generation_owner_id",
+    "result_generation_scope_id",
+    "result_generation_profile_id",
+    "result_generation_state",
+    "result_generation_idempotency_key",
+    "scope_live_source_count",
+    "scope_active_generation_id",
+    "scope_active_generation_state",
+    "scope_active_generation_built_data_revision",
+    "scope_active_generation_profile_id",
+    "scope_index_revision",
+    "scope_data_revision",
+)
+
+
+def _rfc3339_utc(value):
+    if not isinstance(value, datetime) or value.tzinfo is None:
+        fail("source_removals_format")
+    return value.astimezone(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def _source_removal_rows(conn):
+    """Read a bounded, content-free source-removals projection."""
+    query = """
+        SELECT
+            r.owner_id,r.scope_id,r.source_id,r.version_sha256,r.task_id,r.created_at,
+            s.deleted,v.version_sha256,
+            t.kind,t.state,t.attempts,t.deadline_at,
+            (j.task_id IS NOT NULL),j.owner_id,j.scope_id,j.error_code,
+            j.result_generation_id,j.result_index_revision,
+            result_g.owner_id,result_g.scope_id,result_g.profile_id,result_g.state,
+            result_g.idempotency_key,
+            (SELECT count(*) FROM vka_vector.sources live
+             WHERE live.owner_id=r.owner_id AND live.scope_id=r.scope_id
+               AND NOT live.deleted AND live.current_version_id IS NOT NULL),
+            s_scope.active_generation_id,active_g.state,active_g.built_data_revision,
+            active_g.profile_id,s_scope.index_revision,s_scope.data_revision
+        FROM vka_queue.source_removals r
+        LEFT JOIN vka_vector.sources s
+          ON s.owner_id=r.owner_id AND s.scope_id=r.scope_id AND s.source_id=r.source_id
+        LEFT JOIN vka_vector.versions v ON v.version_id=s.current_version_id
+        LEFT JOIN vka_queue.tasks t ON t.id=r.task_id
+        LEFT JOIN vka_queue.import_jobs j ON j.task_id=r.task_id
+        LEFT JOIN vka_vector.generations result_g
+          ON result_g.generation_id=j.result_generation_id
+         AND result_g.owner_id=j.owner_id AND result_g.scope_id=j.scope_id
+        LEFT JOIN vka_vector.scopes s_scope
+          ON s_scope.owner_id=r.owner_id AND s_scope.scope_id=r.scope_id
+        LEFT JOIN vka_vector.generations active_g
+          ON active_g.generation_id=s_scope.active_generation_id
+         AND active_g.owner_id=s_scope.owner_id AND active_g.scope_id=s_scope.scope_id
+        WHERE r.owner_id='local'
+        ORDER BY r.owner_id,r.scope_id,r.source_id,r.version_sha256
+        LIMIT 10001
+    """
+    rows = []
+    with conn.cursor(name="source_removals_" + uuid4().hex) as cursor:
+        cursor.itersize = 500
+        cursor.execute(query)
+        for values in cursor:
+            if len(rows) == 10_000:
+                fail("source_removals_limit")
+            if len(values) != len(_SOURCE_REMOVAL_COLUMNS):
+                fail("source_removals_format")
+            row = dict(zip(_SOURCE_REMOVAL_COLUMNS, values, strict=True))
+            row["task_id"] = str(row["task_id"]) if row["task_id"] is not None else None
+            row["created_at_utc"] = _rfc3339_utc(row.pop("created_at"))
+            deadline = row.pop("task_deadline_at")
+            row["task_deadline_at_utc"] = _rfc3339_utc(deadline) if deadline is not None else None
+            for key in ("result_generation_id", "scope_active_generation_id"):
+                if row[key] is not None:
+                    row[key] = str(row[key])
+            rows.append(row)
+    return rows
+
+
+def _source_privacy_records(conn):
+    """Read the single privacy instance and bounded purge tombstones."""
+    instances = conn.execute(
+        "SELECT instance_id FROM vka_privacy.instance WHERE singleton IS TRUE LIMIT 2"
+    ).fetchall()
+    if len(instances) != 1:
+        fail("privacy_cleanup_binding_mismatch")
+    instance_id = str(instances[0][0])
+    purges = []
+    with conn.cursor(name="privacy_purges_" + uuid4().hex) as cursor:
+        cursor.itersize = 500
+        cursor.execute(
+            "SELECT owner_id,topic_id,request_key,purged_at FROM vka_privacy.topic_purges "
+            "ORDER BY owner_id,topic_id LIMIT 10001"
+        )
+        for owner_id, topic_id, request_key, purged_at in cursor:
+            if len(purges) == 10_000:
+                fail("privacy_cleanup_limit")
+            if not isinstance(purged_at, datetime) or purged_at.tzinfo is None:
+                fail("privacy_cleanup_format")
+            purges.append(
+                {
+                    "owner_id": owner_id,
+                    "topic_id": topic_id,
+                    "request_key": str(request_key),
+                    "purged_at": purged_at.astimezone(timezone.utc).isoformat(),
+                }
+            )
+    return instance_id, purges
+
+
+def _write_private_report(path, value, *, limit=2 * 1024**2):
     parent = path.parent
     if not parent.is_dir() or parent.is_symlink():
         fail("preflight_output_parent_invalid")
     encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2).encode() + b"\n"
-    if len(encoded) > 2 * 1024**2:
+    if len(encoded) > limit:
         fail("private_file_limit")
     temporary = parent / (".preflight-" + uuid4().hex)
     published_identity = None
     temp_info = None
     try:
-        write_new(temporary, value)
+        write_new(temporary, value, limit=limit)
         temp_info = temporary.stat(follow_symlinks=False)
         os.link(temporary, path, follow_symlinks=False)
         published_identity = (temp_info.st_dev, temp_info.st_ino)
@@ -778,6 +905,19 @@ def _write_private_report(path, value):
 
 
 def inspect_source(args):
+    if getattr(args, "prepare_cleanup", False):
+        if args.cleanup_file is not None or args.privacy_projection is not None:
+            fail("source_binding_mode_inputs_invalid")
+        return prepare_source_cleanup(args)
+    if getattr(args, "bind_backup", False):
+        return inspect_source_bind_backup(args)
+    if hasattr(args, "preflight") and not args.preflight:
+        fail("source_inspection_mode_required")
+    if hasattr(args, "preflight") and any(
+        getattr(args, name, None) is not None
+        for name in ("preflight_report", "manifest", "dump", "privacy_projection", "cleanup_file")
+    ):
+        fail("source_preflight_mode_inputs_invalid")
     from vka_core.schema_upgrade import source_postgres_spec, source_profile_sha256
 
     root, output = absolute(args.source_root), absolute(args.output)
@@ -837,6 +977,398 @@ def inspect_source(args):
             "backup_bound": False,
         }
         _write_private_report(output, report)
+    return {"status": report["status"], "report": str(output)}
+
+
+def _parse_aware_timestamp(value, code):
+    if type(value) is not str:
+        fail(code)
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (ValueError, OverflowError):
+        fail(code)
+    if parsed.tzinfo is None:
+        fail(code)
+    return parsed.astimezone(timezone.utc)
+
+
+def _require_timestamp_after(value, lower_bound, code):
+    timestamp = _parse_aware_timestamp(value, code)
+    if timestamp <= lower_bound.astimezone(timezone.utc):
+        fail(code)
+    return timestamp
+
+
+def _validate_preflight_binding(report, source, profile_sha256):
+    expected = {
+        "format",
+        "status",
+        "checked_at",
+        "source",
+        "profile_sha256",
+        "postgres_major",
+        "vector_extension",
+        "migration_schemas",
+        "other_clients",
+        "pending_source_removal_tasks",
+        "unresolved_billing_operations",
+        "ledger_issues",
+        "recovery_projection_sha256",
+        "backup_bound",
+    }
+    if (
+        type(report) is not dict
+        or set(report) != expected
+        or report["format"] != "vka-source-preflight-v1"
+        or report["status"] != "source_preflight_passed"
+        or report["backup_bound"] is not False
+        or report["profile_sha256"] != profile_sha256
+        or report["postgres_major"] != 17
+        or report["vector_extension"] != "0.8.6"
+        or type(report["migration_schemas"]) is not list
+        or report["other_clients"] != 0
+        or report["pending_source_removal_tasks"] != 0
+        or report["unresolved_billing_operations"] != 0
+        or report["ledger_issues"] != 0
+        or not isinstance(report["recovery_projection_sha256"], str)
+        or len(report["recovery_projection_sha256"]) != 64
+    ):
+        fail("source_preflight_report_invalid")
+    source_keys = {"root", "device", "inode", "system_id", "local_config_sha256"}
+    if type(report["source"]) is not dict or set(report["source"]) != source_keys:
+        fail("source_preflight_report_invalid")
+    expected_schemas = sorted(source["migrations"])
+    if report["migration_schemas"] != expected_schemas:
+        fail("source_preflight_report_invalid")
+    checked_at = _parse_aware_timestamp(report["checked_at"], "source_preflight_report_invalid")
+    actual_source = report["source"]
+    if (
+        actual_source["root"] != source["root"]
+        or type(actual_source["device"]) is not int
+        or type(actual_source["inode"]) is not int
+        or actual_source["device"] != source["device"]
+        or actual_source["inode"] != source["inode"]
+        or actual_source["system_id"] != source["system_id"]
+        or actual_source["local_config_sha256"] != source["local_config_sha256"]
+    ):
+        fail("source_preflight_report_binding_mismatch")
+    return checked_at
+
+
+def _inventory_sha256(value):
+    encoded = json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _source_backup_paths(args):
+    if any(getattr(args, name, None) is None for name in ("preflight_report", "manifest", "dump")):
+        fail("source_binding_inputs_required")
+    return [absolute(args.preflight_report), absolute(args.manifest), absolute(args.dump)]
+
+
+def _source_backup_inputs(args):
+    from vka_core.schema_upgrade import source_profile_sha256, verify_source_manifest
+
+    preflight_path, manifest_path, dump_path = _source_backup_paths(args)
+    preflight_bytes = read_private(preflight_path)
+    manifest_bytes = read_private(manifest_path, limit=16 * 1024**2)
+    dump_digest = sha_file(dump_path, limit=DUMP_LIMIT)
+    try:
+        preflight = parse_json(preflight_bytes)
+        manifest = parse_json(manifest_bytes)
+        validated_manifest = verify_source_manifest(manifest, dump_digest["sha256"])
+        profile_sha256 = source_profile_sha256()
+    except (KeyError, TypeError, ValueError):
+        fail("source_backup_manifest_rejected")
+    if len(manifest_bytes) > 16 * 1024**2:
+        fail("source_backup_manifest_limit")
+    return {
+        "paths": [preflight_path, manifest_path, dump_path],
+        "preflight_bytes": preflight_bytes,
+        "manifest_bytes": manifest_bytes,
+        "dump_digest": dump_digest,
+        "preflight": preflight,
+        "manifest": manifest,
+        "validated_manifest": validated_manifest,
+        "profile_sha256": profile_sha256,
+        "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+    }
+
+
+def _source_binding_identity(root):
+    from vka_core.schema_upgrade import source_postgres_spec
+
+    root_identity = root.stat()
+    config_bytes = read_private(root / "local.json")
+    config_digest = hashlib.sha256(config_bytes).hexdigest()
+    old_config = parse_json(config_bytes)
+    try:
+        spec = source_postgres_spec(old_config, str(root), os.getuid())
+        if spec["system_id"] != old_config["system_id"]:
+            fail("source_root_config_rejected")
+    except (KeyError, TypeError, ValueError) as exc:
+        fail(str(exc) if isinstance(exc, ValueError) else "source_root_config_rejected")
+    source_identity = {
+        "root": str(root),
+        "device": root_identity.st_dev,
+        "inode": root_identity.st_ino,
+        "system_id": spec["system_id"],
+        "local_config_sha256": config_digest,
+    }
+    return root_identity, config_digest, old_config, spec, source_identity
+
+
+def _validate_source_backup_inputs(inputs, source_identity):
+    manifest = inputs["manifest"]
+    preflight_checked_at = _validate_preflight_binding(
+        inputs["preflight"],
+        {"migrations": manifest["migrations"], **source_identity},
+        inputs["profile_sha256"],
+    )
+    manifest_snapshot_at = _parse_aware_timestamp(
+        manifest["snapshot_at"], "source_backup_manifest_rejected"
+    )
+    manifest_created_at = _parse_aware_timestamp(
+        manifest["created_at"], "source_backup_manifest_rejected"
+    )
+    if manifest_snapshot_at < preflight_checked_at or manifest_created_at < manifest_snapshot_at:
+        fail("source_backup_preflight_order_mismatch")
+    return manifest_created_at
+
+
+def _validate_source_unchanged(root, root_identity, config_digest, spec, pg_config):
+    current_root = root.stat()
+    current_config = read_private(root / "local.json")
+    if (
+        (root_identity.st_dev, root_identity.st_ino) != (current_root.st_dev, current_root.st_ino)
+        or hashlib.sha256(current_config).hexdigest() != config_digest
+        or pg_configuration(root) != pg_config
+    ):
+        fail("source_identity_changed_during_preflight")
+    _source_status_stopped(spec)
+    _source_socket_clean(spec)
+
+
+def prepare_source_cleanup(args):
+    """Create a privacy-manifest report so an operator can prepare cleanup input."""
+    from vka_core.migration_binding import build_privacy_manifests
+
+    root, output = absolute(args.source_root), absolute(args.output)
+    paths = _source_backup_paths(args)
+    if len(set(paths)) != len(paths) or output in paths:
+        fail("source_binding_path_conflict")
+    if any(path == root or root in path.parents for path in (*paths, output)):
+        fail("source_binding_files_must_be_outside_source")
+    if output.exists():
+        fail("preflight_output_exists")
+    if not output.parent.is_dir() or output.parent.is_symlink():
+        fail("preflight_output_parent_invalid")
+    inputs = _source_backup_inputs(args)
+
+    with locked(root):
+        root_identity, config_digest, old_config, spec, source_identity = _source_binding_identity(
+            root
+        )
+        manifest_created_at = _validate_source_backup_inputs(inputs, source_identity)
+        assert_source_runtime_stopped(spec, old_config["api_port"])
+        with source_database(spec, old_config["pg_config"]) as conn:
+            _source_preflight_snapshot(conn, spec["system_id"], read_only=True)
+            instance_id, purge_records = _source_privacy_records(conn)
+            other_clients = conn.execute(
+                "SELECT count(*) FROM pg_stat_activity "
+                "WHERE pid<>pg_backend_pid() AND backend_type='client backend'"
+            ).fetchone()[0]
+            if other_clients:
+                fail("source_database_clients_present")
+            try:
+                privacy_manifests = build_privacy_manifests(instance_id, purge_records)
+            except ValueError as exc:
+                fail(str(exc))
+        _validate_source_unchanged(
+            root, root_identity, config_digest, spec, old_config["pg_config"]
+        )
+        checked_at = datetime.now(timezone.utc).isoformat()
+        _require_timestamp_after(
+            checked_at, manifest_created_at, "source_backup_preflight_order_mismatch"
+        )
+        canonical = json.dumps(
+            privacy_manifests,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+        report = {
+            "format": "vka-privacy-cleanup-prep-v1",
+            "status": "privacy_cleanup_prepared",
+            "checked_at": checked_at,
+            "source": source_identity,
+            "profile_sha256": inputs["profile_sha256"],
+            "preflight_report_sha256": hashlib.sha256(inputs["preflight_bytes"]).hexdigest(),
+            "backup_manifest_sha256": inputs["manifest_sha256"],
+            "backup_dump_sha256": inputs["dump_digest"]["sha256"],
+            "privacy_manifests": privacy_manifests,
+            "privacy_projection_sha256": hashlib.sha256(canonical).hexdigest(),
+        }
+        _write_private_report(output, report, limit=2 * 1024**2)
+    return {"status": report["status"], "report": str(output)}
+
+
+def inspect_source_bind_backup(args):
+    from vka_core.migration_binding import (
+        build_privacy_manifests,
+        build_source_removals,
+        validate_backup_cleanup,
+        validate_privacy_projection,
+    )
+
+    root = absolute(args.source_root)
+    output = absolute(args.output)
+    base_paths = _source_backup_paths(args)
+    if getattr(args, "privacy_projection", None) is None:
+        fail("privacy_cleanup_missing")
+    privacy_path = absolute(args.privacy_projection)
+    cleanup_path = absolute(args.cleanup_file) if args.cleanup_file is not None else None
+    paths = [*base_paths, privacy_path]
+    if cleanup_path is not None:
+        paths.append(cleanup_path)
+    if len(set(paths)) != len(paths) or output in paths:
+        fail("source_binding_path_conflict")
+    if any(path == root or root in path.parents for path in (*paths, output)):
+        fail("source_binding_files_must_be_outside_source")
+    if output.exists():
+        fail("preflight_output_exists")
+    if not output.parent.is_dir() or output.parent.is_symlink():
+        fail("preflight_output_parent_invalid")
+    inputs = _source_backup_inputs(args)
+
+    privacy_bytes = read_private(privacy_path)
+    cleanup_bytes = (
+        read_private(cleanup_path, limit=16 * 1024**2) if cleanup_path is not None else None
+    )
+    cleanup_file_sha256 = (
+        hashlib.sha256(cleanup_bytes).hexdigest() if cleanup_bytes is not None else None
+    )
+
+    with locked(root):
+        root_identity, config_digest, old_config, spec, source_identity = _source_binding_identity(
+            root
+        )
+        manifest_created_at = _validate_source_backup_inputs(inputs, source_identity)
+
+        assert_source_runtime_stopped(spec, old_config["api_port"])
+        with source_database(spec, old_config["pg_config"]) as conn:
+            _, recovery_projection = _source_preflight_snapshot(
+                conn, spec["system_id"], read_only=False
+            )
+            current_inventory = inventory(conn, lock=True)
+            if current_inventory != inputs["manifest"]["inventory"]:
+                fail("source_removals_projection_mismatch")
+            source_removal_rows = _source_removal_rows(conn)
+            instance_id, purge_records = _source_privacy_records(conn)
+            bindings = {
+                "instance_id": instance_id,
+                "source_system_id": spec["system_id"],
+                "backup_manifest_sha256": inputs["manifest_sha256"],
+                "backup_dump_sha256": inputs["dump_digest"]["sha256"],
+            }
+            try:
+                source_removals = build_source_removals(source_removal_rows, bindings)
+                privacy_manifests = build_privacy_manifests(instance_id, purge_records)
+            except ValueError as exc:
+                fail(str(exc))
+            prep_bindings = {
+                "source": source_identity,
+                "profile_sha256": inputs["profile_sha256"],
+                "preflight_report_sha256": hashlib.sha256(inputs["preflight_bytes"]).hexdigest(),
+                "backup_manifest_sha256": inputs["manifest_sha256"],
+                "backup_dump_sha256": inputs["dump_digest"]["sha256"],
+            }
+            try:
+                verified_privacy = validate_privacy_projection(
+                    privacy_bytes, privacy_manifests, prep_bindings
+                )
+            except ValueError as exc:
+                fail(str(exc))
+            prep_report = verified_privacy["prep_report"]
+            prep_checked_at = _require_timestamp_after(
+                prep_report["checked_at"],
+                manifest_created_at,
+                "source_backup_preflight_order_mismatch",
+            )
+            if cleanup_bytes is None:
+                if privacy_manifests:
+                    fail("privacy_cleanup_missing")
+                cleanup_result = {
+                    "status": "not_required",
+                    "raw_sha256": None,
+                    "canonical_sha256": None,
+                    "topic_count": 0,
+                    "copy_count": 0,
+                }
+            else:
+                try:
+                    validated_cleanup = validate_backup_cleanup(
+                        cleanup_bytes, privacy_manifests, bindings
+                    )
+                except ValueError as exc:
+                    fail(str(exc))
+                cleanup_result = {
+                    "status": "validated",
+                    "raw_sha256": validated_cleanup["cleanup_bytes_sha256"],
+                    "canonical_sha256": validated_cleanup["cleanup_canonical_sha256"],
+                    "topic_count": validated_cleanup["topic_count"],
+                    "copy_count": validated_cleanup["copy_count"],
+                }
+            other_clients = conn.execute(
+                "SELECT count(*) FROM pg_stat_activity "
+                "WHERE pid<>pg_backend_pid() AND backend_type='client backend'"
+            ).fetchone()[0]
+            if other_clients:
+                fail("source_database_clients_present")
+
+        _validate_source_unchanged(
+            root, root_identity, config_digest, spec, old_config["pg_config"]
+        )
+        bind_checked_at = datetime.now(timezone.utc).isoformat()
+        _require_timestamp_after(
+            bind_checked_at, prep_checked_at, "privacy_cleanup_binding_mismatch"
+        )
+        report = {
+            "format": "vka-source-backup-binding-v1",
+            "status": "source_backup_bound",
+            "checked_at": bind_checked_at,
+            "source": source_identity,
+            "profile_sha256": inputs["profile_sha256"],
+            "preflight_report_sha256": hashlib.sha256(inputs["preflight_bytes"]).hexdigest(),
+            "backup": {
+                "manifest_sha256": bindings["backup_manifest_sha256"],
+                "dump_sha256": inputs["dump_digest"]["sha256"],
+                "dump_bytes": inputs["dump_digest"]["bytes"],
+                "package_version": inputs["validated_manifest"]["package_version"],
+                "snapshot_at": inputs["manifest"]["snapshot_at"],
+                "inventory_sha256": _inventory_sha256(current_inventory),
+                "inventory_verified": True,
+                "catalog": current_inventory["__catalog__"],
+            },
+            "privacy_projection": {
+                "report_sha256": verified_privacy["prep_report_bytes_sha256"],
+                "projection_sha256": verified_privacy["privacy_projection_sha256"],
+                "topic_count": len(privacy_manifests),
+            },
+            "recovery_projection_sha256": recovery_projection["sha256"],
+            "source_removals": source_removals,
+            "privacy_manifests": privacy_manifests,
+            "backup_cleanup": cleanup_result,
+            "cleanup_file_sha256": cleanup_file_sha256,
+        }
+        _write_private_report(output, report, limit=40 * 1024**2)
     return {"status": report["status"], "report": str(output)}
 
 
@@ -1687,8 +2219,16 @@ def main(argv=None):
     upgrade.add_argument("--acknowledge-version-change", action="store_true")
     upgrade.add_argument("--web-dist", type=Path)
     source_check = commands.add_parser("inspect-source", allow_abbrev=False)
-    source_check.add_argument("--preflight", action="store_true", required=True)
+    source_modes = source_check.add_mutually_exclusive_group(required=True)
+    source_modes.add_argument("--preflight", action="store_true")
+    source_modes.add_argument("--prepare-cleanup", action="store_true")
+    source_modes.add_argument("--bind-backup", action="store_true")
     source_check.add_argument("--source-root", type=Path, required=True)
+    source_check.add_argument("--preflight-report", type=Path)
+    source_check.add_argument("--manifest", type=Path)
+    source_check.add_argument("--dump", type=Path)
+    source_check.add_argument("--privacy-projection", type=Path)
+    source_check.add_argument("--cleanup-file", type=Path)
     source_check.add_argument("--output", type=Path, required=True)
     export_audit = commands.add_parser("export-recovery-state", allow_abbrev=False)
     export_audit.add_argument("--root", type=Path, required=True)

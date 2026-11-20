@@ -3,6 +3,7 @@ import importlib.util
 import json
 import os
 import stat
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -313,3 +314,293 @@ def test_inspect_source_cli_requires_explicit_preflight_flag():
         local.main(
             ["inspect-source", "--source-root", "/tmp/source", "--output", "/tmp/report.json"]
         )
+
+
+def test_source_preflight_snapshot_requests_explicit_read_write_for_legacy_catalog(monkeypatch):
+    monkeypatch.setattr(
+        schema_upgrade,
+        "verify_source_database",
+        lambda conn: {
+            "postgres_major": 17,
+            "vector_version": "0.8.6",
+            "migrations": schema_upgrade.load_source_profile()["migrations"],
+        },
+    )
+    monkeypatch.setattr(
+        recovery_audit,
+        "capture",
+        lambda conn, owner_id: {"sha256": HASH, "tables": {"operations": []}},
+    )
+    monkeypatch.setattr(recovery_audit, "_ledger_checks", lambda tables: [])
+    connection = _Connection(clients=(0, 0))
+    local._source_preflight_snapshot(connection, "123456789", read_only=False)
+
+    assert connection.statements[0][0] == (
+        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ WRITE"
+    )
+
+
+def test_b3_timestamp_order_rejects_equal_and_accepts_later():
+    created_at = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
+
+    with pytest.raises(local.LocalError, match="privacy_cleanup_binding_mismatch"):
+        local._require_timestamp_after(
+            created_at.isoformat(), created_at, "privacy_cleanup_binding_mismatch"
+        )
+
+    later = created_at + timedelta(microseconds=1)
+    assert (
+        local._require_timestamp_after(
+            later.isoformat(), created_at, "privacy_cleanup_binding_mismatch"
+        )
+        == later
+    )
+
+
+def test_prepare_cleanup_emits_bound_private_projection(tmp_path, monkeypatch):
+    from vka_core.migration_binding import validate_privacy_projection
+
+    root, config = _root(tmp_path)
+    source = {
+        "root": str(root),
+        "device": root.stat().st_dev,
+        "inode": root.stat().st_ino,
+        "system_id": "123456789",
+        "local_config_sha256": local.hashlib.sha256((root / "local.json").read_bytes()).hexdigest(),
+    }
+    spec = {
+        "root": str(root),
+        "pgdata": str(root / "pgdata"),
+        "socket_dir": str(root / "socket"),
+        "pg_bin": config["pg_bin"],
+        "system_id": "123456789",
+    }
+    fake_inputs = {
+        "paths": [tmp_path / "preflight.json", tmp_path / "manifest.json", tmp_path / "dump"],
+        "preflight_bytes": b"preflight",
+        "manifest_sha256": "b" * 64,
+        "dump_digest": {"sha256": "c" * 64, "bytes": 12},
+        "profile_sha256": "d" * 64,
+    }
+    for path in fake_inputs["paths"]:
+        path.touch(mode=0o600)
+    manifest_snapshot_at = local.datetime(2020, 1, 1, tzinfo=local.timezone.utc)
+    monkeypatch.setattr(local, "_source_backup_inputs", lambda args: fake_inputs)
+    monkeypatch.setattr(
+        local,
+        "_source_binding_identity",
+        lambda ignored: (root.stat(), "e" * 64, config, spec, source),
+    )
+    monkeypatch.setattr(
+        local, "_validate_source_backup_inputs", lambda inputs, identity: manifest_snapshot_at
+    )
+    monkeypatch.setattr(local, "assert_source_runtime_stopped", lambda *args: None)
+    monkeypatch.setattr(local, "_validate_source_unchanged", lambda *args: None)
+
+    connections = []
+
+    class Connection:
+        def __init__(self):
+            self.client_checks = 0
+
+        def execute(self, statement):
+            assert "pg_stat_activity" in statement
+            self.client_checks += 1
+            return SimpleNamespace(fetchone=lambda: (0,))
+
+    @contextlib.contextmanager
+    def source_database(ignored_spec, ignored_config):
+        conn = Connection()
+        connections.append(conn)
+        yield conn
+
+    monkeypatch.setattr(local, "source_database", source_database)
+
+    def source_preflight(conn, system_id, *, read_only):
+        assert read_only is True
+        assert conn.execute("SELECT count(*) FROM pg_stat_activity").fetchone()[0] == 0
+        return None, None
+
+    monkeypatch.setattr(local, "_source_preflight_snapshot", source_preflight)
+    monkeypatch.setattr(
+        local,
+        "_source_privacy_records",
+        lambda conn: ("123e4567-e89b-12d3-a456-426614174000", []),
+    )
+    output = tmp_path / "privacy-prep.json"
+    args = SimpleNamespace(
+        source_root=root,
+        output=output,
+        preflight_report=fake_inputs["paths"][0],
+        manifest=fake_inputs["paths"][1],
+        dump=fake_inputs["paths"][2],
+        privacy_projection=None,
+        cleanup_file=None,
+        prepare_cleanup=True,
+        bind_backup=False,
+        preflight=False,
+    )
+
+    result = local.inspect_source(args)
+
+    raw = output.read_bytes()
+    assert result == {"status": "privacy_cleanup_prepared", "report": str(output)}
+    assert connections[0].client_checks == 2
+    assert output.stat().st_mode & 0o777 == 0o600
+    checked = validate_privacy_projection(
+        raw,
+        [],
+        {
+            "source": source,
+            "profile_sha256": fake_inputs["profile_sha256"],
+            "preflight_report_sha256": local.hashlib.sha256(b"preflight").hexdigest(),
+            "backup_manifest_sha256": fake_inputs["manifest_sha256"],
+            "backup_dump_sha256": fake_inputs["dump_digest"]["sha256"],
+        },
+    )
+    assert checked["privacy_projection_sha256"] == local.hashlib.sha256(b"[]").hexdigest()
+
+
+def test_prepare_cleanup_rejects_in_root_inputs_before_read(tmp_path, monkeypatch):
+    root, _ = _root(tmp_path)
+    monkeypatch.setattr(
+        local,
+        "read_private",
+        lambda *args, **kwargs: pytest.fail("must reject path before reading"),
+    )
+    args = SimpleNamespace(
+        source_root=root,
+        output=tmp_path / "privacy-prep.json",
+        preflight_report=root / "preflight.json",
+        manifest=tmp_path / "manifest.json",
+        dump=tmp_path / "dump",
+        privacy_projection=None,
+        cleanup_file=None,
+    )
+
+    with pytest.raises(local.LocalError, match="source_binding_files_must_be_outside_source"):
+        local.prepare_source_cleanup(args)
+
+
+def test_bind_backup_revalidates_prep_projection_and_emits_binding(tmp_path, monkeypatch):
+    root, config = _root(tmp_path)
+    source = {
+        "root": str(root),
+        "device": root.stat().st_dev,
+        "inode": root.stat().st_ino,
+        "system_id": "123456789",
+        "local_config_sha256": local.hashlib.sha256((root / "local.json").read_bytes()).hexdigest(),
+    }
+    spec = {
+        "root": str(root),
+        "pgdata": str(root / "pgdata"),
+        "socket_dir": str(root / "socket"),
+        "pg_bin": config["pg_bin"],
+        "system_id": "123456789",
+    }
+    paths = [tmp_path / "preflight.json", tmp_path / "manifest.json", tmp_path / "dump"]
+    for path in paths:
+        path.touch(mode=0o600)
+    manifest_inventory = {
+        "synthetic": {"rows": 0, "sha256": "a" * 64},
+        "__catalog__": {"sha256": "f" * 64},
+    }
+    inputs = {
+        "paths": paths,
+        "preflight_bytes": b"preflight",
+        "manifest_bytes": b"manifest",
+        "manifest_sha256": "b" * 64,
+        "dump_digest": {"sha256": "c" * 64, "bytes": 12},
+        "profile_sha256": "d" * 64,
+        "manifest": {
+            "created_at": "2020-01-01T00:00:00+00:00",
+            "snapshot_at": "2020-01-01T00:00:00+00:00",
+            "inventory": manifest_inventory,
+        },
+        "validated_manifest": {"package_version": "0.37.0"},
+    }
+    monkeypatch.setattr(local, "_source_backup_inputs", lambda args: inputs)
+    monkeypatch.setattr(
+        local,
+        "_source_binding_identity",
+        lambda ignored: (
+            root.stat(),
+            source["local_config_sha256"],
+            config,
+            spec,
+            source,
+        ),
+    )
+    monkeypatch.setattr(
+        local,
+        "_validate_source_backup_inputs",
+        lambda ignored_inputs, ignored_source: datetime(2020, 1, 1, tzinfo=timezone.utc),
+    )
+    monkeypatch.setattr(local, "assert_source_runtime_stopped", lambda *args: None)
+    monkeypatch.setattr(local, "_validate_source_unchanged", lambda *args: None)
+    monkeypatch.setattr(
+        local,
+        "_source_preflight_snapshot",
+        lambda conn, system_id, read_only: (None, {"sha256": "e" * 64}),
+    )
+    monkeypatch.setattr(
+        local,
+        "inventory",
+        lambda conn, lock: manifest_inventory if lock else pytest.fail("inventory lock required"),
+    )
+    monkeypatch.setattr(local, "_source_removal_rows", lambda conn: [])
+    monkeypatch.setattr(
+        local,
+        "_source_privacy_records",
+        lambda conn: ("123e4567-e89b-12d3-a456-426614174000", []),
+    )
+
+    @contextlib.contextmanager
+    def source_database(ignored_spec, ignored_config):
+        class Connection:
+            def execute(self, statement):
+                assert "pg_stat_activity" in statement
+                return SimpleNamespace(fetchone=lambda: (0,))
+
+        yield Connection()
+
+    monkeypatch.setattr(local, "source_database", source_database)
+    prep_report = {
+        "format": "vka-privacy-cleanup-prep-v1",
+        "status": "privacy_cleanup_prepared",
+        "checked_at": (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat(),
+        "source": source,
+        "profile_sha256": inputs["profile_sha256"],
+        "preflight_report_sha256": local.hashlib.sha256(b"preflight").hexdigest(),
+        "backup_manifest_sha256": inputs["manifest_sha256"],
+        "backup_dump_sha256": inputs["dump_digest"]["sha256"],
+        "privacy_manifests": [],
+        "privacy_projection_sha256": local.hashlib.sha256(b"[]").hexdigest(),
+    }
+    privacy_path = tmp_path / "privacy-prep.json"
+    privacy_path.write_text(json.dumps(prep_report), encoding="utf-8")
+    os.chmod(privacy_path, 0o600)
+    output = tmp_path / "binding.json"
+    args = SimpleNamespace(
+        source_root=root,
+        output=output,
+        preflight_report=paths[0],
+        manifest=paths[1],
+        dump=paths[2],
+        privacy_projection=privacy_path,
+        cleanup_file=None,
+        prepare_cleanup=False,
+        bind_backup=True,
+        preflight=False,
+    )
+
+    result = local.inspect_source(args)
+
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert result == {"status": "source_backup_bound", "report": str(output)}
+    assert report["privacy_projection"] == {
+        "report_sha256": local.hashlib.sha256(privacy_path.read_bytes()).hexdigest(),
+        "projection_sha256": local.hashlib.sha256(b"[]").hexdigest(),
+        "topic_count": 0,
+    }
+    assert report["backup_cleanup"]["status"] == "not_required"

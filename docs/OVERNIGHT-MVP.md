@@ -28,7 +28,7 @@
 |DEV039 两来源分歧|回答附两个当前版本的可定位引文，历史、快照和文本事件一致|合成资料经过一次实际本机数据库和网络 API 验收。真实模型冲突识别与过时、部分可答情形待评测|
 |DEV040 分歧证据定向补采|从当前两条分歧引文生成两项可选核对问题，复核后转手动补采草稿|本机固定规则覆盖生效日期与适用范围，用户填写网址后确认。开放语义规划、多轮研究待开发|
 |DEV041 持久关系事实|关系事实随PG索引代次存储；实体查询不扫描64片段；对失效来源做当前版本过滤|546定向Python、2隔离PG、27前端用例与静态独立复核通过。0.38.0本机运行器限定新数据根，旧根跨schema迁移/回退仍是M1/M9阻塞项|
-|当前 P1：DEV042 v0.20 实现中|B2 92项相关测试通过并签收；A经Hegel签收，35项单测+10项PG17用例为作者报告；F1 175项并经Linnaeus静态签收建议，尚未接线；C1 b19f762经Franklin静态签收，G阶段PG17集成待做|B3已明确FORMAT3旧catalog摘要由固定旧快照器回滚事务核对，C1继续作为纯SELECT迁移前后比较器；cleanup参数与摘要绑定已定。下一步B3实现，之后C目标恢复。仅隔离合成数据；尚未迁移或接触真实数据根。
+|当前 P1：DEV042 v0.26 实现中|B2 92项相关测试通过并签收；A经Hegel签收，35项单测+10项PG17用例为作者报告；F1 175项并经Linnaeus静态签收建议，尚未接线；C1 b19f762经Franklin静态签收，G阶段PG17集成待做|B3a/B3b CLI与投影实现完成；5项定向mock/事务测试及Ruff/format/diff通过，Mill和Franklin独立静态复核均P0–P3=0并签收。B3显式RR/READ WRITE，Q/R时间戳严格递增；旧FORMAT3 fingerprint由固定helper force_rollback核对。源漂移阻断C阶段verified/activation，目标保持held；C1纯SELECT负责source-vs-target比较。未连接PG17，下一切片C恢复新目标。
 |后续开发切片|DEV042通过设计复核并实现迁移与激活门禁；再按需求页缺口排搜索发现/语义研究|全量事实核验、费用/删除尾账、授权和用户明确放行；激活后拒绝自动回退；不能以通用upgrade-restore或源码revert代替|
 |下一关：用户试用|按FIRST-TRIAL操作M1–M9，提交实际发现后按影响修复|不预填用户结果、不以持续重复测试替代使用；真实模型配置/外发数值授权与质量另行进入|
 |最终 M1–M9|新安装启动→建主题→采集→问答/追问→补采→纠错/删除→重启/恢复|全部需求矩阵有证据、无阻塞缺陷；真实模型质量与用户最终验收单列，未满足不标整体done|
@@ -106,3 +106,9 @@ flowchart LR
 |v4.7.0|2026-11-20|Codex + Ampere + Franklin|更新DEV042 v0.18：C1二修关闭旧投影问题但独立复核发现deparse GUC P2；加入固定GUC要求，将B3备份校验和源状态绑定置于C目标恢复之前。未执行迁移|
 |v4.8.0|2026-11-20|Codex + Ampere + Franklin|记录C1代码b19f762及8项作者测试，Franklin第三轮静态复核无发现并签收；B3备份校验/源状态绑定为下一开发切片。未执行PG17端到端迁移|
 |v4.9.0|2026-11-20|Codex + Ampere + Franklin|记录B3目录摘要兼容边界、cleanup文件输入方式及null error_code语义；仅B3可用旧FORMAT3快照器回滚临时catalog对象，C1 comparator保持纯SELECT。开始B3实现，未运行迁移|
+|v4.10.0|2026-11-20|Codex + Franklin|明确B3复核0.37 FORMAT3旧catalog并产出源投影；C阶段独立使用C1纯SELECT对比源与新目标，两个catalog契约不混用。|
+|v4.11.0|2026-11-20|Codex + Ampere + Franklin|拆分B3a prepare-cleanup与B3b最终备份绑定，确保操作员可先获得每个purge manifest SHA；B3事务模式定为RR/READ WRITE，失败不发布报告。|
+|v4.12.0|2026-11-20|Codex + Ampere + Franklin|实现B3a/B3b CLI、privacy Q复核、inventory/catalog绑定和私有回执；3项定向mock/事务测试、Ruff/format/diff通过。最新静态复核待回，未连接PG17或迁移真实数据。|
+|v4.13.0|2026-11-20|Codex + Ampere + Mill + Franklin|按首轮审查补client末检、Q/R时序、Q/R字段契约及源漂移后的held门禁；4项定向mock/事务测试通过。Mill复核P0–P3=0，Franklin返修复核待回；未连接PG17或真实数据。|
+|v4.14.0|2026-11-20|Codex + Franklin|将Q/R时间戳检查改为严格递增，补相等时间戳拒绝回归；5项定向mock/事务测试通过。返修复核待回，未连接PG17或真实数据。|
+|v4.15.0|2026-11-20|Codex + Mill + Franklin|B3a/B3b实现完成并经Mill、Franklin静态签收（P0–P3=0）；5项定向mock/事务测试与Ruff/format/diff通过。PG17集成留在G，下一切片C恢复新目标。|
