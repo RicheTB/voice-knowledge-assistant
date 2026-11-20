@@ -6,7 +6,7 @@
 - F1 service-run持久状态模块由Turing修复活跃/unknown PGID唯一性和CAS并发测试同步点；175项模块测试通过，Linnaeus独立静态复核无发现并建议签收。模块尚未接入正式运行器。[DEV042](docs/tasks/DEV-042.md)
 - A `account-resume` 已由Cicero提交 `b09ad2c`、`d8444e0`、`a114d17` 并集成；Hegel第三轮静态复核P0–P3=0并签收。作者报告35项单测、10项隔离PG17用例通过；确定提交前后中断分类，不重放已提交操作。[DEV042](docs/tasks/DEV-042.md)
 - C1 只读catalog快照器提交`b19f762`：17节顺序及前15节PR40 legacy投影保持固定；调用方固定search_path、TimeZone、DateStyle、IntervalStyle，helper在任何section读取前只读校验。作者报告8项合成测试和Ruff/format/diff通过；Franklin第三轮静态复核无P0–P3并签收。真实PG17集成留在G阶段。[DEV042](docs/tasks/DEV-042.md)
-- B3 `inspect-source --bind-backup` 尚未实现。实施时先验证FORMAT3 manifest/dump、重算源inventory/catalog与备份精确相等，再生成绑定摘要的source-removals/privacy投影并校验cleanup文件；B3完成前不得进入新目标恢复C。[DEV042](docs/tasks/DEV-042.md)
+- B3 `inspect-source --bind-backup` 尚未实现。CLI将接收此前preflight报告、FORMAT3 manifest/dump及有purge时必需的`--cleanup-file`。为兼容旧manifest的不可逆catalog摘要，仅B3使用固定0.37快照器在force_rollback事务中核对；C1仍独占纯SELECT source-vs-target比较。B3完成前不得进入新目标恢复C。[DEV042](docs/tasks/DEV-042.md)
 
 ## 0.38.0 — 2026-11-20
 
