@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from psycopg import sql
 
+from vka_core.evidence_relations import MAX_EDGES
 from vka_core.vector_store import (
     MAX_CHUNKS,
     VectorError,
@@ -27,6 +28,10 @@ class IndexSnapshotChanged(VectorError):
 
 class RelationScopeLimit(VectorError):
     """The current visible topic exceeds the complete relation scan budget."""
+
+
+class RelationIndexNotReady(VectorError):
+    """The active generation predates persistent relation materialization."""
 
 
 class LexicalIndexNotReady(VectorError):
@@ -160,6 +165,8 @@ class IndexRepository(VectorRepository):
                 raise VectorError("generation is not an activation candidate")
             if generation["built_data_revision"] != state["data_revision"]:
                 raise VectorError("candidate data revision is stale; rebuild required")
+            if not generation.get("relations_ready", False):
+                raise RelationIndexNotReady("relation_index_not_ready")
             self._validate_candidate(conn, owner, scope, generation)
             previous = state["active_generation_id"]
             if previous is not None:
@@ -357,6 +364,71 @@ class IndexRepository(VectorRepository):
             if len(rows) > TOPIC_RELATION_CHUNKS:
                 raise RelationScopeLimit("relation_scope_limit")
             return [dict(row) for row in rows]
+
+    def read_entity_relation_rows(
+        self, owner_id, scope_id, lease_token, profile_id, entity, direction
+    ) -> list[dict]:
+        """Fetch indexed direct and adjacent facts from the exact current generation."""
+        owner, scope, profile = map(_identifier, (owner_id, scope_id, profile_id))
+        token = _generation_id(lease_token)
+        if direction not in {"outgoing", "incoming"}:
+            raise ValueError("invalid relation direction")
+        if not isinstance(entity, str) or not 1 <= len(entity) <= 64:
+            raise ValueError("invalid relation entity")
+        near_column, far_column = (
+            ("subject", "object") if direction == "outgoing" else ("object", "subject")
+        )
+        with self._transaction() as conn:
+            lease, _ = self._lock_current_snapshot(conn, owner, scope, token, profile)
+            generation = self._registered(conn, owner, scope, lease["generation_id"], profile)
+            if not generation.get("relations_ready", False):
+                raise RelationIndexNotReady("relation_index_not_ready")
+
+            def fetch(column, values, limit, exclude_column=None):
+                exclusion = (
+                    sql.SQL("AND f.{}<>%s ").format(sql.Identifier(exclude_column))
+                    if exclude_column
+                    else sql.SQL("")
+                )
+                params = [owner, scope, lease["generation_id"], values]
+                if exclude_column:
+                    params.append(entity)
+                params.append(limit)
+                statement = sql.SQL(
+                    "SELECT f.subject,f.predicate,f.object,f.chunk_id,f.source_id,"
+                    "f.version_sha256,f.start_offset AS start,f.end_offset AS end,f.quote,"
+                    "c.chunker_id AS evidence_chunker,c.ordinal AS evidence_ordinal,"
+                    "c.start_offset AS evidence_start,c.end_offset AS evidence_end,"
+                    "c.text AS evidence_text FROM vka_vector.relation_facts f "
+                    "JOIN vka_vector.chunks c ON c.chunk_id=f.chunk_id "
+                    "JOIN vka_vector.versions v ON v.owner_id=f.owner_id "
+                    "AND v.scope_id=f.scope_id AND v.source_id=f.source_id "
+                    "AND v.version_sha256=f.version_sha256 "
+                    "JOIN vka_vector.sources s ON s.owner_id=f.owner_id "
+                    "AND s.scope_id=f.scope_id AND s.source_id=f.source_id "
+                    "WHERE f.owner_id=%s AND f.scope_id=%s AND f.generation_id=%s "
+                    "AND NOT s.deleted AND s.current_version_id=v.version_id "
+                    "AND f.{}=ANY(%s::text[]) {} "
+                    'ORDER BY f.source_id COLLATE "C",f.start_offset,f.chunk_id COLLATE "C" '
+                    "LIMIT %s"
+                ).format(sql.Identifier(column), exclusion)
+                return conn.execute(statement, params).fetchall()
+
+            direct = fetch(near_column, [entity], MAX_EDGES + 1)
+            if len(direct) > MAX_EDGES:
+                self._lease(conn, owner, scope, token, profile)
+                return [dict(row) for row in direct]
+            if direct:
+                neighbors = list(
+                    dict.fromkeys(row["object"] if direction == "outgoing" else row["subject"]
+                                  for row in direct)
+                )
+                remaining = MAX_EDGES - len(direct)
+                extensions = fetch(near_column, neighbors, remaining + 1, far_column)
+            else:
+                extensions = []
+            self._lease(conn, owner, scope, token, profile)
+            return [dict(row) for row in (*direct, *extensions)]
 
     def resolve_current_snapshot(self, owner_id, scope_id, lease_token, profile_id, chunk_ids):
         """Revalidate the delivery snapshot and visible evidence under one scope lock.

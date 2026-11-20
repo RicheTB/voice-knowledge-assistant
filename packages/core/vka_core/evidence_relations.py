@@ -42,6 +42,11 @@ def _unique_declarations(rows):
             yield edge
 
 
+def extract_declarations(rows):
+    """Return stable, overlap-deduplicated facts ready for generation persistence."""
+    return list(_unique_declarations(rows))
+
+
 def relation_view(rows):
     bounded = list(islice(_unique_declarations(rows), MAX_EDGES + 1))
     edges, truncated = bounded[:MAX_EDGES], len(bounded) > MAX_EDGES
@@ -57,12 +62,17 @@ def relation_view(rows):
 
 def entity_view(rows, entity, direction):
     """Traverse declared edges from an exact entity. Give direct edges first claim on the limit."""
+    return entity_view_edges(_unique_declarations(rows), entity, direction)
+
+
+def entity_view_edges(rows, entity, direction):
+    """Project already parsed, overlap-deduplicated edges from bounded indexed candidates."""
     if direction not in {"outgoing", "incoming"}:
         raise ValueError("invalid relation direction")
     outward = direction == "outgoing"
     near, far = ("subject", "object") if outward else ("object", "subject")
-    direct = (edge for edge in _unique_declarations(rows) if edge[near] == entity)
-    edges = list(islice(direct, MAX_EDGES + 1))
+    candidates = list(rows)
+    edges = [edge for edge in candidates if edge[near] == entity][: MAX_EDGES + 1]
     if len(edges) > MAX_EDGES:
         return edges[:MAX_EDGES], [], True
     if not edges:
@@ -73,7 +83,9 @@ def entity_view(rows, entity, direction):
     for index, edge in enumerate(edges):
         neighbors.setdefault(edge[far], []).append(index)
     paths = []
-    for extension in _unique_declarations(rows):
+    for extension in candidates:
+        if extension[near] == entity:
+            continue
         parents = neighbors.get(extension[near])
         if not parents or extension[far] == entity:
             continue

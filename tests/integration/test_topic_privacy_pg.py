@@ -15,7 +15,14 @@ def setup(dsn):
     p = PrivacyRepository(dsn)
     p.migrate()
     p.create_topic("owner", "topic", "Synthetic private topic")
-    docs = documents_from_bytes([{"source_id": "secret", "raw": b"Synthetic content for erasure"}])
+    docs = documents_from_bytes(
+        [
+            {
+                "source_id": "secret",
+                "raw": "Synthetic content for erasure\n【关系：甲｜属于｜乙】".encode(),
+            }
+        ]
+    )
     p.submit("owner", "topic", docs, "seed")
     task = p.claim_import("worker")
     p.publish(task["id"], task["lease_token"], [[1.0] + [0.0] * 1023])
@@ -27,6 +34,8 @@ def setup(dsn):
 
 def test_topic_purge_clears_text_and_seals_topic(pg_dsn):
     p, chat, cid = setup(pg_dsn)
+    with psycopg.connect(pg_dsn) as c:
+        assert c.execute("SELECT count(*) FROM vka_vector.relation_facts").fetchone() == (1,)
     preview = p.preview("owner", "topic")
     key = str(uuid4())
     receipt = p.purge("owner", "topic", key, preview["confirmation_sha256"], "topic", True)
@@ -34,7 +43,14 @@ def test_topic_purge_clears_text_and_seals_topic(pg_dsn):
     assert p.purge("owner", "topic", key, preview["confirmation_sha256"], "topic", True) == receipt
     assert p.get_purge("owner", "topic", key) == receipt
     with psycopg.connect(pg_dsn) as c:
-        for table in ("sources", "versions", "chunks", "generations", "reader_leases"):
+        for table in (
+            "sources",
+            "versions",
+            "chunks",
+            "generations",
+            "reader_leases",
+            "relation_facts",
+        ):
             assert c.execute(f"SELECT count(*) FROM vka_vector.{table}").fetchone() == (0,)
         assert c.execute("SELECT title,deleted FROM vka_chat.conversations").fetchone() == (
             "",

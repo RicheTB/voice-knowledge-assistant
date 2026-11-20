@@ -52,8 +52,8 @@ export function EntityRelations({ api, topicId }: { api: Api; topicId: string })
     } catch (cause) {
       if (!aborted(cause)) {
         setLoading(false); setResult(null);
-        setError(cause instanceof ApiError && cause.status === 422 && cause.code === 'relation_scope_limit'
-          ? '当前主题可见片段超过 64 条，无法查询关系。可改用候选原文的关系查看。'
+        setError(cause instanceof ApiError && cause.status === 409 && cause.code === 'relation_index_not_ready'
+          ? '当前索引还没有关系数据。请先完成关系索引升级，或重建当前主题索引后再查询。'
           : cause instanceof ApiError && (cause.status === 409 || cause.status === 410)
             ? '主题或索引已变化，旧关系已清除；请检查当前主题与索引后重新查询。' : errorMessage(cause));
       }

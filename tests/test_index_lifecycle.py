@@ -45,6 +45,7 @@ def snapshot_repository():
             generation_id=generation,
             profile_id="p",
             state="active",
+            relations_ready=True,
             physical_table="g_" + generation.hex,
         ),
         state=dict(active_generation_id=generation, index_revision=2, data_revision=3),

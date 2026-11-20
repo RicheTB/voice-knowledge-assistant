@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import pytest
 from vka_core.embedding_eval import PROFILE
-from vka_core.index_lifecycle import IndexSnapshotChanged
+from vka_core.index_lifecycle import IndexSnapshotChanged, RelationIndexNotReady
 from vka_core.local_encoding import EncodingError
 from vka_core.local_search import SearchError, SearchService, normalize_query
 from vka_core.vector_store import VectorError
@@ -263,3 +263,62 @@ def test_scope_overflow_releases_lease_and_allows_followup(setup):
         service.read_topic_evidence("owner", "topic")
     assert service.read_topic_evidence("owner", "topic")["evidence"] == []
     assert repo.release.call_count == 2 and not encoder.called
+
+
+def test_entity_exploration_reads_persisted_facts_and_returns_only_used_citations(setup):
+    service, repo, encoder, lease = setup
+    first = {
+        "subject": "甲",
+        "predicate": "连接",
+        "object": "乙",
+        "chunk_id": "a" * 64,
+        "source_id": "first",
+        "version_sha256": "b" * 64,
+        "start": 0,
+        "end": 12,
+        "quote": "【关系：甲｜连接｜乙】",
+        "evidence_chunker": "span-v1",
+        "evidence_ordinal": 0,
+        "evidence_start": 0,
+        "evidence_end": 12,
+        "evidence_text": "【关系：甲｜连接｜乙】",
+    }
+    second = {
+        **first,
+        "subject": "乙",
+        "predicate": "属于",
+        "object": "丙",
+        "chunk_id": "c" * 64,
+        "source_id": "second",
+        "start": 20,
+        "end": 32,
+        "quote": "【关系：乙｜属于｜丙】",
+        "evidence_start": 0,
+        "evidence_end": 12,
+        "evidence_text": "【关系：乙｜属于｜丙】",
+    }
+    repo.read_entity_relation_rows.return_value = [first, second]
+    result = service.explore_entity("owner", "topic", "甲", "outgoing")
+    assert result["snapshot"]["generation_id"] == lease["generation_id"]
+    assert [(edge["subject"], edge["object"]) for edge in result["edges"]] == [
+        ("甲", "乙"),
+        ("乙", "丙"),
+    ]
+    assert result["paths"] == [[0, 1]]
+    assert {item["chunk_id"] for item in result["evidence"]} == {"a" * 64, "c" * 64}
+    repo.read_entity_relation_rows.assert_called_once_with(
+        "owner", "topic", lease["lease_token"], PROFILE, "甲", "outgoing"
+    )
+    assert repo.release.call_count == 1
+    encoder.assert_not_called()
+
+
+def test_unmaterialized_relation_generation_fails_closed_and_releases_lease(setup):
+    service, repo, encoder, lease = setup
+    repo.read_entity_relation_rows.side_effect = [RelationIndexNotReady(), []]
+    with pytest.raises(SearchError, match="relation_index_not_ready"):
+        service.explore_entity("owner", "topic", "甲", "outgoing")
+    result = service.explore_entity("owner", "topic", "甲", "outgoing")
+    assert result["edges"] == result["paths"] == result["evidence"] == []
+    assert repo.release.call_count == 2
+    encoder.assert_not_called()

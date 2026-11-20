@@ -256,7 +256,7 @@ class MigrationConnection:
 def test_migration_verification_binds_current_research_privacy_and_chat_resources():
     conn = MigrationConnection()
     assert "006_automatic_research.sql" in conn.applied["vka_queue"]
-    assert "005_topic_privacy.sql" in conn.applied["vka_vector"]
+    assert "006_persistent_relations.sql" in conn.applied["vka_vector"]
     assert "002_chat_events.sql" in conn.applied["vka_chat"]
     assert local.verify_migrations(conn) == conn.applied
 
