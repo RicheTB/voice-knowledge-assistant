@@ -207,6 +207,44 @@ def test_cas_versions_before_db(repo, version):
             call()
 
 
+@pytest.mark.parametrize(
+    "version,limit",
+    [
+        (True, 50),
+        (-1, 50),
+        (1.0, 50),
+        ("1", 50),
+        (2**63 - 1, 50),
+        (1, False),
+        (1, 0),
+        (1, -1),
+        (1, 50.0),
+        (1, "50"),
+        (1, 10**12 + 1),
+    ],
+)
+def test_account_resume_rejects_invalid_integer_bounds_before_db(repo, version, limit):
+    with pytest.raises(BillingError, match="^invalid_request$"):
+        repo.resume_account("owner", version, limit, f"RESUME_BILLING:owner:{version}:{limit}")
+
+
+@pytest.mark.parametrize(
+    "confirmation",
+    [
+        None,
+        "RESUME_BILLING:another-owner:1:50",
+        "RESUME_BILLING:owner:2:50",
+        "RESUME_BILLING:owner:1:51",
+        "RESUME_BILLING:owner:01:50",
+        "RESUME_BILLING:owner:1:050",
+        "RESUME_BILLING:owner:1:50\n",
+    ],
+)
+def test_account_resume_requires_exact_confirmation_before_db(repo, confirmation):
+    with pytest.raises(BillingError, match="^invalid_request$"):
+        repo.resume_account("owner", 1, 50, confirmation)
+
+
 @pytest.mark.parametrize("limit", [True, 0, 101])
 def test_pagination_and_recovery_bounds(repo, limit):
     for call in (

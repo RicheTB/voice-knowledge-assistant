@@ -15,6 +15,7 @@ from uuid import uuid4
 
 import psycopg
 import pytest
+from vka_core import billing_cli
 from vka_core.billing import BillingError, BillingRepository
 from vka_core.chat_store import ChatRepository
 from vka_core.index_lifecycle import IndexRepository
@@ -460,6 +461,205 @@ def test_usage_overrun_records_cost_and_freezes_owner_across_topics(state, it, o
     configure(state, "other", monthly_limit_microusd=10**12)
     with pytest.raises(BillingError, match="^account_frozen$"):
         admit(state, topic="other")
+
+
+def resume_account(repo, version, limit=1000, owner="owner"):
+    return repo.resume_account(owner, version, limit, f"RESUME_BILLING:{owner}:{version}:{limit}")
+
+
+def freeze_account(repo):
+    # Simulate a frozen account independently of the case being checked.
+    with psycopg.connect(repo._dsn) as conn:
+        conn.execute("UPDATE vka_billing.accounts SET frozen=true WHERE owner_id='owner'")
+
+
+def resume_snapshot(repo):
+    with psycopg.connect(repo._dsn) as conn:
+        return {
+            "accounts": conn.execute(
+                "SELECT * FROM vka_billing.accounts ORDER BY owner_id"
+            ).fetchall(),
+            "context": conn.execute(
+                "SELECT * FROM vka_chat.owner_context ORDER BY owner_id"
+            ).fetchall(),
+            "grants": conn.execute(
+                "SELECT * FROM vka_billing.grants ORDER BY owner_id,topic_id"
+            ).fetchall(),
+            "months": conn.execute(
+                "SELECT * FROM vka_billing.months ORDER BY owner_id,month"
+            ).fetchall(),
+            "operations": conn.execute(
+                "SELECT * FROM vka_billing.operations ORDER BY operation_id"
+            ).fetchall(),
+            "receipts": conn.execute(
+                "SELECT * FROM vka_billing.receipts ORDER BY owner_id,receipt_key"
+            ).fetchall(),
+        }
+
+
+def test_account_resume_cli_preserves_grants_and_ledger_and_bumps_versions_once(
+    state, tmp_path, monkeypatch
+):
+    configure(state)
+    configure(state, "other")
+    state.put_policy("other", "topic", spec(), 0, 0)
+    assert settle(state, admit(state), it=11, ot=0)["overrun"]
+    state.revoke("owner", "topic", 1)
+    prior = state.revoke("owner", "other", 1)
+    version = prior["owner_version"]
+    assert prior["frozen"]
+    before = resume_snapshot(state)
+
+    request, receipt = tmp_path / "resume.json", tmp_path / "receipt.json"
+    request.write_text(
+        json.dumps(
+            {
+                "expected_owner_version": version,
+                "monthly_limit_microusd": 250,
+                "confirmation": f"RESUME_BILLING:owner:{version}:250",
+            }
+        )
+    )
+    monkeypatch.setenv("VKA_DATABASE_URL", state._dsn)
+    argv = ["account-resume", "--owner-id", "owner", "--input", str(request)]
+    assert billing_cli.main([*argv, "--output", str(receipt)]) == 0
+    assert json.loads(receipt.read_text()) == {
+        "owner_id": "owner",
+        "previous_owner_version": version,
+        "owner_version": version + 1,
+        "monthly_limit_microusd": 250,
+        "resumed": True,
+    }
+    after = resume_snapshot(state)
+    assert after.pop("accounts") == [
+        ("other", 1, 1000, False),
+        ("owner", version + 1, 250, False),
+    ]
+    assert before.pop("accounts")[-1] == ("owner", version, 1000, True)
+    prior_context = before.pop("context")
+    assert after.pop("context") == [prior_context[0], ("owner", prior_context[1][1] + 1)]
+    assert after == before
+
+
+@pytest.mark.parametrize("limit", [1, 10**12])
+def test_account_resume_concurrent_cas_commits_once(state, limit):
+    configure(state)
+    version = state.revoke("owner", "topic", 1)["owner_version"]
+    freeze_account(state)
+    before_context = resume_snapshot(state)["context"]
+    barrier = Barrier(2)
+
+    def attempt(_):
+        barrier.wait(timeout=5)
+        try:
+            return resume_account(state, version, limit)
+        except BillingError as exc:
+            return exc.code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(attempt, range(2)))
+    assert results.count("version_conflict") == 1
+    receipt = next(value for value in results if isinstance(value, dict))
+    assert receipt["owner_version"] == version + 1 and receipt["monthly_limit_microusd"] == limit
+    after = resume_snapshot(state)
+    assert after["accounts"] == [("owner", version + 1, limit, False)]
+    assert after["context"] == [("owner", before_context[0][1] + 1)]
+    with pytest.raises(BillingError, match="^version_conflict$"):
+        resume_account(state, version, limit)
+    with pytest.raises(BillingError, match="^authorization_denied$"):
+        resume_account(state, version + 1, limit)
+    assert resume_snapshot(state) == after
+
+
+def test_account_resume_rejects_missing_account_without_creating_owner_context(state):
+    before = resume_snapshot(state)
+    with pytest.raises(BillingError, match="^not_found$"):
+        resume_account(state, 0, owner="no-account")
+    assert resume_snapshot(state) == before
+
+
+def test_account_resume_rejects_active_grant_in_another_topic(state):
+    configure(state)
+    configure(state, "other")
+    version = state.revoke("owner", "topic", 1)["owner_version"]
+    freeze_account(state)
+    before = resume_snapshot(state)
+    with pytest.raises(BillingError, match="^authorization_denied$"):
+        resume_account(state, version)
+    assert resume_snapshot(state) == before
+
+
+@pytest.mark.parametrize("operation_state", ["unknown", "dispatching"])
+def test_account_resume_rejects_pending_operation_even_with_zero_balances(state, operation_state):
+    configure(state)
+    admitted = admit(state)
+    if operation_state == "unknown":
+        assert unknown(state, admitted)["state"] == "unknown"
+    version = state.revoke("owner", "topic", 1)["owner_version"]
+    freeze_account(state)
+    # Isolate the operation gate from the independent reservation gate.
+    with psycopg.connect(state._dsn) as conn:
+        conn.execute("UPDATE vka_billing.grants SET reserved=0 WHERE owner_id='owner'")
+        conn.execute("UPDATE vka_billing.months SET reserved=0 WHERE owner_id='owner'")
+    before = resume_snapshot(state)
+    with pytest.raises(BillingError, match="^operation_conflict$"):
+        resume_account(state, version)
+    assert resume_snapshot(state) == before
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "UPDATE vka_billing.grants SET reserved=1 WHERE owner_id='owner' AND topic_id='topic'",
+        "INSERT INTO vka_billing.months(owner_id,month,reserved) VALUES ('owner','2000-01',1)",
+    ],
+    ids=["inactive-grant", "historical-month"],
+)
+def test_account_resume_rejects_any_reserved_balance(state, statement):
+    configure(state)
+    version = state.revoke("owner", "topic", 1)["owner_version"]
+    freeze_account(state)
+    with psycopg.connect(state._dsn) as conn:
+        conn.execute(statement)
+    before = resume_snapshot(state)
+    with pytest.raises(BillingError, match="^operation_conflict$"):
+        resume_account(state, version)
+    assert resume_snapshot(state) == before
+
+
+def test_account_resume_limits_current_utc_month_spent(state, monkeypatch):
+    configure(state)
+    version = state.revoke("owner", "topic", 1)["owner_version"]
+    freeze_account(state)
+    # The supplied timestamp is March locally, but the billing month is February UTC.
+    local_time = datetime.fromisoformat("2026-03-01T00:01+01:00")
+    monkeypatch.setattr(state, "_now", lambda conn: local_time)
+    with psycopg.connect(state._dsn) as conn:
+        conn.execute(
+            "INSERT INTO vka_billing.months(owner_id,month,spent) "
+            "VALUES ('owner','2026-02',50),('owner','2026-01',10000)"
+        )
+    before = resume_snapshot(state)
+    with pytest.raises(BillingError, match="^budget_exceeded$"):
+        resume_account(state, version, limit=49)
+    assert resume_snapshot(state) == before
+    assert resume_account(state, version, limit=50)["monthly_limit_microusd"] == 50
+
+
+def test_account_resume_rolls_back_account_update_if_context_bump_fails(state, monkeypatch):
+    configure(state)
+    version = state.revoke("owner", "topic", 1)["owner_version"]
+    freeze_account(state)
+    before = resume_snapshot(state)
+
+    def fail_bump(conn, owner):
+        assert state._account(conn, owner)["version"] == version + 1
+        raise psycopg.OperationalError("synthetic database failure")
+
+    monkeypatch.setattr(state, "_bump", fail_bump)
+    with pytest.raises(BillingError, match="^operation_failed$"):
+        resume_account(state, version)
+    assert resume_snapshot(state) == before
 
 
 def test_unknown_never_refunds_and_supports_manual_audited_reconcile(state):

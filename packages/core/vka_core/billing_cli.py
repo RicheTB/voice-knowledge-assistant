@@ -1,5 +1,7 @@
 """Explicit local grant/audit administration. These commands never call a model."""
 
+import json
+import os
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,17 +14,36 @@ from vka_core.retrieval_eval import read_json
 from vka_core.vector_store import _identifier
 
 
+def _write_resume_receipt(path, value):
+    encoded = (json.dumps(value, ensure_ascii=False, allow_nan=False, indent=2) + "\n").encode()
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        os.fchmod(stream.fileno(), 0o600)
+        stream.write(encoded)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
 def main(argv=None):
     parser = _Parser(prog="vka-billing", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("migrate", "policy", "policy-put", "revoke", "operations", "recover", "reconcile"):
+    for name in (
+        "migrate",
+        "policy",
+        "policy-put",
+        "revoke",
+        "operations",
+        "recover",
+        "reconcile",
+        "account-resume",
+    ):
         p = sub.add_parser(name)
         p.add_argument("--output", required=True, type=Path)
         if name != "migrate":
             p.add_argument("--owner-id", required=True, type=_identifier)
         if name in ("policy", "policy-put", "revoke", "operations"):
             p.add_argument("--topic-id", required=True, type=_identifier)
-        if name in ("policy-put", "revoke", "reconcile"):
+        if name in ("policy-put", "revoke", "reconcile", "account-resume"):
             p.add_argument("--input", required=True, type=Path)
         if name == "reconcile":
             p.add_argument("--operation-id", required=True, type=UUID)
@@ -39,6 +60,11 @@ def main(argv=None):
             required = {
                 "policy-put": {"spec", "expected_owner_version", "expected_grant_version"},
                 "revoke": {"expected_grant_version"},
+                "account-resume": {
+                    "expected_owner_version",
+                    "monthly_limit_microusd",
+                    "confirmation",
+                },
                 "reconcile": {
                     "receipt_key",
                     "action",
@@ -80,6 +106,8 @@ def main(argv=None):
             )
         elif name == "revoke":
             value = repo.revoke(args.owner_id, args.topic_id, data["expected_grant_version"])
+        elif name == "account-resume":
+            value = repo.resume_account(args.owner_id, **data)
         elif name == "operations":
             value = repo.operations(
                 args.owner_id, args.topic_id, str(args.after) if args.after else None
@@ -98,8 +126,22 @@ def main(argv=None):
                 data["actor"],
             )
         committed = name not in ("policy", "operations")
-        write_new(args.output, value)
+        if name == "account-resume":
+            _write_resume_receipt(args.output, value)
+        else:
+            write_new(args.output, value)
     except Exception:
+        if args.command == "account-resume":
+            status = (
+                "Billing account resume committed; receipt unavailable."
+                if committed
+                else "Billing account resume failed; commit may be unknown."
+            )
+            print(
+                f"{status} Read billing state before any further write. Do not retry this request.",
+                file=sys.stderr,
+            )
+            return 3 if committed else 2
         if committed:
             print(
                 "Billing write committed; receipt unavailable. Read state before another write.",

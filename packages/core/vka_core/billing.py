@@ -30,6 +30,7 @@ from vka_core.chat_store import (
 from vka_core.queue import QueueError
 
 _DATA = frozenset({"question", "evidence", "history", "topic_memory", "profile_memory"})
+_MAX_MONTHLY_LIMIT_MICROUSD = 10**12  # accounts.monthly_limit_microusd constraint
 _SPEC = frozenset(
     {
         "provider",
@@ -124,11 +125,11 @@ def _policy(spec):
     for field in (
         "input_price_microusd_per_million",
         "output_price_microusd_per_million",
-        "monthly_limit_microusd",
         "topic_limit_microusd",
         "call_limit_microusd",
     ):
         _number(value[field], 1, 10**12)
+    _number(value["monthly_limit_microusd"], 1, _MAX_MONTHLY_LIMIT_MICROUSD)
     _number(value["input_token_limit"], 1, 1_048_576)
     _number(value["output_token_limit"], 1, 8192)
     value["allowed_data"] = _kinds(value["allowed_data"])
@@ -368,6 +369,63 @@ class BillingRepository(ChatRepository):
             )
             self._bump(conn, owner)
             return self._summary(conn, owner, topic)
+
+    @_boundary
+    def resume_account(self, owner, expected_owner_version, monthly_limit_microusd, confirmation):
+        """Explicitly unfreeze an account with no live grants or unsettled balance."""
+        owner = _identifier(owner)
+        _number(expected_owner_version)
+        _number(monthly_limit_microusd, 1, _MAX_MONTHLY_LIMIT_MICROUSD)
+        phrase = f"RESUME_BILLING:{owner}:{expected_owner_version}:{monthly_limit_microusd}"
+        if type(confirmation) is not str or confirmation != phrase:
+            raise BillingError("invalid_request")
+
+        with self._transaction() as conn:
+            self._owner(conn, owner)
+            account = self._account(conn, owner)
+            if account is None:
+                raise BillingError("not_found")
+            if account["version"] != expected_owner_version:
+                raise BillingError("version_conflict")
+            if not account["frozen"]:
+                raise BillingError("authorization_denied")
+
+            month = self._now(conn).astimezone(timezone.utc).strftime("%Y-%m")
+            blockers = conn.execute(
+                "SELECT EXISTS (SELECT FROM vka_billing.grants "
+                "WHERE owner_id=%(owner)s AND active) AS active_grant, "
+                "EXISTS (SELECT FROM vka_billing.operations WHERE owner_id=%(owner)s "
+                "AND state IN ('dispatching','unknown')) AS pending_operation, "
+                "EXISTS (SELECT FROM vka_billing.grants WHERE owner_id=%(owner)s AND reserved<>0) "
+                "OR EXISTS (SELECT FROM vka_billing.months "
+                "WHERE owner_id=%(owner)s AND reserved<>0) AS reserved_balance, "
+                "EXISTS (SELECT FROM vka_billing.months WHERE owner_id=%(owner)s "
+                "AND month=%(month)s AND spent+reserved>%(limit)s) AS budget_exceeded",
+                {"owner": owner, "month": month, "limit": monthly_limit_microusd},
+            ).fetchone()
+            if blockers["active_grant"]:
+                raise BillingError("authorization_denied")
+            if blockers["pending_operation"] or blockers["reserved_balance"]:
+                raise BillingError("operation_conflict")
+            if blockers["budget_exceeded"]:
+                raise BillingError("budget_exceeded")
+
+            updated = conn.execute(
+                "UPDATE vka_billing.accounts SET frozen=false,monthly_limit_microusd=%s,"
+                "version=version+1 WHERE owner_id=%s AND version=%s AND frozen "
+                "RETURNING version,monthly_limit_microusd",
+                (monthly_limit_microusd, owner, expected_owner_version),
+            ).fetchone()
+            if updated is None:
+                raise BillingError("version_conflict")
+            self._bump(conn, owner)
+            return {
+                "owner_id": owner,
+                "previous_owner_version": expected_owner_version,
+                "owner_version": updated["version"],
+                "monthly_limit_microusd": updated["monthly_limit_microusd"],
+                "resumed": True,
+            }
 
     @_boundary
     def admit(
