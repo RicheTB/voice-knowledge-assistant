@@ -3,7 +3,8 @@
 Unlike ``scripts/pg_snapshot.py``, this module never creates temporary objects
 or normalizes expressions by executing DDL. The caller owns a read-only
 REPEATABLE READ (or SERIALIZABLE) transaction and the connection lifecycle.
-Every statement issued here is a SELECT over ``pg_catalog``.
+Every projection is a read-only SELECT over ``pg_catalog``; named cursors keep
+client-side buffering bounded while rows are collected.
 """
 
 from __future__ import annotations
@@ -33,6 +34,9 @@ _SECTIONS = (
     "types",
     "type_labels",
 )
+_MAX_SECTION_ROWS = 10_000
+_MAX_PROJECTION_BYTES = 64 * 1024**2
+_MAX_ROW_BYTES = 64 * 1024**2
 
 
 def _function_reference(oid_expression: str) -> str:
@@ -362,6 +366,10 @@ def _json_value(value: Any) -> Any:
     raise TypeError(f"unsupported_catalog_json_value:{type(value).__name__}")
 
 
+def _reject_json_number(_: str) -> Any:
+    raise ValueError("catalog_non_integer_number")
+
+
 def _canonical_row(row: Sequence[Any]) -> tuple[bytes, list[Any]]:
     values = [_json_value(value) for value in row]
     encoded = json.dumps(
@@ -381,6 +389,136 @@ def _select_rows(cursor: Any, query: str) -> list[Sequence[Any]]:
     return cursor.fetchall()
 
 
+def _select_catalog_section(
+    conn: Any, name: str, query: str, projection_bytes: int
+) -> tuple[list[tuple[bytes, list[Any]]], int]:
+    if not query.lstrip().upper().startswith("SELECT") or ";" in query:
+        raise RuntimeError("migration_catalog_only_single_select_allowed")
+    probe = f"SELECT * FROM ({query.rstrip()}) AS vka_catalog_probe LIMIT 0"
+    with conn.cursor() as cursor:
+        cursor.execute(probe)
+        description = cursor.description
+    if not description or len(description) > 256:
+        raise RuntimeError("migration_catalog_row_invalid")
+    aliases = [f"c{index}" for index in range(len(description))]
+    columns = ",".join(f'q."{column}"' for column in aliases)
+    alias_list = ",".join(f'"{column}"' for column in aliases)
+    row_json = f"pg_catalog.jsonb_build_array({columns})::text"
+    statement = (
+        "SELECT CASE WHEN pg_catalog.octet_length(" + row_json + f") <= {_MAX_ROW_BYTES} "
+        f"THEN {row_json} ELSE NULL END, "
+        "pg_catalog.octet_length(" + row_json + ") "
+        f"FROM ({query.rstrip()}) AS q ({alias_list}) LIMIT {_MAX_SECTION_ROWS + 1}"
+    )
+    if not statement.lstrip().upper().startswith("SELECT") or ";" in statement:
+        raise RuntimeError("migration_catalog_only_single_select_allowed")
+
+    canonical_rows = []
+    with conn.cursor(name="migration_catalog_" + name) as cursor:
+        cursor.itersize = 1
+        cursor.execute(statement)
+        for row in cursor:
+            if len(canonical_rows) == _MAX_SECTION_ROWS:
+                raise RuntimeError("migration_catalog_row_limit")
+            if len(row) != 2 or type(row[1]) is not int:
+                raise RuntimeError("migration_catalog_row_invalid")
+            if row[1] > _MAX_ROW_BYTES or row[0] is None:
+                raise RuntimeError("migration_catalog_row_limit")
+            if type(row[0]) is not str or len(row[0].encode("utf-8")) != row[1]:
+                raise RuntimeError("migration_catalog_row_invalid")
+            try:
+                values = json.loads(
+                    row[0],
+                    parse_float=_reject_json_number,
+                    parse_constant=_reject_json_number,
+                )
+            except ValueError:
+                raise RuntimeError("migration_catalog_row_invalid") from None
+            if type(values) is not list:
+                raise RuntimeError("migration_catalog_row_invalid")
+            encoded, values = _canonical_row(values)
+            projection_bytes += len(encoded)
+            if projection_bytes > _MAX_PROJECTION_BYTES:
+                raise RuntimeError("migration_catalog_projection_limit")
+            canonical_rows.append((encoded, values))
+    return canonical_rows, projection_bytes
+
+
+def _validate_migration_snapshot_cursor(cursor: Any) -> None:
+    settings = _select_rows(
+        cursor,
+        """
+        SELECT pg_catalog.current_setting('server_version_num')::integer,
+               pg_catalog.current_setting('transaction_isolation'),
+               pg_catalog.current_setting('transaction_read_only'),
+               pg_catalog.current_setting('search_path', true),
+               pg_catalog.current_setting('timezone', true),
+               pg_catalog.current_setting('datestyle', true),
+               pg_catalog.current_setting('intervalstyle', true),
+               pg_catalog.current_setting('row_security', true),
+               pg_catalog.current_setting('bytea_output', true),
+               pg_catalog.current_setting('extra_float_digits', true),
+               pg_catalog.current_setting('quote_all_identifiers', true),
+               pg_catalog.current_setting('lc_monetary', true),
+               pg_catalog.current_setting('standard_conforming_strings', true),
+               pg_catalog.current_setting('server_encoding', true),
+               pg_catalog.current_setting('client_encoding', true)
+        """,
+    )
+    if len(settings) != 1 or len(settings[0]) != 15:
+        raise RuntimeError("migration_catalog_unexpected_session_settings")
+    (
+        server_version,
+        isolation,
+        read_only,
+        search_path,
+        timezone,
+        datestyle,
+        intervalstyle,
+        row_security,
+        bytea_output,
+        extra_float_digits,
+        quote_all_identifiers,
+        lc_monetary,
+        standard_conforming_strings,
+        server_encoding,
+        client_encoding,
+    ) = settings[0]
+    if int(server_version) // 10000 != 17:
+        raise RuntimeError("migration_catalog_requires_pg17")
+    if isolation not in {"repeatable read", "serializable"} or read_only != "on":
+        raise RuntimeError("migration_catalog_requires_read_only_repeatable_read")
+    if search_path != "pg_catalog":
+        raise RuntimeError("migration_catalog_requires_pg_catalog_search_path")
+    if (
+        timezone,
+        datestyle,
+        intervalstyle,
+        row_security,
+        bytea_output,
+        extra_float_digits,
+        quote_all_identifiers,
+        lc_monetary,
+        standard_conforming_strings,
+        server_encoding,
+        client_encoding,
+    ) != ("UTC", "ISO, YMD", "postgres", "off", "hex", "3", "off", "C", "on", "UTF8", "UTF8"):
+        raise RuntimeError("migration_catalog_requires_canonical_session_gucs")
+
+
+def require_migration_snapshot_transaction(conn: Any) -> None:
+    """Require the fixed read-only PostgreSQL 17 snapshot contract.
+
+    This check is shared with the data inventory reader so it can reject an
+    unsafe connection before issuing any project-table query.
+    """
+    if getattr(conn, "autocommit", False):
+        raise RuntimeError("migration_catalog_requires_caller_transaction")
+
+    with conn.cursor() as cursor:
+        _validate_migration_snapshot_cursor(cursor)
+
+
 def migration_catalog_objects(conn: Any) -> dict[str, Any]:
     """Return every in-scope catalog row in a deterministic JSON projection.
 
@@ -392,38 +530,16 @@ def migration_catalog_objects(conn: Any) -> dict[str, Any]:
         raise RuntimeError("migration_catalog_requires_caller_transaction")
 
     with conn.cursor() as cursor:
-        settings = _select_rows(
-            cursor,
-            """
-            SELECT pg_catalog.current_setting('server_version_num')::integer,
-                   pg_catalog.current_setting('transaction_isolation'),
-                   pg_catalog.current_setting('transaction_read_only'),
-                   pg_catalog.current_setting('search_path', true),
-                   pg_catalog.current_setting('timezone', true),
-                   pg_catalog.current_setting('datestyle', true),
-                   pg_catalog.current_setting('intervalstyle', true)
-            """,
-        )
-        if len(settings) != 1 or len(settings[0]) != 7:
-            raise RuntimeError("migration_catalog_unexpected_session_settings")
-        server_version, isolation, read_only, search_path, timezone, datestyle, intervalstyle = (
-            settings[0]
-        )
-        if int(server_version) // 10000 != 17:
-            raise RuntimeError("migration_catalog_requires_pg17")
-        if isolation not in {"repeatable read", "serializable"} or read_only != "on":
-            raise RuntimeError("migration_catalog_requires_read_only_repeatable_read")
-        if search_path != "pg_catalog":
-            raise RuntimeError("migration_catalog_requires_pg_catalog_search_path")
-        if (timezone, datestyle, intervalstyle) != ("UTC", "ISO, YMD", "postgres"):
-            raise RuntimeError("migration_catalog_requires_canonical_session_gucs")
+        _validate_migration_snapshot_cursor(cursor)
 
-        sections: dict[str, list[list[Any]]] = {}
-        for name in _SECTIONS:
-            rows = _select_rows(cursor, _QUERIES[name])
-            canonical_rows = [_canonical_row(row) for row in rows]
-            canonical_rows.sort(key=lambda item: item[0])
-            sections[name] = [values for _, values in canonical_rows]
+    sections: dict[str, list[list[Any]]] = {}
+    projection_bytes = 0
+    for name in _SECTIONS:
+        canonical_rows, projection_bytes = _select_catalog_section(
+            conn, name, _QUERIES[name], projection_bytes
+        )
+        canonical_rows.sort(key=lambda item: item[0])
+        sections[name] = [values for _, values in canonical_rows]
 
     return {
         "format": 1,

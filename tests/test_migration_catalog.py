@@ -5,12 +5,76 @@ import json
 import pytest
 from vka_core import migration_catalog
 
+_VALID_SETTINGS = (
+    170017,
+    "repeatable read",
+    "on",
+    "pg_catalog",
+    "UTC",
+    "ISO, YMD",
+    "postgres",
+    "off",
+    "hex",
+    "3",
+    "off",
+    "C",
+    "on",
+    "UTF8",
+    "UTF8",
+)
+
+
+def _projection_width(query):
+    """Count top-level SELECT expressions for a minimal cursor description fake."""
+    depth = 0
+    bracket_depth = 0
+    quote = None
+    escaped = False
+    select_end = None
+    index = 0
+    commas = 0
+    while index < len(query):
+        char = query[index]
+        if quote:
+            if char == quote:
+                if index + 1 < len(query) and query[index + 1] == quote:
+                    index += 2
+                    continue
+                quote = None
+            elif char == "\\" and quote == "'" and not escaped:
+                escaped = True
+                index += 1
+                continue
+            escaped = False
+            index += 1
+            continue
+        if char in ("'", '"'):
+            quote = char
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+        elif char == "[":
+            bracket_depth += 1
+        elif char == "]":
+            bracket_depth -= 1
+        elif depth == 0 and bracket_depth == 0:
+            if select_end is None and query[index : index + 6].upper() == "SELECT":
+                select_end = index + 6
+            elif select_end is not None and query[index : index + 4].upper() == "FROM":
+                return commas + 1
+            elif select_end is not None and char == ",":
+                commas += 1
+        index += 1
+    raise AssertionError(f"could not count projection fields: {query}")
+
 
 class FakeCursor:
-    def __init__(self, responses, statements):
-        self._responses = iter(responses)
-        self._current = None
-        self.statements = statements
+    def __init__(self, connection, name=None):
+        self.connection = connection
+        self.name = name
+        self.rows = []
+        self.description = None
 
     def __enter__(self):
         return self
@@ -19,31 +83,59 @@ class FakeCursor:
         return False
 
     def execute(self, statement):
-        self.statements.append(statement)
-        self._current = next(self._responses)
+        self.connection.statements.append(statement)
+        if "current_setting" in statement:
+            self.rows = [self.connection.settings]
+            return
+        if " LIMIT 0" in statement:
+            for name, query in migration_catalog._QUERIES.items():
+                if query.rstrip() in statement:
+                    width = _projection_width(query)
+                    self.description = [None] * width
+                    self.rows = []
+                    return
+        for name, query in migration_catalog._QUERIES.items():
+            if query.rstrip() in statement:
+                width = _projection_width(query)
+                aliases = ",".join(f'q."c{index}"' for index in range(width))
+                alias_list = ",".join(f'"c{index}"' for index in range(width))
+                assert f"pg_catalog.jsonb_build_array({aliases})::text" in statement
+                assert f"AS q ({alias_list})" in statement
+                self.rows = []
+                for row in self.connection.section_rows.get(name, []):
+                    encoded = json.dumps(
+                        list(row), ensure_ascii=False, separators=(",", ":"), allow_nan=False
+                    )
+                    size = len(encoded.encode("utf-8"))
+                    self.rows.append(
+                        (encoded if size <= migration_catalog._MAX_ROW_BYTES else None, size)
+                    )
+                self.connection.server_cursor_sizes.append(self.itersize)
+                return
+        raise AssertionError(f"unexpected query: {statement}")
 
     def fetchall(self):
-        return self._current
+        return self.rows
+
+    def __iter__(self):
+        return iter(self.rows)
 
 
 class FakeConnection:
     def __init__(
         self,
         section_rows=None,
-        settings=(170017, "repeatable read", "on", "pg_catalog", "UTC", "ISO, YMD", "postgres"),
+        settings=_VALID_SETTINGS,
         autocommit=False,
     ):
         self.statements = []
         self.settings = settings
         self.section_rows = section_rows or {}
         self.autocommit = autocommit
+        self.server_cursor_sizes = []
 
-    def cursor(self):
-        responses = [
-            [self.settings],
-            *(self.section_rows.get(name, []) for name in migration_catalog._SECTIONS),
-        ]
-        return FakeCursor(responses, self.statements)
+    def cursor(self, name=None):
+        return FakeCursor(self, name)
 
 
 def test_returns_fixed_sections_and_byte_sorted_json_array_rows():
@@ -74,7 +166,8 @@ def test_returns_fixed_sections_and_byte_sorted_json_array_rows():
         ["public", "mood", "活跃", "1"],
     ]
 
-    assert len(connection.statements) == len(migration_catalog._SECTIONS) + 1
+    assert len(connection.statements) == 2 * len(migration_catalog._SECTIONS) + 1
+    assert connection.server_cursor_sizes == [1] * len(migration_catalog._SECTIONS)
     assert all(
         statement.lstrip().upper().startswith("SELECT") for statement in connection.statements
     )
@@ -159,15 +252,15 @@ def test_query_contract_is_select_only_and_contains_no_temp_ddl_or_snapshot_impo
     ("settings", "error"),
     [
         (
-            (160009, "repeatable read", "on", "pg_catalog", "UTC", "ISO, YMD", "postgres"),
+            (160009, *_VALID_SETTINGS[1:]),
             "migration_catalog_requires_pg17",
         ),
         (
-            (170017, "read committed", "on", "pg_catalog", "UTC", "ISO, YMD", "postgres"),
+            (170017, "read committed", *_VALID_SETTINGS[2:]),
             "migration_catalog_requires_read_only_repeatable_read",
         ),
         (
-            (170017, "repeatable read", "off", "pg_catalog", "UTC", "ISO, YMD", "postgres"),
+            (170017, "repeatable read", "off", *_VALID_SETTINGS[3:]),
             "migration_catalog_requires_read_only_repeatable_read",
         ),
     ],
@@ -185,8 +278,58 @@ def test_rejects_unsupported_server_or_transaction_before_catalog_reads(settings
 def test_rejects_float_values_instead_of_emitting_noncanonical_json_numbers():
     connection = FakeConnection(section_rows={"schemas": [("public",)], "relations": [(1.5,)]})
 
-    with pytest.raises(TypeError, match="unsupported_catalog_json_value:float"):
+    with pytest.raises(RuntimeError, match="migration_catalog_row_invalid"):
         migration_catalog.migration_catalog_objects(connection)
+
+
+def test_catalog_rows_are_bounded_and_fetched_one_at_a_time():
+    connection = FakeConnection(
+        section_rows={"schemas": [(f"schema_{index}",) for index in range(10_001)]}
+    )
+
+    with pytest.raises(RuntimeError, match="migration_catalog_row_limit"):
+        migration_catalog.migration_catalog_objects(connection)
+
+    assert connection.server_cursor_sizes == [1]
+
+
+def test_catalog_projection_has_a_total_encoded_size_limit():
+    connection = FakeConnection(section_rows={"schemas": [("schema",)]})
+
+    with pytest.raises(RuntimeError, match="migration_catalog_projection_limit"):
+        migration_catalog._select_catalog_section(
+            connection,
+            "schemas",
+            migration_catalog._QUERIES["schemas"],
+            migration_catalog._MAX_PROJECTION_BYTES,
+        )
+
+    assert connection.server_cursor_sizes == [1]
+
+
+def test_oversized_catalog_row_is_rejected_before_text_enters_client(monkeypatch):
+    monkeypatch.setattr(migration_catalog, "_MAX_ROW_BYTES", 4)
+    connection = FakeConnection(section_rows={"schemas": [("a value wider than four bytes",)]})
+
+    with pytest.raises(RuntimeError, match="migration_catalog_row_limit"):
+        migration_catalog.migration_catalog_objects(connection)
+
+    query = connection.statements[2]
+    assert "CASE WHEN pg_catalog.octet_length" in query
+    assert connection.server_cursor_sizes == [1]
+
+
+def test_catalog_composes_json_from_explicit_scalar_columns():
+    connection = FakeConnection(section_rows={"types": [("public", "mood", "e")]})
+
+    migration_catalog.migration_catalog_objects(connection)
+
+    query = migration_catalog._QUERIES["types"].rstrip()
+    statement = next(item for item in connection.statements if query in item and "AS q (" in item)
+    assert "jsonb_build_array(q.*)" not in statement
+    width = _projection_width(migration_catalog._QUERIES["types"])
+    aliases = ",".join(f'"c{index}"' for index in range(width))
+    assert f"AS q ({aliases})" in statement
 
 
 def test_rejects_autocommit_and_noncanonical_session_state_before_catalog_reads():
@@ -198,7 +341,7 @@ def test_rejects_autocommit_and_noncanonical_session_state_before_catalog_reads(
     assert connection.statements == []
 
     bad_search_path = FakeConnection(
-        settings=(170017, "repeatable read", "on", "public", "UTC", "ISO, YMD", "postgres")
+        settings=(*_VALID_SETTINGS[:3], "public", *_VALID_SETTINGS[4:])
     )
     with pytest.raises(RuntimeError, match="migration_catalog_requires_pg_catalog_search_path"):
         migration_catalog.migration_catalog_objects(bad_search_path)
@@ -206,17 +349,45 @@ def test_rejects_autocommit_and_noncanonical_session_state_before_catalog_reads(
     assert len(bad_search_path.statements) == 1
     assert "current_setting('search_path', true)" in bad_search_path.statements[0]
 
-    valid_settings = (170017, "repeatable read", "on", "pg_catalog", "UTC", "ISO, YMD", "postgres")
     invalid_gucs = (
-        (None, "ISO, YMD", "postgres"),
-        ("America/Los_Angeles", "ISO, YMD", "postgres"),
-        ("UTC", None, "postgres"),
-        ("UTC", "ISO, MDY", "postgres"),
-        ("UTC", "ISO, YMD", None),
-        ("UTC", "ISO, YMD", "sql_standard"),
+        (None, *_VALID_SETTINGS[5:]),
+        ("America/Los_Angeles", *_VALID_SETTINGS[5:]),
+        ("UTC", None, *_VALID_SETTINGS[6:]),
+        ("UTC", "ISO, MDY", *_VALID_SETTINGS[6:]),
+        ("UTC", "ISO, YMD", None, *_VALID_SETTINGS[7:]),
+        ("UTC", "ISO, YMD", "sql_standard", *_VALID_SETTINGS[7:]),
+        ("UTC", "ISO, YMD", "postgres", "on", *_VALID_SETTINGS[8:]),
+        ("UTC", "ISO, YMD", "postgres", "off", "escape", *_VALID_SETTINGS[9:]),
+        ("UTC", "ISO, YMD", "postgres", "off", "hex", "0", *_VALID_SETTINGS[10:]),
+        ("UTC", "ISO, YMD", "postgres", "off", "hex", "3", "on", *_VALID_SETTINGS[11:]),
+        (
+            "UTC",
+            "ISO, YMD",
+            "postgres",
+            "off",
+            "hex",
+            "3",
+            "off",
+            "de_DE.UTF-8",
+            *_VALID_SETTINGS[12:],
+        ),
+        (
+            "UTC",
+            "ISO, YMD",
+            "postgres",
+            "off",
+            "hex",
+            "3",
+            "off",
+            "C",
+            "off",
+            *_VALID_SETTINGS[13:],
+        ),
+        ("UTC", "ISO, YMD", "postgres", "off", "hex", "3", "off", "C", "on", "LATIN1", "LATIN1"),
+        ("UTC", "ISO, YMD", "postgres", "off", "hex", "3", "off", "C", "on", "UTF8", "LATIN1"),
     )
     for gucs in invalid_gucs:
-        bad_guc_connection = FakeConnection(settings=(*valid_settings[:4], *gucs))
+        bad_guc_connection = FakeConnection(settings=(*_VALID_SETTINGS[:4], *gucs))
         with pytest.raises(
             RuntimeError,
             match="migration_catalog_requires_canonical_session_gucs",
@@ -224,10 +395,7 @@ def test_rejects_autocommit_and_noncanonical_session_state_before_catalog_reads(
             migration_catalog.migration_catalog_objects(bad_guc_connection)
 
         assert len(bad_guc_connection.statements) == 1
-        assert all(
-            query not in bad_guc_connection.statements
-            for query in migration_catalog._QUERIES.values()
-        )
+        assert len(bad_guc_connection.statements) == 1
 
 
 def test_rows_are_compact_utf8_json_serializable_arrays():
