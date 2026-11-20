@@ -7,6 +7,7 @@ model download or supplier fallback. Run with the project's installed Python.
 import argparse
 import fcntl
 import hashlib
+import hmac
 import importlib.util
 import json
 import math
@@ -20,7 +21,7 @@ import subprocess
 import sys
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 from importlib.metadata import distributions, version
 from importlib.resources import files
@@ -64,6 +65,7 @@ CONFIG_KEYS = {
     "pg_config",
     "prerequisites",
 }
+MIGRATION_CONFIG_KEY = "migration_state_sha256"
 DUMP_LIMIT = 8 * 1024**3
 BACKUP_KEYS = {
     "format",
@@ -156,8 +158,19 @@ def write_new(path, value, *, limit=2 * 1024**2):
 def update_config(root, value):
     private(root / "local.json")
     temp = root / (".config-" + uuid4().hex)
-    write_new(temp, value)
-    os.replace(temp, root / "local.json")
+    try:
+        write_new(temp, value)
+        os.replace(temp, root / "local.json")
+        fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    finally:
+        try:
+            temp.unlink()
+        except FileNotFoundError:
+            pass
 
 
 def clean_env():
@@ -295,12 +308,76 @@ def locked(root):
         os.close(fd)
 
 
+@contextmanager
+def locked_roots(*roots):
+    """Acquire multiple root lifecycle locks in one normalized byte order."""
+    ordered = sorted((absolute(root) for root in roots), key=lambda path: os.fsencode(str(path)))
+    if len(set(ordered)) != len(ordered):
+        fail("migration_root_identity_conflict")
+    with ExitStack() as stack:
+        for root in ordered:
+            stack.enter_context(locked(root))
+        yield
+
+
+@contextmanager
+def locked_stack(root):
+    """Hold both identities for a migration root's ordinary local operation."""
+    root = absolute(root)
+    state_path = root / "migration-state.json"
+    try:
+        state_path.lstat()
+        state_present = True
+    except FileNotFoundError:
+        state_present = False
+    except OSError:
+        state_present = True
+
+    if not state_present:
+        with locked(root):
+            yield
+        return
+
+    try:
+        from vka_core.migration_receipt import assert_root_identity, read_receipt
+
+        initial, initial_sha256 = read_receipt(root)
+        source_root = absolute(Path(initial["source_root"]))
+        with locked_roots(source_root, root):
+            current, current_sha256 = read_receipt(root)
+            if current_sha256 != initial_sha256 or current["source_root"] != initial["source_root"]:
+                fail("migration_root_state_changed")
+            assert_root_identity(current, "target", root)
+            assert_root_identity(current, "source", source_root)
+            yield
+    except Exception:
+        if isinstance(locals().get("initial"), dict):
+            raise
+        # A corrupt receipt cannot supply an untrusted source path. Acquire the
+        # target lock only; config() then rejects its state before any service starts.
+        with locked(root):
+            yield
+
+
+def _assert_migration_admission_clear(root):
+    admission_marker = root / "migration-admission.json"
+    try:
+        admission_marker.lstat()
+    except FileNotFoundError:
+        return
+    except OSError:
+        fail("migration_admission_recovery_required")
+
+    fail("migration_admission_recovery_required")
+
+
 def config(root):
     private(root, directory=True)
+    _assert_migration_admission_clear(root)
     c = read_json(root / "local.json")
     if (
         not isinstance(c, dict)
-        or set(c) != CONFIG_KEYS
+        or set(c) not in (CONFIG_KEYS, CONFIG_KEYS | {MIGRATION_CONFIG_KEY})
         or c["format"] != FORMAT
         or type(c["uid"]) is not int
         or c["uid"] != os.getuid()
@@ -317,7 +394,59 @@ def config(root):
         absolute(c[key])
     if not c["ready"]:
         fail("initialization_incomplete")
+    _validate_migration_root(root, c)
     return c
+
+
+def _validate_migration_root(root, c):
+    """Fail closed when either half of a migration-root marker is present."""
+    state_path = root / "migration-state.json"
+    try:
+        state_path.lstat()
+        state_present = True
+    except FileNotFoundError:
+        state_present = False
+    except OSError:
+        fail("migration_root_state_invalid")
+
+    marker_present = MIGRATION_CONFIG_KEY in c
+    if not state_present and not marker_present:
+        return
+    if not state_present or not marker_present:
+        fail("migration_root_state_binding_invalid")
+
+    try:
+        from vka_core.migration_receipt import assert_root_identity, read_receipt
+
+        receipt, digest = read_receipt(root)
+        assert_root_identity(receipt, "target", root)
+        source_root = absolute(Path(receipt["source_root"]))
+        assert_root_identity(receipt, "source", source_root)
+        source_config_raw = read_private(source_root / "local.json")
+        source_config = parse_json(source_config_raw)
+        source_held_config_sha256 = hashlib.sha256(source_config_raw).hexdigest()
+    except Exception:
+        fail("migration_root_state_invalid")
+
+    if (
+        c[MIGRATION_CONFIG_KEY] != digest
+        or receipt["phase"] != "activated"
+        or receipt["manual_recovery_required"]
+        or not all(receipt["activation_steps"].values())
+        or c["restore_hold"]
+        or c["system_id"] != receipt["target_system_id"]
+        or source_held_config_sha256 != receipt["source_held_config_sha256"]
+        or not isinstance(source_config, dict)
+        or set(source_config) != CONFIG_KEYS
+        or source_config["format"] != FORMAT
+        or source_config["uid"] != os.getuid()
+        or source_config["root"] != str(source_root)
+        or source_config["system_id"] != receipt["source_system_id"]
+        or source_config["ready"] is not True
+        or source_config["restore_hold"] is not True
+    ):
+        fail("migration_root_not_activated")
+    _assert_migration_admission_clear(source_root)
 
 
 def binary(c, name):
@@ -514,7 +643,16 @@ def _source_status_stopped(spec):
         fail("source_postgres_stop_unverified")
 
 
-def _source_connect(spec):
+_MIGRATION_CONNECT_OPTIONS = (
+    "-c search_path=pg_catalog -c timezone=UTC -c datestyle=ISO,YMD "
+    "-c intervalstyle=postgres -c row_security=off -c bytea_output=hex "
+    "-c extra_float_digits=3 -c quote_all_identifiers=off -c lc_monetary=C "
+    "-c standard_conforming_strings=on -c client_encoding=UTF8 "
+    "-c statement_timeout=300000 -c lock_timeout=3000"
+)
+
+
+def _source_connect(spec, *, migration_snapshot=False):
     conninfo = make_conninfo(
         host=spec["socket_dir"],
         port=5432,
@@ -522,7 +660,25 @@ def _source_connect(spec):
         dbname="postgres",
         connect_timeout=3,
         passfile="/dev/null",
-        options="-c timezone=UTC -c statement_timeout=300000 -c lock_timeout=3000",
+        options=(
+            _MIGRATION_CONNECT_OPTIONS
+            if migration_snapshot
+            else "-c timezone=UTC -c statement_timeout=300000 -c lock_timeout=3000"
+        ),
+    )
+    return psycopg.connect(conninfo)
+
+
+def migration_connect(root):
+    """Connect to one owned PG root with the canonical read-only snapshot GUCs."""
+    conninfo = make_conninfo(
+        host=str(Path(root) / "socket"),
+        port=5432,
+        user="vka_local",
+        dbname="postgres",
+        connect_timeout=3,
+        passfile="/dev/null",
+        options=_MIGRATION_CONNECT_OPTIONS,
     )
     return psycopg.connect(conninfo)
 
@@ -586,7 +742,7 @@ def _source_validate_postgres(spec, pg_config):
 
 
 @contextmanager
-def source_database(spec, pg_config):
+def source_database(spec, pg_config, *, migration_snapshot=False):
     """Start only profile-validated PostgreSQL through the PG-only handoff."""
     root = Path(spec["root"])
     _source_validate_postgres(spec, pg_config)
@@ -596,7 +752,7 @@ def source_database(spec, pg_config):
         with defer_signals():
             _source_command(spec, "-l", str(root / "postgres.log"), "-w", "start")
             started = True
-        with _source_connect(spec) as conn:
+        with _source_connect(spec, migration_snapshot=migration_snapshot) as conn:
             yield conn
     finally:
         if started or (attempted and (Path(spec["pgdata"]) / "postmaster.pid").exists()):
@@ -1470,12 +1626,17 @@ def validate_inputs(c, *, model=True):
         import tokenizers  # noqa: F401
 
 
-def create_root(root, c):
+def create_root(root, c, *, reserved=False, migration_state_sha256=None):
     # Resolve executable symlinks at the explicit init boundary; never adopt a data root alias.
     root = absolute(root)
     if not root.parent.is_dir() or len(os.fsencode(root / "socket/.s.PGSQL.5432")) > 100:
         fail("new_root_parent_or_socket_path_invalid")
-    root.mkdir(mode=0o700)
+    if reserved:
+        private(root, directory=True)
+        if {path.name for path in root.iterdir()} != {"lifecycle.lock", "migration-state.json"}:
+            fail("migration_target_reservation_changed")
+    else:
+        root.mkdir(mode=0o700)
     for name in ("socket", "redis", "runs"):
         (root / name).mkdir(mode=0o700)
     c = dict(
@@ -1488,6 +1649,10 @@ def create_root(root, c):
         pg_config={},
         prerequisites=artifact_state(c),
     )
+    if migration_state_sha256 is not None:
+        if not _valid_sha256(migration_state_sha256):
+            fail("migration_receipt_invalid")
+        c[MIGRATION_CONFIG_KEY] = migration_state_sha256
     write_new(root / "local.json", c)
     write_new(root / "text-model.json", {"model_id": None, "api_key": None})
     token = secrets.token_urlsafe(32)
@@ -1648,7 +1813,7 @@ def serve(args):
     for signum in (signal.SIGINT, signal.SIGTERM):
         previous[signum] = signal.signal(signum, lambda *_: stopped.set())
     try:
-        with locked(root):
+        with locked_stack(root):
             c = config(root)
             if c["restore_hold"] and not args.review_only:
                 fail("restored_stack_requires_review_only")
@@ -1818,7 +1983,7 @@ def serve(args):
 
 def backup(args):
     root, out = absolute(args.root), absolute(args.output)
-    with locked(root):
+    with locked_stack(root):
         c = config(root)
         if artifact_state(c) != c["prerequisites"]:
             fail("runtime_artifacts_changed")
@@ -1925,6 +2090,683 @@ def restore(args):
     if artifact_state(c) != meta["artifacts"]:
         fail("restore_artifacts_changed")
     return restore_verified(source, root, meta, c)
+
+
+def _valid_sha256(value):
+    return type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def _validate_migration_binding_report(inputs, source_identity, raw, expected_sha256):
+    from vka_core.schema_upgrade import source_profile_sha256
+
+    if not _valid_sha256(expected_sha256) or hashlib.sha256(raw).hexdigest() != expected_sha256:
+        fail("migration_binding_digest_mismatch")
+    try:
+        report = parse_json(raw)
+    except (ValueError, TypeError):
+        fail("migration_binding_report_invalid")
+    keys = {
+        "format",
+        "status",
+        "checked_at",
+        "source",
+        "profile_sha256",
+        "preflight_report_sha256",
+        "backup",
+        "privacy_projection",
+        "recovery_projection_sha256",
+        "source_removals",
+        "privacy_manifests",
+        "backup_cleanup",
+        "cleanup_file_sha256",
+    }
+    backup_keys = {
+        "manifest_sha256",
+        "dump_sha256",
+        "dump_bytes",
+        "package_version",
+        "snapshot_at",
+        "inventory_sha256",
+        "inventory_verified",
+        "catalog",
+    }
+    if (
+        type(report) is not dict
+        or set(report) != keys
+        or report["format"] != "vka-source-backup-binding-v1"
+        or report["status"] != "source_backup_bound"
+        or report["source"] != source_identity
+        or report["profile_sha256"] != source_profile_sha256()
+        or report["preflight_report_sha256"]
+        != hashlib.sha256(inputs["preflight_bytes"]).hexdigest()
+        or type(report["backup"]) is not dict
+        or set(report["backup"]) != backup_keys
+    ):
+        fail("migration_binding_report_invalid")
+    backup = report["backup"]
+    manifest = inputs["manifest"]
+    if (
+        backup["manifest_sha256"] != inputs["manifest_sha256"]
+        or backup["dump_sha256"] != inputs["dump_digest"]["sha256"]
+        or backup["dump_bytes"] != inputs["dump_digest"]["bytes"]
+        or backup["package_version"] != manifest["package_version"]
+        or backup["snapshot_at"] != manifest["snapshot_at"]
+        or backup["inventory_sha256"] != _inventory_sha256(manifest["inventory"])
+        or backup["inventory_verified"] is not True
+        or backup["catalog"] != manifest["inventory"].get("__catalog__")
+        or not _valid_sha256(report["recovery_projection_sha256"])
+        or type(report["privacy_manifests"]) is not list
+        or len(report["privacy_manifests"]) > 10_000
+        or type(report["source_removals"]) is not dict
+        or set(report["source_removals"])
+        != {
+            "format",
+            "instance_id",
+            "source_system_id",
+            "backup_manifest_sha256",
+            "backup_dump_sha256",
+            "rows",
+            "projection_sha256",
+        }
+        or report["source_removals"]["format"] != "vka-source-removals-v1"
+        or report["source_removals"]["source_system_id"] != source_identity["system_id"]
+        or report["source_removals"]["backup_manifest_sha256"] != inputs["manifest_sha256"]
+        or report["source_removals"]["backup_dump_sha256"] != inputs["dump_digest"]["sha256"]
+        or type(report["source_removals"]["rows"]) is not list
+        or len(report["source_removals"]["rows"]) > 10_000
+        or not _valid_sha256(report["source_removals"]["projection_sha256"])
+    ):
+        fail("migration_binding_report_mismatch")
+    privacy = report["privacy_projection"]
+    if (
+        type(privacy) is not dict
+        or set(privacy) != {"report_sha256", "projection_sha256", "topic_count"}
+        or not _valid_sha256(privacy["report_sha256"])
+        or not _valid_sha256(privacy["projection_sha256"])
+        or type(privacy["topic_count"]) is not int
+        or privacy["topic_count"] != len(report["privacy_manifests"])
+        or privacy["projection_sha256"] != _inventory_sha256(report["privacy_manifests"])
+    ):
+        fail("migration_binding_report_mismatch")
+    cleanup = report["backup_cleanup"]
+    cleanup_keys = {"status", "raw_sha256", "canonical_sha256", "topic_count", "copy_count"}
+    if type(cleanup) is not dict or set(cleanup) != cleanup_keys:
+        fail("migration_binding_report_mismatch")
+    if cleanup["status"] == "not_required":
+        if (
+            cleanup["raw_sha256"] is not None
+            or cleanup["canonical_sha256"] is not None
+            or type(cleanup["topic_count"]) is not int
+            or cleanup["topic_count"] != 0
+            or type(cleanup["copy_count"]) is not int
+            or cleanup["copy_count"] != 0
+            or report["cleanup_file_sha256"] is not None
+        ):
+            fail("migration_binding_report_mismatch")
+    elif cleanup["status"] == "validated":
+        if (
+            type(cleanup["topic_count"]) is not int
+            or type(cleanup["copy_count"]) is not int
+            or cleanup["topic_count"] != len(report["privacy_manifests"])
+            or cleanup["copy_count"] < cleanup["topic_count"]
+            or not _valid_sha256(cleanup["raw_sha256"])
+            or not _valid_sha256(cleanup["canonical_sha256"])
+            or cleanup["topic_count"] < 1
+            or cleanup["copy_count"] < 1
+            or report["cleanup_file_sha256"] != cleanup["raw_sha256"]
+        ):
+            fail("migration_binding_report_mismatch")
+    else:
+        fail("migration_binding_report_mismatch")
+    if report["cleanup_file_sha256"] is not None and not _valid_sha256(
+        report["cleanup_file_sha256"]
+    ):
+        fail("migration_binding_report_mismatch")
+    manifest_created = _parse_aware_timestamp(
+        manifest["created_at"], "migration_binding_report_invalid"
+    )
+    _require_timestamp_after(
+        report["checked_at"], manifest_created, "migration_binding_report_invalid"
+    )
+    return report, expected_sha256
+
+
+def _migration_target_config(args, manifest):
+    expected = {"pg_bin", "redis_bin", "web_dist", "model_root", "assets", "api_port"}
+    settings = manifest["settings"]
+    if type(settings) is not dict or set(settings) != expected:
+        fail("backup_settings_invalid")
+    values = dict(settings, restore_hold=True)
+    for key in ("pg_bin", "redis_bin", "web_dist", "model_root", "assets"):
+        override = getattr(args, key, None)
+        if override is not None:
+            values[key] = str(absolute(override))
+        else:
+            values[key] = str(absolute(values[key]))
+    if getattr(args, "api_port", None) is not None:
+        values["api_port"] = args.api_port
+    if type(values["api_port"]) is not int or not 1024 <= values["api_port"] <= 65535:
+        fail("invalid_port")
+    validate_inputs(values, model=True)
+    return values
+
+
+def _copy_migration_dump(source, destination, expected):
+    source_fd = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        target_fd = os.open(
+            destination,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+            0o600,
+        )
+    except BaseException:
+        os.close(source_fd)
+        raise
+    digest, total = hashlib.sha256(), 0
+    with os.fdopen(source_fd, "rb") as reader, os.fdopen(target_fd, "wb") as writer:
+        os.fchmod(writer.fileno(), 0o600)
+        source_stat = os.fstat(reader.fileno())
+        if (
+            not stat.S_ISREG(source_stat.st_mode)
+            or source_stat.st_uid != os.getuid()
+            or stat.S_IMODE(source_stat.st_mode) != 0o600
+            or source_stat.st_size != expected["bytes"]
+        ):
+            fail("regular_file_required")
+        while block := reader.read(1024**2):
+            total += len(block)
+            if total > DUMP_LIMIT:
+                fail("backup_size_limit")
+            digest.update(block)
+            if writer.write(block) != len(block):
+                fail("backup_copy_failed")
+        writer.flush()
+        os.fsync(writer.fileno())
+    dir_fd = os.open(Path(destination).parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(dir_fd)
+    finally:
+        os.close(dir_fd)
+    if digest.hexdigest() != expected["sha256"] or total != expected["bytes"]:
+        fail("backup_hash_mismatch")
+
+
+def _migration_hmac(value, key, domain):
+    raw = json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode("utf-8")
+    digest = hmac.new(key, domain, hashlib.sha256)
+    digest.update(len(raw).to_bytes(8, "big"))
+    digest.update(raw)
+    return digest.hexdigest()
+
+
+def _migration_client_count(conn):
+    return conn.execute(
+        "SELECT count(*) FROM pg_catalog.pg_stat_activity "
+        "WHERE pid<>pg_catalog.pg_backend_pid() AND backend_type='client backend'"
+    ).fetchone()[0]
+
+
+def _set_migration_database_admission(conn, allow_connections):
+    """Toggle logins through a short maintenance-database session."""
+    if type(allow_connections) is not bool:
+        fail("migration_database_admission_invalid")
+    try:
+        conn.rollback()
+        admin_dsn = make_conninfo(conn.info.dsn, dbname="template1")
+        admin_conn = psycopg.connect(admin_dsn, autocommit=True)
+    except Exception:
+        fail("migration_database_admission_connect_failed")
+    try:
+        admin_conn.execute(
+            "ALTER DATABASE postgres WITH ALLOW_CONNECTIONS "
+            + ("true" if allow_connections else "false")
+        )
+    except Exception:
+        fail("migration_database_admission_change_failed")
+    finally:
+        admin_conn.close()
+
+
+@contextmanager
+def _write_migration_admission(root, value, *, create):
+    """Durably record source/target database admission state for crash recovery."""
+    path = root / "migration-admission.json"
+    if not create:
+        current = parse_json(read_private(path, limit=16 * 1024))
+        immutable = {key: item for key, item in value.items() if key != "state"}
+        prior = {key: item for key, item in current.items() if key != "state"}
+        if (
+            prior != immutable
+            or current.get("state") != "closing"
+            or value.get("state") != "closed"
+        ):
+            fail("migration_admission_state_invalid")
+    temp = root / (".migration-admission-" + uuid4().hex)
+    try:
+        write_new(temp, value, limit=16 * 1024)
+        if create:
+            os.link(temp, path, follow_symlinks=False)
+        else:
+            os.replace(temp, path)
+        dir_fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    except FileExistsError:
+        fail("migration_admission_already_pending")
+    except OSError:
+        fail("migration_admission_durability_unknown")
+    finally:
+        try:
+            temp.unlink()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            fail("migration_admission_durability_unknown")
+
+
+@contextmanager
+def _migration_writer_barrier(source_conn, target_conn, source_root, admission):
+    """Block new logins, record crash recovery state, and leave both DBs closed."""
+    connections = (source_conn, target_conn)
+    _write_migration_admission(source_root, admission, create=True)
+    for conn in connections:
+        try:
+            conn.rollback()
+        except Exception:
+            fail("migration_database_transaction_reset_failed")
+    for conn in connections:
+        try:
+            if _migration_client_count(conn) != 0:
+                fail("migration_database_clients_present")
+        except LocalError:
+            raise
+        except Exception:
+            fail("migration_database_client_check_failed")
+
+    blocked = []
+    try:
+        for conn in connections:
+            # Track before the ALTER so finally also repairs an uncertain result.
+            blocked.append(conn)
+            _set_migration_database_admission(conn, False)
+        for conn in connections:
+            try:
+                if _migration_client_count(conn) != 0:
+                    fail("migration_database_clients_present")
+            except LocalError:
+                raise
+            except Exception:
+                fail("migration_database_client_check_failed")
+        for conn in connections:
+            conn.rollback()
+        _write_migration_admission(
+            source_root,
+            {**admission, "state": "closed"},
+            create=False,
+        )
+        yield
+    finally:
+        for conn in blocked:
+            try:
+                conn.rollback()
+            except Exception:
+                fail("migration_database_transaction_reset_failed")
+
+
+def _mark_migration_failed(root, expected_sha256, exc):
+    from vka_core.migration_receipt import read_receipt, write_receipt
+
+    try:
+        current, digest = read_receipt(root)
+        if expected_sha256 is not None and digest != expected_sha256:
+            return
+        if current["phase"] in {"failed", "aborted", "activated"}:
+            return
+        reason = str(exc) if isinstance(exc, LocalError) else "migration_restore_failed"
+        if re.fullmatch(r"[a-z][a-z0-9_]{0,63}", reason) is None:
+            reason = "migration_restore_failed"
+        failed = dict(
+            current,
+            phase="failed",
+            failure_reason=reason,
+            failed_at=datetime.now(timezone.utc).isoformat(),
+            manual_recovery_required=True,
+        )
+        write_receipt(root, failed, expected_sha256=digest)
+    except Exception:
+        return
+
+
+def _remove_empty_migration_reservation(root, expected_identity):
+    """Remove only this invocation's untouched target directory reservation."""
+    try:
+        with locked(root):
+            info = root.lstat()
+            if (
+                info.st_dev != expected_identity.st_dev
+                or info.st_ino != expected_identity.st_ino
+                or info.st_uid != os.getuid()
+                or stat.S_IMODE(info.st_mode) != 0o700
+                or (root / "migration-state.json").exists()
+                or (root / "migration-state.json").is_symlink()
+            ):
+                return
+            entries = list(root.iterdir())
+            if entries:
+                if len(entries) != 1 or entries[0].name != "lifecycle.lock":
+                    return
+                lock_info = entries[0].lstat()
+                if (
+                    not stat.S_ISREG(lock_info.st_mode)
+                    or lock_info.st_uid != os.getuid()
+                    or stat.S_IMODE(lock_info.st_mode) != 0o600
+                ):
+                    return
+                entries[0].unlink()
+            root.rmdir()
+            parent_fd = os.open(root.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(parent_fd)
+            finally:
+                os.close(parent_fd)
+    except Exception:
+        return
+
+
+def migrate_restore(args):
+    """Restore a verified 0.37 backup into a new, held migration root."""
+    from vka_core.migration_binding import build_privacy_manifests, build_source_removals
+    from vka_core.migration_receipt import new_receipt, write_receipt
+    from vka_core.migration_rows import compare_migration_rows
+    from vka_core.migration_snapshot import compare_migration_snapshots, migration_snapshot
+    from vka_core.schema_upgrade import source_profile_sha256, verify_source_database
+
+    source, root = absolute(args.source_root), absolute(args.root)
+    if root == source or source in root.parents or root in source.parents:
+        fail("new_separate_migration_root_required")
+    if root.exists() or root.is_symlink() or not root.parent.is_dir():
+        fail("new_migration_root_required")
+    input_paths = [
+        absolute(args.preflight_report),
+        absolute(args.manifest),
+        absolute(args.dump),
+        absolute(args.binding_report),
+    ]
+    if len(set(input_paths)) != len(input_paths) or any(
+        path == source or source in path.parents or path == root or root in path.parents
+        for path in input_paths
+    ):
+        fail("migration_input_path_conflict")
+    # Validate the profile before reserving a target. Hash the large dump once
+    # under both lifecycle locks, then again while copying it.
+    manifest_raw = read_private(input_paths[1], limit=16 * 1024**2)
+    try:
+        manifest = parse_json(manifest_raw)
+        from vka_core.schema_upgrade import verify_source_manifest
+
+        verify_source_manifest(manifest, manifest.get("dump"))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        fail("source_backup_manifest_rejected")
+    manifest_sha256 = hashlib.sha256(manifest_raw).hexdigest()
+    target_config = _migration_target_config(args, manifest)
+    target_config["prerequisites"] = artifact_state(target_config)
+
+    reserved_identity = None
+    receipt = None
+    receipt_sha256 = None
+    try:
+        with defer_signals():
+            root.mkdir(mode=0o700)
+            reserved_identity = root.stat()
+        with locked_roots(source, root):
+            _assert_migration_admission_clear(source)
+            root_identity, source_config_sha256, source_config, source_spec, source_identity = (
+                _source_binding_identity(source)
+            )
+            inputs = _source_backup_inputs(args)
+            if inputs["manifest_sha256"] != manifest_sha256:
+                fail("migration_input_changed")
+            _validate_source_backup_inputs(inputs, source_identity)
+            binding_raw = read_private(input_paths[3], limit=40 * 1024**2)
+            binding, binding_sha256 = _validate_migration_binding_report(
+                inputs,
+                source_identity,
+                binding_raw,
+                args.expected_binding_sha256,
+            )
+            assert_source_runtime_stopped(source_spec, source_config["api_port"])
+            if {path.name for path in root.iterdir()} != {"lifecycle.lock"}:
+                fail("migration_target_reservation_changed")
+
+            target_stat = root.stat()
+            receipt = new_receipt(
+                source={
+                    "root": str(source),
+                    "device": root_identity.st_dev,
+                    "inode": root_identity.st_ino,
+                    "system_id": source_spec["system_id"],
+                    "config_sha256": source_config_sha256,
+                },
+                target={
+                    "root": str(root),
+                    "device": target_stat.st_dev,
+                    "inode": target_stat.st_ino,
+                    "system_id": None,
+                },
+                profile_sha256=source_profile_sha256(),
+                preflight_report_sha256=hashlib.sha256(inputs["preflight_bytes"]).hexdigest(),
+                backup_binding_sha256=binding_sha256,
+                backup_manifest_sha256=inputs["manifest_sha256"],
+                backup_dump_sha256=inputs["dump_digest"]["sha256"],
+                backup_dump_bytes=inputs["dump_digest"]["bytes"],
+                created_at=datetime.now(timezone.utc).isoformat(),
+            )
+            receipt_sha256 = write_receipt(root, receipt, create=True)
+            try:
+                target_config = create_root(
+                    root,
+                    target_config,
+                    reserved=True,
+                    migration_state_sha256=receipt_sha256,
+                )
+                copied_dump = root / "restore-input.dump"
+                _copy_migration_dump(args.dump, copied_dump, inputs["dump_digest"])
+                with database(target_config, verify=False) as target_system_id:
+                    receipt = dict(receipt, target_system_id=target_system_id)
+                    receipt_sha256 = write_receipt(root, receipt, expected_sha256=receipt_sha256)
+                    target_config.update(system_id=target_system_id)
+                    update_config(root, target_config)
+                    env = dict(
+                        clean_env(),
+                        PGHOST=str(root / "socket"),
+                        PGPORT="5432",
+                        PGUSER="vka_local",
+                        PGDATABASE="postgres",
+                        PGCONNECT_TIMEOUT="3",
+                    )
+                    run_command(
+                        [
+                            binary(target_config, "pg_restore"),
+                            "--exit-on-error",
+                            "--single-transaction",
+                            "--no-owner",
+                            "--no-acl",
+                            "--dbname=postgres",
+                            str(copied_dump),
+                        ],
+                        env=env,
+                        timeout=1800,
+                    )
+                    with source_database(
+                        source_spec,
+                        source_config["pg_config"],
+                        migration_snapshot=True,
+                    ) as source_conn:
+                        _source_preflight_snapshot(source_conn, source_spec["system_id"])
+                        instance_id, purge_records = _source_privacy_records(source_conn)
+                        source_removals = build_source_removals(
+                            _source_removal_rows(source_conn),
+                            {
+                                "instance_id": instance_id,
+                                "source_system_id": source_spec["system_id"],
+                                "backup_manifest_sha256": inputs["manifest_sha256"],
+                                "backup_dump_sha256": inputs["dump_digest"]["sha256"],
+                            },
+                        )
+                        privacy_manifests = build_privacy_manifests(instance_id, purge_records)
+                        if (
+                            source_removals != binding["source_removals"]
+                            or privacy_manifests != binding["privacy_manifests"]
+                        ):
+                            fail("migration_binding_source_projection_mismatch")
+                        admission_marker = {
+                            "format": 1,
+                            "state": "closing",
+                            "source_root": receipt["source_root"],
+                            "source_device": receipt["source_device"],
+                            "source_inode": receipt["source_inode"],
+                            "source_system_id": receipt["source_system_id"],
+                            "source_config_sha256": receipt["source_config_sha256"],
+                            "target_root": receipt["target_root"],
+                            "target_device": receipt["target_device"],
+                            "target_inode": receipt["target_inode"],
+                            "target_system_id": receipt["target_system_id"],
+                        }
+                        with migration_connect(root) as target_conn:
+                            with _migration_writer_barrier(
+                                source_conn,
+                                target_conn,
+                                source,
+                                admission_marker,
+                            ):
+                                source_conn.execute(
+                                    "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
+                                )
+                                target_conn.execute(
+                                    "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
+                                )
+                                verify_source_database(target_conn)
+                                source_snapshot = migration_snapshot(source_conn)
+                                target_snapshot = migration_snapshot(target_conn)
+                                snapshot_comparison = compare_migration_snapshots(
+                                    source_snapshot, target_snapshot
+                                )
+                                source_conn.rollback()
+                                target_conn.rollback()
+                                row_comparison = None
+                                row_comparison_error = None
+                                if snapshot_comparison["status"] == "match":
+                                    try:
+                                        row_comparison = compare_migration_rows(
+                                            source_conn, target_conn
+                                        )
+                                    except Exception as exc:
+                                        source_conn.rollback()
+                                        target_conn.rollback()
+                                        row_comparison_error = (
+                                            str(exc)
+                                            if re.fullmatch(r"[a-z][a-z0-9_]{0,63}", str(exc))
+                                            else "migration_rows_comparison_failed"
+                                        )
+                    privacy_key = secrets.token_bytes(32)
+                    comparison_report = {
+                        "format": "vka-migration-pre-restore-comparison-v1",
+                        "status": (
+                            "match"
+                            if snapshot_comparison["status"] == "match"
+                            and row_comparison is not None
+                            and row_comparison["status"] == "match"
+                            else "mismatch"
+                        ),
+                        "source_snapshot_hmac_sha256": _migration_hmac(
+                            source_snapshot, privacy_key, b"vka-migration-snapshot-v1\0"
+                        ),
+                        "target_snapshot_hmac_sha256": _migration_hmac(
+                            target_snapshot, privacy_key, b"vka-migration-snapshot-v1\0"
+                        ),
+                        "source_inventory_hmac_sha256": _migration_hmac(
+                            source_snapshot["inventory"],
+                            privacy_key,
+                            b"vka-migration-inventory-v1\0",
+                        ),
+                        "target_inventory_hmac_sha256": _migration_hmac(
+                            target_snapshot["inventory"],
+                            privacy_key,
+                            b"vka-migration-inventory-v1\0",
+                        ),
+                        "snapshot_comparison": {
+                            "status": snapshot_comparison["status"],
+                            "difference_count": snapshot_comparison["difference_count"],
+                            "truncated": snapshot_comparison["truncated"],
+                        },
+                        "snapshot_difference_count": snapshot_comparison["difference_count"],
+                        "row_comparison": row_comparison,
+                        "row_comparison_error": row_comparison_error,
+                        "binding_sha256": binding_sha256,
+                    }
+                    report_path = root / "migration-pre-restore-comparison.json"
+                    _write_private_report(report_path, comparison_report, limit=40 * 1024**2)
+                    comparison_sha256 = sha_file(report_path, limit=40 * 1024**2)["sha256"]
+                    receipt = dict(
+                        receipt,
+                        source_snapshot_sha256=comparison_report["source_snapshot_hmac_sha256"],
+                        target_snapshot_sha256=comparison_report["target_snapshot_hmac_sha256"],
+                        source_inventory_sha256=comparison_report["source_inventory_hmac_sha256"],
+                        target_inventory_sha256=comparison_report["target_inventory_hmac_sha256"],
+                        comparison_report_sha256=comparison_sha256,
+                    )
+                    receipt_sha256 = write_receipt(root, receipt, expected_sha256=receipt_sha256)
+                    if snapshot_comparison["status"] != "match":
+                        fail("migration_pre_restore_snapshot_mismatch")
+                    if row_comparison is None or row_comparison["status"] != "match":
+                        fail("migration_pre_restore_row_mismatch")
+                    _validate_source_unchanged(
+                        source,
+                        root_identity,
+                        source_config_sha256,
+                        source_spec,
+                        source_config["pg_config"],
+                    )
+                    copied_dump.unlink()
+                    dir_fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+                    try:
+                        os.fsync(dir_fd)
+                    finally:
+                        os.close(dir_fd)
+                    target_config.update(ready=True, restore_hold=True)
+                    update_config(root, target_config)
+                    receipt = dict(receipt, phase="restored")
+                    receipt_sha256 = write_receipt(root, receipt, expected_sha256=receipt_sha256)
+                    target_config[MIGRATION_CONFIG_KEY] = receipt_sha256
+                    update_config(root, target_config)
+            except BaseException as exc:
+                _mark_migration_failed(root, receipt_sha256, exc)
+                raise
+    except BaseException as exc:
+        if receipt is not None:
+            _mark_migration_failed(root, receipt_sha256, exc)
+        if reserved_identity is not None:
+            _remove_empty_migration_reservation(root, reserved_identity)
+        raise
+
+    return {
+        "status": "migration_restored_held",
+        "source_root": str(source),
+        "target_root": str(root),
+        "source_system_id": source_spec["system_id"],
+        "target_system_id": target_config["system_id"],
+        "receipt_sha256": receipt_sha256,
+        "comparison_report": str(root / "migration-pre-restore-comparison.json"),
+        "review_only_required": True,
+    }
 
 
 def upgrade_restore(args):
@@ -2107,7 +2949,7 @@ def privacy_operation(args):
         "deletion-receipt": "get",
     }
     operation = operations[args.command]
-    with locked(root):
+    with locked_stack(root):
         c = config(root)
         if operation == "replay" and not c["restore_hold"]:
             fail("restored_hold_required")
@@ -2163,7 +3005,7 @@ def export_recovery_state(args):
     from vka_core.recovery_audit import capture, output_file
 
     root, output = absolute(args.root), Path(args.output)
-    with locked(root):
+    with locked_stack(root):
         c = config(root)
         if artifact_state(c) != c["prerequisites"]:
             fail("runtime_artifacts_changed")
@@ -2218,6 +3060,20 @@ def main(argv=None):
     upgrade.add_argument("--expected-manifest-sha256", required=True)
     upgrade.add_argument("--acknowledge-version-change", action="store_true")
     upgrade.add_argument("--web-dist", type=Path)
+    migration = commands.add_parser("migrate-restore", allow_abbrev=False)
+    for name in (
+        "source-root",
+        "root",
+        "preflight-report",
+        "manifest",
+        "dump",
+        "binding-report",
+    ):
+        migration.add_argument("--" + name, type=Path, required=True)
+    migration.add_argument("--expected-binding-sha256", required=True)
+    for name in ("pg-bin", "redis-bin", "web-dist", "model-root", "assets"):
+        migration.add_argument("--" + name, type=Path)
+    migration.add_argument("--api-port", type=int)
     source_check = commands.add_parser("inspect-source", allow_abbrev=False)
     source_modes = source_check.add_mutually_exclusive_group(required=True)
     source_modes.add_argument("--preflight", action="store_true")
@@ -2267,6 +3123,7 @@ def main(argv=None):
                 "backup": backup,
                 "restore": restore,
                 "upgrade-restore": upgrade_restore,
+                "migrate-restore": migrate_restore,
                 "inspect-source": inspect_source,
                 "export-recovery-state": export_recovery_state,
                 "compare-recovery-state": compare_recovery_state,
