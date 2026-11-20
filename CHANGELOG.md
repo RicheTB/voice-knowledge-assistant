@@ -4,7 +4,8 @@
 
 - B2 `inspect-source --preflight`：固定旧FORMAT3 profile/PG-only根映射，检查PG17/vector/迁移账本、所有数据库client backend、来源删除/活跃索引代次profile与账务尾账，并排他生成0600内容无关报告。92项相关定向测试通过，Franklin第三轮静态复核无发现并签收模块；隔离PG17端到端验收待做，未迁移或访问真实数据根。[DEV042](docs/tasks/DEV-042.md)
 - F1 service-run持久状态模块由Turing修复活跃/unknown PGID唯一性和CAS并发测试同步点；175项模块测试通过，Linnaeus独立静态复核无发现并建议签收。模块尚未接入正式运行器。[DEV042](docs/tasks/DEV-042.md)
-- A `account-resume` 已提交返修并报告32项单测、15项隔离PG17用例通过；Hegel复核发现COMMIT确认成功后、CLI标记提交前收到中断时可能误报“未提交”，已退回Cicero继续修复。DEV042整体未完成，不含迁移发布。[DEV042](docs/tasks/DEV-042.md)
+- A `account-resume` 已由Cicero提交 `b09ad2c`、`d8444e0`、`a114d17` 并集成；Hegel第三轮静态复核P0–P3=0并签收。作者报告35项单测、10项隔离PG17用例通过；确定提交前后中断分类，不重放已提交操作。[DEV042](docs/tasks/DEV-042.md)
+- C1 只读catalog快照器初版由Ampere实现，作者报告8项合成cursor测试通过。主审查发现functions/aggregates/sequences/extensions投影与固定PR40旧字段不一致，已退回保留legacy投影并固定search_path；未连接PG17，未签收。[DEV042](docs/tasks/DEV-042.md)
 
 ## 0.38.0 — 2026-11-20
 
