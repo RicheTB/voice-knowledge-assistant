@@ -452,6 +452,394 @@ def database(c, *, verify=True):
                 pg(c, "-m", "fast", "-w", "stop")
 
 
+_SOURCE_PG_SETTINGS = {
+    "listen_addresses": "",
+    "unix_socket_directories": None,
+    "unix_socket_permissions": "448",
+    "port": "5432",
+    "data_directory": None,
+    "config_file": None,
+    "hba_file": None,
+    "ident_file": None,
+    "external_pid_file": "",
+    "logging_collector": "off",
+    "archive_mode": "off",
+    "restore_command": "",
+    "shared_preload_libraries": "",
+}
+
+
+def _source_binary(spec, name):
+    path = absolute(Path(spec["pg_bin"]) / name)
+    if not path.is_file() or not os.access(path, os.X_OK):
+        fail("source_postgres_binary_missing")
+    return str(path)
+
+
+def _source_command(spec, *args, timeout=40):
+    return run_command(
+        [_source_binary(spec, "pg_ctl"), "-D", spec["pgdata"], *args], timeout=timeout
+    )
+
+
+def _source_system_id(spec):
+    raw = run_command(
+        [_source_binary(spec, "pg_controldata"), "-D", spec["pgdata"]], timeout=20
+    ).decode()
+    values = [
+        line.split(":", 1)[1].strip()
+        for line in raw.splitlines()
+        if line.startswith("Database system identifier:")
+    ]
+    if values != [spec["system_id"]]:
+        fail("source_database_identity_mismatch")
+    return values[0]
+
+
+def _source_status_stopped(spec):
+    try:
+        result = subprocess.run(
+            [_source_binary(spec, "pg_ctl"), "-D", spec["pgdata"], "status"],
+            env=clean_env(),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=10,
+            check=False,
+        )
+    except Exception:
+        fail("source_postgres_stop_unverified")
+    # pg_ctl status uses 3 for a cleanly stopped cluster, 0 for running.
+    if result.returncode != 3:
+        fail("source_postgres_stop_unverified")
+
+
+def _source_connect(spec):
+    conninfo = make_conninfo(
+        host=spec["socket_dir"],
+        port=5432,
+        user="vka_local",
+        dbname="postgres",
+        connect_timeout=3,
+        passfile="/dev/null",
+        options="-c timezone=UTC -c statement_timeout=300000 -c lock_timeout=3000",
+    )
+    return psycopg.connect(conninfo)
+
+
+def _source_socket_clean(spec):
+    socket_dir = Path(spec["socket_dir"])
+    if any(socket_dir.iterdir()):
+        fail("source_postgres_socket_not_clean")
+
+
+def _source_validate_postgres(spec, pg_config):
+    root, pgdata = Path(spec["root"]), Path(spec["pgdata"])
+    private(root, directory=True)
+    private(pgdata, directory=True)
+    private(Path(spec["socket_dir"]), directory=True)
+    private(root / "redis", directory=True)
+    private(root / "local.json")
+    private(root / "postgres.log")
+    if (pgdata / "postmaster.pid").exists():
+        fail("source_postgres_already_running_or_unclean")
+    if (pgdata / "standby.signal").exists() or (pgdata / "recovery.signal").exists():
+        fail("source_physical_recovery_not_supported")
+    _source_socket_clean(spec)
+    if (root / "redis/cache.sock").exists() or (root / "redis/cache.sock").is_symlink():
+        fail("source_runtime_not_stopped")
+    if pg_configuration(root) != pg_config:
+        fail("source_postgres_config_changed")
+
+    binaries = ("postgres", "pg_ctl", "pg_controldata")
+    for name in binaries:
+        output = run_command([_source_binary(spec, name), "--version"], timeout=10)
+        if b" 17." not in output:
+            fail("postgres_17_required")
+    expected_settings = {
+        name: (
+            str(Path(spec["socket_dir"]))
+            if name == "unix_socket_directories"
+            else str(pgdata)
+            if name == "data_directory"
+            else str(pgdata / "postgresql.conf")
+            if name == "config_file"
+            else str(pgdata / "pg_hba.conf")
+            if name == "hba_file"
+            else str(pgdata / "pg_ident.conf")
+            if name == "ident_file"
+            else expected
+        )
+        for name, expected in _SOURCE_PG_SETTINGS.items()
+    }
+    for name, expected in expected_settings.items():
+        actual = (
+            run_command(
+                [_source_binary(spec, "postgres"), "-D", str(pgdata), "-C", name], timeout=10
+            )
+            .decode()
+            .strip()
+        )
+        if actual != expected:
+            fail("source_postgres_endpoint_configuration_changed")
+    _source_system_id(spec)
+
+
+@contextmanager
+def source_database(spec, pg_config):
+    """Start only profile-validated PostgreSQL through the PG-only handoff."""
+    root = Path(spec["root"])
+    _source_validate_postgres(spec, pg_config)
+    attempted = started = False
+    try:
+        attempted = True
+        with defer_signals():
+            _source_command(spec, "-l", str(root / "postgres.log"), "-w", "start")
+            started = True
+        with _source_connect(spec) as conn:
+            yield conn
+    finally:
+        if started or (attempted and (Path(spec["pgdata"]) / "postmaster.pid").exists()):
+            with defer_signals():
+                _source_command(spec, "-m", "fast", "-w", "stop", timeout=90)
+            _source_status_stopped(spec)
+            if (Path(spec["pgdata"]) / "postmaster.pid").exists():
+                fail("source_postgres_stop_unverified")
+            _source_socket_clean(spec)
+            _source_system_id(spec)
+
+
+def assert_source_runtime_stopped(spec, api_port):
+    """Check the old API endpoint and Redis socket before briefly opening PG."""
+    try:
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", api_port))
+    except OSError:
+        fail("source_runtime_not_stopped")
+    _source_socket_clean(spec)
+    redis_socket = Path(spec["root"]) / "redis/cache.sock"
+    if redis_socket.exists() or redis_socket.is_symlink():
+        fail("source_runtime_not_stopped")
+    try:
+        processes = subprocess.run(
+            ["ps", "-axo", "uid=,command="],
+            env=clean_env(),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=10,
+            check=False,
+        )
+    except Exception:
+        fail("source_runtime_state_unverified")
+    if processes.returncode:
+        fail("source_runtime_state_unverified")
+    for line in processes.stdout.decode(errors="replace").splitlines():
+        fields = line.strip().split(None, 1)
+        if len(fields) != 2 or fields[0] != str(os.getuid()):
+            continue
+        command = fields[1]
+        if any(name in command for name in ("vka_api.main", "vka_worker.main")) or (
+            "redis-server" in command and spec["root"] in command
+        ):
+            fail("source_runtime_not_stopped")
+
+
+def _source_preflight_snapshot(conn, expected_system_id):
+    from vka_core.embedding_eval import PROFILE
+    from vka_core.recovery_audit import _ledger_checks, capture
+    from vka_core.schema_upgrade import verify_source_database
+
+    conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+    actual_system_id = str(
+        conn.execute("SELECT system_identifier FROM pg_control_system()").fetchone()[0]
+    )
+    if actual_system_id != expected_system_id:
+        fail("source_database_identity_mismatch")
+    client_query = (
+        "SELECT count(*) FROM pg_stat_activity "
+        "WHERE pid<>pg_backend_pid() AND backend_type='client backend'"
+    )
+    if conn.execute(client_query).fetchone()[0]:
+        fail("source_database_clients_present")
+    profile = verify_source_database(conn)
+    removals = conn.execute(
+        "WITH bounded_removals AS ("
+        " SELECT * FROM vka_queue.source_removals WHERE owner_id=%s"
+        " ORDER BY owner_id,scope_id,source_id,version_sha256 LIMIT 10001"
+        "), evaluated AS ("
+        " SELECT r.*,t.id AS found_task_id,t.kind AS task_kind,t.state AS task_state,"
+        " s.deleted AS source_deleted,v.version_sha256 AS current_version_sha256,"
+        " sc.active_generation_id,sc.data_revision AS scope_data_revision,"
+        " sc.index_revision AS scope_index_revision,"
+        " (SELECT count(*) FROM vka_vector.sources live WHERE live.owner_id=r.owner_id"
+        "  AND live.scope_id=r.scope_id AND NOT live.deleted"
+        "  AND live.current_version_id IS NOT NULL) AS live_source_count,"
+        " g.state AS active_generation_state,g.profile_id AS active_generation_profile_id,"
+        " g.built_data_revision,"
+        " EXISTS (SELECT 1 FROM vka_queue.import_jobs ij WHERE ij.task_id=r.task_id"
+        "  AND ij.owner_id=r.owner_id AND ij.scope_id=r.scope_id) AS matching_import_job"
+        " FROM bounded_removals r"
+        " LEFT JOIN vka_queue.tasks t ON t.id=r.task_id"
+        " LEFT JOIN vka_vector.sources s ON s.owner_id=r.owner_id"
+        "  AND s.scope_id=r.scope_id AND s.source_id=r.source_id"
+        " LEFT JOIN vka_vector.versions v ON v.version_id=s.current_version_id"
+        " LEFT JOIN vka_vector.scopes sc ON sc.owner_id=r.owner_id AND sc.scope_id=r.scope_id"
+        " LEFT JOIN vka_vector.generations g ON g.generation_id=sc.active_generation_id"
+        "  AND g.owner_id=sc.owner_id AND g.scope_id=sc.scope_id"
+        ") SELECT count(*),"
+        " count(*) FILTER (WHERE task_state IN ('queued','running')) AS pending_tasks,"
+        " count(*) FILTER (WHERE source_deleted IS DISTINCT FROM true"
+        "  OR current_version_sha256 IS DISTINCT FROM version_sha256) AS stale_rows,"
+        " count(*) FILTER (WHERE task_id IS NOT NULL AND (found_task_id IS NULL"
+        "  OR task_kind IS DISTINCT FROM 'txt_import' OR NOT matching_import_job)) AS bad_tasks,"
+        " count(*) FILTER (WHERE live_source_count>0 AND ("
+        "  active_generation_id IS NOT NULL AND active_generation_state='active'"
+        "  AND active_generation_profile_id=%s"
+        "  AND built_data_revision=scope_data_revision AND scope_index_revision>=1"
+        " ) IS NOT TRUE) AS incomplete_indexes FROM evaluated",
+        ("local", PROFILE),
+    ).fetchone()
+    if len(removals) != 5:
+        fail("source_removal_preflight_invalid")
+    total_removals, pending_removals, stale_removals, invalid_tasks, incomplete_indexes = removals
+    if total_removals > 10_000:
+        fail("source_removal_preflight_limit")
+    if pending_removals:
+        fail("source_removal_task_pending")
+    if stale_removals:
+        fail("source_removal_stale_version")
+    if invalid_tasks:
+        fail("source_removal_binding_mismatch")
+    if incomplete_indexes:
+        fail("source_removal_rebuild_incomplete")
+    try:
+        projection = capture(conn, owner_id="local")
+        ledger_issues = _ledger_checks(projection["tables"])
+    except Exception:
+        fail("source_recovery_projection_invalid")
+    if ledger_issues:
+        fail("source_billing_or_privacy_ledger_invalid")
+    if any(
+        row["state"] in ("unknown", "dispatching") for row in projection["tables"]["operations"]
+    ):
+        fail("source_billing_operation_unresolved")
+    if conn.execute(client_query).fetchone()[0]:
+        fail("source_database_clients_present")
+    return profile, projection
+
+
+def _write_private_report(path, value):
+    parent = path.parent
+    if not parent.is_dir() or parent.is_symlink():
+        fail("preflight_output_parent_invalid")
+    encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2).encode() + b"\n"
+    if len(encoded) > 2 * 1024**2:
+        fail("private_file_limit")
+    temporary = parent / (".preflight-" + uuid4().hex)
+    published_identity = None
+    temp_info = None
+    try:
+        write_new(temporary, value)
+        temp_info = temporary.stat(follow_symlinks=False)
+        os.link(temporary, path, follow_symlinks=False)
+        published_identity = (temp_info.st_dev, temp_info.st_ino)
+        fd = os.open(parent, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except FileExistsError:
+        fail("preflight_output_exists")
+    except BaseException:
+        rollback_identity = published_identity
+        if rollback_identity is None and temp_info is not None:
+            rollback_identity = (temp_info.st_dev, temp_info.st_ino)
+        if rollback_identity is not None:
+            try:
+                current = path.lstat()
+                if (current.st_dev, current.st_ino) == rollback_identity:
+                    path.unlink()
+                fd = os.open(parent, os.O_RDONLY)
+                try:
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+            except FileNotFoundError:
+                pass
+            except Exception:
+                fail("preflight_output_rollback_failed")
+        raise
+    finally:
+        try:
+            temporary.unlink()
+        except OSError:
+            pass
+
+
+def inspect_source(args):
+    from vka_core.schema_upgrade import source_postgres_spec, source_profile_sha256
+
+    root, output = absolute(args.source_root), absolute(args.output)
+    if root == output or root in output.parents:
+        fail("preflight_output_must_be_outside_source")
+    if not output.parent.is_dir():
+        fail("preflight_output_parent_missing")
+    if output.parent.is_symlink():
+        fail("preflight_output_parent_invalid")
+    if output.exists():
+        fail("preflight_output_exists")
+    with locked(root):
+        root_identity = root.stat()
+        config_bytes = read_private(root / "local.json")
+        config_digest = hashlib.sha256(config_bytes).hexdigest()
+        old_config = parse_json(config_bytes)
+        try:
+            spec = source_postgres_spec(old_config, str(root), os.getuid())
+            profile_sha256 = source_profile_sha256()
+        except ValueError as exc:
+            fail(str(exc))
+        pg_config = old_config["pg_config"]
+        assert_source_runtime_stopped(spec, old_config["api_port"])
+        with source_database(spec, pg_config) as conn:
+            profile_result, projection = _source_preflight_snapshot(conn, spec["system_id"])
+        current_root = root.stat()
+        current_config = read_private(root / "local.json")
+        if (
+            (root_identity.st_dev, root_identity.st_ino)
+            != (current_root.st_dev, current_root.st_ino)
+            or hashlib.sha256(current_config).hexdigest() != config_digest
+            or pg_configuration(root) != pg_config
+        ):
+            fail("source_identity_changed_during_preflight")
+        _source_status_stopped(spec)
+        _source_socket_clean(spec)
+        report = {
+            "format": "vka-source-preflight-v1",
+            "status": "source_preflight_passed",
+            "checked_at": datetime.now(timezone.utc).isoformat(),
+            "source": {
+                "root": str(root),
+                "device": root_identity.st_dev,
+                "inode": root_identity.st_ino,
+                "system_id": spec["system_id"],
+                "local_config_sha256": config_digest,
+            },
+            "profile_sha256": profile_sha256,
+            "postgres_major": profile_result["postgres_major"],
+            "vector_extension": profile_result["vector_version"],
+            "migration_schemas": sorted(profile_result["migrations"]),
+            "other_clients": 0,
+            "pending_source_removal_tasks": 0,
+            "unresolved_billing_operations": 0,
+            "ledger_issues": 0,
+            "recovery_projection_sha256": projection["sha256"],
+            "backup_bound": False,
+        }
+        _write_private_report(output, report)
+    return {"status": report["status"], "report": str(output)}
+
+
 def verify_migrations(conn):
     result = {}
     for schema, folder in MIGRATIONS.items():
@@ -1298,6 +1686,10 @@ def main(argv=None):
     upgrade.add_argument("--expected-manifest-sha256", required=True)
     upgrade.add_argument("--acknowledge-version-change", action="store_true")
     upgrade.add_argument("--web-dist", type=Path)
+    source_check = commands.add_parser("inspect-source", allow_abbrev=False)
+    source_check.add_argument("--preflight", action="store_true", required=True)
+    source_check.add_argument("--source-root", type=Path, required=True)
+    source_check.add_argument("--output", type=Path, required=True)
     export_audit = commands.add_parser("export-recovery-state", allow_abbrev=False)
     export_audit.add_argument("--root", type=Path, required=True)
     export_audit.add_argument("--output", type=Path, required=True)
@@ -1335,6 +1727,7 @@ def main(argv=None):
                 "backup": backup,
                 "restore": restore,
                 "upgrade-restore": upgrade_restore,
+                "inspect-source": inspect_source,
                 "export-recovery-state": export_recovery_state,
                 "compare-recovery-state": compare_recovery_state,
                 "replay-deletion": privacy_operation,

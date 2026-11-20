@@ -1,0 +1,315 @@
+import contextlib
+import importlib.util
+import json
+import os
+import stat
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from vka_core import embedding_eval, recovery_audit, schema_upgrade
+
+SPEC = importlib.util.spec_from_file_location(
+    "local_mvp", Path(__file__).parents[1] / "scripts/local_mvp.py"
+)
+local = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(local)
+
+HASH = "a" * 64
+
+
+class _Result:
+    def __init__(self, value):
+        self.value = value
+
+    def fetchone(self):
+        return self.value if isinstance(self.value, tuple) else (self.value,)
+
+
+class _Connection:
+    def __init__(self, clients=(0, 0), pending=0, stale=0, bad_tasks=0, incomplete=0, total=0):
+        self.clients = iter(clients)
+        self.removal_counts = (total, pending, stale, bad_tasks, incomplete)
+        self.statements = []
+
+    def execute(self, statement, params=None):
+        self.statements.append((statement, params))
+        if "system_identifier" in statement:
+            return _Result("123456789")
+        if "pg_stat_activity" in statement:
+            return _Result(next(self.clients))
+        if "bounded_removals" in statement:
+            return _Result(self.removal_counts)
+        return _Result(None)
+
+
+def _root(tmp_path):
+    root = tmp_path / "source"
+    root.mkdir(mode=0o700)
+    for directory in ("pgdata", "socket", "redis"):
+        (root / directory).mkdir(mode=0o700)
+    for name in (
+        "postgresql.conf",
+        "postgresql.auto.conf",
+        "pg_hba.conf",
+        "pg_ident.conf",
+    ):
+        (root / "pgdata" / name).write_text("synthetic profile\n")
+        os.chmod(root / "pgdata" / name, 0o600)
+    (root / "postgres.log").touch(mode=0o600)
+    prereqs = {
+        name: {"sha256": HASH, "bytes": 1}
+        for name in ("assets", "launcher", "snapshot_helper", "pyproject", "uv_lock")
+    }
+    prereqs.update(
+        web={"index.html": {"sha256": HASH, "bytes": 1}},
+        installed={"voice-knowledge-assistant": "0.37.0"},
+        python="3.11.16",
+    )
+    config = {
+        "format": 3,
+        "uid": os.getuid(),
+        "root": str(root),
+        "pg_bin": "/synthetic/pg/bin",
+        "redis_bin": "/synthetic/redis",
+        "web_dist": "/synthetic/web",
+        "model_root": "/synthetic/models",
+        "assets": "/synthetic/assets",
+        "api_port": 8000,
+        "system_id": "123456789",
+        "restore_hold": False,
+        "ready": True,
+        "pg_config": {
+            name: HASH
+            for name in (
+                "postgresql.conf",
+                "postgresql.auto.conf",
+                "pg_hba.conf",
+                "pg_ident.conf",
+            )
+        },
+        "prerequisites": prereqs,
+    }
+    path = root / "local.json"
+    path.write_text(json.dumps(config))
+    os.chmod(path, 0o600)
+    return root, config
+
+
+def _patch_preflight(monkeypatch, connection):
+    @contextlib.contextmanager
+    def source_database(spec, pg_config):
+        assert set(spec) == {"root", "pgdata", "socket_dir", "pg_bin", "system_id"}
+        assert pg_config == _patch_preflight.config["pg_config"]
+        yield connection
+
+    _patch_preflight.config = None
+
+    def set_config(value):
+        _patch_preflight.config = value
+
+    monkeypatch.setattr(local, "source_database", source_database)
+    monkeypatch.setattr(local, "assert_source_runtime_stopped", lambda *args: None)
+    monkeypatch.setattr(local, "_source_status_stopped", lambda *args: None)
+    monkeypatch.setattr(local, "_source_socket_clean", lambda *args: None)
+    monkeypatch.setattr(
+        local, "pg_configuration", lambda root: _patch_preflight.config["pg_config"]
+    )
+    monkeypatch.setattr(
+        schema_upgrade,
+        "verify_source_database",
+        lambda conn: {
+            "postgres_major": 17,
+            "vector_version": "0.8.6",
+            "migrations": schema_upgrade.load_source_profile()["migrations"],
+        },
+    )
+    monkeypatch.setattr(
+        recovery_audit,
+        "capture",
+        lambda conn, owner_id: {
+            "sha256": HASH,
+            "tables": {"operations": []},
+        },
+    )
+    monkeypatch.setattr(recovery_audit, "_ledger_checks", lambda tables: [])
+    return set_config
+
+
+def _args(root, output):
+    return type("Args", (), {"source_root": root, "output": output})()
+
+
+def test_inspect_source_writes_private_content_free_report(tmp_path, monkeypatch):
+    root, config = _root(tmp_path)
+    output = tmp_path / "source-preflight.json"
+    connection = _Connection()
+    set_config = _patch_preflight(monkeypatch, connection)
+    set_config(config)
+
+    result = local.inspect_source(_args(root, output))
+
+    report = json.loads(output.read_text())
+    assert result == {"status": "source_preflight_passed", "report": str(output)}
+    assert report["source"]["system_id"] == "123456789"
+    assert report["profile_sha256"] == schema_upgrade.source_profile_sha256()
+    assert report["backup_bound"] is False
+    assert "normalized_text" not in output.read_text()
+    assert stat.S_IMODE(output.stat().st_mode) == 0o600
+    assert connection.statements[0][0] == (
+        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
+    )
+    assert not (root / "pgdata/postmaster.pid").exists()
+
+
+def test_report_is_removed_if_directory_fsync_fails_after_publication(tmp_path, monkeypatch):
+    output = tmp_path / "report.json"
+    original_fsync = local.os.fsync
+    calls = 0
+
+    def fail_publish_sync(fd):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise OSError("synthetic directory fsync failure")
+        return original_fsync(fd)
+
+    monkeypatch.setattr(local.os, "fsync", fail_publish_sync)
+    with pytest.raises(OSError, match="synthetic directory fsync failure"):
+        local._write_private_report(output, {"status": "synthetic"})
+    assert calls == 3  # temp fsync, failed publish fsync, rollback directory fsync
+    assert not output.exists()
+    assert not list(tmp_path.glob(".preflight-*"))
+
+
+def test_report_is_removed_if_signal_arrives_immediately_after_link(tmp_path, monkeypatch):
+    output = tmp_path / "report.json"
+    original_link = local.os.link
+
+    def link_then_interrupt(*args, **kwargs):
+        original_link(*args, **kwargs)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(local.os, "link", link_then_interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        local._write_private_report(output, {"status": "synthetic"})
+    assert not output.exists()
+    assert not list(tmp_path.glob(".preflight-*"))
+
+
+def test_source_preflight_requires_active_generation_profile(tmp_path, monkeypatch):
+    root, config = _root(tmp_path)
+    output = tmp_path / "source-preflight.json"
+    connection = _Connection(incomplete=1)
+    set_config = _patch_preflight(monkeypatch, connection)
+    set_config(config)
+
+    with pytest.raises(local.LocalError, match="source_removal_rebuild_incomplete"):
+        local.inspect_source(_args(root, output))
+
+    query, parameters = next(
+        (statement, parameters)
+        for statement, parameters in connection.statements
+        if "bounded_removals" in statement
+    )
+    assert "active_generation_profile_id" in query
+    assert "active_generation_profile_id=%s" in query
+    assert parameters == ("local", embedding_eval.PROFILE)
+    assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    "connection,code",
+    [
+        (_Connection(pending=1), "source_removal_task_pending"),
+        (_Connection(incomplete=1), "source_removal_rebuild_incomplete"),
+        (_Connection(stale=1), "source_removal_stale_version"),
+        (_Connection(bad_tasks=1), "source_removal_binding_mismatch"),
+        (_Connection(total=10_001), "source_removal_preflight_limit"),
+        (_Connection(clients=(1, 0)), "source_database_clients_present"),
+        (_Connection(clients=(0, 1)), "source_database_clients_present"),
+    ],
+)
+def test_inspect_source_blocks_pending_removals_and_other_clients(
+    tmp_path, monkeypatch, connection, code
+):
+    root, config = _root(tmp_path)
+    output = tmp_path / "source-preflight.json"
+    set_config = _patch_preflight(monkeypatch, connection)
+    set_config(config)
+
+    with pytest.raises(local.LocalError, match=code):
+        local.inspect_source(_args(root, output))
+    assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    "operations,issues,code",
+    [
+        ([{"state": "unknown"}], [], "source_billing_operation_unresolved"),
+        ([{"state": "dispatching"}], [], "source_billing_operation_unresolved"),
+        ([], [{"code": "ledger_totals_mismatch"}], "source_billing_or_privacy_ledger_invalid"),
+    ],
+)
+def test_inspect_source_blocks_unresolved_billing_and_ledger_issues(
+    tmp_path, monkeypatch, operations, issues, code
+):
+    root, config = _root(tmp_path)
+    output = tmp_path / "source-preflight.json"
+    connection = _Connection()
+    set_config = _patch_preflight(monkeypatch, connection)
+    set_config(config)
+    monkeypatch.setattr(
+        recovery_audit,
+        "capture",
+        lambda conn, owner_id: {"sha256": HASH, "tables": {"operations": operations}},
+    )
+    monkeypatch.setattr(recovery_audit, "_ledger_checks", lambda tables: issues)
+
+    with pytest.raises(local.LocalError, match=code):
+        local.inspect_source(_args(root, output))
+    assert not output.exists()
+
+
+def test_inspect_source_refuses_output_inside_source_root(tmp_path):
+    root, _ = _root(tmp_path)
+    output = root / "report.json"
+    with pytest.raises(local.LocalError, match="preflight_output_must_be_outside_source"):
+        local.inspect_source(_args(root, output))
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["python -I -B -m vka_api.main", "python -I -B -m vka_worker.main --sources"],
+)
+def test_source_runtime_probe_rejects_live_api_or_worker(monkeypatch, tmp_path, command):
+    class ProbeSocket:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def bind(self, address):
+            pass
+
+    monkeypatch.setattr(local.socket, "socket", ProbeSocket)
+    monkeypatch.setattr(local, "_source_socket_clean", lambda spec: None)
+    monkeypatch.setattr(
+        local.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=0, stdout=f"{os.getuid()} {command}\n".encode(), stderr=b""
+        ),
+    )
+    spec = {"root": str(tmp_path / "source")}
+
+    with pytest.raises(local.LocalError, match="source_runtime_not_stopped"):
+        local.assert_source_runtime_stopped(spec, 8000)
+
+
+def test_inspect_source_cli_requires_explicit_preflight_flag():
+    with pytest.raises(SystemExit):
+        local.main(
+            ["inspect-source", "--source-root", "/tmp/source", "--output", "/tmp/report.json"]
+        )

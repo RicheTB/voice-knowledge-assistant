@@ -1,6 +1,12 @@
 # 版本记录
 
-## 0.38.0 — 2026-11-20（候选，待 PR 合并）
+## DEV042 开发中（未发布）— 2026-11-20
+
+- B2 `inspect-source --preflight`：固定旧FORMAT3 profile/PG-only根映射，检查PG17/vector/迁移账本、所有数据库client backend、来源删除/活跃索引代次profile与账务尾账，并排他生成0600内容无关报告。92项相关定向测试通过，Franklin第三轮静态复核无发现并签收模块；隔离PG17端到端验收待做，未迁移或访问真实数据根。[DEV042](docs/tasks/DEV-042.md)
+- F1 service-run持久状态模块由Turing修复活跃/unknown PGID唯一性和CAS并发测试同步点；175项模块测试通过，Linnaeus独立静态复核无发现并建议签收。模块尚未接入正式运行器。[DEV042](docs/tasks/DEV-042.md)
+- A `account-resume` 已提交返修并报告32项单测、15项隔离PG17用例通过；Hegel复核发现COMMIT确认成功后、CLI标记提交前收到中断时可能误报“未提交”，已退回Cicero继续修复。DEV042整体未完成，不含迁移发布。[DEV042](docs/tasks/DEV-042.md)
+
+## 0.38.0 — 2026-11-20
 
 - 持久化原文显式关系，随 PostgreSQL 索引代次保存；实体查询不再受 64 个可见全文片段的旧扫描上限影响，并在查询时过滤已替换/删除来源。[DEV041](docs/tasks/DEV-041.md)
 - 本机正式运行器目前仅支持以 0.38.0 初始化新数据根。旧版数据根没有已签收的跨 schema 迁移/回退流程，必须保留在原兼容版本；不要用新包直接运行旧根。
