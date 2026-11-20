@@ -658,6 +658,8 @@ def test_account_resume_limits_current_utc_month_spent(state, monkeypatch):
         ("precommit_error", 2, 0, "no change was committed"),
         ("commit_rejected", 2, 1, "no change was committed"),
         ("ack_lost", 4, 1, "commit may be unknown"),
+        ("after_commit", 3, 1, "committed; receipt unavailable"),
+        ("after_repository_return", 3, 1, "committed; receipt unavailable"),
         ("receipt_error", 3, 1, "committed; receipt unavailable"),
     ],
 )
@@ -687,7 +689,10 @@ def test_account_resume_cli_distinguishes_commit_outcomes(
     argv, receipt = resume_cli_args(tmp_path, prior_version, 250)
     monkeypatch.setenv("VKA_DATABASE_URL", state._dsn)
     original_commit = psycopg.Connection.commit
+    original_close = psycopg.Connection.close
+    original_resume = BillingRepository.resume_account
     attempted = []
+    acknowledged = []
     failures = []
 
     def fail_bump(conn, owner):
@@ -700,6 +705,19 @@ def test_account_resume_cli_distinguishes_commit_outcomes(
         original_commit(conn)
         if stage == "ack_lost":
             raise psycopg.OperationalError("private-synthetic lost commit acknowledgement")
+        acknowledged.append(conn)
+
+    def interrupt_close(conn):
+        if acknowledged == [conn] and not failures:
+            failures.append("after_commit")
+            raise KeyboardInterrupt
+        original_close(conn)
+
+    def interrupt_repository_return(repo, *args, **kwargs):
+        result = original_resume(repo, *args, **kwargs)
+        assert result["resumed"] and len(acknowledged) == 1
+        failures.append("after_repository_return")
+        raise KeyboardInterrupt
 
     def fail_receipt(*args):
         raise OSError("private-synthetic path")
@@ -708,15 +726,23 @@ def test_account_resume_cli_distinguishes_commit_outcomes(
         patch.setattr(psycopg.Connection, "commit", tracked_commit)
         if stage == "precommit_error":
             patch.setattr(BillingRepository, "_bump", staticmethod(fail_bump))
+        elif stage == "after_commit":
+            patch.setattr(psycopg.Connection, "close", interrupt_close)
+        elif stage == "after_repository_return":
+            patch.setattr(BillingRepository, "resume_account", interrupt_repository_return)
         elif stage == "receipt_error":
             patch.setattr(billing_cli, "_write_resume_receipt", fail_receipt)
         assert billing_cli.main(argv) == exit_code
 
     assert len(attempted) == commits
-    assert failures == (["precommit_error"] if stage == "precommit_error" else [])
+    interrupted_stages = {"precommit_error", "after_commit", "after_repository_return"}
+    assert failures == ([stage] if stage in interrupted_stages else [])
     assert not receipt.exists()
     stdout, stderr = capsys.readouterr()
     assert stdout == "" and message in stderr and "private-synthetic" not in stderr
+    if exit_code in (3, 4):
+        assert "no change was committed" not in stderr
+        assert "Read billing state" in stderr and "Do not retry" in stderr
     after = resume_snapshot(state)
     if exit_code in (3, 4):
         assert after.pop("accounts") == [("owner", version + 1, 250, False)]

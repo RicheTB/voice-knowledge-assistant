@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from uuid import UUID
 
-from vka_core.billing import BillingError
+from vka_core.billing import AccountResumeCommit, BillingError
 from vka_core.chat_cli import _Parser, write_new
 from vka_core.config import load_settings
 from vka_core.provider_profiles import verify_policy_profile
@@ -59,6 +59,7 @@ def main(argv=None):
             p.add_argument("--after", type=UUID)
     args = parser.parse_args(argv)
     committed = False
+    resume_commit = AccountResumeCommit()
     try:
         if args.output.exists() or args.output.is_symlink() or not args.output.parent.is_dir():
             raise ValueError
@@ -115,7 +116,7 @@ def main(argv=None):
         elif name == "revoke":
             value = repo.revoke(args.owner_id, args.topic_id, data["expected_grant_version"])
         elif name == "account-resume":
-            value = repo.resume_account(args.owner_id, **data)
+            value = repo.resume_account(args.owner_id, commit_outcome=resume_commit, **data)
         elif name == "operations":
             value = repo.operations(
                 args.owner_id, args.topic_id, str(args.after) if args.after else None
@@ -140,10 +141,12 @@ def main(argv=None):
             write_new(args.output, value)
     except (Exception, KeyboardInterrupt) as exc:
         if args.command == "account-resume":
-            if committed:
+            if committed or resume_commit.status == "committed":
                 status = "Billing account resume committed; receipt unavailable."
                 code = 3
-            elif isinstance(exc, BillingError) and exc.code == "commit_unknown":
+            elif resume_commit.status == "unknown" or (
+                isinstance(exc, BillingError) and exc.code == "commit_unknown"
+            ):
                 status = "Billing account resume failed; commit may be unknown."
                 code = 4
             else:

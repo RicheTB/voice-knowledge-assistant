@@ -8,10 +8,12 @@ An uncertain commit must be recovered by response ID, never by dispatching again
 
 import re
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from hashlib import sha256
 from importlib.resources import files
+from typing import Literal
 from uuid import uuid4
 
 from psycopg import Error as PsycopgError
@@ -79,6 +81,13 @@ class BillingError(ChatError):
         QueueError.__init__(self, self.code)
 
 
+@dataclass
+class AccountResumeCommit:
+    """Per-request status shared with the operator command before the repository returns."""
+
+    status: Literal["not_committed", "unknown", "committed"] = "not_committed"
+
+
 def _boundary(method):
     @wraps(method)
     def call(*args, **kwargs):
@@ -94,8 +103,9 @@ def _boundary(method):
     return call
 
 
-def _commit_account_resume(conn):
+def _commit_account_resume(conn, outcome):
     """Separate a server rejection from the loss of a COMMIT response."""
+    outcome.status = "unknown"
     try:
         conn.commit()
     except (Exception, KeyboardInterrupt) as exc:
@@ -106,8 +116,11 @@ def _commit_account_resume(conn):
             and sqlstate != "40003"
             and exc.diag.severity_nonlocalized == "ERROR"
         ):
+            outcome.status = "not_committed"
             raise BillingError("operation_failed") from None
         raise BillingError("commit_unknown") from None
+    else:
+        outcome.status = "committed"
     finally:
         # The outer connection context sees a closed connection and sends no COMMIT/ROLLBACK.
         conn.close()
@@ -391,7 +404,15 @@ class BillingRepository(ChatRepository):
             return self._summary(conn, owner, topic)
 
     @_boundary
-    def resume_account(self, owner, expected_owner_version, monthly_limit_microusd, confirmation):
+    def resume_account(
+        self,
+        owner,
+        expected_owner_version,
+        monthly_limit_microusd,
+        confirmation,
+        *,
+        commit_outcome: AccountResumeCommit | None = None,
+    ):
         """Explicitly unfreeze an account with no live grants or unsettled balance."""
         owner = _identifier(owner)
         _number(expected_owner_version)
@@ -399,6 +420,8 @@ class BillingRepository(ChatRepository):
         phrase = f"RESUME_BILLING:{owner}:{expected_owner_version}:{monthly_limit_microusd}"
         if type(confirmation) is not str or confirmation != phrase:
             raise BillingError("invalid_request")
+        if commit_outcome is None:
+            commit_outcome = AccountResumeCommit()
 
         with self._transaction() as conn:
             self._owner(conn, owner)
@@ -446,7 +469,7 @@ class BillingRepository(ChatRepository):
                 "monthly_limit_microusd": updated["monthly_limit_microusd"],
                 "resumed": True,
             }
-            _commit_account_resume(conn)
+            _commit_account_resume(conn, commit_outcome)
             return receipt
 
     @_boundary

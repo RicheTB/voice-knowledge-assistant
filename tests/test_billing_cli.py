@@ -3,7 +3,7 @@ import os
 import stat
 from contextlib import contextmanager
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import ANY, Mock
 from uuid import uuid4
 
 import pytest
@@ -137,7 +137,9 @@ def test_account_resume_cli_success_only_writes_private_receipt(repository, resu
         assert billing_cli.main(argv) == 0
     finally:
         os.umask(old_umask)
-    assert repo.mock_calls == [("resume_account", ("owner",), _RESUME_INPUT)]
+    assert repo.mock_calls == [
+        ("resume_account", ("owner",), _RESUME_INPUT | {"commit_outcome": ANY}),
+    ]
     assert stat.S_IMODE(output.stat().st_mode) == 0o600
     assert json.loads(output.read_text()) == _RESUME_RECEIPT
     assert set(output.parent.iterdir()) == {source, output}
@@ -200,7 +202,7 @@ def test_account_resume_cli_output_race_reports_commit_without_overwrite(
 
     monkeypatch.setattr(billing_cli.os, "link", racing_link)
     assert billing_cli.main(argv) == 3
-    repo.resume_account.assert_called_once_with("owner", **_RESUME_INPUT)
+    repo.resume_account.assert_called_once_with("owner", commit_outcome=ANY, **_RESUME_INPUT)
     assert output.read_text() == "concurrent writer"
     assert set(output.parent.iterdir()) == {source, output}
     stdout, stderr = capsys.readouterr()
@@ -211,26 +213,34 @@ def test_account_resume_cli_output_race_reports_commit_without_overwrite(
 
 
 @pytest.mark.parametrize(
-    "error,exit_code,message",
+    "error,commit_status,exit_code,message",
     [
-        (RuntimeError("private-synthetic-dsn"), 2, "no change was committed"),
-        (billing.BillingError("version_conflict"), 2, "no change was committed"),
-        (billing.BillingError("commit_unknown"), 4, "commit may be unknown"),
+        (RuntimeError("private-synthetic-dsn"), "not_committed", 2, "no change was committed"),
+        (billing.BillingError("version_conflict"), "not_committed", 2, "no change was committed"),
+        (billing.BillingError("commit_unknown"), "not_committed", 4, "commit may be unknown"),
+        (KeyboardInterrupt(), "not_committed", 2, "no change was committed"),
+        (KeyboardInterrupt(), "unknown", 4, "commit may be unknown"),
+        (KeyboardInterrupt(), "committed", 3, "committed; receipt unavailable"),
     ],
 )
 def test_account_resume_cli_classifies_failed_commit(
-    repository, resume_command, capsys, error, exit_code, message
+    repository, resume_command, capsys, error, commit_status, exit_code, message
 ):
     repo, _ = repository
     argv, _, output = resume_command
-    repo.resume_account.side_effect = error
+
+    def fail(owner, *, commit_outcome, **data):
+        commit_outcome.status = commit_status
+        raise error
+
+    repo.resume_account.side_effect = fail
     assert billing_cli.main(argv) == exit_code
-    repo.resume_account.assert_called_once_with("owner", **_RESUME_INPUT)
+    repo.resume_account.assert_called_once_with("owner", commit_outcome=ANY, **_RESUME_INPUT)
     assert not output.exists()
     stdout, stderr = capsys.readouterr()
     assert stdout == ""
     assert message in stderr
-    if exit_code == 4:
+    if exit_code in (3, 4):
         assert "Read billing state" in stderr and "Do not retry" in stderr
     assert "private-synthetic" not in stderr
 
@@ -281,7 +291,7 @@ def test_account_resume_cli_receipt_failure_cleans_only_its_tempfile(
         monkeypatch.setattr(billing_cli.os, "fsync", fault_fsync)
     assert billing_cli.main(argv) == 3
     assert observed == [stage]
-    repo.resume_account.assert_called_once_with("owner", **_RESUME_INPUT)
+    repo.resume_account.assert_called_once_with("owner", commit_outcome=ANY, **_RESUME_INPUT)
     assert set(output.parent.iterdir()) == {source, unrelated}
     assert unrelated.read_text() == "other call"
     log = capsys.readouterr().err
