@@ -537,7 +537,8 @@ def test_compare_and_swap_serializes_read_and_publish_under_root_lock(root, monk
     digest = rs.create_run(root, RUN_ID)
     first_inside_write = threading.Event()
     allow_first_write = threading.Event()
-    second_waiting_on_lock = threading.Event()
+    second_lock_contended = threading.Event()
+    unexpected_lock_acquire = threading.Event()
     second_done = threading.Event()
     write_calls = 0
     read_calls = 0
@@ -561,12 +562,22 @@ def test_compare_and_swap_serializes_read_and_publish_under_root_lock(root, monk
         return original_read(fd, name, binding, error=error)
 
     lock_calls = 0
+    lock_calls_guard = threading.Lock()
 
     def observe_lock(fd, operation):
         nonlocal lock_calls
-        lock_calls += 1
-        if lock_calls == 2:
-            second_waiting_on_lock.set()
+        with lock_calls_guard:
+            lock_calls += 1
+            call_number = lock_calls
+        if call_number == 2:
+            try:
+                original_flock(fd, operation | rs.fcntl.LOCK_NB)
+            except BlockingIOError:
+                second_lock_contended.set()
+            else:
+                unexpected_lock_acquire.set()
+                original_flock(fd, rs.fcntl.LOCK_UN)
+            return original_flock(fd, operation)
         return original_flock(fd, operation)
 
     monkeypatch.setattr(rs, "_write_file", pause_first_write)
@@ -588,8 +599,10 @@ def test_compare_and_swap_serializes_read_and_publish_under_root_lock(root, monk
         first_future = pool.submit(first)
         assert first_inside_write.wait(timeout=5)
         second_future = pool.submit(second)
-        assert second_waiting_on_lock.wait(timeout=5)
-        assert not second_done.wait(timeout=0.05)
+        assert second_lock_contended.wait(timeout=5)
+        assert first_inside_write.is_set() and not allow_first_write.is_set()
+        assert not unexpected_lock_acquire.is_set()
+        assert not second_done.is_set()
         assert read_calls == 1
         allow_first_write.set()
         first_sha = first_future.result(timeout=5)
@@ -937,3 +950,73 @@ def test_start_gate_and_run_state_cannot_move_backward():
     result = rs.transition_manifest(running, "stopping")
     with pytest.raises(rs.RunStateError):
         rs.transition_manifest(result, "running")
+
+
+def test_active_process_groups_must_be_unique():
+    processes = {role: prepared_process() for role in rs.ROLES}
+    processes["api"] = identity("api", pid=410) | {
+        "pgid": 900,
+        "state": "registered",
+        "exit_code": None,
+    }
+    processes["redis"] = identity("redis", pid=411) | {
+        "pgid": 900,
+        "state": "registered",
+        "exit_code": None,
+    }
+    with pytest.raises(rs.RunStateError, match="duplicate_active_process_group"):
+        rs.validate_manifest(manifest("starting", processes=processes))
+
+
+def test_unknown_process_group_blocks_reuse_until_reconciled():
+    processes = {role: prepared_process() for role in rs.ROLES}
+    processes["api"] = identity("api", pid=410) | {
+        "pgid": 901,
+        "state": "unknown",
+        "exit_code": None,
+    }
+    processes["redis"] = identity("redis", pid=411) | {
+        "pgid": 901,
+        "state": "registered",
+        "exit_code": None,
+    }
+    with pytest.raises(rs.RunStateError, match="duplicate_active_process_group"):
+        rs.validate_manifest(manifest("manual_recovery_required", processes=processes))
+
+    receipt = {
+        "unregistered_child_scan_sha256": "b" * 64,
+        "scan_manifest_sha256": "c" * 64,
+        "scan_run_id": RUN_ID,
+    }
+    reconciled = manifest("reconciled_failed", processes=processes, reconciliation=receipt)
+    rs.validate_manifest(reconciled)
+
+
+def test_confirmed_exit_releases_process_group_for_reuse():
+    processes = {role: prepared_process() for role in rs.ROLES}
+    processes["api"] = identity("api", pid=410) | {
+        "pgid": 902,
+        "state": "failed",
+        "exit_code": 1,
+    }
+    processes["redis"] = identity("redis", pid=411) | {
+        "pgid": 902,
+        "state": "registered",
+        "exit_code": None,
+    }
+    rs.validate_manifest(manifest("stopping", gate="released", processes=processes))
+
+
+def test_different_active_process_groups_remain_valid():
+    processes = {role: prepared_process() for role in rs.ROLES}
+    processes["api"] = identity("api", pid=410) | {
+        "pgid": 902,
+        "state": "registered",
+        "exit_code": None,
+    }
+    processes["redis"] = identity("redis", pid=411) | {
+        "pgid": 903,
+        "state": "registered",
+        "exit_code": None,
+    }
+    rs.validate_manifest(manifest("starting", processes=processes))

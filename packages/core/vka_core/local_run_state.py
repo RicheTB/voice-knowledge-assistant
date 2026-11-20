@@ -172,6 +172,7 @@ def validate_manifest(value):
     _require(type(processes) is dict and processes.keys() == set(ROLES))
     states = []
     identities = set()
+    active_groups = set()
     pid_generations = {}
     for role, record in processes.items():
         _record(role, record)
@@ -191,6 +192,16 @@ def validate_manifest(value):
                 else:
                     _require(record["state"] in ("stopped", "failed"), "pid_reuse_while_live")
             previous.append((record["os_start_ns"], record["state"]))
+
+        group_is_unresolved = state != "reconciled_failed" and phase in (
+            "registered",
+            "running",
+            "stopping",
+            "unknown",
+        )
+        if group_is_unresolved and record["pgid"] is not None:
+            _require(record["pgid"] not in active_groups, "duplicate_active_process_group")
+            active_groups.add(record["pgid"])
 
     allowed = {
         "prepared": {"prepared"},
