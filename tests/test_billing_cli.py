@@ -1,6 +1,7 @@
 import json
 import os
 import stat
+from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import Mock
 from uuid import uuid4
@@ -129,7 +130,7 @@ def resume_command(tmp_path):
 
 def test_account_resume_cli_success_only_writes_private_receipt(repository, resume_command, capsys):
     repo, _ = repository
-    argv, _, output = resume_command
+    argv, source, output = resume_command
     repo.resume_account.return_value = _RESUME_RECEIPT
     old_umask = os.umask(0o777)
     try:
@@ -139,6 +140,7 @@ def test_account_resume_cli_success_only_writes_private_receipt(repository, resu
     assert repo.mock_calls == [("resume_account", ("owner",), _RESUME_INPUT)]
     assert stat.S_IMODE(output.stat().st_mode) == 0o600
     assert json.loads(output.read_text()) == _RESUME_RECEIPT
+    assert set(output.parent.iterdir()) == {source, output}
     assert capsys.readouterr() == ("", "")
 
 
@@ -154,13 +156,14 @@ def test_account_resume_cli_success_only_writes_private_receipt(repository, resu
     ],
     ids=["missing", "extra", "duplicate", "array"],
 )
-def test_account_resume_cli_requires_exact_json_keys(repository, resume_command, document):
+def test_account_resume_cli_requires_exact_json_keys(repository, resume_command, document, capsys):
     _, factory = repository
     argv, source, output = resume_command
     source.write_text(document)
     assert billing_cli.main(argv) == 2
     factory.assert_not_called()
     assert not output.exists()
+    assert "no change was committed" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("symlink", [False, True])
@@ -181,19 +184,25 @@ def test_account_resume_cli_refuses_existing_output(repository, resume_command, 
 
 
 def test_account_resume_cli_output_race_reports_commit_without_overwrite(
-    repository, resume_command, capsys
+    repository, resume_command, monkeypatch, capsys
 ):
     repo, _ = repository
-    argv, _, output = resume_command
+    argv, source, output = resume_command
+    repo.resume_account.return_value = _RESUME_RECEIPT
+    original_link = os.link
 
-    def committed_resume(*args, **kwargs):
+    def racing_link(temporary, target, **kwargs):
+        assert target == output
+        temp_receipt = output.with_name(os.path.basename(temporary))
+        assert json.loads(temp_receipt.read_text()) == _RESUME_RECEIPT
         output.write_text("concurrent writer")
-        return _RESUME_RECEIPT
+        return original_link(temporary, target, **kwargs)
 
-    repo.resume_account.side_effect = committed_resume
+    monkeypatch.setattr(billing_cli.os, "link", racing_link)
     assert billing_cli.main(argv) == 3
     repo.resume_account.assert_called_once_with("owner", **_RESUME_INPUT)
     assert output.read_text() == "concurrent writer"
+    assert set(output.parent.iterdir()) == {source, output}
     stdout, stderr = capsys.readouterr()
     assert stdout == ""
     assert "committed; receipt unavailable" in stderr
@@ -201,15 +210,79 @@ def test_account_resume_cli_output_race_reports_commit_without_overwrite(
     assert str(output) not in stderr
 
 
-def test_account_resume_cli_unknown_commit_is_sanitized(repository, resume_command, capsys):
+@pytest.mark.parametrize(
+    "error,exit_code,message",
+    [
+        (RuntimeError("private-synthetic-dsn"), 2, "no change was committed"),
+        (billing.BillingError("version_conflict"), 2, "no change was committed"),
+        (billing.BillingError("commit_unknown"), 4, "commit may be unknown"),
+    ],
+)
+def test_account_resume_cli_classifies_failed_commit(
+    repository, resume_command, capsys, error, exit_code, message
+):
     repo, _ = repository
     argv, _, output = resume_command
-    repo.resume_account.side_effect = RuntimeError("private-synthetic-dsn")
-    assert billing_cli.main(argv) == 2
+    repo.resume_account.side_effect = error
+    assert billing_cli.main(argv) == exit_code
     repo.resume_account.assert_called_once_with("owner", **_RESUME_INPUT)
     assert not output.exists()
     stdout, stderr = capsys.readouterr()
     assert stdout == ""
-    assert "commit may be unknown" in stderr
-    assert "Read billing state" in stderr and "Do not retry" in stderr
+    assert message in stderr
+    if exit_code == 4:
+        assert "Read billing state" in stderr and "Do not retry" in stderr
     assert "private-synthetic" not in stderr
+
+
+@pytest.mark.parametrize("stage", ["partial_write", "fsync", "interrupted"])
+def test_account_resume_cli_receipt_failure_cleans_only_its_tempfile(
+    repository, resume_command, monkeypatch, capsys, stage
+):
+    repo, _ = repository
+    argv, source, output = resume_command
+    repo.resume_account.return_value = _RESUME_RECEIPT
+    unrelated = output.with_name(".vka-billing-resume-other")
+    unrelated.write_text("other call")
+    original_fdopen = os.fdopen
+    observed = []
+
+    def check_unpublished():
+        assert not output.exists()
+        (created,) = set(output.parent.iterdir()) - {source, unrelated}
+        assert stat.S_IMODE(created.stat().st_mode) == 0o600
+        return created
+
+    @contextmanager
+    def fault_fdopen(fd, mode):
+        with original_fdopen(fd, mode) as stream:
+
+            def short_write(payload):
+                written = stream.write(payload[:5])
+                stream.flush()
+                assert check_unpublished().read_bytes() == payload[:5]
+                observed.append("partial_write")
+                return written
+
+            wrapped = Mock(wraps=stream)
+            wrapped.write.side_effect = short_write
+            yield wrapped
+
+    def fault_fsync(fd):
+        assert json.loads(check_unpublished().read_text()) == _RESUME_RECEIPT
+        observed.append(stage)
+        if stage == "interrupted":
+            raise KeyboardInterrupt
+        raise OSError("private-synthetic-path")
+
+    if stage == "partial_write":
+        monkeypatch.setattr(billing_cli.os, "fdopen", fault_fdopen)
+    else:
+        monkeypatch.setattr(billing_cli.os, "fsync", fault_fsync)
+    assert billing_cli.main(argv) == 3
+    assert observed == [stage]
+    repo.resume_account.assert_called_once_with("owner", **_RESUME_INPUT)
+    assert set(output.parent.iterdir()) == {source, unrelated}
+    assert unrelated.read_text() == "other call"
+    log = capsys.readouterr().err
+    assert "committed; receipt unavailable" in log and "private-synthetic" not in log

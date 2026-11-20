@@ -3,10 +3,12 @@
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import UUID
 
+from vka_core.billing import BillingError
 from vka_core.chat_cli import _Parser, write_new
 from vka_core.config import load_settings
 from vka_core.provider_profiles import verify_policy_profile
@@ -16,12 +18,18 @@ from vka_core.vector_store import _identifier
 
 def _write_resume_receipt(path, value):
     encoded = (json.dumps(value, ensure_ascii=False, allow_nan=False, indent=2) + "\n").encode()
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-    with os.fdopen(fd, "wb") as stream:
-        os.fchmod(stream.fileno(), 0o600)
-        stream.write(encoded)
-        stream.flush()
-        os.fsync(stream.fileno())
+    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".vka-billing-resume-")
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            os.fchmod(stream.fileno(), 0o600)
+            if stream.write(encoded) != len(encoded):
+                raise OSError("Incomplete billing receipt write")
+            stream.flush()
+            os.fsync(stream.fileno())
+        # A same-directory hard link publishes the full file and fails if path already exists.
+        os.link(temporary, path, follow_symlinks=False)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
 
 
 def main(argv=None):
@@ -130,18 +138,24 @@ def main(argv=None):
             _write_resume_receipt(args.output, value)
         else:
             write_new(args.output, value)
-    except Exception:
+    except (Exception, KeyboardInterrupt) as exc:
         if args.command == "account-resume":
-            status = (
-                "Billing account resume committed; receipt unavailable."
-                if committed
-                else "Billing account resume failed; commit may be unknown."
-            )
+            if committed:
+                status = "Billing account resume committed; receipt unavailable."
+                code = 3
+            elif isinstance(exc, BillingError) and exc.code == "commit_unknown":
+                status = "Billing account resume failed; commit may be unknown."
+                code = 4
+            else:
+                print("Billing account resume failed; no change was committed.", file=sys.stderr)
+                return 2
             print(
                 f"{status} Read billing state before any further write. Do not retry this request.",
                 file=sys.stderr,
             )
-            return 3 if committed else 2
+            return code
+        if isinstance(exc, KeyboardInterrupt):
+            raise
         if committed:
             print(
                 "Billing write committed; receipt unavailable. Read state before another write.",

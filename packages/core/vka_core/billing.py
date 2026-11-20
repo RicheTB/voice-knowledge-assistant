@@ -52,6 +52,7 @@ _ERRORS = frozenset(
     {
         "invalid_request",
         "operation_failed",
+        "commit_unknown",
         "not_found",
         "version_conflict",
         "idempotency_conflict",
@@ -91,6 +92,25 @@ def _boundary(method):
             raise BillingError("operation_failed") from None
 
     return call
+
+
+def _commit_account_resume(conn):
+    """Separate a server rejection from the loss of a COMMIT response."""
+    try:
+        conn.commit()
+    except (Exception, KeyboardInterrupt) as exc:
+        sqlstate = exc.sqlstate if isinstance(exc, PsycopgError) else None
+        if (
+            sqlstate
+            and not sqlstate.startswith("08")
+            and sqlstate != "40003"
+            and exc.diag.severity_nonlocalized == "ERROR"
+        ):
+            raise BillingError("operation_failed") from None
+        raise BillingError("commit_unknown") from None
+    finally:
+        # The outer connection context sees a closed connection and sends no COMMIT/ROLLBACK.
+        conn.close()
 
 
 def _ascii(value):
@@ -419,13 +439,15 @@ class BillingRepository(ChatRepository):
             if updated is None:
                 raise BillingError("version_conflict")
             self._bump(conn, owner)
-            return {
+            receipt = {
                 "owner_id": owner,
                 "previous_owner_version": expected_owner_version,
                 "owner_version": updated["version"],
                 "monthly_limit_microusd": updated["monthly_limit_microusd"],
                 "resumed": True,
             }
+            _commit_account_resume(conn)
+            return receipt
 
     @_boundary
     def admit(

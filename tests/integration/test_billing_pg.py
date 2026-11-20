@@ -497,6 +497,21 @@ def resume_snapshot(repo):
         }
 
 
+def resume_cli_args(tmp_path, version, limit):
+    request, receipt = tmp_path / "resume.json", tmp_path / "receipt.json"
+    request.write_text(
+        json.dumps(
+            {
+                "expected_owner_version": version,
+                "monthly_limit_microusd": limit,
+                "confirmation": f"RESUME_BILLING:owner:{version}:{limit}",
+            }
+        )
+    )
+    argv = ["account-resume", "--owner-id", "owner", "--input", str(request)]
+    return [*argv, "--output", str(receipt)], receipt
+
+
 def test_account_resume_cli_preserves_grants_and_ledger_and_bumps_versions_once(
     state, tmp_path, monkeypatch
 ):
@@ -510,19 +525,9 @@ def test_account_resume_cli_preserves_grants_and_ledger_and_bumps_versions_once(
     assert prior["frozen"]
     before = resume_snapshot(state)
 
-    request, receipt = tmp_path / "resume.json", tmp_path / "receipt.json"
-    request.write_text(
-        json.dumps(
-            {
-                "expected_owner_version": version,
-                "monthly_limit_microusd": 250,
-                "confirmation": f"RESUME_BILLING:owner:{version}:250",
-            }
-        )
-    )
+    argv, receipt = resume_cli_args(tmp_path, version, 250)
     monkeypatch.setenv("VKA_DATABASE_URL", state._dsn)
-    argv = ["account-resume", "--owner-id", "owner", "--input", str(request)]
-    assert billing_cli.main([*argv, "--output", str(receipt)]) == 0
+    assert billing_cli.main(argv) == 0
     assert json.loads(receipt.read_text()) == {
         "owner_id": "owner",
         "previous_owner_version": version,
@@ -646,20 +651,78 @@ def test_account_resume_limits_current_utc_month_spent(state, monkeypatch):
     assert resume_account(state, version, limit=50)["monthly_limit_microusd"] == 50
 
 
-def test_account_resume_rolls_back_account_update_if_context_bump_fails(state, monkeypatch):
+@pytest.mark.parametrize(
+    "stage,exit_code,commits,message",
+    [
+        ("stale_version", 2, 0, "no change was committed"),
+        ("precommit_error", 2, 0, "no change was committed"),
+        ("commit_rejected", 2, 1, "no change was committed"),
+        ("ack_lost", 4, 1, "commit may be unknown"),
+        ("receipt_error", 3, 1, "committed; receipt unavailable"),
+    ],
+)
+def test_account_resume_cli_distinguishes_commit_outcomes(
+    state, tmp_path, monkeypatch, capsys, stage, exit_code, commits, message
+):
     configure(state)
     version = state.revoke("owner", "topic", 1)["owner_version"]
     freeze_account(state)
+    if stage == "commit_rejected":
+        with psycopg.connect(state._dsn) as conn:
+            conn.execute(
+                """
+                CREATE FUNCTION reject_resume_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    RAISE EXCEPTION 'private-synthetic detail' USING ERRCODE = '23514';
+                END;
+                $$;
+                CREATE CONSTRAINT TRIGGER reject_resume_commit
+                AFTER UPDATE ON vka_billing.accounts DEFERRABLE INITIALLY DEFERRED
+                FOR EACH ROW WHEN (OLD.frozen AND NOT NEW.frozen)
+                EXECUTE FUNCTION reject_resume_commit();
+                """
+            )
     before = resume_snapshot(state)
+    prior_version = version - 1 if stage == "stale_version" else version
+    argv, receipt = resume_cli_args(tmp_path, prior_version, 250)
+    monkeypatch.setenv("VKA_DATABASE_URL", state._dsn)
+    original_commit = psycopg.Connection.commit
+    attempted = []
+    failures = []
 
     def fail_bump(conn, owner):
         assert state._account(conn, owner)["version"] == version + 1
-        raise psycopg.OperationalError("synthetic database failure")
+        failures.append("precommit_error")
+        raise psycopg.OperationalError("private-synthetic detail")
 
-    monkeypatch.setattr(state, "_bump", fail_bump)
-    with pytest.raises(BillingError, match="^operation_failed$"):
-        resume_account(state, version)
-    assert resume_snapshot(state) == before
+    def tracked_commit(conn):
+        attempted.append(True)
+        original_commit(conn)
+        if stage == "ack_lost":
+            raise psycopg.OperationalError("private-synthetic lost commit acknowledgement")
+
+    def fail_receipt(*args):
+        raise OSError("private-synthetic path")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(psycopg.Connection, "commit", tracked_commit)
+        if stage == "precommit_error":
+            patch.setattr(BillingRepository, "_bump", staticmethod(fail_bump))
+        elif stage == "receipt_error":
+            patch.setattr(billing_cli, "_write_resume_receipt", fail_receipt)
+        assert billing_cli.main(argv) == exit_code
+
+    assert len(attempted) == commits
+    assert failures == (["precommit_error"] if stage == "precommit_error" else [])
+    assert not receipt.exists()
+    stdout, stderr = capsys.readouterr()
+    assert stdout == "" and message in stderr and "private-synthetic" not in stderr
+    after = resume_snapshot(state)
+    if exit_code in (3, 4):
+        assert after.pop("accounts") == [("owner", version + 1, 250, False)]
+        assert before.pop("accounts") == [("owner", version, 1000, True)]
+        assert after.pop("context") == [("owner", before.pop("context")[0][1] + 1)]
+    assert after == before
 
 
 def test_unknown_never_refunds_and_supports_manual_audited_reconcile(state):
