@@ -9,7 +9,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import Field, ValidationError, field_validator, model_validator
 from starlette.concurrency import run_in_threadpool
-from vka_core.evidence_relations import MAX_EDGES, MAX_PATHS, entity_view, relation_view
+from vka_core.evidence_relations import MAX_EDGES, MAX_PATHS, relation_view
 from vka_core.local_search import SearchError, normalize_query
 
 from vka_api.import_routes import (
@@ -204,6 +204,7 @@ class SearchErrorResponse(_StrictModel):
 _ERROR_STATUS = {
     "topic_purged": 410,
     "relation_scope_limit": 422,
+    "relation_index_not_ready": 409,
     "invalid_request": 422,
     "index_not_ready": 409,
     "snapshot_changed": 409,
@@ -389,26 +390,12 @@ async def explore_entity(request: Request, topic_id: TopicPath):
     if isinstance(body, JSONResponse):
         return body
 
-    def project(result: _TopicEvidence):
-        by_id = {row.chunk_id: row for row in result.evidence}
-        if len(by_id) != len(result.evidence):
-            raise ValueError("duplicate evidence")
-        edges, paths, truncated = entity_view(
-            [row.model_dump() for row in result.evidence], body.entity, body.direction
-        )
-        used = dict.fromkeys(edge["chunk_id"] for edge in edges)
-        return EntityRelations(
-            schema_version=1,
-            topic_id=topic_id,
-            snapshot=result.snapshot,
-            entity=body.entity,
-            direction=body.direction,
-            edges=edges,
-            paths=paths,
-            truncated=truncated,
-            evidence=[by_id[chunk_id] for chunk_id in used],
-        )
-
     return await _call(
-        request, topic_id, "read_topic_evidence", _TopicEvidence, Evidence, project=project
+        request,
+        topic_id,
+        "explore_entity",
+        EntityRelations,
+        Evidence,
+        body.entity,
+        body.direction,
     )

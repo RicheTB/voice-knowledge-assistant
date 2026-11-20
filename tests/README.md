@@ -1,5 +1,7 @@
 # 测试入口
 
+DEV041（v0.38.0，2026-11-20）：持久化显式关系的定向回归为 `tests/test_evidence_relations.py`、`test_local_search.py`、`test_index_lifecycle.py`、`test_vector_store.py`、`test_search_routes.py` 与相关前端组件测试。最终本地回执为546 Python用例、2个隔离PostgreSQL 17集成用例、27个实体关系前端用例；Ruff通过。数据为合成，不代表真实模型质量。实际命令与独立复核限制见`docs/tasks/DEV-041.md`及`evals/persistent-relations-v1/README.md`。
+
 DEV009（v0.10.0，2026-11-04）：新增local_search失败/容量测试、search_routes严格输入/白名单测试、当前快照真实PG测试，以及Wegener独立48离线/13PG故障用例。原有函数/类AST语义相同；测试归属见docs/tasks/DEV-009.md。实际模型链路：
 
 ```sh

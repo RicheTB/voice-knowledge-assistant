@@ -1,6 +1,6 @@
 # 本机启动、停机与备份恢复
 
-版本v1.2.0；2026-11-06；DEV024当前版本操作手册，DEV029同schema跨版恢复的限定验收证据见[DEV029任务](tasks/DEV-029.md)。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，不代表完整MVP或真实DeepSeek质量已验收。
+版本v1.3.0；2026-11-20；DEV024当前版本操作手册，DEV029同schema跨版恢复的限定验收证据见[DEV029任务](tasks/DEV-029.md)。0.38.0本机正式运行器只支持新建数据根；既有根跨schema升级/回退尚未交付。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，不代表完整MVP或真实DeepSeek质量已验收。
 
 ## 准备固定依赖与私有目录
 
@@ -124,6 +124,8 @@ npm run build
 
 普通restore仍要求同版代码/依赖/Web；FORMAT3不接纳旧草稿FORMAT2，不能手工改数字或hash。保留原Git提交、wheel/lockfile、Web、原工作区和停写备份。SQL结构、外部依赖、Python、模型或快照helper变化需要单独迁移方案，不能使用下面的有限入口。run只读校验迁移，不自动升级；源码回退不自动回退数据库，禁止DROP表/清账本实现“降级”。
 
+**0.38.0关系事实迁移限制：** 新版本机运行器的迁移清单新增 `vka_vector/006_persistent_relations.sql`。在0.38.0下只可对一个全新数据根执行`init`。已有0.37.0或更早根在新版`run`中会因迁移清单不匹配而拒绝启动；`upgrade-restore`也会拒绝迁移hash变化。不得通过修改manifest、删除迁移记录、手动运行局部SQL或源码revert绕过。旧根须保留在其原兼容版本。DEV041把跨schema迁移列为后续M1/M9门禁；当前尚无可把旧根数据安全带到0.38.0并验证回滚的交付流程。
+
 ### 同schema版本转移（DEV029）
 
 当只有本项目Python实现/版本、启动器/lock/pyproject或Web构建变化时，使用显式upgrade-restore恢复到**全新目录**。仅接纳FORMAT3的源发行版本0.22.0、0.23.0、0.24.0、0.25.0、0.26.0，目标必须是更高的当前0.x正式版本。SQL资源/迁移/完整事实catalog不变，Python版本、除本项目外的全部安装包、模型资产和snapshot helper必须相同。条件不满足会拒绝，不放宽普通restore或原地改配置。
@@ -156,3 +158,4 @@ shasum -a 256 /absolute/private/backup/manifest.json
 |v1.0.0|2026-11-06|Codex|整合当前迁移/七schema FORMAT3备份、hold删除清单重放与原key恢复，更新自动补采及旧格式升级限制|
 |v1.1.0|2026-11-06|Codex|新增停机受限财务/删除投影导出与纯文件差异核对；等值不授权上线、unknown不清零|
 |v1.2.0|2026-11-06|Codex|显式同schema跨版新根恢复、原manifest摘要确认及私有回执；保留同版入口和hold，验证范围见DEV029|
+|v1.3.0|2026-11-20|Codex|声明0.38.0仅支持新数据根；禁止旧schema根直接启动、manifest绕过和源码回退冒充数据库回滚|

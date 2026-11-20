@@ -20,6 +20,8 @@ from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from vka_core.evidence_relations import extract_declarations
+
 DIMENSION = 1024
 MAX_BODY_BYTES = 1024 * 1024
 MAX_CHUNKS = 1000
@@ -329,6 +331,28 @@ class VectorRepository:
                     "INSERT INTO vka_vector.migrations VALUES (%s, %s)",
                     (resource.name, checksum),
                 )
+            self._backfill_current_relation_facts(conn)
+
+    @staticmethod
+    def _backfill_current_relation_facts(conn):
+        """Explicit schema migration also materializes eligible existing snapshots."""
+        candidates = conn.execute(
+            "SELECT g.generation_id,g.owner_id,g.scope_id,g.physical_table "
+            "FROM vka_vector.generations g JOIN vka_vector.scopes s "
+            "ON s.owner_id=g.owner_id AND s.scope_id=g.scope_id "
+            "WHERE NOT g.relations_ready AND g.state IN ('ready','active','retired') "
+            "AND g.built_data_revision=s.data_revision "
+            "ORDER BY g.owner_id COLLATE \"C\",g.scope_id COLLATE \"C\",g.generation_id"
+        ).fetchall()
+        for generation in candidates:
+            table = _physical_table(generation["generation_id"], generation["physical_table"])
+            VectorRepository._materialize_relation_facts(
+                conn,
+                generation["owner_id"],
+                generation["scope_id"],
+                generation["generation_id"],
+                table,
+            )
 
     @staticmethod
     def _lock_scope(conn, owner_id, scope_id, *, allow_purged=False):
@@ -465,6 +489,7 @@ class VectorRepository:
                     sql.Identifier(table)
                 )
             )
+            self._materialize_relation_facts(conn, owner_id, scope_id, generation_id, table)
             conn.execute(
                 "UPDATE vka_vector.generations SET built_data_revision="
                 "(SELECT data_revision FROM vka_vector.scopes WHERE owner_id=%s AND scope_id=%s),"
@@ -476,6 +501,52 @@ class VectorRepository:
                 "profile_id": profile.profile_id,
                 "chunk_count": count,
             }
+
+    @staticmethod
+    def _materialize_relation_facts(conn, owner_id, scope_id, generation_id, table):
+        rows = conn.execute(
+            sql.SQL(
+                "SELECT e.chunk_id,s.source_id,v.version_sha256,c.start_offset AS start,c.text "
+                "FROM vka_vector.{} e "
+                "JOIN vka_vector.chunks c ON c.chunk_id=e.chunk_id "
+                "JOIN vka_vector.versions v ON v.version_id=c.version_id "
+                "JOIN vka_vector.sources s ON s.owner_id=v.owner_id AND s.scope_id=v.scope_id "
+                "AND s.source_id=v.source_id "
+                "WHERE s.owner_id=%s AND s.scope_id=%s AND NOT s.deleted "
+                "AND s.current_version_id=v.version_id"
+            ).format(sql.Identifier(table)),
+            (owner_id, scope_id),
+        ).fetchall()
+        facts = extract_declarations(rows)
+        if facts:
+            with conn.cursor() as cursor:
+                cursor.executemany(
+                    "INSERT INTO vka_vector.relation_facts "
+                    "(owner_id,scope_id,generation_id,source_id,version_sha256,chunk_id,"
+                    "start_offset,end_offset,subject,predicate,object,quote) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    [
+                        (
+                            owner_id,
+                            scope_id,
+                            generation_id,
+                            fact["source_id"],
+                            fact["version_sha256"],
+                            fact["chunk_id"],
+                            fact["start"],
+                            fact["end"],
+                            fact["subject"],
+                            fact["predicate"],
+                            fact["object"],
+                            fact["quote"],
+                        )
+                        for fact in facts
+                    ],
+                )
+        conn.execute(
+            "UPDATE vka_vector.generations SET relations_ready=true WHERE generation_id=%s",
+            (generation_id,),
+        )
 
     @staticmethod
     def _write_document(conn, owner_id, scope_id, document, table, lexical=None):

@@ -8,7 +8,13 @@ from pathlib import Path
 from uuid import UUID
 
 from vka_core.embedding_eval import PROFILE
-from vka_core.index_lifecycle import IndexSnapshotChanged, LexicalIndexNotReady, RelationScopeLimit
+from vka_core.evidence_relations import entity_view_edges
+from vka_core.index_lifecycle import (
+    IndexSnapshotChanged,
+    LexicalIndexNotReady,
+    RelationIndexNotReady,
+    RelationScopeLimit,
+)
 from vka_core.lexical import (
     CANDIDATE_K,
     HYBRID_STRATEGY,
@@ -327,6 +333,90 @@ class SearchService:
                 self.repository.release(owner, topic, lease["lease_token"])
         except RelationScopeLimit:
             raise SearchError("relation_scope_limit") from None
+        except IndexSnapshotChanged:
+            raise SearchError("snapshot_changed") from None
+        except TopicPurged:
+            raise SearchError("topic_purged") from None
+        except VectorError:
+            raise SearchError("retrieval_unavailable") from None
+        finally:
+            self._slot.release()
+
+    def explore_entity(self, owner, topic, entity, direction):
+        try:
+            _context(owner, topic)
+            if direction not in {"outgoing", "incoming"}:
+                raise ValueError("invalid relation direction")
+            if not isinstance(entity, str):
+                raise ValueError("invalid relation entity")
+            entity = entity.strip()
+            if (
+                not 1 <= len(entity) <= 64
+                or any(
+                    c in "【】｜" or unicodedata.category(c) in {"Cc", "Cf", "Cs", "Zl", "Zp"}
+                    for c in entity
+                )
+            ):
+                raise ValueError("invalid relation entity")
+        except ValueError:
+            raise SearchError("invalid_request") from None
+        if not self._slot.acquire(blocking=False):
+            raise SearchError("search_busy")
+        try:
+            self._ready(owner, topic, require_lexical=False)
+            lease = self.repository.acquire(owner, topic, PROFILE)
+            try:
+                candidates = self.repository.read_entity_relation_rows(
+                    owner, topic, lease["lease_token"], PROFILE, entity, direction
+                )
+                edges, paths, truncated = entity_view_edges(candidates, entity, direction)
+                public_edges = [
+                    {
+                        key: row[key]
+                        for key in (
+                            "subject",
+                            "predicate",
+                            "object",
+                            "chunk_id",
+                            "source_id",
+                            "version_sha256",
+                            "start",
+                            "end",
+                            "quote",
+                        )
+                    }
+                    for row in edges
+                ]
+                citations = {}
+                for row in edges:
+                    citations.setdefault(
+                        row["chunk_id"],
+                        {
+                            "chunk_id": row["chunk_id"],
+                            "source_id": row["source_id"],
+                            "version_sha256": row["version_sha256"],
+                            "chunker": row["evidence_chunker"],
+                            "ordinal": row["evidence_ordinal"],
+                            "start": row["evidence_start"],
+                            "end": row["evidence_end"],
+                            "text": row["evidence_text"],
+                        },
+                    )
+                return {
+                    "schema_version": 1,
+                    "topic_id": topic,
+                    "snapshot": _snapshot(lease),
+                    "entity": entity,
+                    "direction": direction,
+                    "edges": public_edges,
+                    "paths": paths,
+                    "truncated": truncated,
+                    "evidence": list(citations.values()),
+                }
+            finally:
+                self.repository.release(owner, topic, lease["lease_token"])
+        except RelationIndexNotReady:
+            raise SearchError("relation_index_not_ready") from None
         except IndexSnapshotChanged:
             raise SearchError("snapshot_changed") from None
         except TopicPurged:

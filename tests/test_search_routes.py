@@ -810,79 +810,37 @@ def test_relations_require_complete_markers_and_bound_output(routes):
         assert chains["edges"][i]["subject"] != chains["edges"][j]["object"]
 
 
-def topic_rows(service, rows):
-    service.read_topic_evidence.return_value = result("resolve") | {"evidence": rows}
-
-
-@pytest.mark.parametrize("direction,entity", [("outgoing", "甲"), ("incoming", "丙")])
-def test_topic_relation_query_finds_chain_across_sources_after_unrelated_results(
-    routes, direction, entity
-):
+def test_topic_relation_route_uses_persisted_service_result_and_keeps_contract(routes):
     _, client, service = routes
-    filler = "".join(f"【关系：其他{i}｜到｜无关】" for i in range(24))
-    topic_rows(
-        service,
-        [
-            relation_row("e" * 64, "a-irrelevant", 0, filler),
-            relation_row(CHUNK, "b-first", 2, "🌿【关系：甲｜引用｜乙】"),
-            relation_row(OTHER_CHUNK, "c-second", 0, "【关系：乙｜属于｜丙】"),
-        ],
+    edge = {
+        "subject": "甲",
+        "predicate": "引用",
+        "object": "乙",
+        "chunk_id": CHUNK,
+        "source_id": "source-one",
+        "version_sha256": "c" * 64,
+        "start": 3,
+        "end": 15,
+        "quote": "【关系：甲｜引用｜乙】",
+    }
+    evidence = relation_row(CHUNK, "source-one", 0, "【关系：甲｜引用｜乙】")
+    service.explore_entity.return_value = result("resolve") | {
+        "topic_id": "topic-one",
+        "entity": "甲",
+        "direction": "outgoing",
+        "edges": [edge],
+        "paths": [],
+        "truncated": False,
+        "evidence": [evidence],
+    }
+    reply = client.post(
+        BASE + "/relations/explore", json={"entity": " 甲 ", "direction": "outgoing"}
     )
-    r = client.post(
-        BASE + "/relations/explore", json={"entity": " " + entity + " ", "direction": direction}
-    )
-    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
-    data = r.json()
-    assert data["entity"] == entity and data["direction"] == direction
-    assert data["topic_id"] == "topic-one" and not data["truncated"]
-    assert {row["chunk_id"] for row in data["evidence"]} == {CHUNK, OTHER_CHUNK}
-    a, b = data["paths"][0]
-    assert len(data["edges"]) == 2 and len(data["paths"]) == 1
-    assert data["edges"][a]["subject"] == "甲" and data["edges"][b]["object"] == "丙"
-    assert data["edges"][a]["start"] == 3
-    service.read_topic_evidence.assert_called_once_with(OWNER, "topic-one")
+    assert reply.status_code == 200 and reply.headers["cache-control"] == "no-store"
+    assert reply.json()["edges"] == [edge]
+    assert reply.json()["evidence"] == [evidence]
+    service.explore_entity.assert_called_once_with(OWNER, "topic-one", "甲", "outgoing")
     service.search.assert_not_called()
-
-
-@pytest.mark.parametrize(
-    "direction,entity,expected",
-    [
-        ("outgoing", "乙", [("乙", "丙")]),
-        ("incoming", "乙", [("甲", "乙")]),
-        ("incoming", "找不到", []),
-    ],
-)
-def test_topic_relation_direction_and_empty_are_explicit(routes, direction, entity, expected):
-    _, client, service = routes
-    topic_rows(service, [relation_row(CHUNK, "one", 0, "【关系：甲｜到｜乙】【关系：乙｜到｜丙】")])
-    body = client.post(
-        BASE + "/relations/explore", json={"entity": entity, "direction": direction}
-    ).json()
-    assert [(e["subject"], e["object"]) for e in body["edges"]] == expected
-    assert not body["paths"] and not body["truncated"]
-    if not expected:
-        assert not body["evidence"]
-
-
-def test_topic_relation_limits_prefer_direct_edges_and_report_only_real_truncation(routes):
-    _, client, service = routes
-
-    def view(text):
-        topic_rows(service, [relation_row(CHUNK, "one", 0, text)])
-        return client.post(
-            BASE + "/relations/explore", json={"entity": "起点", "direction": "outgoing"}
-        ).json()
-
-    def marker(i):
-        return f"【关系：起点｜到｜N{i}】"
-
-    full = "".join(map(marker, range(16)))
-    exact = view(full + "【关系：N0｜回｜起点】")
-    assert len(exact["edges"]) == 16 and not exact["truncated"] and not exact["paths"]
-    for cut in [view(full + marker(16)), view(full + "【关系：N0｜到｜深处】")]:
-        assert len(cut["edges"]) == 16 and cut["truncated"]
-    two = view(marker(0) + "".join(f"【关系：N0｜到｜M{i}】" for i in range(15)))
-    assert len(two["paths"]) == 12 and len(two["edges"]) == 13 and two["truncated"]
 
 
 @pytest.mark.parametrize(
@@ -900,21 +858,21 @@ def test_topic_relation_limits_prefer_direct_edges_and_report_only_real_truncati
 def test_topic_relation_invalid_input_never_reads_storage(routes, bad):
     _, client, service = routes
     assert_error(client.post(BASE + "/relations/explore", json=bad), 422, "invalid_body")
-    service.read_topic_evidence.assert_not_called()
+    service.explore_entity.assert_not_called()
 
 
 @pytest.mark.parametrize(
     "code,status",
     [
-        ("relation_scope_limit", 422),
         ("topic_purged", 410),
         ("snapshot_changed", 409),
         ("index_not_ready", 409),
+        ("relation_index_not_ready", 409),
     ],
 )
 def test_topic_explorer_preserves_errors_without_partial_data(routes, code, status):
     _, client, service = routes
-    service.read_topic_evidence.side_effect = SearchError(code)
+    service.explore_entity.side_effect = SearchError(code)
     assert_error(
         client.post(BASE + "/relations/explore", json={"entity": "乙", "direction": "incoming"}),
         status,

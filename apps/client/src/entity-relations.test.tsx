@@ -35,10 +35,10 @@ test.each([
   { ...receipt, evidence: [fragment, { ...fragment, chunk_id: 'c'.repeat(64) }] },
 ])('rejects invalid receipt %#', invalid => { expect(parseEntityRelations(invalid, 'topic-a', '甲', 'outgoing')).toBeNull(); });
 
-test('empty and truncated result and scope limit are explained', async () => {
-  let limit = false; installFetch(() => limit ? response({ error: { code: 'relation_scope_limit' } }, 422) : response({ ...receipt, edges: [], paths: [], evidence: [], truncated: true }));
+test('empty and truncated results and an unmaterialized index are explained', async () => {
+  let notReady = false; installFetch(() => notReady ? response({ error: { code: 'relation_index_not_ready' } }, 409) : response({ ...receipt, edges: [], paths: [], evidence: [], truncated: true }));
   render(<SearchPanel api={api()} topicId="topic-a" />); request(); await screen.findByText(/当前主题中没有可展示的关系声明/); expect(screen.getByText(/结果达到上限/)).toBeTruthy();
-  limit = true; fireEvent.click(screen.getByRole('button', { name: '查询实体关系' })); await screen.findByRole('alert'); expect(screen.getByText(/超过 64 条/)).toBeTruthy();
+  notReady = true; fireEvent.click(screen.getByRole('button', { name: '查询实体关系' })); await screen.findByRole('alert'); expect(screen.getByText(/重建当前主题索引/)).toBeTruthy();
 });
 
 test.each(['entity', 'direction', 'topic', 'refresh'])('%s change discards late response', async change => {

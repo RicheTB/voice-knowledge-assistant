@@ -12,7 +12,7 @@ import psycopg
 import pytest
 from psycopg import sql
 from vka_core import vector_store
-from vka_core.index_lifecycle import IndexRepository
+from vka_core.index_lifecycle import IndexRepository, IndexSnapshotChanged, RelationIndexNotReady
 from vka_core.vector_store import VectorDocument, VectorError, VectorProfile
 
 
@@ -315,6 +315,101 @@ def test_reader_and_generation_limits_preserve_active(repo):
     with pytest.raises(VectorError, match="generation limit"):
         build(repo, "ninth")
     assert repo.status("o", "s")["active_generation_id"] == first["generation_id"]
+
+
+def test_persistent_relations_are_indexed_versioned_and_not_limited_to_64_chunks(repo, pg_dsn):
+    first_text = "【关系：甲｜连接｜乙】"
+    second_text = "【关系：乙｜属于｜丙】"
+    docs = [document("first", first_text), document("second", second_text)]
+    docs.extend(document(f"filler-{i}", f"无标注合成资料{i}") for i in range(65))
+    first = build(repo, "relation-first", docs)
+    activate(repo, first)
+    with psycopg.connect(pg_dsn) as conn:
+        conn.execute(
+            "DELETE FROM vka_vector.relation_facts WHERE generation_id=%s",
+            (first["generation_id"],),
+        )
+        conn.execute(
+            "UPDATE vka_vector.generations SET relations_ready=false WHERE generation_id=%s",
+            (first["generation_id"],),
+        )
+    repo.migrate()  # Existing current generations are backfilled without re-embedding.
+    lease = repo.acquire("o", "s", "p")
+    rows = repo.read_entity_relation_rows(
+        "o", "s", lease["lease_token"], "p", "甲", "outgoing"
+    )
+    assert [(row["subject"], row["object"]) for row in rows] == [("甲", "乙"), ("乙", "丙")]
+    assert rows[0]["quote"] == first_text and rows[0]["start"] == 0
+    assert rows[0]["evidence_text"] == first_text
+    with psycopg.connect(pg_dsn) as conn:
+        assert conn.execute(
+            "SELECT count(*) FROM vka_vector.relation_facts WHERE generation_id=%s",
+            (first["generation_id"],),
+        ).fetchone()[0] == 2
+        assert conn.execute(
+            "SELECT relations_ready FROM vka_vector.generations WHERE generation_id=%s",
+            (first["generation_id"],),
+        ).fetchone()[0]
+
+    updated_text = "【关系：甲｜连接｜丁】"
+    updated = document("first", updated_text, expected=sha256(first_text.encode()).hexdigest())
+    second = build(repo, "relation-updated", [updated, *docs[1:]])
+    with pytest.raises(IndexSnapshotChanged, match="index snapshot changed"):
+        repo.read_entity_relation_rows("o", "s", lease["lease_token"], "p", "甲", "outgoing")
+    between_generations = repo.acquire("o", "s", "p")
+    assert repo.read_entity_relation_rows(
+        "o", "s", between_generations["lease_token"], "p", "甲", "outgoing"
+    ) == []  # A new lease must not resurrect the replaced version from the old generation.
+    repo.release("o", "s", between_generations["lease_token"])
+    activate(repo, second, 1)
+    repo.release("o", "s", lease["lease_token"])
+    current = repo.acquire("o", "s", "p")
+    current_rows = repo.read_entity_relation_rows(
+        "o", "s", current["lease_token"], "p", "甲", "outgoing"
+    )
+    assert [(row["subject"], row["object"]) for row in current_rows] == [("甲", "丁")]
+
+    unmaterialized = build(repo, "relation-old-format", [updated, *docs[1:]])
+    with psycopg.connect(pg_dsn) as conn:
+        conn.execute(
+            "UPDATE vka_vector.generations SET relations_ready=false WHERE generation_id=%s",
+            (unmaterialized["generation_id"],),
+        )
+    with pytest.raises(RelationIndexNotReady, match="relation_index_not_ready"):
+        repo.activate("o", "s", unmaterialized["generation_id"], "p", 2)
+
+    assert repo.delete_source("o", "s", "second")
+    with pytest.raises(IndexSnapshotChanged, match="index snapshot changed"):
+        repo.read_entity_relation_rows("o", "s", current["lease_token"], "p", "乙", "outgoing")
+    after_delete = repo.acquire("o", "s", "p")
+    assert repo.read_entity_relation_rows(
+        "o", "s", after_delete["lease_token"], "p", "乙", "outgoing"
+    ) == []  # A fresh lease may not disclose a logically deleted source's old relation.
+    repo.release("o", "s", after_delete["lease_token"])
+    remaining = [updated, *docs[2:]]
+    third = build(repo, "relation-source-removed", remaining)
+    activate(repo, third, 2)
+    repo.release("o", "s", current["lease_token"])
+    latest = repo.acquire("o", "s", "p")
+    assert repo.read_entity_relation_rows(
+        "o", "s", latest["lease_token"], "p", "乙", "outgoing"
+    ) == []
+
+    with psycopg.connect(pg_dsn) as conn:
+        for generation in conn.execute(
+            "SELECT generation_id,physical_table FROM vka_vector.generations "
+            "WHERE owner_id='o' AND scope_id='s'"
+        ).fetchall():
+            conn.execute(sql.SQL("DROP TABLE vka_vector.{}").format(sql.Identifier(generation[1])))
+        conn.execute(
+            "UPDATE vka_vector.scopes SET active_generation_id=NULL "
+            "WHERE owner_id='o' AND scope_id='s'"
+        )
+        conn.execute("DELETE FROM vka_vector.reader_leases WHERE owner_id='o' AND scope_id='s'")
+        conn.execute("DELETE FROM vka_vector.generations WHERE owner_id='o' AND scope_id='s'")
+        assert conn.execute(
+            "SELECT count(*) FROM vka_vector.relation_facts WHERE owner_id='o' AND scope_id='s'"
+        ).fetchone()[0] == 0
 
 
 def test_upgrade_001_preserves_legacy_data_but_requires_rebuild(pg_dsn, tmp_path, monkeypatch):
