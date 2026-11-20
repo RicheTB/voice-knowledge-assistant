@@ -5,7 +5,7 @@
 - B2 `inspect-source --preflight`：固定旧FORMAT3 profile/PG-only根映射，检查PG17/vector/迁移账本、所有数据库client backend、来源删除/活跃索引代次profile与账务尾账，并排他生成0600内容无关报告。92项相关定向测试通过，Franklin第三轮静态复核无发现并签收模块；隔离PG17端到端验收待做，未迁移或访问真实数据根。[DEV042](docs/tasks/DEV-042.md)
 - F1 service-run持久状态模块由Turing修复活跃/unknown PGID唯一性和CAS并发测试同步点；175项模块测试通过，Linnaeus独立静态复核无发现并建议签收。模块尚未接入正式运行器。[DEV042](docs/tasks/DEV-042.md)
 - A `account-resume` 已由Cicero提交 `b09ad2c`、`d8444e0`、`a114d17` 并集成；Hegel第三轮静态复核P0–P3=0并签收。作者报告35项单测、10项隔离PG17用例通过；确定提交前后中断分类，不重放已提交操作。[DEV042](docs/tasks/DEV-042.md)
-- C1 只读catalog快照器二修由Ampere完成，恢复17节顺序及前15节PR40 legacy投影；Franklin复核确认这些问题闭合，但发现deparse GUC未固定（P2），修订中。要求调用方固定TimeZone/DateStyle/IntervalStyle，helper只读校验；未连接PG17，未签收。[DEV042](docs/tasks/DEV-042.md)
+- C1 只读catalog快照器提交`b19f762`：17节顺序及前15节PR40 legacy投影保持固定；调用方固定search_path、TimeZone、DateStyle、IntervalStyle，helper在任何section读取前只读校验。作者报告8项合成测试和Ruff/format/diff通过；Franklin第三轮静态复核无P0–P3并签收。真实PG17集成留在G阶段。[DEV042](docs/tasks/DEV-042.md)
 - B3 `inspect-source --bind-backup` 尚未实现。实施时先验证FORMAT3 manifest/dump、重算源inventory/catalog与备份精确相等，再生成绑定摘要的source-removals/privacy投影并校验cleanup文件；B3完成前不得进入新目标恢复C。[DEV042](docs/tasks/DEV-042.md)
 
 ## 0.38.0 — 2026-11-20

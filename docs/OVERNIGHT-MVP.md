@@ -28,7 +28,7 @@
 |DEV039 两来源分歧|回答附两个当前版本的可定位引文，历史、快照和文本事件一致|合成资料经过一次实际本机数据库和网络 API 验收。真实模型冲突识别与过时、部分可答情形待评测|
 |DEV040 分歧证据定向补采|从当前两条分歧引文生成两项可选核对问题，复核后转手动补采草稿|本机固定规则覆盖生效日期与适用范围，用户填写网址后确认。开放语义规划、多轮研究待开发|
 |DEV041 持久关系事实|关系事实随PG索引代次存储；实体查询不扫描64片段；对失效来源做当前版本过滤|546定向Python、2隔离PG、27前端用例与静态独立复核通过。0.38.0本机运行器限定新数据根，旧根跨schema迁移/回退仍是M1/M9阻塞项|
-|当前 P1：DEV042 v0.18 实现中|B2 92项相关测试通过、Franklin静态签收并已推送；A经Hegel静态签收，作者报告35项单测+10项隔离PG17用例；F1 175项通过且Linnaeus静态复核无发现，尚未接线；C1二修关闭legacy projection问题，Franklin发现deparse GUC确定性P2，修订中|任务包 [DEV042](tasks/DEV-042.md)；独立设计审查 [记录](../evals/schema-upgrade-v1/ARCHITECTURE-REVIEW.md)；profile [JSON](../evals/schema-upgrade-v1/source-profile-0.37.0.json)。下一顺序：C1签收→B3备份校验/源状态绑定→C新目标恢复。G阶段隔离PG17端到端待做；未运行DEV042迁移或触碰真实数据根。
+|当前 P1：DEV042 v0.19 实现中|B2 92项相关测试通过、Franklin静态签收并已推送；A经Hegel静态签收，作者报告35项单测+10项隔离PG17用例；F1 175项通过且Linnaeus静态复核无发现，尚未接线；C1提交b19f762，作者报告8项定向测试通过并经Franklin静态签收|任务包 [DEV042](tasks/DEV-042.md)；独立设计审查 [记录](../evals/schema-upgrade-v1/ARCHITECTURE-REVIEW.md)；profile [JSON](../evals/schema-upgrade-v1/source-profile-0.37.0.json)。下一顺序：B3备份校验/源状态绑定→C新目标恢复。G阶段隔离PG17端到端待做；未运行DEV042迁移或触碰真实数据根。
 |后续开发切片|DEV042通过设计复核并实现迁移与激活门禁；再按需求页缺口排搜索发现/语义研究|全量事实核验、费用/删除尾账、授权和用户明确放行；激活后拒绝自动回退；不能以通用upgrade-restore或源码revert代替|
 |下一关：用户试用|按FIRST-TRIAL操作M1–M9，提交实际发现后按影响修复|不预填用户结果、不以持续重复测试替代使用；真实模型配置/外发数值授权与质量另行进入|
 |最终 M1–M9|新安装启动→建主题→采集→问答/追问→补采→纠错/删除→重启/恢复|全部需求矩阵有证据、无阻塞缺陷；真实模型质量与用户最终验收单列，未满足不标整体done|
@@ -104,3 +104,4 @@ flowchart LR
 |v4.5.0|2026-11-20|Codex + Franklin + Turing + Linnaeus + Cicero + Hegel|记录DEV042 v0.16：B2 92项通过并获静态复核签收；F1 175项通过且获模块级静态签收，尚未接线；A复核仍发现COMMIT确认后中断分类P2并退回Cicero。PG17端到端迁移验收未做|
 |v4.6.0|2026-11-20|Codex + Cicero + Hegel + Ampere|记录DEV042 v0.17：A修复经Hegel签收，作者报告35项单测/10项PG17隔离用例通过；B2代码/文档提交170200e已推送；C1快照器首版因legacy projection偏差退回Ampere。未执行DEV042端到端迁移|
 |v4.7.0|2026-11-20|Codex + Ampere + Franklin|更新DEV042 v0.18：C1二修关闭旧投影问题但独立复核发现deparse GUC P2；加入固定GUC要求，将B3备份校验和源状态绑定置于C目标恢复之前。未执行迁移|
+|v4.8.0|2026-11-20|Codex + Ampere + Franklin|记录C1代码b19f762及8项作者测试，Franklin第三轮静态复核无发现并签收；B3备份校验/源状态绑定为下一开发切片。未执行PG17端到端迁移|
