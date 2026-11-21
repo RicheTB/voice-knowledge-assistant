@@ -195,6 +195,127 @@ def test_receipt_rejects_activation_phase_without_all_steps(roots):
         migration_receipt.validate_receipt(activated)
 
 
+def test_legacy_v1_receipt_remains_readable_and_can_upgrade_for_activation(roots):
+    _, _, receipt = roots
+    legacy = copy.deepcopy(receipt)
+    legacy["format"] = 1
+    legacy.pop("activation_report_sha256")
+    legacy.pop("activation_intents")
+    assert migration_receipt.validate_receipt(legacy) == legacy
+
+    verified = copy.deepcopy(legacy)
+    verified.update(
+        phase="verified",
+        target_system_id="8412345678901234567",
+        source_snapshot_sha256="7" * 64,
+        target_snapshot_sha256="8" * 64,
+        comparison_report_sha256="9" * 64,
+        source_inventory_sha256="a" * 64,
+        target_inventory_sha256="b" * 64,
+        billing_projection_sha256="c" * 64,
+        source_removals_sha256="d" * 64,
+        privacy_projection_sha256="e" * 64,
+        backup_cleanup_sha256="f" * 64,
+        audit_report_sha256="0" * 64,
+    )
+    pending = copy.deepcopy(verified)
+    pending.update(
+        format=2,
+        phase="activation_pending",
+        activation_report_sha256="1" * 64,
+        activation_intents={step: None for step in migration_receipt._ACTIVATION_STEPS},
+    )
+
+    migration_receipt.validate_receipt(pending)
+    migration_receipt._validate_transition(verified, pending)
+
+    step = migration_receipt._ACTIVATION_STEPS[0]
+    intent = {
+        "format": 1,
+        "step": step,
+        "prepared_at": datetime.now(timezone.utc).isoformat(),
+        "source_root": pending["source_root"],
+        "source_device": pending["source_device"],
+        "source_inode": pending["source_inode"],
+        "source_system_id": pending["source_system_id"],
+        "target_root": pending["target_root"],
+        "target_device": pending["target_device"],
+        "target_inode": pending["target_inode"],
+        "target_system_id": pending["target_system_id"],
+        "report_sha256": pending["activation_report_sha256"],
+        "precondition_sha256": "2" * 64,
+        "postcondition_sha256": "3" * 64,
+    }
+    first_pending_with_intent = copy.deepcopy(pending)
+    first_pending_with_intent["activation_intents"][step] = intent
+    migration_receipt.validate_receipt(first_pending_with_intent)
+    with pytest.raises(
+        migration_receipt.MigrationReceiptError,
+        match="migration_receipt_transition_invalid",
+    ):
+        migration_receipt._validate_transition(verified, first_pending_with_intent)
+
+    stored_intent = copy.deepcopy(pending)
+    stored_intent["activation_intents"][step] = intent
+    migration_receipt._validate_transition(pending, stored_intent)
+    completed_without_prior_intent = copy.deepcopy(pending)
+    completed_without_prior_intent["activation_steps"][step] = True
+    completed_without_prior_intent["activation_intents"][step] = intent
+    with pytest.raises(
+        migration_receipt.MigrationReceiptError,
+        match="migration_receipt_transition_invalid",
+    ):
+        migration_receipt._validate_transition(pending, completed_without_prior_intent)
+    completed = copy.deepcopy(stored_intent)
+    completed["activation_steps"][step] = True
+    migration_receipt._validate_transition(stored_intent, completed)
+
+
+def test_activation_intent_is_root_report_and_step_bound(roots):
+    _, _, receipt = roots
+    pending = copy.deepcopy(receipt)
+    pending.update(
+        format=2,
+        phase="activation_pending",
+        target_system_id="8412345678901234567",
+        source_snapshot_sha256="7" * 64,
+        target_snapshot_sha256="8" * 64,
+        comparison_report_sha256="9" * 64,
+        source_inventory_sha256="a" * 64,
+        target_inventory_sha256="b" * 64,
+        billing_projection_sha256="c" * 64,
+        source_removals_sha256="d" * 64,
+        privacy_projection_sha256="e" * 64,
+        backup_cleanup_sha256="f" * 64,
+        audit_report_sha256="0" * 64,
+        activation_report_sha256="1" * 64,
+        activation_intents={step: None for step in migration_receipt._ACTIVATION_STEPS},
+    )
+    step = migration_receipt._ACTIVATION_STEPS[0]
+    pending["activation_intents"][step] = {
+        "format": 1,
+        "step": step,
+        "prepared_at": datetime.now(timezone.utc).isoformat(),
+        "source_root": pending["source_root"],
+        "source_device": pending["source_device"],
+        "source_inode": pending["source_inode"],
+        "source_system_id": pending["source_system_id"],
+        "target_root": pending["target_root"],
+        "target_device": pending["target_device"],
+        "target_inode": pending["target_inode"],
+        "target_system_id": pending["target_system_id"],
+        "report_sha256": pending["activation_report_sha256"],
+        "precondition_sha256": "2" * 64,
+        "postcondition_sha256": "3" * 64,
+    }
+    migration_receipt.validate_receipt(pending)
+
+    wrong_step = copy.deepcopy(pending)
+    wrong_step["activation_intents"][step]["step"] = migration_receipt._ACTIVATION_STEPS[1]
+    with pytest.raises(migration_receipt.MigrationReceiptError, match="migration_receipt_invalid"):
+        migration_receipt.validate_receipt(wrong_step)
+
+
 def test_activated_receipt_can_record_manual_recovery_requirement(roots):
     _, _, receipt = roots
     activated = copy.deepcopy(receipt)
@@ -213,7 +334,27 @@ def test_activated_receipt_can_record_manual_recovery_requirement(roots):
         privacy_projection_sha256="e" * 64,
         backup_cleanup_sha256="f" * 64,
         audit_report_sha256="0" * 64,
+        activation_report_sha256="6" * 64,
         activation_steps={step: True for step in migration_receipt._ACTIVATION_STEPS},
+        activation_intents={
+            step: {
+                "format": 1,
+                "step": step,
+                "prepared_at": datetime.now(timezone.utc).isoformat(),
+                "source_root": receipt["source_root"],
+                "source_device": receipt["source_device"],
+                "source_inode": receipt["source_inode"],
+                "source_system_id": receipt["source_system_id"],
+                "target_root": receipt["target_root"],
+                "target_device": receipt["target_device"],
+                "target_inode": receipt["target_inode"],
+                "target_system_id": "8412345678901234567",
+                "report_sha256": "6" * 64,
+                "precondition_sha256": "2" * 64,
+                "postcondition_sha256": "3" * 64,
+            }
+            for step in migration_receipt._ACTIVATION_STEPS
+        },
     )
 
     assert migration_receipt.validate_receipt(activated)["manual_recovery_required"] is True

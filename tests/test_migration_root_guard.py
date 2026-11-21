@@ -65,9 +65,27 @@ def _receipt(source: Path, target: Path) -> dict:
     )
 
 
-def _activated_receipt(target: Path, receipt: dict) -> str:
+def _activated_receipt(
+    target: Path, receipt: dict, *, finish_activation=True, stop_before_step_four=False
+) -> str:
     digest = migration_receipt.write_receipt(target, receipt, create=True)
     source = Path(receipt["source_root"])
+    local.write_new(
+        source / "migration-admission.json",
+        {
+            "format": 1,
+            "source_root": receipt["source_root"],
+            "source_device": receipt["source_device"],
+            "source_inode": receipt["source_inode"],
+            "source_system_id": receipt["source_system_id"],
+            "source_config_sha256": receipt["source_config_sha256"],
+            "target_root": receipt["target_root"],
+            "target_device": receipt["target_device"],
+            "target_inode": receipt["target_inode"],
+            "target_system_id": "8412345678901234567",
+            "state": "closed",
+        },
+    )
 
     bound = dict(
         receipt,
@@ -93,9 +111,102 @@ def _activated_receipt(target: Path, receipt: dict) -> str:
         audit_report_sha256="0" * 64,
     )
     digest = migration_receipt.write_receipt(target, current, expected_sha256=digest)
-    current = dict(current, phase="activation_pending")
+    marker_sha256 = local.sha_file(source / "migration-admission.json")["sha256"]
+    billing_projection = {
+        "accounts": [],
+        "months": [],
+        "grants": [],
+        "operations": [],
+        "receipts": [],
+    }
+    report = {
+        "format": "vka-migration-activation-report-v1",
+        "status": "ready",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "verified_receipt_sha256": digest,
+        "source_root": receipt["source_root"],
+        "source_device": receipt["source_device"],
+        "source_inode": receipt["source_inode"],
+        "source_system_id": receipt["source_system_id"],
+        "source_config_sha256": receipt["source_config_sha256"],
+        "target_root": receipt["target_root"],
+        "target_device": receipt["target_device"],
+        "target_inode": receipt["target_inode"],
+        "target_system_id": "8412345678901234567",
+        "profile_sha256": receipt["profile_sha256"],
+        "preflight_report_sha256": receipt["preflight_report_sha256"],
+        "backup_manifest_sha256": receipt["backup_manifest_sha256"],
+        "backup_dump_sha256": receipt["backup_dump_sha256"],
+        "audit_report_sha256": current["audit_report_sha256"],
+        "billing_projection_sha256": "1" * 64,
+        "source_admission_marker_sha256": marker_sha256,
+        "database_admission": {"source": "closed", "target": "closed"},
+        "billing_projection": local._activation_billing_summary(billing_projection),
+        "billing_activation_gates": {
+            "dispatching_or_unknown_operations": 0,
+            "reserved_month_balances": 0,
+            "reserved_grant_balances": 0,
+            "provider_calls_performed": False,
+            "provider_authorization_granted": False,
+        },
+        "deletion_projection_sha256": current["source_removals_sha256"],
+        "privacy_projection_sha256": current["privacy_projection_sha256"],
+        "confirmation": {
+            "required_report_sha256": "<report_sha256>",
+            "required_target_root": str(target),
+            "external_calls_or_supplier_switch": False,
+        },
+    }
+    report_raw = local._migration_canonical_bytes(report)
+    report_sha256 = hashlib.sha256(report_raw).hexdigest()
+    local._write_private_bytes(
+        target / "migration-activation-report.json", report_raw, create=True
+    )
+    current = dict(
+        current,
+        phase="activation_pending",
+        activation_report_sha256=report_sha256,
+    )
     digest = migration_receipt.write_receipt(target, current, expected_sha256=digest)
-    for step in migration_receipt._ACTIVATION_STEPS[:-1]:
+    completed_steps = (
+        migration_receipt._ACTIVATION_STEPS[:3]
+        if stop_before_step_four
+        else migration_receipt._ACTIVATION_STEPS[:-1]
+    )
+    for step in completed_steps:
+        precondition_sha256 = "2" * 64
+        postcondition_sha256 = "3" * 64
+        if step == "target_restore_hold_cleared":
+            held_target = _root_config(
+                target, "8412345678901234567", restore_hold=True
+            )
+            held_target[local.MIGRATION_CONFIG_KEY] = digest
+            open_target = dict(held_target, restore_hold=False)
+            precondition_sha256 = local._activation_admission_fingerprint(
+                held_target, False
+            )
+            postcondition_sha256 = local._activation_admission_fingerprint(
+                open_target, True
+            )
+        intent = {
+            "format": 1,
+            "step": step,
+            "prepared_at": datetime.now(timezone.utc).isoformat(),
+            "source_root": current["source_root"],
+            "source_device": current["source_device"],
+            "source_inode": current["source_inode"],
+            "source_system_id": current["source_system_id"],
+            "target_root": current["target_root"],
+            "target_device": current["target_device"],
+            "target_inode": current["target_inode"],
+            "target_system_id": current["target_system_id"],
+            "report_sha256": report_sha256,
+            "precondition_sha256": precondition_sha256,
+            "postcondition_sha256": postcondition_sha256,
+        }
+        intents = {**current["activation_intents"], step: intent}
+        current = dict(current, activation_intents=intents)
+        digest = migration_receipt.write_receipt(target, current, expected_sha256=digest)
         updates = {
             **current["activation_steps"],
             step: True,
@@ -109,6 +220,46 @@ def _activated_receipt(target: Path, receipt: dict) -> str:
             source_held_config_sha256=held_config_digest,
         )
         digest = migration_receipt.write_receipt(target, current, expected_sha256=digest)
+    if stop_before_step_four:
+        step = "target_restore_hold_cleared"
+        held_target = _root_config(target, "8412345678901234567", restore_hold=True)
+        held_target[local.MIGRATION_CONFIG_KEY] = digest
+        open_target = dict(held_target, restore_hold=False)
+        intent = local._activation_intent(
+            current,
+            step,
+            local._activation_admission_fingerprint(held_target, False),
+            local._activation_admission_fingerprint(open_target, True),
+        )
+        current = dict(
+            current,
+            activation_intents={**current["activation_intents"], step: intent},
+        )
+        return migration_receipt.write_receipt(target, current, expected_sha256=digest)
+    step = "activated_phase_committed"
+    intent = {
+        "format": 1,
+        "step": step,
+        "prepared_at": datetime.now(timezone.utc).isoformat(),
+        "source_root": current["source_root"],
+        "source_device": current["source_device"],
+        "source_inode": current["source_inode"],
+        "source_system_id": current["source_system_id"],
+        "target_root": current["target_root"],
+        "target_device": current["target_device"],
+        "target_inode": current["target_inode"],
+        "target_system_id": current["target_system_id"],
+        "report_sha256": report_sha256,
+        "precondition_sha256": "2" * 64,
+        "postcondition_sha256": "3" * 64,
+    }
+    current = dict(
+        current,
+        activation_intents={**current["activation_intents"], step: intent},
+    )
+    digest = migration_receipt.write_receipt(target, current, expected_sha256=digest)
+    if not finish_activation:
+        return digest
     current = dict(
         current,
         phase="activated",
@@ -213,6 +364,290 @@ def test_activated_receipt_and_held_source_allow_config_read(roots):
         with pytest.raises(local.LocalError, match="stack_is_busy"):
             with local.locked(source):
                 pytest.fail("migration source lock was not held")
+
+
+def test_activated_source_admission_marker_must_remain_closed(roots):
+    source, target = roots
+    local.write_new(
+        source / "local.json", _root_config(source, "7412345678901234567", restore_hold=True)
+    )
+    digest = _activated_receipt(target, _receipt(source, target))
+    local.write_new(
+        target / "local.json",
+        {
+            **_root_config(target, "8412345678901234567", restore_hold=False),
+            local.MIGRATION_CONFIG_KEY: digest,
+        },
+    )
+    marker = json.loads((source / "migration-admission.json").read_text())
+    marker["state"] = "opening"
+    local._write_private_bytes(
+        source / "migration-admission.json",
+        local._migration_canonical_bytes(marker),
+    )
+
+    with pytest.raises(local.LocalError, match="migration_admission_recovery_required"):
+        local.config(target)
+
+
+@pytest.mark.parametrize("report_state", ["missing", "tampered"])
+def test_activated_root_requires_intact_activation_report(roots, report_state):
+    source, target = roots
+    local.write_new(
+        source / "local.json", _root_config(source, "7412345678901234567", restore_hold=True)
+    )
+    digest = _activated_receipt(target, _receipt(source, target))
+    local.write_new(
+        target / "local.json",
+        {
+            **_root_config(target, "8412345678901234567", restore_hold=False),
+            local.MIGRATION_CONFIG_KEY: digest,
+        },
+    )
+    report_path = target / "migration-activation-report.json"
+    if report_state == "missing":
+        report_path.unlink()
+    else:
+        report_path.write_bytes(report_path.read_bytes() + b" ")
+
+    with pytest.raises(local.LocalError, match="migration_root_state_invalid"):
+        local.config(target)
+
+
+@pytest.mark.parametrize("supplied_digest", [None, "0" * 64])
+def test_migrated_run_requires_current_receipt_digest_before_startup(
+    roots, monkeypatch, supplied_digest
+):
+    from types import SimpleNamespace
+
+    source, target = roots
+    local.write_new(
+        source / "local.json", _root_config(source, "7412345678901234567", restore_hold=True)
+    )
+    digest = _activated_receipt(target, _receipt(source, target))
+    local.write_new(
+        target / "local.json",
+        {
+            **_root_config(target, "8412345678901234567", restore_hold=False),
+            local.MIGRATION_CONFIG_KEY: digest,
+        },
+    )
+    monkeypatch.setattr(
+        local,
+        "validate_inputs",
+        lambda *_args, **_kwargs: pytest.fail("startup dependencies must not be touched"),
+    )
+
+    with pytest.raises(local.LocalError, match="migration_receipt_confirmation_mismatch"):
+        local.serve(
+            SimpleNamespace(
+                root=target,
+                review_only=False,
+                migration_receipt_sha256=supplied_digest,
+            )
+        )
+
+
+def test_normal_root_rejects_unexpected_migration_run_digest(roots, monkeypatch):
+    from types import SimpleNamespace
+
+    _source, target = roots
+    local.write_new(
+        target / "local.json", _root_config(target, "8412345678901234567", restore_hold=False)
+    )
+    monkeypatch.setattr(
+        local,
+        "validate_inputs",
+        lambda *_args, **_kwargs: pytest.fail("startup dependencies must not be touched"),
+    )
+
+    with pytest.raises(local.LocalError, match="migration_receipt_unexpected"):
+        local.serve(
+            SimpleNamespace(
+                root=target,
+                review_only=False,
+                migration_receipt_sha256="1" * 64,
+            )
+        )
+
+
+def test_first_normal_start_timestamp_is_written_once(roots):
+    source, target = roots
+    local.write_new(
+        source / "local.json", _root_config(source, "7412345678901234567", restore_hold=True)
+    )
+    digest = _activated_receipt(target, _receipt(source, target))
+    local.write_new(
+        target / "local.json",
+        {
+            **_root_config(target, "8412345678901234567", restore_hold=False),
+            local.MIGRATION_CONFIG_KEY: digest,
+        },
+    )
+
+    first_config = local._record_migration_service_started(target, local.config(target))
+    first_receipt, _ = migration_receipt.read_receipt(target)
+    first_time = first_receipt["service_started_at"]
+    second_config = local._record_migration_service_started(target, first_config)
+    second_receipt, _ = migration_receipt.read_receipt(target)
+
+    assert first_time is not None
+    assert second_receipt["service_started_at"] == first_time
+    assert second_config[local.MIGRATION_CONFIG_KEY] != digest
+
+
+@pytest.mark.parametrize("failure_point", ["before_receipt", "after_receipt"])
+def test_final_activation_commit_intent_recovers_after_crash(
+    roots, monkeypatch, failure_point
+):
+    from vka_core import migration_receipt as receipt_module
+
+    source, target = roots
+    local.write_new(
+        source / "local.json", _root_config(source, "7412345678901234567", restore_hold=True)
+    )
+    digest = _activated_receipt(target, _receipt(source, target), finish_activation=False)
+    local.write_new(
+        target / "local.json",
+        {
+            **_root_config(target, "8412345678901234567", restore_hold=False),
+            local.MIGRATION_CONFIG_KEY: digest,
+        },
+    )
+    pending, digest = migration_receipt.read_receipt(target)
+    next_steps = dict(pending["activation_steps"], activated_phase_committed=True)
+    activated = dict(pending, phase="activated", activation_steps=next_steps)
+
+    if failure_point == "before_receipt":
+        original_write = receipt_module.write_receipt
+
+        def fail_once(*_args, **_kwargs):
+            raise OSError("simulated interruption before final activation receipt")
+
+        monkeypatch.setattr(receipt_module, "write_receipt", fail_once)
+    else:
+        original_update = local.update_config
+
+        def fail_once(*_args, **_kwargs):
+            raise OSError("simulated interruption after final activation receipt")
+
+        monkeypatch.setattr(local, "update_config", fail_once)
+
+    with pytest.raises(OSError):
+        local._write_migration_receipt_and_config(target, activated, digest)
+
+    if failure_point == "before_receipt":
+        monkeypatch.setattr(receipt_module, "write_receipt", original_write)
+    else:
+        monkeypatch.setattr(local, "update_config", original_update)
+
+    recovered, recovered_digest = local._resolve_migration_receipt_update(target)
+    config = json.loads((target / "local.json").read_text())
+    expected_phase = "activation_pending" if failure_point == "before_receipt" else "activated"
+    assert recovered["phase"] == expected_phase
+    assert config["restore_hold"] is False
+    assert config[local.MIGRATION_CONFIG_KEY] == recovered_digest
+    assert not (target / "migration-state-update.json").exists()
+
+    if failure_point == "before_receipt":
+        completed_digest = local._write_migration_receipt_and_config(
+            target, activated, recovered_digest
+        )
+        completed, final_digest = migration_receipt.read_receipt(target)
+        assert completed["phase"] == "activated"
+        assert completed_digest == final_digest
+
+
+def test_run_cli_parses_migration_receipt_digest(monkeypatch, capsys):
+    captured = {}
+
+    def operation(args):
+        captured["root"] = str(args.root)
+        captured["digest"] = args.migration_receipt_sha256
+        return {"status": "stopped", "migration_receipt_sha256": args.migration_receipt_sha256}
+
+    monkeypatch.setattr(local, "serve", operation)
+    monkeypatch.setattr(local.os, "umask", lambda _value: None)
+    monkeypatch.setattr(local.os, "environ", dict(local.os.environ))
+    digest = "a" * 64
+
+    assert (
+        local.main(
+            [
+                "run",
+                "--root",
+                "/tmp/migrated-root",
+                "--migration-receipt-sha256",
+                digest,
+            ]
+        )
+        == 0
+    )
+    assert captured == {"root": "/tmp/migrated-root", "digest": digest}
+    assert json.loads(capsys.readouterr().out)["migration_receipt_sha256"] == digest
+
+
+def test_step_four_config_drift_persists_manual_recovery_marker(roots):
+    source, target = roots
+    local.write_new(
+        source / "local.json", _root_config(source, "7412345678901234567", restore_hold=True)
+    )
+    digest = _activated_receipt(
+        target,
+        _receipt(source, target),
+        finish_activation=False,
+        stop_before_step_four=True,
+    )
+    drifted_config = {
+        **_root_config(target, "8412345678901234567", restore_hold=False),
+        local.MIGRATION_CONFIG_KEY: digest,
+    }
+    drifted_config["api_port"] += 1
+    local.write_new(target / "local.json", drifted_config)
+    pending, digest = migration_receipt.read_receipt(target)
+    assert pending["activation_intents"]["target_restore_hold_cleared"] is not None
+    assert pending["activation_steps"]["target_restore_hold_cleared"] is False
+
+    with pytest.raises(local.LocalError, match="migration_activation_target_changed"):
+        local._run_activation_step_four(target, pending, digest)
+
+    recovered, recovered_digest = migration_receipt.read_receipt(target)
+    persisted = json.loads((target / "local.json").read_text())
+    assert recovered["phase"] == "activation_pending"
+    assert recovered["manual_recovery_required"] is True
+    assert recovered["activation_steps"]["target_restore_hold_cleared"] is False
+    assert persisted["restore_hold"] is False
+    assert persisted[local.MIGRATION_CONFIG_KEY] == recovered_digest
+    with pytest.raises(local.LocalError, match="migration_root_not_activated"):
+        local.config(target)
+
+
+@pytest.mark.parametrize("invalid_restore_hold", [None, 0])
+def test_manual_recovery_write_requires_boolean_false(roots, invalid_restore_hold):
+    source, target = roots
+    local.write_new(
+        source / "local.json", _root_config(source, "7412345678901234567", restore_hold=True)
+    )
+    digest = _activated_receipt(
+        target,
+        _receipt(source, target),
+        finish_activation=False,
+        stop_before_step_four=True,
+    )
+    target_config = {
+        **_root_config(target, "8412345678901234567", restore_hold=True),
+        local.MIGRATION_CONFIG_KEY: digest,
+    }
+    target_config["restore_hold"] = invalid_restore_hold
+    local.write_new(target / "local.json", target_config)
+    pending, digest = migration_receipt.read_receipt(target)
+
+    with pytest.raises(local.LocalError, match="migration_receipt_config_mismatch"):
+        local._activation_manual_recovery(target, pending, digest)
+
+    unchanged, unchanged_digest = migration_receipt.read_receipt(target)
+    assert unchanged["manual_recovery_required"] is False
+    assert unchanged_digest == digest
 
 
 def test_source_config_change_after_activation_blocks_target_startup(roots):

@@ -24,6 +24,7 @@ import threading
 import time
 from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
+from decimal import Decimal
 from importlib.metadata import distributions, version
 from importlib.resources import files
 from pathlib import Path
@@ -428,6 +429,18 @@ def _validate_migration_root(root, c):
         source_config_raw = read_private(source_root / "local.json")
         source_config = parse_json(source_config_raw)
         source_held_config_sha256 = hashlib.sha256(source_config_raw).hexdigest()
+        activation_report = None
+        if receipt["phase"] == "activated" and receipt["format"] == 2:
+            activation_report, activation_report_sha256 = _read_migration_activation_report(root)
+            _assert_activation_report_matches(
+                receipt,
+                activation_report,
+                activation_report_sha256,
+                source_root,
+                root,
+            )
+            if activation_report_sha256 != receipt["activation_report_sha256"]:
+                fail("migration_activation_report_mismatch")
     except Exception:
         fail("migration_root_state_invalid")
 
@@ -447,9 +460,41 @@ def _validate_migration_root(root, c):
         or source_config["system_id"] != receipt["source_system_id"]
         or source_config["ready"] is not True
         or source_config["restore_hold"] is not True
+        or activation_report is None
     ):
         fail("migration_root_not_activated")
-    _assert_migration_admission_clear(source_root)
+    _assert_activated_source_admission(
+        source_root,
+        receipt,
+        activation_report["source_admission_marker_sha256"],
+    )
+
+
+def _migration_admission_identity_from_receipt(receipt):
+    return {
+        "format": 1,
+        "source_root": receipt["source_root"],
+        "source_device": receipt["source_device"],
+        "source_inode": receipt["source_inode"],
+        "source_system_id": receipt["source_system_id"],
+        "source_config_sha256": receipt["source_config_sha256"],
+        "target_root": receipt["target_root"],
+        "target_device": receipt["target_device"],
+        "target_inode": receipt["target_inode"],
+        "target_system_id": receipt["target_system_id"],
+    }
+
+
+def _assert_activated_source_admission(source_root, receipt, expected_sha256):
+    marker = _migration_admission_marker(
+        source_root, _migration_admission_identity_from_receipt(receipt)
+    )
+    if (
+        marker["state"] != "closed"
+        or sha_file(source_root / "migration-admission.json", 16 * 1024)["sha256"]
+        != expected_sha256
+    ):
+        fail("migration_admission_recovery_required")
 
 
 def binary(c, name):
@@ -1825,6 +1870,13 @@ def serve(args):
     try:
         with locked_stack(root):
             c = config(root)
+            requested_receipt_sha256 = getattr(args, "migration_receipt_sha256", None)
+            actual_receipt_sha256 = c.get(MIGRATION_CONFIG_KEY)
+            if actual_receipt_sha256 is not None:
+                if requested_receipt_sha256 != actual_receipt_sha256:
+                    fail("migration_receipt_confirmation_mismatch")
+            elif requested_receipt_sha256 is not None:
+                fail("migration_receipt_unexpected")
             if c["restore_hold"] and not args.review_only:
                 fail("restored_stack_requires_review_only")
             private(root / "runs", directory=True)
@@ -1836,6 +1888,8 @@ def serve(args):
             # Detect an occupied endpoint before starting the owned dependencies.
             with socket.socket() as probe:
                 probe.bind(("127.0.0.1", c["api_port"]))
+            if not args.review_only:
+                c = _record_migration_service_started(root, c)
             run_dir = root / "runs" / uuid4().hex
             run_dir.mkdir(mode=0o700)
 
@@ -1910,7 +1964,10 @@ def serve(args):
                             fail("redis_start_failed")
                         stopped.wait(0.05)
                     if stopped.is_set():
-                        return {"status": "stopped"}
+                        return {
+                            "status": "stopped",
+                            "migration_receipt_sha256": c.get(MIGRATION_CONFIG_KEY),
+                        }
                     api_command = [sys.executable, "-I", "-B", "-m", "vka_api.main"]
                     if args.review_only:
                         api_command = [
@@ -1974,6 +2031,7 @@ def serve(args):
                                     "review_only": args.review_only,
                                     "product_ready": False,
                                     "token_file": str(root / "api-token"),
+                                    "migration_receipt_sha256": c.get(MIGRATION_CONFIG_KEY),
                                 }
                             ),
                             flush=True,
@@ -1985,7 +2043,11 @@ def serve(args):
                     # Business services first; keep PG/Redis alive for cancellation settlement.
                     stop_children(list(reversed(children[1:])))
                     stop_children(children[:1])
-            return {"status": "stopped", "data_retained": True}
+            return {
+                "status": "stopped",
+                "data_retained": True,
+                "migration_receipt_sha256": c.get(MIGRATION_CONFIG_KEY),
+            }
     finally:
         for signum, handler in previous.items():
             signal.signal(signum, handler)
@@ -2494,6 +2556,7 @@ def _sync_migration_config_digest(
     *,
     allowed_system_ids=None,
     desired_system_id=None,
+    required_restore_hold=True,
 ):
     target_config = parse_json(read_private(root / "local.json"))
     current_system_id = target_config.get("system_id") if type(target_config) is dict else None
@@ -2517,7 +2580,7 @@ def _sync_migration_config_digest(
             receipt["target_system_id"] is not None
             and desired_system_id != receipt["target_system_id"]
         )
-        or target_config.get("restore_hold") is not True
+        or target_config.get("restore_hold") is not required_restore_hold
         or target_config.get(MIGRATION_CONFIG_KEY) not in allowed_current
     ):
         fail("migration_receipt_config_mismatch")
@@ -2580,6 +2643,24 @@ def _resolve_migration_receipt_update(root):
     if (info.st_dev, info.st_ino) != (intent["target_device"], intent["target_inode"]):
         fail("migration_receipt_root_identity_mismatch")
     receipt, current_sha256 = read_receipt(root)
+    target_config = parse_json(read_private(root / "local.json"))
+    required_restore_hold = (
+        target_config.get("restore_hold") if type(target_config) is dict else None
+    )
+    if required_restore_hold is False and not (
+        receipt["phase"] == "activation_pending"
+        and intent["next_phase"] == "activation_pending"
+        and receipt["activation_intents"].get("target_restore_hold_cleared") is not None
+        or receipt["phase"] == "activation_pending"
+        and intent["next_phase"] == "activated"
+        and receipt["activation_steps"].get("target_restore_hold_cleared") is True
+        and receipt["activation_intents"].get("activated_phase_committed") is not None
+        or receipt["phase"] == "activated"
+        and receipt["activation_steps"]["target_restore_hold_cleared"]
+    ):
+        fail("migration_receipt_recovery_required")
+    if required_restore_hold not in (True, False):
+        fail("migration_receipt_recovery_required")
     if current_sha256 == intent["before_sha256"]:
         _sync_migration_config_digest(
             root,
@@ -2588,6 +2669,7 @@ def _resolve_migration_receipt_update(root):
             {intent["before_sha256"]},
             allowed_system_ids={intent["before_system_id"], intent["after_system_id"]},
             desired_system_id=intent["before_system_id"],
+            required_restore_hold=required_restore_hold,
         )
     elif current_sha256 == intent["after_sha256"]:
         if receipt["phase"] != intent["next_phase"]:
@@ -2599,6 +2681,7 @@ def _resolve_migration_receipt_update(root):
             {intent["before_sha256"], intent["after_sha256"]},
             allowed_system_ids={intent["before_system_id"], intent["after_system_id"]},
             desired_system_id=intent["after_system_id"],
+            required_restore_hold=required_restore_hold,
         )
     else:
         fail("migration_receipt_recovery_required")
@@ -2629,11 +2712,35 @@ def _write_migration_receipt_and_config(root, receipt, expected_sha256):
         or type(target_config.get("ready")) is not bool
         or target_config.get("root") != str(root)
         or type(target_config.get("system_id")) is not str
-        or target_config.get("restore_hold") is not True
         or target_config.get(MIGRATION_CONFIG_KEY) != expected_sha256
     ):
         fail("migration_receipt_config_mismatch")
     validated = validate_receipt(dict(receipt))
+    restore_hold = target_config.get("restore_hold")
+    manual_recovery_only = (
+        restore_hold is False
+        and current["phase"] == "activation_pending"
+        and validated["phase"] == "activation_pending"
+        and current["manual_recovery_required"] is False
+        and validated["manual_recovery_required"] is True
+        and all(
+            current[key] == validated[key]
+            for key in current
+            if key != "manual_recovery_required"
+        )
+    )
+    if restore_hold is not True and not (
+        restore_hold is False
+        and current["phase"] in {"activation_pending", "activated"}
+        and validated["phase"] in {"activation_pending", "activated"}
+        and validated["activation_steps"]["target_restore_hold_cleared"]
+        and (
+            validated["phase"] != "activated"
+            or all(validated["activation_steps"].values())
+        )
+        or manual_recovery_only
+    ):
+        fail("migration_receipt_config_mismatch")
     before_system_id = target_config["system_id"]
     after_system_id = validated["target_system_id"] or before_system_id
     after_sha256 = hashlib.sha256(canonical_bytes(validated)).hexdigest()
@@ -2665,6 +2772,7 @@ def _write_migration_receipt_and_config(root, receipt, expected_sha256):
         {expected_sha256, actual_sha256},
         allowed_system_ids={before_system_id, after_system_id},
         desired_system_id=after_system_id,
+        required_restore_hold=restore_hold,
     )
     _remove_migration_receipt_update(root)
     return actual_sha256
@@ -3612,6 +3720,1280 @@ def _verify_migration_audit_report(root, receipt):
     return report
 
 
+def _migration_canonical_bytes(value):
+    try:
+        return (
+            json.dumps(
+                value,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            ).encode("utf-8")
+            + b"\n"
+        )
+    except (TypeError, ValueError, UnicodeEncodeError):
+        fail("migration_activation_report_invalid")
+
+
+def _migration_json_sha256(value):
+    return hashlib.sha256(_migration_canonical_bytes(value)).hexdigest()
+
+
+def _write_private_bytes(path, raw, *, create=False):
+    """Publish private bytes atomically and fsync both file and containing root."""
+    path = Path(path)
+    parent = private(path.parent, directory=True)
+    temp = parent / ("." + path.name + "-" + uuid4().hex)
+    try:
+        fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "wb") as stream:
+            os.fchmod(stream.fileno(), 0o600)
+            if stream.write(raw) != len(raw):
+                fail("migration_activation_durability_unknown")
+            stream.flush()
+            os.fsync(stream.fileno())
+        if create:
+            os.link(temp, path, follow_symlinks=False)
+        else:
+            os.replace(temp, path)
+        dir_fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    except FileExistsError:
+        fail("migration_activation_artifact_exists")
+    except OSError:
+        fail("migration_activation_durability_unknown")
+    finally:
+        try:
+            temp.unlink()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            fail("migration_activation_durability_unknown")
+        try:
+            dir_fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+        except OSError:
+            fail("migration_activation_durability_unknown")
+
+
+def _read_optional_private(path, *, limit=2 * 1024**2):
+    path = Path(path)
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return None
+    except OSError:
+        fail("migration_activation_artifact_invalid")
+    return read_private(path, limit=limit)
+
+
+def _normalise_json_value(value):
+    from datetime import date, datetime
+    from decimal import Decimal
+    from uuid import UUID
+
+    if isinstance(value, dict):
+        return {str(key): _normalise_json_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_normalise_json_value(item) for item in value]
+    if isinstance(value, Decimal):
+        return format(value, "f")
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    if isinstance(value, UUID):
+        return str(value)
+    if value is None or type(value) in (str, int, bool):
+        return value
+    fail("migration_billing_projection_invalid")
+
+
+def _migration_billing_projection(conn):
+    projection = {}
+    total_bytes = 0
+    for name, table, order in (
+        ("accounts", "vka_billing.accounts", "owner_id"),
+        ("months", "vka_billing.months", "owner_id, month"),
+        ("grants", "vka_billing.grants", "owner_id, topic_id"),
+        ("operations", "vka_billing.operations", "operation_id"),
+        ("receipts", "vka_billing.receipts", "owner_id, receipt_key"),
+    ):
+        try:
+            cursor = conn.execute(
+                f"SELECT to_jsonb(row_value) FROM {table} AS row_value ORDER BY {order}"
+            )
+            rows = []
+            while batch := cursor.fetchmany(256):
+                for row in batch:
+                    value = _normalise_json_value(row[0])
+                    total_bytes += len(_migration_canonical_bytes(value))
+                    if total_bytes > 16 * 1024**2:
+                        fail("migration_billing_projection_limit")
+                    rows.append(value)
+        except LocalError:
+            raise
+        except Exception:
+            fail("migration_billing_projection_invalid")
+        projection[name] = rows
+    return projection
+
+
+def _migration_billing_projection_sha256(projection):
+    return _migration_json_sha256(projection)
+
+
+def _migration_billing_post_projection(projection):
+    value = json.loads(json.dumps(projection))
+    for row in value["accounts"]:
+        if row["version"] >= 2**63 - 1:
+            fail("migration_billing_version_exhausted")
+        row["version"] += 1
+        row["frozen"] = True
+    for row in value["grants"]:
+        if row["version"] >= 2**63 - 1:
+            fail("migration_billing_version_exhausted")
+        row["version"] += 1
+        row["active"] = False
+    return value
+
+
+def _migration_billing_activation_gates(projection):
+    if any(row["state"] in {"dispatching", "unknown"} for row in projection["operations"]):
+        fail("migration_billing_unsettled_operation")
+    if any(Decimal(row["reserved"]) != 0 for row in projection["months"]):
+        fail("migration_billing_reserved_balance")
+    if any(Decimal(row["reserved"]) != 0 for row in projection["grants"]):
+        fail("migration_billing_reserved_balance")
+
+
+@contextmanager
+def _migration_root_database(root, config_value, expected_system_id, *, final_admission):
+    """Open one owned PG17 root in maintenance-only mode for one bounded operation."""
+    root = Path(root)
+    spec = {
+        "root": str(root),
+        "pgdata": str(root / "pgdata"),
+        "socket_dir": str(root / "socket"),
+        "pg_bin": config_value["pg_bin"],
+        "system_id": expected_system_id,
+    }
+    if type(final_admission) is not bool:
+        fail("migration_database_admission_invalid")
+    if _migration_pg_running(spec):
+        _source_system_id(spec)
+        with defer_signals():
+            _migration_pg_control(spec, "-m", "fast", "-w", "stop", timeout=90)
+    _source_status_stopped(spec)
+    _source_socket_clean(spec)
+    _source_validate_postgres(spec, config_value["pg_config"])
+    assert_source_runtime_stopped(spec, config_value["api_port"])
+    started = False
+    connection = None
+    try:
+        with defer_signals():
+            _migration_pg_control(
+                spec, "-l", str(root / "postgres.log"), "-w", "start", timeout=90
+            )
+        started = True
+        with psycopg.connect(
+            _migration_maintenance_dsn(root),
+            options="-c search_path=pg_catalog -c statement_timeout=5000",
+        ) as maintenance:
+            actual = str(
+                maintenance.execute("SELECT system_identifier FROM pg_control_system()")
+                .fetchone()[0]
+            )
+        if actual != expected_system_id:
+            fail("migration_database_identity_mismatch")
+        initial_admission = _root_database_admission(root)
+        if not initial_admission:
+            _set_root_database_admission(root, True)
+        connection = migration_connect(root)
+        yield connection, initial_admission
+    finally:
+        cleanup_error = None
+        if connection is not None:
+            try:
+                connection.rollback()
+                connection.close()
+            except Exception:
+                cleanup_error = "migration_database_transaction_reset_failed"
+        if started or (Path(spec["pgdata"]) / "postmaster.pid").exists():
+            try:
+                if _root_database_admission(root) is not final_admission:
+                    _set_root_database_admission(root, final_admission)
+            except Exception:
+                cleanup_error = cleanup_error or "migration_database_admission_recovery_required"
+            try:
+                with defer_signals():
+                    _migration_pg_control(spec, "-m", "fast", "-w", "stop", timeout=90)
+            except Exception:
+                cleanup_error = cleanup_error or "migration_postgres_stop_unverified"
+        try:
+            _source_status_stopped(spec)
+            if (Path(spec["pgdata"]) / "postmaster.pid").exists():
+                cleanup_error = cleanup_error or "migration_postgres_stop_unverified"
+            _source_socket_clean(spec)
+            _source_system_id(spec)
+        except Exception:
+            cleanup_error = cleanup_error or "migration_postgres_stop_unverified"
+        if cleanup_error:
+            fail(cleanup_error)
+
+
+def _migration_activation_report_path(root):
+    return Path(root) / "migration-activation-report.json"
+
+
+def _migration_config_projection_sha256(config_value):
+    value = {key: item for key, item in config_value.items() if key != MIGRATION_CONFIG_KEY}
+    return _migration_json_sha256(value)
+
+
+def _redact_activation_spec(value):
+    if isinstance(value, dict):
+        return {
+            key: (
+                "[redacted]"
+                if any(part in key.lower() for part in ("secret", "token", "password", "api_key"))
+                else _redact_activation_spec(item)
+            )
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact_activation_spec(item) for item in value]
+    return value
+
+
+def _activation_billing_summary(projection):
+    grants = []
+    for row in projection["grants"]:
+        spec_raw = _migration_canonical_bytes(row["spec"])
+        grants.append(
+            {
+                "owner_id": row["owner_id"],
+                "topic_id": row["topic_id"],
+                "version": row["version"],
+                "active": row["active"],
+                "spec": _redact_activation_spec(row["spec"]),
+                "spec_sha256": hashlib.sha256(spec_raw).hexdigest(),
+                "expires_at": row["expires_at"],
+                "spent": row["spent"],
+                "reserved": row["reserved"],
+            }
+        )
+    return {
+        "accounts": projection["accounts"],
+        "months": projection["months"],
+        "grants": grants,
+        "operation_count": len(projection["operations"]),
+        "operation_states": {
+            state: sum(row["state"] == state for row in projection["operations"])
+            for state in ("dispatching", "unknown", "settled", "released")
+        },
+        "receipt_count": len(projection["receipts"]),
+        "receipt_projection_sha256": _migration_json_sha256(projection["receipts"]),
+    }
+
+
+_ACTIVATION_REPORT_KEYS = {
+    "format",
+    "status",
+    "generated_at",
+    "verified_receipt_sha256",
+    "source_root",
+    "source_device",
+    "source_inode",
+    "source_system_id",
+    "source_config_sha256",
+    "target_root",
+    "target_device",
+    "target_inode",
+    "target_system_id",
+    "profile_sha256",
+    "preflight_report_sha256",
+    "backup_manifest_sha256",
+    "backup_dump_sha256",
+    "audit_report_sha256",
+    "source_admission_marker_sha256",
+    "database_admission",
+    "billing_projection_sha256",
+    "billing_projection",
+    "billing_activation_gates",
+    "deletion_projection_sha256",
+    "privacy_projection_sha256",
+    "confirmation",
+}
+_ACTIVATION_BILLING_SUMMARY_KEYS = {
+    "accounts",
+    "months",
+    "grants",
+    "operation_count",
+    "operation_states",
+    "receipt_count",
+    "receipt_projection_sha256",
+}
+
+
+def _assert_activation_report_matches(receipt, report, report_sha256, source_root, target_root):
+    if (
+        type(report) is not dict
+        or set(report) != _ACTIVATION_REPORT_KEYS
+        or not _valid_sha256(report_sha256)
+        or _migration_json_sha256(report) != report_sha256
+        or report.get("format") != "vka-migration-activation-report-v1"
+        or report.get("status") != "ready"
+        or type(report.get("generated_at")) is not str
+        or not _valid_sha256(report.get("verified_receipt_sha256"))
+        or report.get("source_config_sha256") != receipt["source_config_sha256"]
+        or report.get("source_root") != str(source_root)
+        or report.get("target_root") != str(target_root)
+        or report.get("source_device") != receipt["source_device"]
+        or report.get("source_inode") != receipt["source_inode"]
+        or report.get("source_system_id") != receipt["source_system_id"]
+        or report.get("target_device") != receipt["target_device"]
+        or report.get("target_inode") != receipt["target_inode"]
+        or report.get("target_system_id") != receipt["target_system_id"]
+        or report.get("profile_sha256") != receipt["profile_sha256"]
+        or report.get("preflight_report_sha256") != receipt["preflight_report_sha256"]
+        or report.get("backup_manifest_sha256") != receipt["backup_manifest_sha256"]
+        or report.get("backup_dump_sha256") != receipt["backup_dump_sha256"]
+        or report.get("audit_report_sha256") != receipt["audit_report_sha256"]
+        or report.get("deletion_projection_sha256") != receipt["source_removals_sha256"]
+        or report.get("privacy_projection_sha256") != receipt["privacy_projection_sha256"]
+        or not _valid_sha256(report.get("source_admission_marker_sha256"))
+        or not _valid_sha256(report.get("billing_projection_sha256"))
+        or report.get("database_admission") != {"source": "closed", "target": "closed"}
+        or report.get("billing_activation_gates")
+        != {
+            "dispatching_or_unknown_operations": 0,
+            "reserved_month_balances": 0,
+            "reserved_grant_balances": 0,
+            "provider_calls_performed": False,
+            "provider_authorization_granted": False,
+        }
+        or report.get("confirmation")
+        != {
+            "required_report_sha256": "<report_sha256>",
+            "required_target_root": str(target_root),
+            "external_calls_or_supplier_switch": False,
+        }
+    ):
+        fail("migration_activation_report_mismatch")
+    projection = report["billing_projection"]
+    if (
+        type(projection) is not dict
+        or set(projection) != _ACTIVATION_BILLING_SUMMARY_KEYS
+        or type(projection["accounts"]) is not list
+        or type(projection["months"]) is not list
+        or type(projection["grants"]) is not list
+        or type(projection["operation_count"]) is not int
+        or projection["operation_count"] < 0
+        or type(projection["operation_states"]) is not dict
+        or set(projection["operation_states"])
+        != {"dispatching", "unknown", "settled", "released"}
+        or any(
+            type(value) is not int or value < 0
+            for value in projection["operation_states"].values()
+        )
+        or type(projection["receipt_count"]) is not int
+        or projection["receipt_count"] < 0
+        or not _valid_sha256(projection["receipt_projection_sha256"])
+        or sum(projection["operation_states"].values()) != projection["operation_count"]
+        or any(type(row) is not dict for row in projection["accounts"] + projection["months"])
+        or any(
+            type(row) is not dict
+            or set(row)
+            != {
+                "owner_id",
+                "topic_id",
+                "version",
+                "active",
+                "spec",
+                "spec_sha256",
+                "expires_at",
+                "spent",
+                "reserved",
+            }
+            or not _valid_sha256(row["spec_sha256"])
+            or _redact_activation_spec(row["spec"]) != row["spec"]
+            for row in projection["grants"]
+        )
+    ):
+        fail("migration_activation_report_mismatch")
+
+
+def _assert_activation_report_billing(report, projection):
+    if (
+        report.get("billing_projection_sha256")
+        != _migration_billing_projection_sha256(projection)
+        or report.get("billing_projection") != _activation_billing_summary(projection)
+    ):
+        fail("migration_activation_report_mismatch")
+
+
+def migrate_activation_report(args):
+    """Write a private, receipt-bound activation review artifact."""
+    from vka_core.migration_receipt import assert_root_identity, read_receipt
+
+    target_root = absolute(args.root)
+    receipt, initial_digest = read_receipt(target_root)
+    if (
+        not _valid_sha256(args.expected_receipt_sha256)
+        or args.expected_receipt_sha256 != initial_digest
+    ):
+        fail("migration_receipt_stale_write")
+    source_root = absolute(Path(receipt["source_root"]))
+    with locked_roots(source_root, target_root):
+        receipt, digest = _resolve_migration_receipt_update(target_root)
+        if digest != initial_digest or receipt["phase"] != "verified":
+            fail("migration_phase_rejected")
+        _assert_migration_receipt_update_clear(target_root)
+        assert_root_identity(receipt, "source", source_root)
+        assert_root_identity(receipt, "target", target_root)
+        if receipt["manual_recovery_required"] or any(receipt["activation_steps"].values()):
+            fail("migration_phase_rejected")
+        source_raw = read_private(source_root / "local.json")
+        source_config = parse_json(source_raw)
+        target_config = _migration_recovery_target_config(target_root, receipt)
+        if (
+            hashlib.sha256(source_raw).hexdigest() != receipt["source_config_sha256"]
+            or type(source_config) is not dict
+            or source_config.get("restore_hold") is not False
+            or target_config.get("restore_hold") is not True
+        ):
+            fail("migration_activation_source_changed")
+        identity = _migration_admission_identity_from_receipt(receipt)
+        marker = _migration_admission_marker(source_root, identity)
+        if marker["state"] != "closed":
+            fail("migration_admission_recovery_required")
+        marker_digest = sha_file(source_root / "migration-admission.json", 16 * 1024)["sha256"]
+        audit = _verify_migration_audit_report(target_root, receipt)
+        if audit["database_admission"]["marker_sha256"] != marker_digest:
+            fail("migration_audit_report_invalid")
+        source_spec = {
+            "root": str(source_root),
+            "pgdata": str(source_root / "pgdata"),
+            "socket_dir": str(source_root / "socket"),
+            "pg_bin": source_config["pg_bin"],
+            "system_id": receipt["source_system_id"],
+        }
+        _source_status_stopped(source_spec)
+        _source_socket_clean(source_spec)
+        with _migration_root_database(
+            source_root,
+            source_config,
+            receipt["source_system_id"],
+            final_admission=False,
+        ) as (_source_conn, source_admission):
+            if source_admission is not False:
+                fail("migration_database_admission_recovery_required")
+        with _migration_root_database(
+            target_root,
+            target_config,
+            receipt["target_system_id"],
+            final_admission=False,
+        ) as (target_conn, target_admission):
+            if target_admission is not False:
+                fail("migration_database_admission_recovery_required")
+            projection = _migration_billing_projection(target_conn)
+            _migration_billing_activation_gates(projection)
+        projection_sha256 = _migration_billing_projection_sha256(projection)
+        backup_path = source_root / "migration-original-local.json"
+        try:
+            backup_path.lstat()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            fail("migration_activation_backup_invalid")
+        else:
+            fail("migration_activation_backup_exists")
+        report = {
+            "format": "vka-migration-activation-report-v1",
+            "status": "ready",
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "verified_receipt_sha256": digest,
+            "source_root": str(source_root),
+            "source_device": receipt["source_device"],
+            "source_inode": receipt["source_inode"],
+            "source_system_id": receipt["source_system_id"],
+            "source_config_sha256": receipt["source_config_sha256"],
+            "target_root": str(target_root),
+            "target_device": receipt["target_device"],
+            "target_inode": receipt["target_inode"],
+            "target_system_id": receipt["target_system_id"],
+            "profile_sha256": receipt["profile_sha256"],
+            "preflight_report_sha256": receipt["preflight_report_sha256"],
+            "backup_manifest_sha256": receipt["backup_manifest_sha256"],
+            "backup_dump_sha256": receipt["backup_dump_sha256"],
+            "audit_report_sha256": receipt["audit_report_sha256"],
+            "source_admission_marker_sha256": marker_digest,
+            "database_admission": {"source": "closed", "target": "closed"},
+            "billing_projection_sha256": projection_sha256,
+            "billing_projection": _activation_billing_summary(projection),
+            "billing_activation_gates": {
+                "dispatching_or_unknown_operations": 0,
+                "reserved_month_balances": 0,
+                "reserved_grant_balances": 0,
+                "provider_calls_performed": False,
+                "provider_authorization_granted": False,
+            },
+            "deletion_projection_sha256": receipt["source_removals_sha256"],
+            "privacy_projection_sha256": receipt["privacy_projection_sha256"],
+            "confirmation": {
+                "required_report_sha256": "<report_sha256>",
+                "required_target_root": str(target_root),
+                "external_calls_or_supplier_switch": False,
+            },
+        }
+        _assert_activation_report_matches(
+            receipt,
+            report,
+            _migration_json_sha256(report),
+            source_root,
+            target_root,
+        )
+        path = _migration_activation_report_path(target_root)
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            private(path)
+        raw = _migration_canonical_bytes(report)
+        if len(raw) > 16 * 1024**2:
+            fail("migration_activation_report_limit")
+        _write_private_bytes(path, raw)
+        report_sha256 = hashlib.sha256(raw).hexdigest()
+        return {
+            "status": "activation_report_ready",
+            "report": str(path),
+            "report_sha256": report_sha256,
+            "verified_receipt_sha256": digest,
+            "accounts": len(projection["accounts"]),
+            "grants": len(projection["grants"]),
+        }
+
+
+def _read_migration_activation_report(root):
+    path = _migration_activation_report_path(root)
+    raw = read_private(path, limit=16 * 1024**2)
+    report = parse_json(raw)
+    if type(report) is not dict or _migration_canonical_bytes(report) != raw:
+        fail("migration_activation_report_invalid")
+    return report, hashlib.sha256(raw).hexdigest()
+
+
+def _activation_intent(receipt, step, precondition_sha256, postcondition_sha256):
+    return {
+        "format": 1,
+        "step": step,
+        "prepared_at": datetime.now(timezone.utc).isoformat(),
+        "source_root": receipt["source_root"],
+        "source_device": receipt["source_device"],
+        "source_inode": receipt["source_inode"],
+        "source_system_id": receipt["source_system_id"],
+        "target_root": receipt["target_root"],
+        "target_device": receipt["target_device"],
+        "target_inode": receipt["target_inode"],
+        "target_system_id": receipt["target_system_id"],
+        "report_sha256": receipt["activation_report_sha256"],
+        "precondition_sha256": precondition_sha256,
+        "postcondition_sha256": postcondition_sha256,
+    }
+
+
+def _store_activation_intent(root, receipt, digest, step, intent):
+    existing = receipt["activation_intents"][step]
+    if existing is not None:
+        if existing != intent:
+            fail("migration_activation_intent_changed")
+        return receipt, digest
+    updated_intents = dict(receipt["activation_intents"])
+    updated_intents[step] = intent
+    updated = dict(receipt, activation_intents=updated_intents)
+    digest = _write_migration_receipt_and_config(root, updated, digest)
+    return updated, digest
+
+
+def _mark_activation_step(root, receipt, digest, step, *, source_held_config_sha256=None):
+    if receipt["activation_steps"][step]:
+        return receipt, digest
+    steps = dict(receipt["activation_steps"])
+    steps[step] = True
+    updates = {"activation_steps": steps}
+    if source_held_config_sha256 is not None:
+        updates["source_held_config_sha256"] = source_held_config_sha256
+    updated = dict(receipt, **updates)
+    digest = _write_migration_receipt_and_config(root, updated, digest)
+    return updated, digest
+
+
+def _activation_manual_recovery(
+    root, receipt, digest, code="migration_activation_recovery_required"
+):
+    if not receipt["manual_recovery_required"]:
+        updated = dict(receipt, manual_recovery_required=True)
+        _write_migration_receipt_and_config(root, updated, digest)
+    fail(code)
+
+
+def _activation_source_config(root, receipt):
+    source_root = Path(receipt["source_root"])
+    raw = read_private(source_root / "local.json")
+    value = parse_json(raw)
+    if (
+        type(value) is not dict
+        or set(value) != CONFIG_KEYS
+        or value.get("root") != str(source_root)
+        or value.get("system_id") != receipt["source_system_id"]
+        or value.get("ready") is not True
+    ):
+        fail("migration_activation_source_changed")
+    return raw, value
+
+
+def _activation_target_config(root, receipt, digest):
+    value = parse_json(read_private(Path(root) / "local.json"))
+    if (
+        type(value) is not dict
+        or set(value) != CONFIG_KEYS | {MIGRATION_CONFIG_KEY}
+        or value.get("root") != str(root)
+        or value.get("system_id") != receipt["target_system_id"]
+        or value.get(MIGRATION_CONFIG_KEY) != digest
+    ):
+        fail("migration_activation_target_changed")
+    return value
+
+
+def _run_activation_step_one(root, receipt, digest):
+    step = "source_config_backup_saved"
+    source_root = Path(receipt["source_root"])
+    backup_path = source_root / "migration-original-local.json"
+    source_raw, source_config = _activation_source_config(root, receipt)
+    backup_raw = _read_optional_private(backup_path)
+    if backup_raw is not None and hashlib.sha256(backup_raw).hexdigest() != receipt[
+        "source_config_sha256"
+    ]:
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_backup_invalid")
+    if backup_raw is None and hashlib.sha256(source_raw).hexdigest() != receipt[
+        "source_config_sha256"
+    ]:
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_source_changed")
+    original_raw = backup_raw or source_raw
+    original = parse_json(original_raw)
+    held = dict(original, restore_hold=True)
+    held_raw = _migration_canonical_bytes(held)
+    source_sha = hashlib.sha256(source_raw).hexdigest()
+    if source_sha not in {
+        receipt["source_config_sha256"],
+        hashlib.sha256(held_raw).hexdigest(),
+    } or source_config not in (original, held):
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_source_changed")
+    if receipt["activation_intents"][step] is None:
+        missing_sha = hashlib.sha256(b"missing").hexdigest()
+        intent = _activation_intent(
+            receipt, step, missing_sha, receipt["source_config_sha256"]
+        )
+        receipt, digest = _store_activation_intent(root, receipt, digest, step, intent)
+    intent = receipt["activation_intents"][step]
+    backup_raw = _read_optional_private(backup_path)
+    if backup_raw is None:
+        if hashlib.sha256(b"missing").hexdigest() != intent["precondition_sha256"]:
+            _activation_manual_recovery(root, receipt, digest)
+        _write_private_bytes(backup_path, source_raw, create=True)
+        backup_raw = read_private(backup_path)
+    if hashlib.sha256(backup_raw).hexdigest() != intent["postcondition_sha256"]:
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_backup_invalid")
+    receipt, digest = _mark_activation_step(root, receipt, digest, step)
+    return receipt, digest
+
+
+def _run_activation_step_two(root, receipt, digest):
+    step = "source_restore_hold_set"
+    source_root = Path(receipt["source_root"])
+    backup_path = source_root / "migration-original-local.json"
+    try:
+        backup_raw = read_private(backup_path)
+    except Exception:
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_backup_invalid")
+    if hashlib.sha256(backup_raw).hexdigest() != receipt["source_config_sha256"]:
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_backup_invalid")
+    original = parse_json(backup_raw)
+    held = dict(original, restore_hold=True)
+    held_raw = _migration_canonical_bytes(held)
+    if receipt["activation_intents"][step] is None:
+        intent = _activation_intent(
+            receipt,
+            step,
+            receipt["source_config_sha256"],
+            hashlib.sha256(held_raw).hexdigest(),
+        )
+        receipt, digest = _store_activation_intent(root, receipt, digest, step, intent)
+    intent = receipt["activation_intents"][step]
+    source_raw, source_value = _activation_source_config(root, receipt)
+    source_sha = hashlib.sha256(source_raw).hexdigest()
+    held_sha = intent["postcondition_sha256"]
+    if source_sha == intent["precondition_sha256"]:
+        if source_value != original:
+            _activation_manual_recovery(
+                root, receipt, digest, "migration_activation_source_changed"
+            )
+        _write_private_bytes(source_root / "local.json", held_raw)
+        source_raw, source_value = _activation_source_config(root, receipt)
+        source_sha = hashlib.sha256(source_raw).hexdigest()
+    elif source_sha == held_sha:
+        if source_value != held:
+            _activation_manual_recovery(
+                root, receipt, digest, "migration_activation_source_changed"
+            )
+    else:
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_source_changed")
+    if source_sha != held_sha:
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_source_changed")
+    if (
+        receipt["activation_steps"][step]
+        and receipt["source_held_config_sha256"] != held_sha
+    ):
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_source_changed")
+    receipt, digest = _mark_activation_step(
+        root, receipt, digest, step, source_held_config_sha256=held_sha
+    )
+    return receipt, digest
+
+
+def _run_activation_step_three(root, receipt, digest, report):
+    step = "target_billing_frozen_grants_disabled"
+    target_root = Path(root)
+    target_config = _activation_target_config(target_root, receipt, digest)
+    if receipt["activation_intents"][step] is None:
+        with _migration_root_database(
+            target_root,
+            target_config,
+            receipt["target_system_id"],
+            final_admission=False,
+        ) as (conn, _initial_admission):
+            projection = _migration_billing_projection(conn)
+            _migration_billing_activation_gates(projection)
+        pre_sha = _migration_billing_projection_sha256(projection)
+        if pre_sha != report["billing_projection_sha256"]:
+            _activation_manual_recovery(
+                root, receipt, digest, "migration_activation_billing_changed"
+            )
+        _assert_activation_report_billing(report, projection)
+        post_sha = _migration_billing_projection_sha256(
+            _migration_billing_post_projection(projection)
+        )
+        intent = _activation_intent(receipt, step, pre_sha, post_sha)
+        receipt, digest = _store_activation_intent(root, receipt, digest, step, intent)
+    intent = receipt["activation_intents"][step]
+    target_config = _activation_target_config(target_root, receipt, digest)
+    with _migration_root_database(
+        target_root,
+        target_config,
+        receipt["target_system_id"],
+        final_admission=False,
+    ) as (conn, _initial_admission):
+        tables = (
+            "vka_billing.accounts",
+            "vka_billing.months",
+            "vka_billing.grants",
+            "vka_billing.operations",
+            "vka_billing.receipts",
+        )
+        with conn.transaction():
+            conn.execute(
+                "LOCK TABLE " + ", ".join(tables) + " IN SHARE ROW EXCLUSIVE MODE"
+            )
+            projection = _migration_billing_projection(conn)
+            current_sha = _migration_billing_projection_sha256(projection)
+            if current_sha == intent["precondition_sha256"]:
+                _migration_billing_activation_gates(projection)
+                conn.execute(
+                    "UPDATE vka_billing.accounts SET frozen=true,version=version+1"
+                )
+                conn.execute(
+                    "UPDATE vka_billing.grants SET active=false,version=version+1"
+                )
+                after = _migration_billing_projection(conn)
+                if _migration_billing_projection_sha256(after) != intent["postcondition_sha256"]:
+                    _activation_manual_recovery(
+                        root, receipt, digest, "migration_activation_billing_changed"
+                    )
+            elif current_sha == intent["postcondition_sha256"]:
+                pass
+            else:
+                _activation_manual_recovery(
+                    root, receipt, digest, "migration_activation_billing_changed"
+                )
+    receipt, digest = _mark_activation_step(root, receipt, digest, step)
+    return receipt, digest
+
+
+def _activation_admission_fingerprint(config_value, allow_connections):
+    return _migration_json_sha256(
+        {
+            "config_projection_sha256": _migration_config_projection_sha256(config_value),
+            "postgres_allow_connections": allow_connections,
+        }
+    )
+
+
+def _run_activation_step_four(root, receipt, digest):
+    step = "target_restore_hold_cleared"
+    target_root = Path(root)
+    target_config = _activation_target_config(target_root, receipt, digest)
+    if receipt["activation_intents"][step] is None:
+        with _migration_root_database(
+            target_root,
+            target_config,
+            receipt["target_system_id"],
+            final_admission=False,
+        ) as (_conn, initial_admission):
+            if initial_admission is not False or target_config.get("restore_hold") is not True:
+                _activation_manual_recovery(root, receipt, digest)
+        held_config = dict(target_config, restore_hold=True)
+        open_config = dict(target_config, restore_hold=False)
+        intent = _activation_intent(
+            receipt,
+            step,
+            _activation_admission_fingerprint(held_config, False),
+            _activation_admission_fingerprint(open_config, True),
+        )
+        receipt, digest = _store_activation_intent(root, receipt, digest, step, intent)
+    intent = receipt["activation_intents"][step]
+    target_config = _activation_target_config(target_root, receipt, digest)
+    current_config_sha = _migration_config_projection_sha256(target_config)
+    held_config = dict(target_config, restore_hold=True)
+    open_config = dict(target_config, restore_hold=False)
+    held_config_sha = _migration_config_projection_sha256(held_config)
+    open_config_sha = _migration_config_projection_sha256(open_config)
+    if (
+        _activation_admission_fingerprint(held_config, False)
+        != intent["precondition_sha256"]
+        or _activation_admission_fingerprint(open_config, True)
+        != intent["postcondition_sha256"]
+    ):
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_target_changed")
+    if current_config_sha not in {
+        held_config_sha,
+        open_config_sha,
+    }:
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_target_changed")
+    with _migration_root_database(
+        target_root,
+        target_config,
+        receipt["target_system_id"],
+        final_admission=True,
+    ) as (_conn, initial_admission):
+        if type(initial_admission) is not bool:
+            _activation_manual_recovery(root, receipt, digest)
+        if current_config_sha == held_config_sha:
+            target_config["restore_hold"] = False
+            update_config(target_root, target_config)
+    final_config = _activation_target_config(target_root, receipt, digest)
+    if (
+        final_config.get("restore_hold") is not False
+        or _migration_config_projection_sha256(final_config)
+        != open_config_sha
+        or _activation_admission_fingerprint(final_config, True)
+        != intent["postcondition_sha256"]
+    ):
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_target_changed")
+    receipt, digest = _mark_activation_step(root, receipt, digest, step)
+    return receipt, digest
+
+
+def _activation_commit_projection(
+    receipt, source_config, target_config, marker_digest, phase, steps
+):
+    return {
+        "phase": phase,
+        "steps": steps,
+        "source_root": receipt["source_root"],
+        "source_device": receipt["source_device"],
+        "source_inode": receipt["source_inode"],
+        "source_system_id": receipt["source_system_id"],
+        "target_root": receipt["target_root"],
+        "target_device": receipt["target_device"],
+        "target_inode": receipt["target_inode"],
+        "target_system_id": receipt["target_system_id"],
+        "source_held_config_sha256": hashlib.sha256(source_config).hexdigest(),
+        "target_config_projection_sha256": _migration_config_projection_sha256(target_config),
+        "source_admission_marker_sha256": marker_digest,
+        "activation_report_sha256": receipt["activation_report_sha256"],
+        "audit_report_sha256": receipt["audit_report_sha256"],
+    }
+
+
+def _run_activation_step_five(root, receipt, digest, source_root, report):
+    from vka_core.migration_receipt import _ACTIVATION_STEPS, assert_root_identity
+
+    step = "activated_phase_committed"
+    source_config_raw, source_config = _activation_source_config(root, receipt)
+    target_config = _activation_target_config(root, receipt, digest)
+    if (
+        source_config.get("restore_hold") is not True
+        or hashlib.sha256(source_config_raw).hexdigest() != receipt["source_held_config_sha256"]
+        or target_config.get("restore_hold") is not False
+        or not all(receipt["activation_steps"][prior] for prior in _ACTIVATION_STEPS[:-1])
+    ):
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_state_mismatch")
+    assert_root_identity(receipt, "source", source_root)
+    assert_root_identity(receipt, "target", root)
+    identity = _migration_admission_identity_from_receipt(receipt)
+    marker = _migration_admission_marker(source_root, identity)
+    if marker["state"] != "closed":
+        _activation_manual_recovery(root, receipt, digest, "migration_admission_recovery_required")
+    marker_sha = sha_file(source_root / "migration-admission.json", 16 * 1024)["sha256"]
+    if marker_sha != report["source_admission_marker_sha256"]:
+        _activation_manual_recovery(root, receipt, digest, "migration_admission_state_changed")
+    source_config_value = _activation_source_config(root, receipt)[1]
+    with _migration_root_database(
+        source_root,
+        source_config_value,
+        receipt["source_system_id"],
+        final_admission=False,
+    ) as (_conn, source_admission):
+        if source_admission is not False:
+            _activation_manual_recovery(root, receipt, digest)
+    with _migration_root_database(
+        root,
+        target_config,
+        receipt["target_system_id"],
+        final_admission=True,
+    ) as (_conn, target_admission):
+        if target_admission is not True:
+            _activation_manual_recovery(root, receipt, digest)
+    if receipt["activation_intents"][step] is None:
+        pre_steps = dict(receipt["activation_steps"])
+        post_steps = dict(pre_steps, **{step: True})
+        pre = _activation_commit_projection(
+            receipt, source_config_raw, target_config, marker_sha,
+            "activation_pending", pre_steps,
+        )
+        post = _activation_commit_projection(
+            receipt, source_config_raw, target_config, marker_sha,
+            "activated", post_steps,
+        )
+        intent = _activation_intent(
+            receipt, step, _migration_json_sha256(pre), _migration_json_sha256(post)
+        )
+        receipt, digest = _store_activation_intent(root, receipt, digest, step, intent)
+    intent = receipt["activation_intents"][step]
+    pre_steps = dict(receipt["activation_steps"])
+    post_steps = dict(pre_steps, **{step: True})
+    pre = _activation_commit_projection(
+        receipt, source_config_raw, target_config, marker_sha,
+        "activation_pending", pre_steps,
+    )
+    post = _activation_commit_projection(
+        receipt, source_config_raw, target_config, marker_sha,
+        "activated", post_steps,
+    )
+    if _migration_json_sha256(post) != intent["postcondition_sha256"]:
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_state_mismatch")
+    if _migration_json_sha256(pre) != intent["precondition_sha256"]:
+        _activation_manual_recovery(root, receipt, digest, "migration_activation_state_mismatch")
+    activated = dict(
+        receipt,
+        phase="activated",
+        activation_steps=post_steps,
+    )
+    digest = _write_migration_receipt_and_config(root, activated, digest)
+    return activated, digest
+
+
+def migrate_activate(args):
+    """Explicitly activate, or resume activation after an exact report confirmation."""
+    from vka_core.migration_receipt import (
+        _ACTIVATION_STEPS,
+        assert_root_identity,
+        read_receipt,
+    )
+
+    target_root = absolute(args.root)
+    receipt, initial_digest = read_receipt(target_root)
+    source_root = absolute(Path(receipt["source_root"]))
+    if (
+        not _valid_sha256(args.expected_receipt_sha256)
+        or args.expected_receipt_sha256 != initial_digest
+        or args.confirm_target_root != str(target_root)
+    ):
+        fail("migration_activation_confirmation_mismatch")
+    if source_root == target_root:
+        fail("migration_root_identity_conflict")
+    with locked_roots(source_root, target_root):
+        receipt, digest = _resolve_migration_receipt_update(target_root)
+        if digest != initial_digest:
+            fail("migration_receipt_stale_write")
+        _assert_migration_receipt_update_clear(target_root)
+        assert_root_identity(receipt, "source", source_root)
+        assert_root_identity(receipt, "target", target_root)
+        report, report_file_sha = _read_migration_activation_report(target_root)
+        if (
+            not _valid_sha256(args.expected_report_sha256)
+            or args.expected_report_sha256 != report_file_sha
+        ):
+            fail("migration_activation_confirmation_mismatch")
+        _assert_activation_report_matches(
+            receipt, report, report_file_sha, source_root, target_root
+        )
+        if receipt["phase"] == "verified":
+            if (
+                report.get("verified_receipt_sha256") != digest
+                or receipt["manual_recovery_required"]
+                or any(receipt["activation_steps"].values())
+                or any(
+                    value is not None
+                    for value in receipt.get("activation_intents", {}).values()
+                )
+            ):
+                fail("migration_activation_report_mismatch")
+            source_raw, source_config = _activation_source_config(target_root, receipt)
+            target_config = _migration_recovery_target_config(target_root, receipt)
+            if (
+                hashlib.sha256(source_raw).hexdigest() != receipt["source_config_sha256"]
+                or source_config.get("restore_hold") is not False
+                or target_config.get("restore_hold") is not True
+            ):
+                fail("migration_activation_source_changed")
+            identity = _migration_admission_identity_from_receipt(receipt)
+            marker = _migration_admission_marker(source_root, identity)
+            _verify_migration_audit_report(target_root, receipt)
+            marker_sha = sha_file(source_root / "migration-admission.json", 16 * 1024)["sha256"]
+            if (
+                marker["state"] != "closed"
+                or marker_sha != report["source_admission_marker_sha256"]
+            ):
+                fail("migration_admission_recovery_required")
+            with _migration_root_database(
+                source_root, source_config, receipt["source_system_id"], final_admission=False
+            ) as (_conn, source_admission):
+                if source_admission is not False:
+                    fail("migration_database_admission_recovery_required")
+            with _migration_root_database(
+                target_root, target_config, receipt["target_system_id"], final_admission=False
+            ) as (conn, target_admission):
+                if target_admission is not False:
+                    fail("migration_database_admission_recovery_required")
+                projection = _migration_billing_projection(conn)
+                _migration_billing_activation_gates(projection)
+            if (
+                _migration_billing_projection_sha256(projection)
+                != report["billing_projection_sha256"]
+            ):
+                fail("migration_activation_billing_changed")
+            _assert_activation_report_billing(report, projection)
+            upgraded = dict(
+                receipt,
+                format=2,
+                phase="activation_pending",
+                activation_report_sha256=report_file_sha,
+                activation_intents={step: None for step in _ACTIVATION_STEPS},
+            )
+            digest = _write_migration_receipt_and_config(target_root, upgraded, digest)
+            receipt = upgraded
+        elif receipt["phase"] in {"activation_pending", "activated"}:
+            if (
+                receipt["activation_report_sha256"] != report_file_sha
+                or receipt["manual_recovery_required"]
+            ):
+                fail("migration_activation_report_mismatch")
+            if receipt["phase"] == "activated":
+                active_config = config(target_root)
+                source_raw = read_private(source_root / "local.json")
+                if (
+                    active_config.get("restore_hold") is not False
+                    or hashlib.sha256(source_raw).hexdigest()
+                    != receipt["source_held_config_sha256"]
+                ):
+                    fail("migration_root_not_activated")
+                return {
+                    "status": "already_activated",
+                    "target_root": str(target_root),
+                    "receipt_sha256": digest,
+                    "activation_report_sha256": report_file_sha,
+                }
+        else:
+            fail("migration_phase_rejected")
+
+        receipt, digest = _run_activation_step_one(target_root, receipt, digest)
+        receipt, digest = _run_activation_step_two(target_root, receipt, digest)
+        receipt, digest = _run_activation_step_three(target_root, receipt, digest, report)
+        receipt, digest = _run_activation_step_four(target_root, receipt, digest)
+        receipt, digest = _run_activation_step_five(
+            target_root, receipt, digest, source_root, report
+        )
+        return {
+            "status": "activated",
+            "target_root": str(target_root),
+            "receipt_sha256": digest,
+            "activation_report_sha256": report_file_sha,
+        }
+
+
+def _remove_migration_admission_marker(source_root, receipt, expected_sha256):
+    path = Path(source_root) / "migration-admission.json"
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return False
+    except OSError:
+        fail("migration_admission_recovery_required")
+    identity = _migration_admission_identity_from_receipt(receipt)
+    marker = _migration_admission_marker(source_root, identity)
+    if (
+        marker["state"] != "closed"
+        or sha_file(path, 16 * 1024)["sha256"] != expected_sha256
+    ):
+        fail("migration_admission_state_changed")
+    dir_fd = os.open(source_root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.unlink(path.name, dir_fd=dir_fd)
+        os.fsync(dir_fd)
+    except OSError:
+        fail("migration_admission_durability_unknown")
+    finally:
+        os.close(dir_fd)
+    return True
+
+
+def migrate_abort(args):
+    """Abort only a clean verified migration and durably reopen the unchanged source."""
+    from vka_core.migration_receipt import assert_root_identity, read_receipt
+
+    target_root = absolute(args.root)
+    receipt, initial_digest = read_receipt(target_root)
+    source_root = absolute(Path(receipt["source_root"]))
+    if (
+        not _valid_sha256(args.expected_receipt_sha256)
+        or args.expected_receipt_sha256 != initial_digest
+        or args.confirm_source_root != str(source_root)
+    ):
+        fail("migration_abort_confirmation_mismatch")
+    if source_root == target_root:
+        fail("migration_root_identity_conflict")
+    with locked_roots(source_root, target_root):
+        receipt, digest = _resolve_migration_receipt_update(target_root)
+        if digest != initial_digest:
+            fail("migration_receipt_stale_write")
+        _assert_migration_receipt_update_clear(target_root)
+        assert_root_identity(receipt, "source", source_root)
+        assert_root_identity(receipt, "target", target_root)
+        if receipt["phase"] not in {"verified", "aborted"}:
+            fail("migration_abort_phase_rejected")
+        if receipt["manual_recovery_required"] or any(receipt["activation_steps"].values()):
+            fail("migration_abort_phase_rejected")
+        if any(
+            value is not None
+            for value in receipt.get("activation_intents", {}).values()
+        ):
+            fail("migration_abort_phase_rejected")
+        source_raw, source_config = _activation_source_config(target_root, receipt)
+        target_config = _migration_recovery_target_config(target_root, receipt)
+        if (
+            hashlib.sha256(source_raw).hexdigest() != receipt["source_config_sha256"]
+            or source_config.get("restore_hold") is not False
+            or target_config.get("restore_hold") is not True
+        ):
+            fail("migration_abort_source_changed")
+        identity = _migration_admission_identity_from_receipt(receipt)
+        marker_path = source_root / "migration-admission.json"
+        audit = _verify_migration_audit_report(target_root, receipt)
+        expected_marker_sha256 = audit["database_admission"]["marker_sha256"]
+        marker_raw = _read_optional_private(marker_path, limit=16 * 1024)
+        if receipt["phase"] == "verified":
+            if marker_raw is None:
+                fail("migration_admission_recovery_required")
+            marker = _migration_admission_marker(source_root, identity)
+            if (
+                marker["state"] != "closed"
+                or hashlib.sha256(marker_raw).hexdigest() != expected_marker_sha256
+            ):
+                fail("migration_abort_source_changed")
+            source_admission = _migration_root_database(
+                source_root,
+                source_config,
+                receipt["source_system_id"],
+                final_admission=False,
+            )
+            with source_admission as (_conn, initial_source_admission):
+                if initial_source_admission is not False:
+                    fail("migration_database_admission_recovery_required")
+            target_admission = _migration_root_database(
+                target_root,
+                target_config,
+                receipt["target_system_id"],
+                final_admission=False,
+            )
+            with target_admission as (_conn, initial_target_admission):
+                if initial_target_admission is not False:
+                    fail("migration_database_admission_recovery_required")
+            aborted = dict(receipt, phase="aborted")
+            digest = _write_migration_receipt_and_config(target_root, aborted, digest)
+            receipt = aborted
+
+        target_config = _activation_target_config(target_root, receipt, digest)
+        with _migration_root_database(
+            target_root,
+            target_config,
+            receipt["target_system_id"],
+            final_admission=False,
+        ) as (_conn, target_admission):
+            if target_admission is not False:
+                fail("migration_database_admission_recovery_required")
+
+        # `aborted` is the durable forward recovery intent. Reopening source
+        # admission and removing its marker are safe to repeat after a crash.
+        with _migration_root_database(
+            source_root,
+            source_config,
+            receipt["source_system_id"],
+            final_admission=True,
+        ) as (_conn, _initial_source_admission):
+            pass
+        _remove_migration_admission_marker(
+            source_root, receipt, expected_marker_sha256
+        )
+        if hashlib.sha256(read_private(source_root / "local.json")).hexdigest() != receipt[
+            "source_config_sha256"
+        ]:
+            fail("migration_abort_source_changed")
+        return {
+            "status": "aborted_source_reopened",
+            "source_root": str(source_root),
+            "target_root": str(target_root),
+            "receipt_sha256": digest,
+            "source_admission_marker_removed": not (
+                source_root / "migration-admission.json"
+            ).exists(),
+        }
+
+
+def _record_migration_service_started(root, config_value):
+    if MIGRATION_CONFIG_KEY not in config_value:
+        return config_value
+    from vka_core.migration_receipt import read_receipt
+
+    receipt, digest = read_receipt(root)
+    if receipt["phase"] != "activated" or receipt["manual_recovery_required"]:
+        fail("migration_root_not_activated")
+    if receipt["service_started_at"] is None:
+        updated = dict(
+            receipt,
+            service_started_at=datetime.now(timezone.utc).isoformat(),
+        )
+        _write_migration_receipt_and_config(root, updated, digest)
+    return config(root)
+
+
 def _remove_empty_migration_reservation(root, expected_identity):
     """Remove only this invocation's untouched target directory reservation."""
     try:
@@ -4233,6 +5615,11 @@ def main(argv=None):
     run = commands.add_parser("run")
     run.add_argument("--root", type=Path, required=True)
     run.add_argument("--review-only", action="store_true")
+    run.add_argument(
+        "--migration-receipt",
+        "--migration-receipt-sha256",
+        dest="migration_receipt_sha256",
+    )
     save = commands.add_parser("backup")
     save.add_argument("--root", type=Path, required=True)
     save.add_argument("--output", type=Path, required=True)
@@ -4265,6 +5652,18 @@ def main(argv=None):
     recover_migration = commands.add_parser("migrate-recover", allow_abbrev=False)
     recover_migration.add_argument("--root", type=Path, required=True)
     recover_migration.add_argument("--expected-receipt-sha256", required=True)
+    activation_report = commands.add_parser("migrate-activation-report", allow_abbrev=False)
+    activation_report.add_argument("--root", type=Path, required=True)
+    activation_report.add_argument("--expected-receipt-sha256", required=True)
+    activate_migration = commands.add_parser("migrate-activate", allow_abbrev=False)
+    activate_migration.add_argument("--root", type=Path, required=True)
+    activate_migration.add_argument("--expected-receipt-sha256", required=True)
+    activate_migration.add_argument("--expected-report-sha256", required=True)
+    activate_migration.add_argument("--confirm-target-root", required=True)
+    abort_migration = commands.add_parser("migrate-abort", allow_abbrev=False)
+    abort_migration.add_argument("--root", type=Path, required=True)
+    abort_migration.add_argument("--expected-receipt-sha256", required=True)
+    abort_migration.add_argument("--confirm-source-root", required=True)
     source_check = commands.add_parser("inspect-source", allow_abbrev=False)
     source_modes = source_check.add_mutually_exclusive_group(required=True)
     source_modes.add_argument("--preflight", action="store_true")
@@ -4317,6 +5716,9 @@ def main(argv=None):
                 "migrate-restore": migrate_restore,
                 "migrate-sql006": migrate_sql006,
                 "migrate-recover": migrate_recover,
+                "migrate-activation-report": migrate_activation_report,
+                "migrate-activate": migrate_activate,
+                "migrate-abort": migrate_abort,
                 "inspect-source": inspect_source,
                 "export-recovery-state": export_recovery_state,
                 "compare-recovery-state": compare_recovery_state,

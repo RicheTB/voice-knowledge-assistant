@@ -47,7 +47,23 @@ _ACTIVATION_STEPS = (
     "target_restore_hold_cleared",
     "activated_phase_committed",
 )
-_KEYS = {
+_ACTIVATION_INTENT_KEYS = {
+    "format",
+    "step",
+    "prepared_at",
+    "source_root",
+    "source_device",
+    "source_inode",
+    "source_system_id",
+    "target_root",
+    "target_device",
+    "target_inode",
+    "target_system_id",
+    "report_sha256",
+    "precondition_sha256",
+    "postcondition_sha256",
+}
+_KEYS_V1 = {
     "format",
     "phase",
     "created_at",
@@ -83,6 +99,8 @@ _KEYS = {
     "manual_recovery_required",
     "activation_steps",
 }
+_KEYS_V2 = _KEYS_V1 | {"activation_report_sha256", "activation_intents"}
+_KEYS = _KEYS_V2
 _OPTIONAL_DIGESTS = (
     "source_snapshot_sha256",
     "target_snapshot_sha256",
@@ -94,6 +112,7 @@ _OPTIONAL_DIGESTS = (
     "privacy_projection_sha256",
     "backup_cleanup_sha256",
     "audit_report_sha256",
+    "activation_report_sha256",
 )
 _RESTORED_DIGESTS = (
     "source_snapshot_sha256",
@@ -184,8 +203,17 @@ def canonical_bytes(value: Mapping[str, Any]) -> bytes:
 
 def validate_receipt(value: Any) -> dict[str, Any]:
     """Validate the exact receipt schema and its one-way phase invariants."""
-    _require(type(value) is dict and set(value) == _KEYS)
-    _require(type(value["format"]) is int and value["format"] == 1)
+    _require(type(value) is dict)
+    receipt_format = value.get("format")
+    _require(
+        type(receipt_format) is int
+        and (
+            receipt_format == 1
+            and set(value) == _KEYS_V1
+            or receipt_format == 2
+            and set(value) == _KEYS_V2
+        )
+    )
     _require(type(value["phase"]) is str and value["phase"] in _PHASES)
     _require(_is_timestamp(value["created_at"]))
 
@@ -220,7 +248,8 @@ def validate_receipt(value: Any) -> dict[str, Any]:
         or _is_hash(value["source_held_config_sha256"])
     )
     _require(_is_int(value["backup_dump_bytes"], 1) and value["backup_dump_bytes"] <= 8 * 1024**3)
-    for key in _OPTIONAL_DIGESTS:
+    optional_digests = _OPTIONAL_DIGESTS if receipt_format == 2 else _OPTIONAL_DIGESTS[:-1]
+    for key in optional_digests:
         _require(value[key] is None or _is_hash(value[key]))
     if value["phase"] in {
         "restored",
@@ -241,9 +270,54 @@ def validate_receipt(value: Any) -> dict[str, Any]:
         and set(value["activation_steps"]) == set(_ACTIVATION_STEPS)
         and all(type(item) is bool for item in value["activation_steps"].values())
     )
+    if receipt_format == 2:
+        intents = value["activation_intents"]
+        _require(type(intents) is dict and set(intents) == set(_ACTIVATION_STEPS))
+        for step, intent in intents.items():
+            if intent is None:
+                continue
+            _require(
+                type(intent) is dict
+                and set(intent) == _ACTIVATION_INTENT_KEYS
+                and type(intent["format"]) is int
+                and intent["format"] == 1
+                and intent["step"] == step
+                and _is_timestamp(intent["prepared_at"])
+                and intent["source_root"] == value["source_root"]
+                and intent["source_device"] == value["source_device"]
+                and intent["source_inode"] == value["source_inode"]
+                and intent["source_system_id"] == value["source_system_id"]
+                and intent["target_root"] == value["target_root"]
+                and intent["target_device"] == value["target_device"]
+                and intent["target_inode"] == value["target_inode"]
+                and intent["target_system_id"] == value["target_system_id"]
+                and intent["report_sha256"] == value["activation_report_sha256"]
+                and _is_hash(intent["precondition_sha256"])
+                and _is_hash(intent["postcondition_sha256"])
+            )
+        if value["phase"] in {"activation_pending", "activated"}:
+            _require(_is_hash(value["activation_report_sha256"]))
+        else:
+            _require(value["activation_report_sha256"] is None)
+        steps = value["activation_steps"]
+        for index, step in enumerate(_ACTIVATION_STEPS):
+            if steps[step]:
+                _require(intents[step] is not None)
+            if intents[step] is not None and index:
+                _require(all(steps[prior] for prior in _ACTIVATION_STEPS[:index]))
+        pending_intents = [step for step in _ACTIVATION_STEPS if intents[step] is not None]
+        if value["phase"] not in {"activation_pending", "activated"}:
+            _require(not pending_intents)
+        _require(
+            len(pending_intents) <= sum(steps.values()) + 1,
+            "migration_receipt_invalid",
+        )
+    elif value["phase"] in {"activation_pending", "activated"}:
+        _require(False)
     completed_steps = tuple(step for step in _ACTIVATION_STEPS if value["activation_steps"][step])
     _require(completed_steps == _ACTIVATION_STEPS[: len(completed_steps)])
     if value["phase"] == "activated":
+        _require(receipt_format == 2)
         _require(all(value["activation_steps"].values()))
         _require(value["target_system_id"] is not None)
         _require(value["source_held_config_sha256"] is not None)
@@ -285,7 +359,7 @@ def new_receipt(
     _require(type(target) is dict and set(target) == required_identity)
     _require(target["system_id"] is None)
     value = {
-        "format": 1,
+        "format": 2,
         "phase": "requested",
         "created_at": created_at,
         "source_root": source["root"],
@@ -319,6 +393,8 @@ def new_receipt(
         "service_started_at": None,
         "manual_recovery_required": False,
         "activation_steps": {step: False for step in _ACTIVATION_STEPS},
+        "activation_report_sha256": None,
+        "activation_intents": {step: None for step in _ACTIVATION_STEPS},
     }
     return validate_receipt(value)
 
@@ -389,12 +465,32 @@ def assert_root_identity(value: Mapping[str, Any], side: str, root: Path | str) 
 
 
 def _validate_transition(before: Mapping[str, Any], after: Mapping[str, Any]) -> None:
-    _require(set(before) == _KEYS and set(after) == _KEYS)
+    _require(
+        type(before) is dict
+        and type(after) is dict
+        and set(before) == (_KEYS_V1 if before.get("format") == 1 else _KEYS_V2)
+        and set(after) == (_KEYS_V1 if after.get("format") == 1 else _KEYS_V2)
+    )
     _require(
         after["phase"] in _PHASE_EDGES[before["phase"]], "migration_receipt_transition_invalid"
     )
+    if before["format"] != after["format"]:
+        _require(
+            before["format"] == 1
+            and after["format"] == 2
+            and before["phase"] == "verified"
+            and after["phase"] == "activation_pending"
+            and all(value is None for value in after["activation_intents"].values()),
+            "migration_receipt_transition_invalid",
+        )
+    if before["phase"] == "verified" and after["phase"] == "activation_pending":
+        _require(
+            not any(after["activation_steps"].values())
+            and after["format"] == 2
+            and all(value is None for value in after["activation_intents"].values()),
+            "migration_receipt_transition_invalid",
+        )
     immutable = (
-        "format",
         "created_at",
         "source_root",
         "source_device",
@@ -442,14 +538,57 @@ def _validate_transition(before: Mapping[str, Any], after: Mapping[str, Any]) ->
         or before["service_started_at"] == after["service_started_at"],
         "migration_receipt_transition_invalid",
     )
-    for key in _OPTIONAL_DIGESTS:
+    optional_digests = _OPTIONAL_DIGESTS if after["format"] == 2 else _OPTIONAL_DIGESTS[:-1]
+    for key in optional_digests:
+        if key == "activation_report_sha256":
+            _require(
+                before.get(key) is None
+                and after[key] is not None
+                and before["phase"] == "verified"
+                and after["phase"] == "activation_pending"
+                or before.get(key) == after[key],
+                "migration_receipt_transition_invalid",
+            )
+            continue
         _require(
             before[key] is None or before[key] == after[key], "migration_receipt_transition_invalid"
         )
+    if after["format"] == 2:
+        before_intents = (
+            {step: None for step in _ACTIVATION_STEPS}
+            if before["format"] == 1
+            else before["activation_intents"]
+        )
+        for step in _ACTIVATION_STEPS:
+            _require(
+                before_intents[step] is None
+                or before_intents[step] == after["activation_intents"][step],
+                "migration_receipt_transition_invalid",
+            )
+            if before_intents[step] is None and after["activation_intents"][step] is not None:
+                prior_steps = _ACTIVATION_STEPS[: _ACTIVATION_STEPS.index(step)]
+                _require(
+                    after["phase"] in {"activation_pending", "activated"}
+                    and all(after["activation_steps"][prior] for prior in prior_steps)
+                    and after["activation_intents"][step]["report_sha256"]
+                    == after["activation_report_sha256"],
+                    "migration_receipt_transition_invalid",
+                )
     for step, done in before["activation_steps"].items():
         _require(
             not done or after["activation_steps"][step], "migration_receipt_transition_invalid"
         )
+        if not done and after["activation_steps"][step]:
+            after_intents = (
+                after["activation_intents"] if after["format"] == 2 else {}
+            )
+            _require(
+                after["format"] == 2
+                and before["format"] == 2
+                and before["activation_intents"][step] is not None
+                and before["activation_intents"][step] == after_intents[step],
+                "migration_receipt_transition_invalid",
+            )
     if before["activation_steps"] != after["activation_steps"]:
         _require(
             after["phase"] in {"activation_pending", "activated"},
