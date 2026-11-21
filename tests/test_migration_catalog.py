@@ -246,6 +246,8 @@ def test_query_contract_is_select_only_and_contains_no_temp_ddl_or_snapshot_impo
         in migration_catalog._QUERIES["constraints"]
     )
     assert "enumsortorder::pg_catalog.text" in migration_catalog._QUERIES["type_labels"]
+    assert "t.tgattr::pg_catalog.int2[]" in migration_catalog._QUERIES["internal_triggers"]
+    assert "t.tgattr::pg_catalog.smallint[]" not in migration_catalog._QUERIES["internal_triggers"]
 
 
 @pytest.mark.parametrize(

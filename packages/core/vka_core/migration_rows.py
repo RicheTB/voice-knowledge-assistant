@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import secrets
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -18,7 +19,10 @@ from typing import Any
 from psycopg import sql
 from psycopg.pq import TransactionStatus
 
-from vka_core.migration_catalog import require_migration_snapshot_transaction
+from vka_core.migration_catalog import (
+    require_migration_database_admission_closed,
+    require_migration_snapshot_transaction,
+)
 
 _PROJECT_SCHEMAS = (
     "vka_billing",
@@ -92,6 +96,8 @@ _OTHER_CLIENTS_QUERY = """
     SELECT pg_catalog.count(*)
     FROM pg_catalog.pg_stat_activity
     WHERE pid<>pg_catalog.pg_backend_pid() AND backend_type='client backend'
+      AND datid=(SELECT oid FROM pg_catalog.pg_database
+                 WHERE datname=pg_catalog.current_database())
 """
 
 
@@ -102,6 +108,7 @@ class _Table:
     key_columns: tuple[str, ...]
     key_types: tuple[str, ...]
     key_collatable: tuple[bool, ...]
+    row_columns: tuple[str, ...] | None = None
 
     @property
     def identity(self) -> tuple[str, str]:
@@ -273,11 +280,17 @@ def _structural_differences(
     return details, count
 
 
-def _table_query(table: _Table) -> sql.Composed:
+def _table_query(table: _Table, *, excluded_key: tuple[Any, ...] | None = None) -> sql.Composed:
     key_expr = sql.SQL("ROW({})::text").format(
         sql.SQL(", ").join(sql.Identifier("t", column) for column in table.key_columns)
     )
-    row_expr = sql.SQL("ROW(t.*)::text")
+    row_expr = (
+        sql.SQL("ROW(t.*)::text")
+        if table.row_columns is None
+        else sql.SQL("ROW({})::text").format(
+            sql.SQL(", ").join(sql.Identifier("t", column) for column in table.row_columns)
+        )
+    )
     key_order = []
     for column, collatable in zip(table.key_columns, table.key_collatable):
         identifier = sql.Identifier("t", column)
@@ -297,6 +310,15 @@ def _table_query(table: _Table) -> sql.Composed:
         sql.SQL("pg_catalog.pg_column_size(t.{})::pg_catalog.int8").format(sql.Identifier(column))
         for column in table.key_columns
     )
+    where = sql.SQL("")
+    if excluded_key is not None:
+        if len(excluded_key) != len(table.key_columns):
+            raise RuntimeError("migration_rows_primary_key_mismatch")
+        excluded_parts = [
+            sql.SQL("t.{} IS NOT DISTINCT FROM %s").format(sql.Identifier(column))
+            for column in table.key_columns
+        ]
+        where = sql.SQL("WHERE NOT ({})").format(sql.SQL(" AND ").join(excluded_parts))
     return sql.SQL(
         """
         /* migration_rows:stream */
@@ -331,6 +353,7 @@ def _table_query(table: _Table) -> sql.Composed:
                         ELSE pg_catalog.octet_length(r1.row_text) END AS row_size,
                    r1.row_text
         ) AS r
+        {where}
         ORDER BY {key_order}
         """
     ).format(
@@ -343,6 +366,7 @@ def _table_query(table: _Table) -> sql.Composed:
         row_expr=row_expr,
         key_stored_size=key_stored_size,
         key_order=sql.SQL(", ").join(key_order),
+        where=where,
     )
 
 
@@ -413,6 +437,8 @@ def _stream_table(
     differences: list[dict[str, Any]],
     max_differences: int,
     privacy_key: bytes,
+    *,
+    excluded_target_key: tuple[Any, ...] | None = None,
 ) -> dict[str, Any]:
     source_hash = hmac.new(privacy_key, b"vka-migration-table-v1\0", hashlib.sha256)
     target_hash = hmac.new(privacy_key, b"vka-migration-table-v1\0", hashlib.sha256)
@@ -438,13 +464,13 @@ def _stream_table(
     try:
         with source_conn.cursor(name=source_name) as source_cursor:
             with target_conn.cursor(name=target_name) as target_cursor:
-                for cursor, table in (
-                    (source_cursor, source_table),
-                    (target_cursor, target_table),
-                ):
-                    cursor.itersize = 1
-                    cursor.arraysize = 1
-                    cursor.execute(_table_query(table))
+                source_cursor.itersize = target_cursor.itersize = 1
+                source_cursor.arraysize = target_cursor.arraysize = 1
+                source_cursor.execute(_table_query(source_table))
+                target_cursor.execute(
+                    _table_query(target_table, excluded_key=excluded_target_key),
+                    excluded_target_key,
+                )
 
                 source_row = next_row(source_cursor, len(source_table.key_columns), "source")
                 target_row = next_row(target_cursor, len(target_table.key_columns), "target")
@@ -599,6 +625,8 @@ def compare_migration_rows(
 
     _begin_fresh_snapshot(source_conn)
     _begin_fresh_snapshot(target_conn)
+    require_migration_database_admission_closed(source_conn)
+    require_migration_database_admission_closed(target_conn)
     # The secret is intentionally ephemeral: report hashes can be compared
     # within this run but cannot be used to guess or correlate low-entropy rows.
     privacy_key = secrets.token_bytes(32)
@@ -638,6 +666,305 @@ def compare_migration_rows(
         "source_table_count": len(source_tables),
         "target_table_count": len(target_tables),
         "tables": summaries,
+        "difference_count": difference_count,
+        "differences": differences,
+        "truncated": difference_count > len(differences),
+    }
+
+
+def _catalog_columns(catalog: Mapping[str, Any]) -> dict[tuple[str, str], tuple[str, ...]]:
+    columns: dict[tuple[str, str], list[tuple[int, str]]] = {}
+    for row in catalog["sections"]["columns"]:
+        if (
+            type(row) is not list
+            or len(row) < 4
+            or type(row[0]) is not str
+            or type(row[1]) is not str
+            or type(row[2]) is not int
+            or row[2] < 1
+            or type(row[3]) is not str
+            or not _valid_identifier(row[3])
+        ):
+            raise RuntimeError("migration_rows_catalog_invalid")
+        columns.setdefault((row[0], row[1]), []).append((row[2], row[3]))
+    result = {}
+    for identity, entries in columns.items():
+        entries.sort()
+        if [ordinal for ordinal, _name in entries] != list(range(1, len(entries) + 1)):
+            raise RuntimeError("migration_rows_catalog_invalid")
+        names = tuple(name for _ordinal, name in entries)
+        if len(set(names)) != len(names):
+            raise RuntimeError("migration_rows_catalog_invalid")
+        result[identity] = names
+    return result
+
+
+def _sequence_projection(conn: Any) -> list[tuple[str, str, int, bool]]:
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT n.nspname,c.relname FROM pg_catalog.pg_class AS c "
+                "JOIN pg_catalog.pg_namespace AS n ON n.oid=c.relnamespace "
+                "WHERE n.nspname=ANY(%s) AND c.relkind='S' "
+                'ORDER BY n.nspname COLLATE "C",c.relname COLLATE "C" LIMIT 10001',
+                (list(_PROJECT_SCHEMAS),),
+            )
+            names = cursor.fetchall()
+        if (
+            type(names) not in {list, tuple}
+            or len(names) > _MAX_TABLES
+            or any(
+                type(row) not in {list, tuple}
+                or len(row) != 2
+                or not _valid_identifier(row[0])
+                or not _valid_identifier(row[1])
+                for row in names
+            )
+        ):
+            raise RuntimeError("migration_rows_sequence_invalid")
+        result = []
+        for schema, name in names:
+            statement = sql.SQL("SELECT last_value,is_called FROM {}.{}").format(
+                sql.Identifier(schema), sql.Identifier(name)
+            )
+            with conn.cursor() as cursor:
+                cursor.execute(statement)
+                state = cursor.fetchone()
+            if (
+                type(state) not in {list, tuple}
+                or len(state) != 2
+                or type(state[0]) is not int
+                or not -(2**63) <= state[0] <= 2**63 - 1
+                or type(state[1]) is not bool
+            ):
+                raise RuntimeError("migration_rows_sequence_invalid")
+            result.append((schema, name, state[0], state[1]))
+        return result
+    except RuntimeError:
+        raise
+    except Exception:
+        raise RuntimeError("migration_rows_sequence_read_failed") from None
+
+
+def _sequence_summary(source_rows, target_rows, privacy_key):
+    source_map = {
+        (schema, name): (last_value, is_called)
+        for schema, name, last_value, is_called in source_rows
+    }
+    target_map = {
+        (schema, name): (last_value, is_called)
+        for schema, name, last_value, is_called in target_rows
+    }
+    identities = sorted(
+        source_map.keys() | target_map.keys(),
+        key=lambda item: (item[0].encode("utf-8"), item[1].encode("utf-8")),
+    )
+
+    def digest(rows):
+        h = hmac.new(privacy_key, b"vka-migration-sequences-v1\0", hashlib.sha256)
+        for schema, name in sorted(rows, key=lambda item: (item[0].encode(), item[1].encode())):
+            raw = json.dumps(
+                [schema, name, *rows[(schema, name)]],
+                ensure_ascii=False,
+                separators=(",", ":"),
+                allow_nan=False,
+            ).encode("utf-8")
+            h.update(len(raw).to_bytes(8, "big"))
+            h.update(raw)
+        return h.hexdigest()
+
+    differences = [
+        {"schema": schema, "sequence": name}
+        for schema, name in identities
+        if source_map.get((schema, name)) != target_map.get((schema, name))
+    ]
+    return {
+        "status": "match" if not differences else "mismatch",
+        "source_count": len(source_map),
+        "target_count": len(target_map),
+        "source_hmac_sha256": digest(source_map),
+        "target_hmac_sha256": digest(target_map),
+        "difference_count": len(differences),
+        "differences": differences[:_MAX_DIFFERENCES],
+        "truncated": len(differences) > _MAX_DIFFERENCES,
+    }
+
+
+def compare_migration_rows_after_sql006(
+    source_conn: Any,
+    target_conn: Any,
+    before_catalog: Mapping[str, Any],
+    *,
+    max_differences: int = 100,
+) -> dict[str, Any]:
+    """Compare all source-era columns after SQL 006, allowing only its row additions.
+
+    The SQL 006 ledger row and derived relation_facts table are excluded from the
+    old-row stream and must be independently checked by their dedicated verifiers.
+    """
+    if type(max_differences) is not int or not 1 <= max_differences <= _MAX_DIFFERENCES:
+        raise ValueError("migration_rows_invalid_limit")
+
+    from vka_core.migration_catalog import migration_catalog_objects
+    from vka_core.migration_catalog_delta import (
+        _catalog_digest,
+        _validate_catalog,
+        compare_catalog_delta,
+    )
+
+    _begin_fresh_snapshot(source_conn)
+    _begin_fresh_snapshot(target_conn)
+    require_migration_database_admission_closed(source_conn)
+    require_migration_database_admission_closed(target_conn)
+    before_value = _validate_catalog(before_catalog)
+    source_catalog = _validate_catalog(migration_catalog_objects(source_conn))
+    target_catalog = _validate_catalog(migration_catalog_objects(target_conn))
+    if _catalog_digest(source_catalog) != _catalog_digest(before_value):
+        raise RuntimeError("migration_rows_source_catalog_changed")
+    catalog_report = compare_catalog_delta(before_value, target_catalog, target_conn=target_conn)
+
+    source_schemas, source_tables = _discover(source_conn)
+    target_schemas, target_tables = _discover(target_conn)
+    source_columns = _catalog_columns(source_catalog)
+    target_columns = _catalog_columns(target_catalog)
+    structural = []
+    if source_schemas != target_schemas:
+        structural.append({"kind": "schema_set_changed"})
+    source_keys, target_keys = set(source_tables), set(target_tables)
+    expected_target_only = {("vka_vector", "relation_facts")}
+    if source_keys - target_keys:
+        structural.extend(
+            {"kind": "table_missing_on_target", "schema": schema, "table": name}
+            for schema, name in sorted(source_keys - target_keys)
+        )
+    extra_tables = target_keys - source_keys
+    if extra_tables != expected_target_only:
+        structural.extend(
+            {"kind": "unexpected_target_table", "schema": schema, "table": name}
+            for schema, name in sorted(extra_tables ^ expected_target_only)
+        )
+
+    compared = []
+    for identity in sorted(
+        source_keys & target_keys,
+        key=lambda item: (item[0].encode("utf-8"), item[1].encode("utf-8")),
+    ):
+        source_table, target_table = source_tables[identity], target_tables[identity]
+        old_columns = source_columns.get(identity)
+        new_columns = target_columns.get(identity)
+        expected_columns = (
+            old_columns + ("relations_ready",)
+            if identity == ("vka_vector", "generations")
+            else old_columns
+        )
+        if (
+            old_columns is None
+            or new_columns != expected_columns
+            or source_table.key_columns != target_table.key_columns
+            or source_table.key_types != target_table.key_types
+            or source_table.key_collatable != target_table.key_collatable
+        ):
+            structural.append(
+                {"kind": "legacy_table_shape_changed", "schema": identity[0], "table": identity[1]}
+            )
+            continue
+        source_table = _Table(
+            source_table.schema,
+            source_table.name,
+            source_table.key_columns,
+            source_table.key_types,
+            source_table.key_collatable,
+            old_columns,
+        )
+        target_table = _Table(
+            target_table.schema,
+            target_table.name,
+            target_table.key_columns,
+            target_table.key_types,
+            target_table.key_collatable,
+            old_columns,
+        )
+        compared.append((identity, source_table, target_table))
+
+    differences = list(structural[:max_differences])
+    difference_count = len(structural)
+    summaries = []
+    if not structural:
+        privacy_key = secrets.token_bytes(32)
+        for identity, source_table, target_table in compared:
+            excluded = (
+                ("006_persistent_relations.sql",)
+                if identity == ("vka_vector", "migrations")
+                else None
+            )
+            summary = _stream_table(
+                source_conn,
+                target_conn,
+                source_table,
+                target_table,
+                differences,
+                max_differences,
+                privacy_key,
+                excluded_target_key=excluded,
+            )
+            summaries.append(summary)
+            difference_count += summary["difference_count"]
+        sequences = _sequence_summary(
+            _sequence_projection(source_conn),
+            _sequence_projection(target_conn),
+            privacy_key,
+        )
+        difference_count += sequences["difference_count"]
+        if catalog_report["status"] != "match":
+            difference_count += 1
+    else:
+        sequences = {"status": "not_compared", "difference_count": 0}
+
+    for conn in (source_conn, target_conn):
+        require_migration_database_admission_closed(conn)
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(_OTHER_CLIENTS_QUERY)
+                clients = cursor.fetchall()
+        except Exception:
+            raise RuntimeError("migration_rows_client_check_failed") from None
+        if (
+            type(clients) not in {list, tuple}
+            or len(clients) != 1
+            or type(clients[0]) not in {list, tuple}
+            or len(clients[0]) != 1
+            or type(clients[0][0]) is not int
+            or clients[0][0] != 0
+        ):
+            raise RuntimeError("migration_rows_database_clients_present")
+
+    billing_tables = [item for item in summaries if item["schema"] == "vka_billing"]
+    deletion_tables = [
+        item
+        for item in summaries
+        if item["schema"] == "vka_privacy"
+        or (item["schema"], item["table"]) == ("vka_vector", "sources")
+    ]
+    billing_unchanged = bool(billing_tables) and all(
+        item["difference_count"] == 0 for item in billing_tables
+    )
+    deletion_unchanged = any(
+        (item["schema"], item["table"]) == ("vka_vector", "sources") for item in deletion_tables
+    ) and all(item["difference_count"] == 0 for item in deletion_tables)
+    return {
+        "format": 1,
+        "status": "match" if difference_count == 0 else "mismatch",
+        "catalog": catalog_report,
+        "source_schema_count": len(source_schemas),
+        "target_schema_count": len(target_schemas),
+        "source_table_count": len(source_tables),
+        "target_table_count": len(target_tables),
+        "tables": summaries,
+        "sequences": sequences,
+        "billing_unchanged": billing_unchanged,
+        "deletion_unchanged": deletion_unchanged,
+        "source_database_admission_closed": True,
+        "target_database_admission_closed": True,
         "difference_count": difference_count,
         "differences": differences,
         "truncated": difference_count > len(differences),

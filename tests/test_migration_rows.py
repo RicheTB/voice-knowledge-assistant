@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 from psycopg.pq import TransactionStatus
-from vka_core import migration_rows
+from vka_core import migration_catalog, migration_rows
 
 _SETTINGS = (
     170017,
@@ -70,6 +70,8 @@ class FakeCursor:
             self.rows = []
         elif "current_setting('transaction_isolation'" in rendered:
             self.rows = [self.connection.settings]
+        elif "SELECT d.datallowconn FROM pg_catalog.pg_database" in rendered:
+            self.rows = [(False,)]
         elif "migration_rows:other_clients" in rendered:
             self.rows = [(self.connection.other_clients,)]
         elif "migration_rows:schemas" in rendered:
@@ -149,7 +151,11 @@ class FakeConnection:
         self.info = SimpleNamespace(
             transaction_status=(
                 TransactionStatus.INTRANS if in_transaction else TransactionStatus.IDLE
-            )
+            ),
+            dbname="postgres",
+            host="/private/tmp/vka-test/socket",
+            port=5432,
+            user="vka_test",
         )
         self.other_clients = other_clients
         self.schemas = list(_SCHEMAS if schemas is None else schemas)
@@ -164,6 +170,13 @@ class FakeConnection:
 
     def cursor(self, name=None):
         return FakeCursor(self, name)
+
+
+@pytest.fixture(autouse=True)
+def _offline_admission_probe(monkeypatch):
+    monkeypatch.setattr(
+        migration_catalog, "_probe_database_admission", lambda _conn, _database: False
+    )
 
 
 def _table(
@@ -379,6 +392,17 @@ def test_other_database_client_prevents_project_reads():
 
     assert all("migration_rows:schemas" not in statement for statement in source.statements)
     assert all("migration_rows:schemas" not in statement for statement in target.statements)
+
+
+def test_admission_gate_rechecks_outside_repeatable_read_snapshot(monkeypatch):
+    conn = FakeConnection()
+    migration_catalog.require_migration_database_admission_closed(conn)
+    monkeypatch.setattr(
+        migration_catalog, "_probe_database_admission", lambda _conn, _database: True
+    )
+
+    with pytest.raises(RuntimeError, match="migration_catalog_database_admission_open"):
+        migration_catalog.require_migration_database_admission_closed(conn)
 
 
 def test_difference_detail_retention_is_capped_but_count_remains_exact():

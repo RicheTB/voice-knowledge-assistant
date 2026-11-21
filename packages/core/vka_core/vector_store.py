@@ -17,10 +17,11 @@ from uuid import UUID, uuid4
 import psycopg
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict
+from psycopg.pq import TransactionStatus
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from vka_core.evidence_relations import extract_declarations
+from vka_core.evidence_relations import iter_ordered_declarations
 
 DIMENSION = 1024
 MAX_BODY_BYTES = 1024 * 1024
@@ -334,25 +335,80 @@ class VectorRepository:
             self._backfill_current_relation_facts(conn)
 
     @staticmethod
+    def migrate_sql006_on_connection(conn):
+        """Apply only the pinned 0.37 to 0.38 SQL 006 upgrade on a held connection."""
+        from vka_core.schema_upgrade import load_source_profile, verify_source_database
+
+        profile = load_source_profile()
+        if (
+            getattr(conn, "autocommit", True)
+            or conn.info.transaction_status != TransactionStatus.IDLE
+            or "006_persistent_relations.sql" in profile["migrations"]["vka_vector"]
+        ):
+            raise VectorError("source database profile mismatch")
+        try:
+            verify_source_database(conn)
+            conn.commit()
+        except ValueError:
+            conn.rollback()
+            raise VectorError("source database profile mismatch") from None
+        except Exception:
+            conn.rollback()
+            raise VectorError("source database profile mismatch") from None
+        resource = files("vka_core").joinpath("vector_sql", "006_persistent_relations.sql")
+        statement = resource.read_text(encoding="utf-8")
+        checksum = sha256(statement.encode("utf-8")).hexdigest()
+        if checksum != "b9ce610816afe3365a7d052859c1f65b1d12f8217b6796e163543a4df19e3eab":
+            raise VectorError("vector migration checksum mismatch")
+        try:
+            with conn.transaction():
+                conn.execute(statement)
+                conn.execute(
+                    "INSERT INTO vka_vector.migrations VALUES (%s, %s)",
+                    ("006_persistent_relations.sql", checksum),
+                )
+                backfill = VectorRepository._backfill_current_relation_facts(conn)
+        except VectorError:
+            raise
+        except Exception:
+            raise VectorError("vector migration failed") from None
+        return {
+            "migration_sha256": checksum,
+            "generation_count": backfill["generation_count"],
+            "fact_count": backfill["fact_count"],
+        }
+
+    @staticmethod
     def _backfill_current_relation_facts(conn):
         """Explicit schema migration also materializes eligible existing snapshots."""
-        candidates = conn.execute(
-            "SELECT g.generation_id,g.owner_id,g.scope_id,g.physical_table "
-            "FROM vka_vector.generations g JOIN vka_vector.scopes s "
-            "ON s.owner_id=g.owner_id AND s.scope_id=g.scope_id "
-            "WHERE NOT g.relations_ready AND g.state IN ('ready','active','retired') "
-            "AND g.built_data_revision=s.data_revision "
-            "ORDER BY g.owner_id COLLATE \"C\",g.scope_id COLLATE \"C\",g.generation_id"
-        ).fetchall()
-        for generation in candidates:
+        generations = []
+        with conn.cursor(name="relation_backfill_generations", row_factory=dict_row) as cursor:
+            cursor.itersize = 100
+            cursor.execute(
+                "SELECT g.generation_id,g.owner_id,g.scope_id,g.physical_table "
+                "FROM vka_vector.generations g JOIN vka_vector.scopes s "
+                "ON s.owner_id=g.owner_id AND s.scope_id=g.scope_id "
+                "WHERE NOT g.relations_ready AND g.state IN ('ready','active','retired') "
+                "AND g.built_data_revision=s.data_revision "
+                'ORDER BY g.owner_id COLLATE "C",g.scope_id COLLATE "C",g.generation_id '
+                "LIMIT 10001"
+            )
+            for generation in cursor:
+                if len(generations) == 10_000:
+                    raise VectorError("relation_generation_limit")
+                generations.append(generation)
+
+        fact_count = 0
+        for generation in generations:
             table = _physical_table(generation["generation_id"], generation["physical_table"])
-            VectorRepository._materialize_relation_facts(
+            fact_count += VectorRepository._materialize_relation_facts(
                 conn,
                 generation["owner_id"],
                 generation["scope_id"],
                 generation["generation_id"],
                 table,
             )
+        return {"generation_count": len(generations), "fact_count": fact_count}
 
     @staticmethod
     def _lock_scope(conn, owner_id, scope_id, *, allow_purged=False):
@@ -504,49 +560,58 @@ class VectorRepository:
 
     @staticmethod
     def _materialize_relation_facts(conn, owner_id, scope_id, generation_id, table):
-        rows = conn.execute(
-            sql.SQL(
-                "SELECT e.chunk_id,s.source_id,v.version_sha256,c.start_offset AS start,c.text "
-                "FROM vka_vector.{} e "
-                "JOIN vka_vector.chunks c ON c.chunk_id=e.chunk_id "
-                "JOIN vka_vector.versions v ON v.version_id=c.version_id "
-                "JOIN vka_vector.sources s ON s.owner_id=v.owner_id AND s.scope_id=v.scope_id "
-                "AND s.source_id=v.source_id "
-                "WHERE s.owner_id=%s AND s.scope_id=%s AND NOT s.deleted "
-                "AND s.current_version_id=v.version_id"
-            ).format(sql.Identifier(table)),
-            (owner_id, scope_id),
-        ).fetchall()
-        facts = extract_declarations(rows)
-        if facts:
-            with conn.cursor() as cursor:
-                cursor.executemany(
-                    "INSERT INTO vka_vector.relation_facts "
-                    "(owner_id,scope_id,generation_id,source_id,version_sha256,chunk_id,"
-                    "start_offset,end_offset,subject,predicate,object,quote) "
-                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                    [
-                        (
-                            owner_id,
-                            scope_id,
-                            generation_id,
-                            fact["source_id"],
-                            fact["version_sha256"],
-                            fact["chunk_id"],
-                            fact["start"],
-                            fact["end"],
-                            fact["subject"],
-                            fact["predicate"],
-                            fact["object"],
-                            fact["quote"],
-                        )
-                        for fact in facts
-                    ],
+        statement = sql.SQL(
+            "SELECT e.chunk_id,s.source_id,v.version_sha256,c.start_offset AS start,c.text "
+            "FROM vka_vector.{} e "
+            "JOIN vka_vector.chunks c ON c.chunk_id=e.chunk_id "
+            "JOIN vka_vector.versions v ON v.version_id=c.version_id "
+            "JOIN vka_vector.sources s ON s.owner_id=v.owner_id AND s.scope_id=v.scope_id "
+            "AND s.source_id=v.source_id "
+            "WHERE s.owner_id=%s AND s.scope_id=%s AND NOT s.deleted "
+            "AND s.current_version_id=v.version_id "
+            'ORDER BY s.source_id COLLATE "C",c.start_offset,e.chunk_id'
+        ).format(sql.Identifier(table))
+        insert_statement = (
+            "INSERT INTO vka_vector.relation_facts "
+            "(owner_id,scope_id,generation_id,source_id,version_sha256,chunk_id,"
+            "start_offset,end_offset,subject,predicate,object,quote) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+        )
+        batch = []
+        fact_count = 0
+        with conn.cursor(name="relation_backfill_chunks", row_factory=dict_row) as cursor:
+            cursor.itersize = 500
+            cursor.execute(statement, (owner_id, scope_id))
+            for fact in iter_ordered_declarations(cursor):
+                batch.append(
+                    (
+                        owner_id,
+                        scope_id,
+                        generation_id,
+                        fact["source_id"],
+                        fact["version_sha256"],
+                        fact["chunk_id"],
+                        fact["start"],
+                        fact["end"],
+                        fact["subject"],
+                        fact["predicate"],
+                        fact["object"],
+                        fact["quote"],
+                    )
                 )
+                fact_count += 1
+                if len(batch) == 500:
+                    with conn.cursor() as insert_cursor:
+                        insert_cursor.executemany(insert_statement, batch)
+                    batch.clear()
+        if batch:
+            with conn.cursor() as insert_cursor:
+                insert_cursor.executemany(insert_statement, batch)
         conn.execute(
             "UPDATE vka_vector.generations SET relations_ready=true WHERE generation_id=%s",
             (generation_id,),
         )
+        return fact_count
 
     @staticmethod
     def _write_document(conn, owner_id, scope_id, document, table, lexical=None):

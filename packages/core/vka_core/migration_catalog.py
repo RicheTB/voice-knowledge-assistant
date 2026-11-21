@@ -13,6 +13,9 @@ import json
 from collections.abc import Sequence
 from typing import Any
 
+import psycopg
+from psycopg.conninfo import make_conninfo
+
 _SCOPE = "n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'"
 
 _SECTIONS = (
@@ -164,7 +167,7 @@ _QUERIES: dict[str, str] = {
                rn.nspname,rc.relname,ixn.nspname,ix.relname,
                ARRAY(
                    SELECT a.attname
-                   FROM pg_catalog.unnest(t.tgattr::pg_catalog.smallint[])
+                   FROM pg_catalog.unnest(t.tgattr::pg_catalog.int2[])
                         WITH ORDINALITY AS x(num,pos)
                    JOIN pg_catalog.pg_attribute AS a
                      ON a.attrelid=t.tgrelid AND a.attnum=x.num
@@ -517,6 +520,74 @@ def require_migration_snapshot_transaction(conn: Any) -> None:
 
     with conn.cursor() as cursor:
         _validate_migration_snapshot_cursor(cursor)
+
+
+def require_migration_database_admission_closed(conn: Any) -> None:
+    """Check the MVCC view and a fresh maintenance-session view of login state."""
+    if getattr(conn, "autocommit", False):
+        raise RuntimeError("migration_catalog_requires_caller_transaction")
+    try:
+        info = conn.info
+        database_name = info.dbname
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT d.datallowconn FROM pg_catalog.pg_database AS d "
+                "WHERE d.datname=pg_catalog.current_database()"
+            )
+            rows = cursor.fetchall()
+    except Exception:
+        raise RuntimeError("migration_catalog_database_admission_unavailable") from None
+    if (
+        type(rows) not in {list, tuple}
+        or len(rows) != 1
+        or type(rows[0]) not in {list, tuple}
+        or len(rows[0]) != 1
+        or type(rows[0][0]) is not bool
+        or rows[0][0]
+    ):
+        raise RuntimeError("migration_catalog_database_admission_open")
+    if type(database_name) is not str or not database_name:
+        raise RuntimeError("migration_catalog_database_admission_unavailable")
+    try:
+        live_value = _probe_database_admission(conn, database_name)
+    except Exception:
+        raise RuntimeError("migration_catalog_database_admission_unavailable") from None
+    if live_value is not False:
+        raise RuntimeError("migration_catalog_database_admission_open")
+
+
+def _probe_database_admission(conn: Any, database_name: str) -> bool:
+    """Read ALLOW_CONNECTIONS through template1, outside the caller's snapshot."""
+    info = conn.info
+    host, port, user = info.host, info.port, info.user
+    if type(host) is not str or not host.startswith("/") or type(user) is not str or not user:
+        raise ValueError("migration_catalog_database_admission_unavailable")
+    dsn = make_conninfo(
+        host=host,
+        port=port,
+        user=user,
+        dbname="template1",
+        passfile="/dev/null",
+        connect_timeout=3,
+    )
+    with psycopg.connect(
+        dsn,
+        autocommit=True,
+        options="-c search_path=pg_catalog -c statement_timeout=3000 -c lock_timeout=3000",
+    ) as maintenance:
+        rows = maintenance.execute(
+            "SELECT datallowconn FROM pg_catalog.pg_database WHERE datname=%s",
+            (database_name,),
+        ).fetchall()
+    if (
+        type(rows) not in {list, tuple}
+        or len(rows) != 1
+        or type(rows[0]) not in {list, tuple}
+        or len(rows[0]) != 1
+        or type(rows[0][0]) is not bool
+    ):
+        raise ValueError("migration_catalog_database_admission_unavailable")
+    return rows[0][0]
 
 
 def migration_catalog_objects(conn: Any) -> dict[str, Any]:

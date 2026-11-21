@@ -559,6 +559,52 @@ def test_migration_repeat_and_queue_resources_are_independent(repo, pg_dsn):
         ]
 
 
+def test_sql006_backfills_existing_generations_after_streamed_upgrade(repo, pg_dsn):
+    text = "迁移前文本【关系：甲｜位于｜乙】继续保持原文"
+    receipt = ingest(
+        repo,
+        [document(text=text)],
+        key="synthetic-backfill-key",
+        owner="synthetic-backfill-owner",
+        scope="synthetic-backfill-scope",
+    )
+    generation_id = receipt["generation_id"]
+
+    with psycopg.connect(pg_dsn) as conn:
+        initial = conn.execute(
+            "SELECT source_id,version_sha256,chunk_id,start_offset,end_offset,"
+            "subject,predicate,object,quote FROM vka_vector.relation_facts "
+            "WHERE generation_id=%s",
+            (generation_id,),
+        ).fetchall()
+        assert len(initial) == 1
+        conn.execute(
+            "DELETE FROM vka_vector.relation_facts WHERE generation_id=%s", (generation_id,)
+        )
+        conn.execute("ALTER TABLE vka_vector.generations DROP COLUMN relations_ready")
+        conn.execute("DROP TABLE vka_vector.relation_facts")
+        conn.execute(
+            "DELETE FROM vka_vector.migrations WHERE version='006_persistent_relations.sql'"
+        )
+
+    repo.migrate()
+
+    with psycopg.connect(pg_dsn) as conn:
+        ready = conn.execute(
+            "SELECT relations_ready FROM vka_vector.generations WHERE generation_id=%s",
+            (generation_id,),
+        ).fetchone()
+        restored = conn.execute(
+            "SELECT source_id,version_sha256,chunk_id,start_offset,end_offset,"
+            "subject,predicate,object,quote FROM vka_vector.relation_facts "
+            "WHERE generation_id=%s",
+            (generation_id,),
+        ).fetchall()
+
+    assert ready == (True,)
+    assert restored == initial
+
+
 @pytest.mark.parametrize("change,match", [("checksum", "checksum"), ("unknown", "unknown")])
 def test_migration_drift_rejected(repo, pg_dsn, change, match):
     with psycopg.connect(pg_dsn) as conn:

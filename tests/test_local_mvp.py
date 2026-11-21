@@ -45,6 +45,104 @@ def test_interrupted_owned_command_is_reaped(kind, monkeypatch):
     assert events == ["communicate", "kill_owned_child", "communicate", "context_exit"]
 
 
+def test_migration_admission_gate_returns_to_same_durable_closed_marker(tmp_path):
+    identity = {
+        "format": 1,
+        "source_root": str(tmp_path),
+        "source_device": 1,
+        "source_inode": 2,
+        "source_system_id": "12345",
+        "source_config_sha256": "a" * 64,
+        "target_root": str(tmp_path / "target"),
+        "target_device": 1,
+        "target_inode": 3,
+        "target_system_id": "67890",
+        "state": "closed",
+    }
+    local.write_new(tmp_path / "migration-admission.json", identity)
+    before = local.sha_file(tmp_path / "migration-admission.json")["sha256"]
+
+    local._transition_migration_admission(tmp_path, identity, "closed", "opening")
+    local._transition_migration_admission(tmp_path, identity, "opening", "closing")
+    after = local._transition_migration_admission(tmp_path, identity, "closing", "closed")
+
+    assert after == before
+    assert local._migration_admission_marker(tmp_path, identity)["state"] == "closed"
+
+
+def test_migration_admission_gate_rejects_skipped_or_changed_identity(tmp_path):
+    identity = {
+        "format": 1,
+        "source_root": str(tmp_path),
+        "source_device": 1,
+        "source_inode": 2,
+        "source_system_id": "12345",
+        "source_config_sha256": "a" * 64,
+        "target_root": str(tmp_path / "target"),
+        "target_device": 1,
+        "target_inode": 3,
+        "target_system_id": "67890",
+        "state": "closed",
+    }
+    local.write_new(tmp_path / "migration-admission.json", identity)
+
+    with pytest.raises(local.LocalError, match="migration_admission_state_invalid"):
+        local._transition_migration_admission(tmp_path, identity, "closed", "closing")
+    altered = {**identity, "target_inode": 4}
+    with pytest.raises(local.LocalError, match="migration_admission_state_invalid"):
+        local._migration_admission_marker(tmp_path, altered)
+
+
+def test_closed_migration_connections_leave_both_databases_closed(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    source.mkdir(mode=0o700)
+    target.mkdir(mode=0o700)
+    identity = {
+        "format": 1,
+        "source_root": str(source),
+        "source_device": source.stat().st_dev,
+        "source_inode": source.stat().st_ino,
+        "source_system_id": "12345",
+        "source_config_sha256": "a" * 64,
+        "target_root": str(target),
+        "target_device": target.stat().st_dev,
+        "target_inode": target.stat().st_ino,
+        "target_system_id": "67890",
+        "state": "closed",
+    }
+    local.write_new(source / "migration-admission.json", identity)
+    states = {source: False, target: False}
+
+    class Connection:
+        closed = False
+
+        def rollback(self):
+            return None
+
+        def close(self):
+            self.closed = True
+
+    source_conn, target_conn = Connection(), Connection()
+    monkeypatch.setattr(
+        local, "_set_root_database_admission", lambda root, value: states.__setitem__(root, value)
+    )
+    monkeypatch.setattr(local, "_root_database_admission", lambda root: states[root])
+    monkeypatch.setattr(local, "_migration_client_count", lambda _conn: 0)
+    monkeypatch.setattr(local, "_source_connect", lambda *_args, **_kwargs: source_conn)
+    monkeypatch.setattr(local, "migration_connect", lambda _root: target_conn)
+
+    with pytest.raises(RuntimeError, match="probe failure"):
+        with local._closed_migration_connections(source, target, {}, identity):
+            assert states == {source: False, target: False}
+            assert local._migration_admission_marker(source, identity)["state"] == "closed"
+            raise RuntimeError("probe failure")
+
+    assert states == {source: False, target: False}
+    assert local._migration_admission_marker(source, identity)["state"] == "closed"
+    assert source_conn.closed and target_conn.closed
+
+
 @pytest.mark.parametrize("command", ["init", "backup", "restore"])
 def test_cli_termination_unwinds_owned_operation(command, monkeypatch, capsys):
     """Directly invoke registered handlers; no OS signal or process is sent."""
@@ -78,6 +176,960 @@ def test_cli_termination_unwinds_owned_operation(command, monkeypatch, capsys):
     assert events == ["entered_owned_operation", "operation_finally_ran"]
     assert all(signal.getsignal(s) == handler for s, handler in original.items())
     assert json.loads(capsys.readouterr().err)["code"] == "local_operation_failed"
+
+
+def test_migrate_sql006_cli_requires_receipt_digest_and_dispatches(monkeypatch, capsys):
+    captured = {}
+
+    def operation(args):
+        captured["root"] = str(args.root)
+        captured["digest"] = args.expected_receipt_sha256
+        return {"status": "migration_sql006_verified"}
+
+    monkeypatch.setattr(local, "migrate_sql006", operation)
+    monkeypatch.setattr(local.os, "umask", lambda _value: None)
+    monkeypatch.setattr(local.os, "environ", dict(local.os.environ))
+    digest = "a" * 64
+
+    assert (
+        local.main(
+            ["migrate-sql006", "--root", "/tmp/held-target", "--expected-receipt-sha256", digest]
+        )
+        == 0
+    )
+    assert captured == {"root": "/tmp/held-target", "digest": digest}
+    assert json.loads(capsys.readouterr().out)["status"] == "migration_sql006_verified"
+
+
+def test_migrate_recover_cli_requires_receipt_digest_and_dispatches(monkeypatch, capsys):
+    captured = {}
+
+    def operation(args):
+        captured["root"] = str(args.root)
+        captured["digest"] = args.expected_receipt_sha256
+        return {"status": "migration_interruption_recovered"}
+
+    monkeypatch.setattr(local, "migrate_recover", operation)
+    monkeypatch.setattr(local.os, "umask", lambda _value: None)
+    monkeypatch.setattr(local.os, "environ", dict(local.os.environ))
+    digest = "a" * 64
+    assert (
+        local.main(
+            ["migrate-recover", "--root", "/tmp/held-target", "--expected-receipt-sha256", digest]
+        )
+        == 0
+    )
+    assert captured == {"root": "/tmp/held-target", "digest": digest}
+    assert json.loads(capsys.readouterr().out)["status"] == "migration_interruption_recovered"
+
+
+def _migration_receipt_fixture(tmp_path, *, phase="restored"):
+    from vka_core.migration_receipt import new_receipt, write_receipt
+    from vka_core.schema_upgrade import source_profile_sha256
+
+    source = (tmp_path / "source").resolve()
+    target = (tmp_path / "target").resolve()
+    source.mkdir(mode=0o700)
+    target.mkdir(mode=0o700)
+    source_info, target_info = source.stat(), target.stat()
+    receipt = new_receipt(
+        source={
+            "root": str(source),
+            "device": source_info.st_dev,
+            "inode": source_info.st_ino,
+            "system_id": "12345",
+            "config_sha256": "a" * 64,
+        },
+        target={
+            "root": str(target),
+            "device": target_info.st_dev,
+            "inode": target_info.st_ino,
+            "system_id": None,
+        },
+        profile_sha256=source_profile_sha256(),
+        preflight_report_sha256="b" * 64,
+        backup_binding_sha256="c" * 64,
+        backup_manifest_sha256="d" * 64,
+        backup_dump_sha256="e" * 64,
+        backup_dump_bytes=1,
+        created_at="2026-11-22T12:00:00+00:00",
+    )
+    receipt = dict(
+        receipt,
+        source_removals_sha256="f" * 64,
+        privacy_projection_sha256="1" * 64,
+        backup_cleanup_sha256="2" * 64,
+    )
+    digest = write_receipt(target, receipt, create=True)
+    receipt = dict(
+        receipt,
+        phase="restored",
+        target_system_id="67890",
+        source_snapshot_sha256="3" * 64,
+        target_snapshot_sha256="4" * 64,
+        comparison_report_sha256="5" * 64,
+        source_inventory_sha256="6" * 64,
+        target_inventory_sha256="7" * 64,
+    )
+    digest = write_receipt(target, receipt, expected_sha256=digest)
+    if phase != "restored":
+        receipt = dict(receipt, phase=phase)
+        digest = write_receipt(target, receipt, expected_sha256=digest)
+    pg_config = {
+        name: f"{index:064x}"
+        for index, name in enumerate(
+            ("postgresql.conf", "postgresql.auto.conf", "pg_hba.conf", "pg_ident.conf"),
+            start=1,
+        )
+    }
+    config = {
+        "format": local.FORMAT,
+        "uid": os.getuid(),
+        "root": str(target),
+        "pg_bin": str(tmp_path / "pgbin"),
+        "redis_bin": str(tmp_path / "redisbin"),
+        "web_dist": str(tmp_path / "web"),
+        "model_root": str(tmp_path / "model"),
+        "assets": str(tmp_path / "assets"),
+        "api_port": 8000,
+        "system_id": "67890",
+        "restore_hold": True,
+        "ready": True,
+        "pg_config": pg_config,
+        "prerequisites": {},
+        local.MIGRATION_CONFIG_KEY: digest,
+    }
+    local.write_new(target / "local.json", config)
+    return source, target, receipt, digest, config, pg_config
+
+
+@pytest.mark.parametrize("failure_point", ["before_receipt", "after_receipt"])
+def test_migration_receipt_config_intent_recovers_each_crash_window(
+    tmp_path, monkeypatch, failure_point
+):
+    from vka_core import migration_receipt
+    from vka_core.migration_receipt import read_receipt
+
+    _source, target, receipt, before_digest, _config, _pg_config = _migration_receipt_fixture(
+        tmp_path
+    )
+    next_receipt = dict(receipt, phase="migrating")
+    if failure_point == "before_receipt":
+        original_write = migration_receipt.write_receipt
+
+        def fail_once(*_args, **_kwargs):
+            raise OSError("simulated receipt replace interruption")
+
+        monkeypatch.setattr(migration_receipt, "write_receipt", fail_once)
+    else:
+        original_update = local.update_config
+        calls = 0
+
+        def fail_once(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise OSError("simulated config replace interruption")
+            return original_update(*args, **kwargs)
+
+        monkeypatch.setattr(local, "update_config", fail_once)
+
+    with pytest.raises(OSError):
+        local._write_migration_receipt_and_config(target, next_receipt, before_digest)
+    assert (target / "migration-state-update.json").exists()
+    with pytest.raises(local.LocalError, match="migration_receipt_recovery_required"):
+        local._assert_migration_admission_clear(target)
+
+    if failure_point == "before_receipt":
+        monkeypatch.setattr(migration_receipt, "write_receipt", original_write)
+    else:
+        monkeypatch.setattr(local, "update_config", original_update)
+    recovered, recovered_digest = local._resolve_migration_receipt_update(target)
+    assert recovered["phase"] == ("restored" if failure_point == "before_receipt" else "migrating")
+    assert recovered_digest == read_receipt(target)[1]
+    persisted = json.loads((target / "local.json").read_text())
+    assert persisted[local.MIGRATION_CONFIG_KEY] == recovered_digest
+    assert not (target / "migration-state-update.json").exists()
+
+
+@pytest.mark.parametrize("failure_point", ["before_receipt", "after_receipt"])
+def test_migration_intent_recovers_target_system_id_transition(
+    tmp_path, monkeypatch, failure_point
+):
+    from vka_core import migration_receipt
+    from vka_core.migration_receipt import new_receipt, read_receipt, write_receipt
+    from vka_core.schema_upgrade import source_profile_sha256
+
+    source, target = tmp_path / "source", tmp_path / "target"
+    source.mkdir(mode=0o700)
+    target.mkdir(mode=0o700)
+    source_info, target_info = source.stat(), target.stat()
+    receipt = new_receipt(
+        source={
+            "root": str(source),
+            "device": source_info.st_dev,
+            "inode": source_info.st_ino,
+            "system_id": "12345",
+            "config_sha256": "a" * 64,
+        },
+        target={
+            "root": str(target),
+            "device": target_info.st_dev,
+            "inode": target_info.st_ino,
+            "system_id": None,
+        },
+        profile_sha256=source_profile_sha256(),
+        preflight_report_sha256="b" * 64,
+        backup_binding_sha256="c" * 64,
+        backup_manifest_sha256="d" * 64,
+        backup_dump_sha256="e" * 64,
+        backup_dump_bytes=1,
+        created_at="2026-11-22T12:00:00+00:00",
+    )
+    before_digest = write_receipt(target, receipt, create=True)
+    pg_config = {
+        name: f"{index:064x}"
+        for index, name in enumerate(
+            ("postgresql.conf", "postgresql.auto.conf", "pg_hba.conf", "pg_ident.conf"),
+            start=1,
+        )
+    }
+    config = {
+        "format": local.FORMAT,
+        "uid": os.getuid(),
+        "root": str(target),
+        "pg_bin": str(tmp_path / "pgbin"),
+        "redis_bin": str(tmp_path / "redisbin"),
+        "web_dist": str(tmp_path / "web"),
+        "model_root": str(tmp_path / "model"),
+        "assets": str(tmp_path / "assets"),
+        "api_port": 8000,
+        "system_id": "0",
+        "restore_hold": True,
+        "ready": False,
+        "pg_config": pg_config,
+        "prerequisites": {},
+        local.MIGRATION_CONFIG_KEY: before_digest,
+    }
+    local.write_new(target / "local.json", config)
+    after_receipt = dict(receipt, target_system_id="67890")
+
+    if failure_point == "before_receipt":
+        original_write = migration_receipt.write_receipt
+
+        def fail_once(*_args, **_kwargs):
+            raise OSError("simulated interruption before target identity receipt")
+
+        monkeypatch.setattr(migration_receipt, "write_receipt", fail_once)
+    else:
+        original_update = local.update_config
+
+        def fail_once(*_args, **_kwargs):
+            raise OSError("simulated interruption after target identity receipt")
+
+        monkeypatch.setattr(local, "update_config", fail_once)
+
+    with pytest.raises(OSError):
+        local._write_migration_receipt_and_config(target, after_receipt, before_digest)
+    if failure_point == "before_receipt":
+        monkeypatch.setattr(migration_receipt, "write_receipt", original_write)
+    else:
+        monkeypatch.setattr(local, "update_config", original_update)
+
+    recovered, recovered_digest = local._resolve_migration_receipt_update(target)
+    persisted = json.loads((target / "local.json").read_text())
+    assert recovered["target_system_id"] == (
+        None if failure_point == "before_receipt" else "67890"
+    )
+    assert persisted["system_id"] == (
+        "0" if failure_point == "before_receipt" else "67890"
+    )
+    assert persisted[local.MIGRATION_CONFIG_KEY] == recovered_digest
+    assert read_receipt(target)[1] == recovered_digest
+
+
+def test_migrate_recover_fails_incomplete_requested_target(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from vka_core.migration_receipt import new_receipt, read_receipt, write_receipt
+    from vka_core.schema_upgrade import source_profile_sha256
+
+    source, target = (tmp_path / "source").resolve(), (tmp_path / "target").resolve()
+    source.mkdir(mode=0o700)
+    target.mkdir(mode=0o700)
+    (target / "socket").mkdir(mode=0o700)
+    source_info, target_info = source.stat(), target.stat()
+    receipt = new_receipt(
+        source={
+            "root": str(source),
+            "device": source_info.st_dev,
+            "inode": source_info.st_ino,
+            "system_id": "12345",
+            "config_sha256": "a" * 64,
+        },
+        target={
+            "root": str(target),
+            "device": target_info.st_dev,
+            "inode": target_info.st_ino,
+            "system_id": None,
+        },
+        profile_sha256=source_profile_sha256(),
+        preflight_report_sha256="b" * 64,
+        backup_binding_sha256="c" * 64,
+        backup_manifest_sha256="d" * 64,
+        backup_dump_sha256="e" * 64,
+        backup_dump_bytes=1,
+        created_at="2026-11-22T12:00:00+00:00",
+    )
+    digest = write_receipt(target, receipt, create=True)
+    pg_config = {}
+    target_config = {
+        "format": local.FORMAT,
+        "uid": os.getuid(),
+        "root": str(target),
+        "pg_bin": str(tmp_path / "pgbin"),
+        "redis_bin": str(tmp_path / "redisbin"),
+        "web_dist": str(tmp_path / "web"),
+        "model_root": str(tmp_path / "model"),
+        "assets": str(tmp_path / "assets"),
+        "api_port": 8000,
+        "system_id": "0",
+        "restore_hold": True,
+        "ready": False,
+        "pg_config": pg_config,
+        "prerequisites": {},
+        local.MIGRATION_CONFIG_KEY: digest,
+    }
+    local.write_new(target / "local.json", target_config)
+    source_config = {"pg_config": {}, "api_port": 8001}
+    source_spec = {
+        "root": str(source),
+        "pgdata": str(source / "pgdata"),
+        "socket_dir": str(source / "socket"),
+        "pg_bin": target_config["pg_bin"],
+        "system_id": "12345",
+    }
+    stopped = []
+    monkeypatch.setattr(
+        local,
+        "_source_binding_identity",
+        lambda _root: (source_info, "a" * 64, source_config, source_spec, {}),
+    )
+    monkeypatch.setattr(
+        local, "_migration_recovery_target_config", lambda *_args, **_kwargs: target_config
+    )
+    monkeypatch.setattr(local, "_source_system_id", lambda _spec: "12345")
+    monkeypatch.setattr(
+        local,
+        "_stop_migration_postgres",
+        lambda spec: stopped.append(spec["root"]),
+    )
+    monkeypatch.setattr(local, "_source_socket_clean", lambda _spec: None)
+
+    result = local.migrate_recover(
+        SimpleNamespace(root=target, expected_receipt_sha256=digest)
+    )
+
+    failed, failed_digest = read_receipt(target)
+    persisted = json.loads((target / "local.json").read_text())
+    assert result["status"] == "migration_restore_interruption_recovered"
+    assert result["new_target_required_for_retry"] is True
+    assert failed["phase"] == "failed"
+    assert failed["target_system_id"] is None
+    assert persisted["system_id"] == "0"
+    assert persisted[local.MIGRATION_CONFIG_KEY] == failed_digest
+    assert stopped == [str(source)]
+
+
+def test_migration_admission_write_persists_without_context_manager(tmp_path):
+    identity = {
+        "format": 1,
+        "source_root": str(tmp_path),
+        "source_device": tmp_path.stat().st_dev,
+        "source_inode": tmp_path.stat().st_ino,
+        "source_system_id": "12345",
+        "source_config_sha256": "a" * 64,
+        "target_root": str(tmp_path / "target"),
+        "target_device": tmp_path.stat().st_dev,
+        "target_inode": 3,
+        "target_system_id": "67890",
+        "state": "closing",
+    }
+    local._write_migration_admission(tmp_path, identity, create=True)
+    assert local._migration_admission_marker(tmp_path, identity)["state"] == "closing"
+
+
+def test_failed_requested_receipt_persists_before_local_config_exists(tmp_path):
+    from vka_core.migration_receipt import new_receipt, read_receipt, write_receipt
+    from vka_core.schema_upgrade import source_profile_sha256
+
+    source, target = tmp_path / "source", tmp_path / "target"
+    source.mkdir(mode=0o700)
+    target.mkdir(mode=0o700)
+    source_info, target_info = source.stat(), target.stat()
+    receipt = new_receipt(
+        source={
+            "root": str(source),
+            "device": source_info.st_dev,
+            "inode": source_info.st_ino,
+            "system_id": "12345",
+            "config_sha256": "a" * 64,
+        },
+        target={
+            "root": str(target),
+            "device": target_info.st_dev,
+            "inode": target_info.st_ino,
+            "system_id": None,
+        },
+        profile_sha256=source_profile_sha256(),
+        preflight_report_sha256="b" * 64,
+        backup_binding_sha256="c" * 64,
+        backup_manifest_sha256="d" * 64,
+        backup_dump_sha256="e" * 64,
+        backup_dump_bytes=1,
+        created_at="2026-11-22T12:00:00+00:00",
+    )
+    digest = write_receipt(target, receipt, create=True)
+
+    local._mark_migration_failed(
+        target, digest, local.LocalError("restore_initialization_failed")
+    )
+
+    failed, _failed_digest = read_receipt(target)
+    assert failed["phase"] == "failed"
+    assert failed["failure_reason"] == "restore_initialization_failed"
+    assert not (target / "local.json").exists()
+
+
+def test_migrate_recover_fails_pristine_requested_reservation_without_config(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from vka_core.migration_receipt import new_receipt, read_receipt, write_receipt
+    from vka_core.schema_upgrade import source_profile_sha256
+
+    source, target = (tmp_path / "source").resolve(), (tmp_path / "target").resolve()
+    source.mkdir(mode=0o700)
+    target.mkdir(mode=0o700)
+    for name in ("socket", "redis", "runs"):
+        (target / name).mkdir(mode=0o700)
+    source_info, target_info = source.stat(), target.stat()
+    receipt = new_receipt(
+        source={
+            "root": str(source),
+            "device": source_info.st_dev,
+            "inode": source_info.st_ino,
+            "system_id": "12345",
+            "config_sha256": "a" * 64,
+        },
+        target={
+            "root": str(target),
+            "device": target_info.st_dev,
+            "inode": target_info.st_ino,
+            "system_id": None,
+        },
+        profile_sha256=source_profile_sha256(),
+        preflight_report_sha256="b" * 64,
+        backup_binding_sha256="c" * 64,
+        backup_manifest_sha256="d" * 64,
+        backup_dump_sha256="e" * 64,
+        backup_dump_bytes=1,
+        created_at="2026-11-22T12:00:00+00:00",
+    )
+    digest = write_receipt(target, receipt, create=True)
+    source_config = {"pg_config": {}, "api_port": 8001}
+    source_spec = {"system_id": "12345"}
+    monkeypatch.setattr(
+        local,
+        "_source_binding_identity",
+        lambda _root: (source_info, "a" * 64, source_config, source_spec, {}),
+    )
+    monkeypatch.setattr(local, "_source_system_id", lambda _spec: "12345")
+    monkeypatch.setattr(
+        local,
+        "_migration_recovery_target_config",
+        lambda *_args, **_kwargs: pytest.fail("must not read missing local.json"),
+    )
+
+    result = local.migrate_recover(
+        SimpleNamespace(root=target, expected_receipt_sha256=digest)
+    )
+
+    failed, failed_digest = read_receipt(target)
+    assert result["status"] == "migration_reservation_interruption_recovered"
+    assert result["new_target_required_for_retry"] is True
+    assert result["receipt_sha256"] == failed_digest
+    assert failed["phase"] == "failed"
+    assert failed["failure_reason"] == "migration_interrupted_before_target_init"
+    assert failed["manual_recovery_required"] is True
+    assert not (target / "local.json").exists()
+    assert not (target / "pgdata").exists()
+
+
+def test_migrate_recover_rejects_requested_reservation_with_pg_artifact(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from vka_core.migration_receipt import new_receipt, write_receipt
+    from vka_core.schema_upgrade import source_profile_sha256
+
+    source, target = (tmp_path / "source").resolve(), (tmp_path / "target").resolve()
+    source.mkdir(mode=0o700)
+    target.mkdir(mode=0o700)
+    (target / "pgdata").mkdir(mode=0o700)
+    source_info, target_info = source.stat(), target.stat()
+    receipt = new_receipt(
+        source={
+            "root": str(source),
+            "device": source_info.st_dev,
+            "inode": source_info.st_ino,
+            "system_id": "12345",
+            "config_sha256": "a" * 64,
+        },
+        target={
+            "root": str(target),
+            "device": target_info.st_dev,
+            "inode": target_info.st_ino,
+            "system_id": None,
+        },
+        profile_sha256=source_profile_sha256(),
+        preflight_report_sha256="b" * 64,
+        backup_binding_sha256="c" * 64,
+        backup_manifest_sha256="d" * 64,
+        backup_dump_sha256="e" * 64,
+        backup_dump_bytes=1,
+        created_at="2026-11-22T12:00:00+00:00",
+    )
+    digest = write_receipt(target, receipt, create=True)
+    monkeypatch.setattr(
+        local,
+        "_source_binding_identity",
+        lambda _root: (
+            source_info,
+            "a" * 64,
+            {"pg_config": {}},
+            {"system_id": "12345"},
+            {},
+        ),
+    )
+    monkeypatch.setattr(local, "_source_system_id", lambda _spec: "12345")
+
+    with pytest.raises(local.LocalError, match="migration_target_reservation_changed"):
+        local.migrate_recover(
+            SimpleNamespace(root=target, expected_receipt_sha256=digest)
+        )
+
+
+def test_migration_writer_barrier_persists_closed_marker(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    source.mkdir(mode=0o700)
+    target = tmp_path / "target"
+    target.mkdir(mode=0o700)
+    identity = {
+        "format": 1,
+        "source_root": str(source),
+        "source_device": source.stat().st_dev,
+        "source_inode": source.stat().st_ino,
+        "source_system_id": "12345",
+        "source_config_sha256": "a" * 64,
+        "target_root": str(target),
+        "target_device": target.stat().st_dev,
+        "target_inode": target.stat().st_ino,
+        "target_system_id": "67890",
+        "state": "closing",
+    }
+
+    class Connection:
+        def rollback(self):
+            return None
+
+    source_conn, target_conn = Connection(), Connection()
+    blocked = []
+    monkeypatch.setattr(local, "_migration_client_count", lambda _conn: 0)
+    monkeypatch.setattr(
+        local,
+        "_set_migration_database_admission",
+        lambda conn, value: blocked.append((conn, value)),
+    )
+
+    with local._migration_writer_barrier(source_conn, target_conn, source, identity):
+        marker = local._migration_admission_marker(source, {**identity, "state": "closed"})
+        assert marker["state"] == "closed"
+
+    assert blocked == [(source_conn, False), (target_conn, False)]
+    assert local._migration_admission_marker(source, {**identity, "state": "closed"})[
+        "state"
+    ] == "closed"
+
+
+def test_migrate_recover_closes_interrupted_roots_and_fails_receipt(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from vka_core.migration_receipt import read_receipt
+
+    source, target, receipt, digest, target_config, pg_config = _migration_receipt_fixture(
+        tmp_path, phase="migrating"
+    )
+    source_info = source.stat()
+    source_config = {"pg_config": pg_config, "api_port": 8001}
+    source_spec = {
+        "root": str(source),
+        "pgdata": str(source / "pgdata"),
+        "socket_dir": str(source / "socket"),
+        "pg_bin": target_config["pg_bin"],
+        "system_id": receipt["source_system_id"],
+    }
+    source.mkdir(exist_ok=True)
+    closed_roots = []
+    monkeypatch.setattr(
+        local,
+        "_source_binding_identity",
+        lambda _root: (
+            source_info,
+            receipt["source_config_sha256"],
+            source_config,
+            source_spec,
+            {},
+        ),
+    )
+    monkeypatch.setattr(
+        local, "_migration_recovery_target_config", lambda *_args, **_kwargs: target_config
+    )
+    monkeypatch.setattr(
+        local,
+        "_force_migration_database_closed",
+        lambda spec, *_args: closed_roots.append(spec["root"]),
+    )
+    monkeypatch.setattr(local, "_migration_pg_running", lambda _spec: False)
+    monkeypatch.setattr(local, "_source_status_stopped", lambda _spec: None)
+
+    result = local.migrate_recover(
+        SimpleNamespace(root=target, expected_receipt_sha256=digest)
+    )
+
+    recovered, recovered_digest = read_receipt(target)
+    marker = json.loads((source / "migration-admission.json").read_text())
+    persisted_config = json.loads((target / "local.json").read_text())
+    assert result["status"] == "migration_interruption_recovered"
+    assert result["new_target_required_for_retry"] is True
+    assert recovered["phase"] == "failed"
+    assert recovered["failure_reason"] == "migration_interrupted_recovered"
+    assert recovered["manual_recovery_required"] is True
+    assert persisted_config[local.MIGRATION_CONFIG_KEY] == recovered_digest
+    assert marker["state"] == "closed"
+    assert closed_roots == [str(source), str(target)]
+
+
+@pytest.mark.parametrize("marker_matches", [True, False])
+def test_migrate_recover_repairs_verified_config_only_with_bound_audit(
+    tmp_path, monkeypatch, marker_matches
+):
+    from types import SimpleNamespace
+
+    from vka_core.migration_catalog_delta import SQL_006_SHA256
+    from vka_core.migration_receipt import read_receipt, write_receipt
+
+    source, target, receipt, migrating_digest, target_config, pg_config = (
+        _migration_receipt_fixture(tmp_path, phase="migrating")
+    )
+    source_info = source.stat()
+    source_config = {"pg_config": pg_config, "api_port": 8001}
+    source_spec = {
+        "root": str(source),
+        "pgdata": str(source / "pgdata"),
+        "socket_dir": str(source / "socket"),
+        "pg_bin": target_config["pg_bin"],
+        "system_id": receipt["source_system_id"],
+    }
+    admission = {
+        "format": 1,
+        "source_root": receipt["source_root"],
+        "source_device": receipt["source_device"],
+        "source_inode": receipt["source_inode"],
+        "source_system_id": receipt["source_system_id"],
+        "source_config_sha256": receipt["source_config_sha256"],
+        "target_root": receipt["target_root"],
+        "target_device": receipt["target_device"],
+        "target_inode": receipt["target_inode"],
+        "target_system_id": receipt["target_system_id"],
+        "state": "closed",
+    }
+    local.write_new(source / "migration-admission.json", admission)
+    marker_digest = local.sha_file(source / "migration-admission.json")["sha256"]
+    report = {
+        "format": "vka-sql006-audit-v1",
+        "status": "verified",
+        "checks": {
+            "catalog": True,
+            "rows": True,
+            "sequences": True,
+            "billing": True,
+            "deletion": True,
+            "relation_facts": True,
+        },
+        "database_admission": {
+            "marker_state": "closed",
+            "marker_sha256": marker_digest if marker_matches else "0" * 64,
+            "source_datallowconn": False,
+            "target_datallowconn": False,
+            "live_probe_database": "template1",
+            "dual_root_lifecycle_locks_held": True,
+        },
+        "migration": {"migration_sha256": SQL_006_SHA256},
+        "source_removals_sha256": receipt["source_removals_sha256"],
+        "privacy_projection_sha256": receipt["privacy_projection_sha256"],
+        "backup_cleanup_sha256": receipt["backup_cleanup_sha256"],
+        "billing_projection_sha256": "8" * 64,
+    }
+    audit_path = target / "migration-sql006-audit.json"
+    local.write_new(audit_path, report)
+    audit_digest = local.sha_file(audit_path)["sha256"]
+    verified = dict(
+        receipt,
+        phase="verified",
+        billing_projection_sha256="8" * 64,
+        audit_report_sha256=audit_digest,
+    )
+    verified_digest = write_receipt(target, verified, expected_sha256=migrating_digest)
+    # Simulate a crash after receipt replacement and before local.json replacement.
+    monkeypatch.setattr(
+        local,
+        "_source_binding_identity",
+        lambda _root: (
+            source_info,
+            receipt["source_config_sha256"],
+            source_config,
+            source_spec,
+            {},
+        ),
+    )
+    monkeypatch.setattr(
+        local, "_migration_recovery_target_config", lambda *_args, **_kwargs: target_config
+    )
+    monkeypatch.setattr(local, "_migration_pg_running", lambda _spec: False)
+    monkeypatch.setattr(local, "_source_status_stopped", lambda _spec: None)
+    monkeypatch.setattr(local, "_source_socket_clean", lambda _spec: None)
+    monkeypatch.setattr(local, "_source_system_id", lambda _spec: "12345")
+
+    def operation():
+        return local.migrate_recover(
+            SimpleNamespace(root=target, expected_receipt_sha256=verified_digest)
+        )
+    _verified, final_digest = read_receipt(target)
+    persisted_config = json.loads((target / "local.json").read_text())
+    if marker_matches:
+        result = operation()
+        persisted_config = json.loads((target / "local.json").read_text())
+        assert result["status"] == "verified_migration_config_repaired"
+    else:
+        with pytest.raises(local.LocalError, match="migration_audit_report_invalid"):
+            operation()
+        assert persisted_config[local.MIGRATION_CONFIG_KEY] == migrating_digest
+    assert final_digest == verified_digest
+    if marker_matches:
+        assert persisted_config[local.MIGRATION_CONFIG_KEY] == verified_digest
+        assert persisted_config[local.MIGRATION_CONFIG_KEY] != migrating_digest
+
+
+@pytest.mark.parametrize(
+    ("row_status", "expected_phase"),
+    [("match", "verified"), ("mismatch", "failed")],
+)
+def test_migrate_sql006_binds_audit_and_receipt_after_postcheck(
+    tmp_path, monkeypatch, row_status, expected_phase
+):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    from vka_core import migration_catalog, migration_relation_facts, migration_rows, schema_upgrade
+    from vka_core.migration_receipt import new_receipt, read_receipt, write_receipt
+    from vka_core.schema_upgrade import source_profile_sha256
+    from vka_core.vector_store import VectorRepository
+
+    source = (tmp_path / "source").resolve()
+    target = (tmp_path / "target").resolve()
+    source.mkdir(mode=0o700)
+    target.mkdir(mode=0o700)
+    source_info, target_info = source.stat(), target.stat()
+    pg_config = {
+        name: f"{index:064x}"
+        for index, name in enumerate(
+            ("postgresql.conf", "postgresql.auto.conf", "pg_hba.conf", "pg_ident.conf"), start=1
+        )
+    }
+    receipt = new_receipt(
+        source={
+            "root": str(source),
+            "device": source_info.st_dev,
+            "inode": source_info.st_ino,
+            "system_id": "12345",
+            "config_sha256": "a" * 64,
+        },
+        target={
+            "root": str(target),
+            "device": target_info.st_dev,
+            "inode": target_info.st_ino,
+            "system_id": None,
+        },
+        profile_sha256=source_profile_sha256(),
+        preflight_report_sha256="b" * 64,
+        backup_binding_sha256="c" * 64,
+        backup_manifest_sha256="d" * 64,
+        backup_dump_sha256="e" * 64,
+        backup_dump_bytes=1,
+        created_at="2026-11-22T12:00:00+00:00",
+    )
+    receipt = dict(
+        receipt,
+        source_removals_sha256="f" * 64,
+        privacy_projection_sha256="1" * 64,
+        backup_cleanup_sha256="2" * 64,
+    )
+    receipt_sha256 = write_receipt(target, receipt, create=True)
+    restored = dict(
+        receipt,
+        phase="restored",
+        target_system_id="67890",
+        source_snapshot_sha256="3" * 64,
+        target_snapshot_sha256="4" * 64,
+        comparison_report_sha256="5" * 64,
+        source_inventory_sha256="6" * 64,
+        target_inventory_sha256="7" * 64,
+    )
+    receipt_sha256 = write_receipt(target, restored, expected_sha256=receipt_sha256)
+    target_config = {
+        "format": local.FORMAT,
+        "uid": os.getuid(),
+        "root": str(target),
+        "pg_bin": str(tmp_path / "pgbin"),
+        "redis_bin": str(tmp_path / "redisbin"),
+        "web_dist": str(tmp_path / "web"),
+        "model_root": str(tmp_path / "model"),
+        "assets": str(tmp_path / "assets"),
+        "api_port": 8000,
+        "system_id": "67890",
+        "restore_hold": True,
+        "ready": True,
+        "pg_config": pg_config,
+        "prerequisites": {},
+        local.MIGRATION_CONFIG_KEY: receipt_sha256,
+    }
+    local.write_new(target / "local.json", target_config)
+    admission = {
+        "format": 1,
+        "source_root": str(source),
+        "source_device": source_info.st_dev,
+        "source_inode": source_info.st_ino,
+        "source_system_id": "12345",
+        "source_config_sha256": "a" * 64,
+        "target_root": str(target),
+        "target_device": target_info.st_dev,
+        "target_inode": target_info.st_ino,
+        "target_system_id": "67890",
+        "state": "closed",
+    }
+    local.write_new(source / "migration-admission.json", admission)
+    source_config = {"pg_config": pg_config, "api_port": 8001}
+    source_spec = {"root": str(source), "system_id": "12345"}
+
+    class Connection:
+        def execute(self, *_args, **_kwargs):
+            return None
+
+        def rollback(self):
+            return None
+
+    source_conn, target_conn = Connection(), Connection()
+
+    @contextmanager
+    def pg_servers(*_args):
+        yield
+
+    @contextmanager
+    def held_connections(*_args):
+        yield source_conn, target_conn
+
+    rows_report = {
+        "status": row_status,
+        "catalog": {"status": "match"},
+        "sequences": {"status": "match"},
+        "billing_unchanged": True,
+        "deletion_unchanged": True,
+        "tables": [
+            {
+                "schema": "vka_billing",
+                "table": "accounts",
+                "source_rows": 1,
+                "target_rows": 1,
+                "source_hmac_sha256": "8" * 64,
+                "target_hmac_sha256": "8" * 64,
+                "difference_count": 0,
+            }
+        ],
+    }
+    monkeypatch.setattr(
+        local,
+        "_source_binding_identity",
+        lambda _root: (source_info, "a" * 64, source_config, source_spec, {}),
+    )
+    monkeypatch.setattr(local, "pg_configuration", lambda _root: pg_config)
+    monkeypatch.setattr(local, "_migration_postgres_servers", pg_servers)
+    monkeypatch.setattr(local, "_closed_migration_connections", held_connections)
+    monkeypatch.setattr(local, "_validate_source_unchanged", lambda *_args: None)
+    monkeypatch.setattr(migration_catalog, "migration_catalog_objects", lambda _conn: {})
+    monkeypatch.setattr(schema_upgrade, "verify_source_database", lambda _conn: None)
+    monkeypatch.setattr(
+        VectorRepository,
+        "migrate_sql006_on_connection",
+        staticmethod(
+            lambda _conn: {
+                "migration_sha256": "9" * 64,
+                "generation_count": 1,
+                "fact_count": 1,
+            }
+        ),
+    )
+    monkeypatch.setattr(
+        migration_rows, "compare_migration_rows_after_sql006", lambda *_args: rows_report
+    )
+    monkeypatch.setattr(
+        migration_relation_facts,
+        "verify_migration_relation_facts",
+        lambda _conn: {"status": "match", "expected_fact_count": 1, "actual_fact_count": 1},
+    )
+
+    def operation():
+        return local.migrate_sql006(
+            SimpleNamespace(root=target, expected_receipt_sha256=receipt_sha256)
+        )
+    if row_status == "match":
+        result = operation()
+    else:
+        with pytest.raises(local.LocalError, match="migration_postcheck_mismatch"):
+            operation()
+        result = {"status": "migration_sql006_postcheck_failed"}
+
+    verified, final_sha256 = read_receipt(target)
+    report = json.loads((target / "migration-sql006-audit.json").read_text())
+    assert result["status"] == (
+        "migration_sql006_verified"
+        if expected_phase == "verified"
+        else "migration_sql006_postcheck_failed"
+    )
+    assert verified["phase"] == expected_phase
+    assert (
+        verified["audit_report_sha256"]
+        == local.sha_file(target / "migration-sql006-audit.json")["sha256"]
+    )
+    assert target_config[local.MIGRATION_CONFIG_KEY] != final_sha256
+    persisted_config = json.loads((target / "local.json").read_text())
+    assert persisted_config[local.MIGRATION_CONFIG_KEY] == final_sha256
+    assert report["status"] == ("verified" if expected_phase == "verified" else "mismatch")
+    assert report["database_admission"]["marker_state"] == "closed"
 
 
 def test_restore_validation_establishes_snapshot_before_reading(monkeypatch):
