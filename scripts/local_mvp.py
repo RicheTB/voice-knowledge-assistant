@@ -2165,6 +2165,21 @@ def _assert_prior_service_runs_clean(root, c):
         except local_run_state.RunStateError:
             fail("run_manifest_unreadable")
         if manifest["state"] not in ("stopped", "failed", "reconciled_failed"):
+            if manifest["state"] != "manual_recovery_required":
+                if manifest.get("endpoint_context_sha256") is None:
+                    fail("run_endpoint_context_unbound")
+                # serve() holds the root lifecycle lock for its entire lifetime.
+                # Reaching this preflight under that lock means a nonterminal
+                # manifest was left by a process that exited without cleanup.
+                try:
+                    local_run_state.update_run(
+                        root,
+                        run_id,
+                        expected_sha256=manifest_sha,
+                        state="manual_recovery_required",
+                    )
+                except local_run_state.RunStateError:
+                    fail("run_recovery_state_write_failed")
             fail("run_restart_blocked")
         run_dir = private(run_dir, directory=True)
         block_path = run_dir / "recovery-block.json"
@@ -2866,6 +2881,7 @@ _RECONCILE_RECEIPT_BLOCK_KEYS = {
 def _reconcile_receipt_is_valid(
     value,
     *,
+    run_manifest,
     root,
     root_info,
     run_id,
@@ -2966,7 +2982,15 @@ def _reconcile_receipt_is_valid(
             if type(pid) is not int or pid < 1:
                 return False
         elif status == "never_launched":
-            if value["run_state_before"] != "failed" or pid is not None:
+            record = run_manifest["processes"].get(role)
+            if (
+                value["run_state_before"] not in ("failed", "manual_recovery_required")
+                or run_manifest["startup_gate"] != "held"
+                or record is None
+                or record["state"] != "prepared"
+                or record["pid"] is not None
+                or pid is not None
+            ):
                 return False
         elif status == "disabled_review_only":
             if not review_only or role not in ("imports", "sources") or pid is not None:
@@ -3104,7 +3128,7 @@ def run_reconcile(args):
                 continue
             if record["pid"] is None:
                 never_launched = (
-                    state == "failed"
+                    state in ("failed", "manual_recovery_required")
                     and manifest["startup_gate"] == "held"
                     and record["state"] == "prepared"
                 )
@@ -3171,6 +3195,7 @@ def run_reconcile(args):
                 root=root,
                 root_info=root_info,
                 run_id=run_id,
+                run_manifest=manifest,
                 confirm_run_id=confirm,
                 endpoint_context_sha256=context_sha,
                 has_block=False,
@@ -3351,6 +3376,7 @@ def run_reconcile(args):
                     root=root,
                     root_info=root_info,
                     run_id=run_id,
+                    run_manifest=manifest,
                     confirm_run_id=confirm,
                     endpoint_context_sha256=context_sha,
                     has_block=block_present,

@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v4.39.0；2026-11-22（Asia/Shanghai）。用户持续授权Codex规划、开发、独立复核和发布。合成资料的最小可试用流程已具备启动、资料/问答/记忆/删除及正常重开入口，并行推进用户M1–M9操作和未实现核心需求；完整MVP和真实质量仍待验收。DEV042 F2已将持久run清单、服务启动登记闸门、有序退出与PG停止证明接入`serve()`；本轮修复pipe参数顺序、历史run endpoint核验和Worker存活检查，并补严context类型验证、启动异常进程组清理证明，281项定向测试通过；Aquinas最终窄范围只读复核P0–P3=0（复核者未运行测试）。真实PG运行与崩溃故障矩阵尚未完成。业务只用模拟数据，不新增外部资料/付费模型调用，不把工程替身验证当真实质量通过。任务状态真源为docs/tasks，完整需求/测试清单见[MVP验收入口](MVP-ACCEPTANCE.md)，两份开发准备主稿与用户决定定义范围。
+版本v4.40.0；2026-11-22（Asia/Shanghai）。用户持续授权Codex规划、开发、独立复核和发布。合成资料的最小可试用流程已具备启动、资料/问答/记忆/删除及正常重开入口，并行推进用户M1–M9操作和未实现核心需求；完整MVP和真实质量仍待验收。DEV042 F2现已在PostgreSQL 17.11下完成普通serve/健康/停服，验证Worker组SIGKILL后的failed清理、启动器SIGKILL后manual接管及SHA绑定run-reconcile；修复孤儿run状态转换、format-1防改写和held-gate回执重放，270项相关测试通过；Averroes对本切片最终只读复核P0–P3=0。DEV042整体最终返审、更完整故障矩阵和G整体验收仍未完成。业务只用合成数据，不新增外部资料/付费模型调用，不把控制面运行验证当真实问答质量通过。任务状态真源为docs/tasks，完整需求/测试清单见[MVP验收入口](MVP-ACCEPTANCE.md)，两份开发准备主稿与用户决定定义范围。
 
 ## 当前阶段与后续顺序
 
@@ -134,3 +134,4 @@ flowchart LR
 |v4.37.0|2026-11-22|Codex|DEV042 F2首个serve接线片完成：持久endpoint context和run/process身份、启动登记闸门、Redis→API→Worker启动、Worker→API→Redis→PG关闭；不能证明停服时转manual并保留依赖。3项模拟serve生命周期测试覆盖正常停止、Redis启动失败及API停服不确定；F1/F2定向274项与Ruff/compile/diff检查通过。真实PG serve验收和本次接线独立复核仍待完成。|
 |v4.38.0|2026-11-22|Codex + Aquinas（窄范围返审待回）|处理F2接线复审发现：pipe创建后再生成监督器argv，历史run以绑定endpoint context校验实际历史API端口，非review Worker放行后检查监督进程存活，并补FD部分分配失败清理。模拟serve集成扩展到非review Worker；279项F1/F2定向测试、Ruff、compileall、diff check通过。最终独立返审、真实PG serve与崩溃故障矩阵待完成。|
 |v4.39.0|2026-11-22|Codex + Aquinas（末次返审待回）|补严历史endpoint context逐字段类型校验；启动身份探测异常后清理并证明监督进程组退出，未能证明则显式失败。281项F1/F2定向测试、Ruff、compileall、diff check通过；Aquinas窄范围只读复核无P0–P3且未运行测试。真实PG serve与崩溃故障矩阵待完成。|
+|v4.40.0|2026-11-22|Codex + Hooke + Pascal + Maxwell + Ohm + Averroes（本切片最终只读复核P0–P3=0）|真实PG17普通serve/正常SIGTERM、Worker组SIGKILL清理、启动器SIGKILL后的manual接管与SHA绑定run-reconcile通过。修复孤儿非终态manifest、legacy format-1保护与held-gate回执重放；local_mvp/run_state 270项通过，Ruff、compileall、diff check通过。完整故障矩阵、DEV042整体最终返审和G验收仍待完成。|

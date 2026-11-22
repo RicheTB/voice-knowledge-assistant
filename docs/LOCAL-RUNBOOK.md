@@ -1,6 +1,6 @@
 # 本机启动、停机与备份恢复
 
-版本v1.3.0；2026-11-20；DEV024当前版本操作手册，DEV029同schema跨版恢复的限定验收证据见[DEV029任务](tasks/DEV-029.md)。0.38.0本机正式运行器只支持新建数据根；既有根跨schema升级/回退尚未交付。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，不代表完整MVP或真实DeepSeek质量已验收。
+版本v1.4.0；2026-11-22；DEV024当前版本操作手册，DEV029同schema跨版恢复的限定验收证据见[DEV029任务](tasks/DEV-029.md)。0.38.0本机正式运行器只支持新建数据根；既有根跨schema升级/回退尚未交付。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。DEV042已通过隔离PG17普通serve启停与两类本机进程崩溃接管验证，但不代表完整MVP或真实问答质量已验收。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)。
 
 ## 准备固定依赖与私有目录
 
@@ -37,7 +37,31 @@ npm run build
 
 看到serving后打开输出的本机/app/地址，在浏览器输入api-token文件里的令牌；不要把令牌贴进聊天、URL或Git。脚本只输出令牌**路径**。仅127.0.0.1提供API；PG/Redis只有私有Unix socket，Redis关闭持久化。run核对PG配置hash/有效数据路径、资产/前端/代码与锁文件、实际依赖版本和迁移，不自动升级数据库；默认dense检索+Redis候选缓存，既有无答案质量门禁未因此解除。
 
-四类前台子进程是API、sources worker、imports worker、Redis；PG由该专用根的pg_ctl控制。生命周期锁拒绝同时run/backup。Ctrl-C或SIGTERM先停止业务并等待已有取消/结算，再停Redis/PG，数据保留。PG start/stop关键段会先收束命令再处理信号，收束已知启动窗口。该修复已有确定性模拟与独立静态复核，新版真实异常信号路径尚未独立动态签收，不能据此承诺任意时刻强制终止均无遗留。关终端/强杀不保证清理；如果出现postmaster.pid、旧socket或shutdown_incomplete，不按PID盲杀或删文件，先按自有根确认进程、日志和未完成外部结果。此版没有后台守护或跨进程stop命令。
+四类前台子进程是API、sources worker、imports worker、Redis；PG由该专用根的pg_ctl控制。生命周期锁拒绝同时run/backup。Ctrl-C或SIGTERM先停止业务并等待已有取消/结算，再停Redis/PG，数据保留。隔离PG17.11真实普通run已验证SIGTERM后的有序关闭和PID/socket/端口证据；此验证不覆盖任意强杀时序、所有平台或Worker应用级ready。强杀/掉电仍可能留下进程；若出现postmaster.pid、旧socket或shutdown_incomplete，不删文件、不猜PID。
+
+### 启动器强制中断后的恢复
+
+启动器意外退出后，先确保旧启动器已退出。下一次普通`run`会尝试取得根锁：若仍有运行中的操作则以`stack_is_busy`拒绝；若format-2 manifest仍处于非终态，则将其持久转为`manual_recovery_required`并停止启动，不会自动杀进程。format-1旧manifest没有历史endpoint摘要，程序以`run_endpoint_context_unbound`拒绝自动恢复并保留原清单；不要用当前API端口猜测旧端口。
+
+恢复时按manifest核对每个PID的启动时间、可执行文件和argv摘要；只对全部匹配的登记进程组按sources worker、imports worker、API、Redis顺序发送SIGTERM并等待退出。PG须与manifest PID身份匹配后，才可对该专用根执行`pg_ctl -D "$ROOT/pgdata" stop -m fast -w`。任何身份不匹配、探测不完整或进程无法退出时停止操作，保留现场和数据库依赖；不使用`killall`、不盲杀、不删PID/socket文件。`run-reconcile`只做停后验证与写入SHA绑定回执，不负责停止服务。
+
+核对run-id和当前manifest SHA：
+
+```sh
+.venv/bin/python -I -c 'import sys; from vka_core import local_run_state; m, sha = local_run_state.read_run(sys.argv[1], sys.argv[2]); print(m["state"], sha)' "$ROOT" "$RUN_ID"
+```
+
+确认所有登记进程/组及run目录进程扫描为空、PG已停止、PG/Redis socket不存在且API端口已释放后，将上一步打印的manifest SHA-256赋给`RUN_SHA`，再直接用固定venv Python运行（不要外包一层`uv run`；其wrapper argv可能被run目录安全扫描命中）：
+
+```sh
+.venv/bin/python -I scripts/local_mvp.py run-reconcile \
+  --root "$ROOT" --run-id "$RUN_ID" \
+  --expected-manifest-sha256 "$RUN_SHA" \
+  --confirm-run-id "$RUN_ID" \
+  --output "$ROOT/runs/$RUN_ID/reconcile-receipt.json"
+```
+
+命令失败时保持根处于阻断状态，先根据固定错误码核查对应身份、端口或socket证据；不要手工修改manifest、恢复回执或启动标记。
 
 ## 文本模型配置与外发
 
@@ -125,6 +149,13 @@ npm run build
 普通restore仍要求同版代码/依赖/Web；FORMAT3不接纳旧草稿FORMAT2，不能手工改数字或hash。保留原Git提交、wheel/lockfile、Web、原工作区和停写备份。SQL结构、外部依赖、Python、模型或快照helper变化需要单独迁移方案，不能使用下面的有限入口。run只读校验迁移，不自动升级；源码回退不自动回退数据库，禁止DROP表/清账本实现“降级”。
 
 **0.38.0关系事实迁移限制：** 新版本机运行器的迁移清单新增 `vka_vector/006_persistent_relations.sql`。在0.38.0下只可对一个全新数据根执行`init`。已有0.37.0或更早根在新版`run`中会因迁移清单不匹配而拒绝启动；`upgrade-restore`也会拒绝迁移hash变化。不得通过修改manifest、删除迁移记录、手动运行局部SQL或源码revert绕过。旧根须保留在其原兼容版本。DEV041把跨schema迁移列为后续M1/M9门禁；当前尚无可把旧根数据安全带到0.38.0并验证回滚的交付流程。
+
+## 版本记录
+
+|版本|日期|变更|
+|---|---|---|
+|v1.3.0|2026-11-20|DEV024本机初始化、运行、停写备份及恢复操作手册。|
+|v1.4.0|2026-11-22|补充真实PG17普通启停证据、启动器强制中断后的manual/run-reconcile流程、format-1恢复限制及固定venv调用方式。|
 
 ### 同schema版本转移（DEV029）
 
