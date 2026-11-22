@@ -21,6 +21,9 @@ from vka_core.migration_catalog import (
     _SECTIONS as _CATALOG_SECTIONS,
 )
 from vka_core.migration_catalog import (
+    _canonical_constraint_rows as _normalize_constraint_rows,
+)
+from vka_core.migration_catalog import (
     migration_catalog_objects,
     require_migration_snapshot_transaction,
 )
@@ -67,6 +70,14 @@ def _same_catalog_json(left: Any, right: Any) -> bool:
             _same_catalog_json(before, after) for before, after in zip(left, right)
         )
     return left == right
+
+
+def _snapshot_constraint_rows(rows: list[Any]) -> list[Any]:
+    """Ignore pg_dump's associative CHECK-AND reparse while keeping semantics."""
+    try:
+        return _normalize_constraint_rows(rows)
+    except ValueError:
+        raise ValueError("migration_snapshot_invalid") from None
 
 
 def _valid_identifier(value: Any) -> bool:
@@ -366,7 +377,11 @@ def compare_migration_snapshots(
     target_catalog = target_value["catalog"]["sections"]
     for section in _CATALOG_SECTIONS:
         old, new = source_catalog[section], target_catalog[section]
-        if not _same_catalog_json(old, new):
+        comparable_old, comparable_new = old, new
+        if section == "constraints":
+            comparable_old = _snapshot_constraint_rows(old)
+            comparable_new = _snapshot_constraint_rows(new)
+        if not _same_catalog_json(comparable_old, comparable_new):
 
             def build_catalog_detail(old=old, new=new, section=section):
                 return {

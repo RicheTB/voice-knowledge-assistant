@@ -797,22 +797,35 @@ def _source_validate_postgres(spec, pg_config):
 
 
 @contextmanager
-def source_database(spec, pg_config, *, migration_snapshot=False):
+def source_database(spec, pg_config, *, migration_snapshot=False, stop_while_locked=False):
     """Start only profile-validated PostgreSQL through the PG-only handoff."""
     root = Path(spec["root"])
     _source_validate_postgres(spec, pg_config)
-    attempted = started = False
+    attempted = started = stopped_while_locked = False
     try:
         attempted = True
         with defer_signals():
             _source_command(spec, "-l", str(root / "postgres.log"), "-w", "start")
             started = True
-        with _source_connect(spec, migration_snapshot=migration_snapshot) as conn:
+        conn = _source_connect(spec, migration_snapshot=migration_snapshot)
+        try:
             yield conn
+            if stop_while_locked:
+                # Stop PostgreSQL while the caller's table locks are still held.
+                # Fast shutdown terminates any writer that connected after the
+                # final client check but is waiting behind those locks.
+                with defer_signals():
+                    _source_command(spec, "-m", "fast", "-w", "stop", timeout=90)
+                stopped_while_locked = True
+        finally:
+            # Closing without commit rolls back the snapshot/lock transaction.
+            # In stop_while_locked mode the backend was terminated first.
+            conn.close()
     finally:
         if started or (attempted and (Path(spec["pgdata"]) / "postmaster.pid").exists()):
-            with defer_signals():
-                _source_command(spec, "-m", "fast", "-w", "stop", timeout=90)
+            if not stopped_while_locked:
+                with defer_signals():
+                    _source_command(spec, "-m", "fast", "-w", "stop", timeout=90)
             _source_status_stopped(spec)
             if (Path(spec["pgdata"]) / "postmaster.pid").exists():
                 fail("source_postgres_stop_unverified")
@@ -820,7 +833,7 @@ def source_database(spec, pg_config, *, migration_snapshot=False):
             _source_system_id(spec)
 
 
-def assert_source_runtime_stopped(spec, api_port):
+def assert_source_runtime_stopped(spec, api_port, redis_bin=None):
     """Check the old API endpoint and Redis socket before briefly opening PG."""
     try:
         with socket.socket() as probe:
@@ -845,34 +858,54 @@ def assert_source_runtime_stopped(spec, api_port):
         fail("source_runtime_state_unverified")
     if processes.returncode:
         fail("source_runtime_state_unverified")
+    redis_binary = str(redis_bin or "redis-server")
+    redis_prefixes = tuple(
+        prefix + separator
+        for prefix in (redis_binary, '"' + redis_binary + '"', "'" + redis_binary + "'")
+        for separator in (" ", "\t")
+    )
     for line in processes.stdout.decode(errors="replace").splitlines():
         fields = line.strip().split(None, 1)
         if len(fields) != 2 or fields[0] != str(os.getuid()):
             continue
         command = fields[1]
-        if any(name in command for name in ("vka_api.main", "vka_worker.main")) or (
-            "redis-server" in command and spec["root"] in command
-        ):
+        raw_command = command.lstrip()
+        redis_candidate = raw_command.startswith(redis_prefixes)
+        try:
+            argv = shlex.split(command)
+        except ValueError:
+            # An unreadable command line cannot prove that an owned runtime is
+            # absent. Refuse the source handoff instead of treating it as idle.
+            if redis_candidate or _source_service_command_prefix(command):
+                fail("source_runtime_state_unverified")
+            continue
+        service_module = _source_service_argv(argv)
+        redis_argv0 = bool(argv) and Path(argv[0]).name == "redis-server"
+        redis_raw_argv0 = raw_command.startswith(redis_prefixes)
+        owned_redis = (redis_argv0 or redis_raw_argv0) and spec["root"] in command
+        if service_module or owned_redis:
             fail("source_runtime_not_stopped")
 
 
-def _source_preflight_snapshot(conn, expected_system_id, *, read_only=True):
+def _source_preflight_snapshot(
+    conn,
+    expected_system_id,
+    *,
+    read_only=True,
+    allowed_client_pids=(),
+):
     from vka_core.embedding_eval import PROFILE
     from vka_core.recovery_audit import _ledger_checks, capture
     from vka_core.schema_upgrade import verify_source_database
 
-    transaction_mode = ", READ ONLY" if read_only else ", READ WRITE"
-    conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ" + transaction_mode)
+    access = "READ ONLY" if read_only else "READ WRITE"
+    conn.execute(f"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, {access}")
     actual_system_id = str(
         conn.execute("SELECT system_identifier FROM pg_control_system()").fetchone()[0]
     )
     if actual_system_id != expected_system_id:
         fail("source_database_identity_mismatch")
-    client_query = (
-        "SELECT count(*) FROM pg_stat_activity "
-        "WHERE pid<>pg_backend_pid() AND backend_type='client backend'"
-    )
-    if conn.execute(client_query).fetchone()[0]:
+    if _source_database_client_count(conn, allowed_client_pids):
         fail("source_database_clients_present")
     profile = verify_source_database(conn)
     removals = conn.execute(
@@ -936,9 +969,21 @@ def _source_preflight_snapshot(conn, expected_system_id, *, read_only=True):
         row["state"] in ("unknown", "dispatching") for row in projection["tables"]["operations"]
     ):
         fail("source_billing_operation_unresolved")
-    if conn.execute(client_query).fetchone()[0]:
+    if _source_database_client_count(conn, allowed_client_pids):
         fail("source_database_clients_present")
     return profile, projection
+
+
+def _source_database_client_count(conn, allowed_client_pids=()):
+    allowed = tuple(sorted(set(allowed_client_pids)))
+    if any(type(pid) is not int or pid <= 0 for pid in allowed):
+        fail("source_database_clients_present")
+    return conn.execute(
+        "SELECT count(*) FROM pg_stat_activity "
+        "WHERE pid<>pg_backend_pid() AND backend_type='client backend' "
+        "AND NOT (pid=ANY(%s::integer[]))",
+        (list(allowed),),
+    ).fetchone()[0]
 
 
 _SOURCE_REMOVAL_COLUMNS = (
@@ -1151,7 +1196,7 @@ def inspect_source(args):
         except ValueError as exc:
             fail(str(exc))
         pg_config = old_config["pg_config"]
-        assert_source_runtime_stopped(spec, old_config["api_port"])
+        assert_source_runtime_stopped(spec, old_config["api_port"], old_config["redis_bin"])
         with source_database(spec, pg_config) as conn:
             profile_result, projection = _source_preflight_snapshot(conn, spec["system_id"])
         current_root = root.stat()
@@ -1387,7 +1432,7 @@ def prepare_source_cleanup(args):
             root
         )
         manifest_created_at = _validate_source_backup_inputs(inputs, source_identity)
-        assert_source_runtime_stopped(spec, old_config["api_port"])
+        assert_source_runtime_stopped(spec, old_config["api_port"], old_config["redis_bin"])
         with source_database(spec, old_config["pg_config"]) as conn:
             _source_preflight_snapshot(conn, spec["system_id"], read_only=True)
             instance_id, purge_records = _source_privacy_records(conn)
@@ -1473,16 +1518,32 @@ def inspect_source_bind_backup(args):
         )
         manifest_created_at = _validate_source_backup_inputs(inputs, source_identity)
 
-        assert_source_runtime_stopped(spec, old_config["api_port"])
-        with source_database(spec, old_config["pg_config"]) as conn:
-            _, recovery_projection = _source_preflight_snapshot(
-                conn, spec["system_id"], read_only=False
+        assert_source_runtime_stopped(spec, old_config["api_port"], old_config["redis_bin"])
+        with source_database(
+            spec, old_config["pg_config"], stop_while_locked=True
+        ) as lock_conn:
+            # The guard transaction stays READ COMMITTED while it resolves and
+            # acquires all locks. Later statements on this same connection see
+            # commits that completed while lock acquisition waited. Once the
+            # locks are held, table, sequence, and catalog state cannot drift.
+            lock_conn.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ WRITE")
+            _lock_source_backup_tables(lock_conn, inputs["manifest"]["inventory"])
+            lock_backend_pid = lock_conn.execute("SELECT pg_backend_pid()").fetchone()[0]
+            with psycopg.connect(
+                make_conninfo(lock_conn.info.dsn, options=_MIGRATION_CONNECT_OPTIONS)
+            ) as recovery_conn:
+                _, recovery_projection = _source_preflight_snapshot(
+                    recovery_conn,
+                    spec["system_id"],
+                    allowed_client_pids=(lock_backend_pid,),
+                )
+            current_inventory = inventory(
+                lock_conn, lock=False, catalog_state_locked=True
             )
-            current_inventory = inventory(conn, lock=True)
             if current_inventory != inputs["manifest"]["inventory"]:
                 fail("source_removals_projection_mismatch")
-            source_removal_rows = _source_removal_rows(conn)
-            instance_id, purge_records = _source_privacy_records(conn)
+            source_removal_rows = _source_removal_rows(lock_conn)
+            instance_id, purge_records = _source_privacy_records(lock_conn)
             bindings = {
                 "instance_id": instance_id,
                 "source_system_id": spec["system_id"],
@@ -1497,7 +1558,9 @@ def inspect_source_bind_backup(args):
             prep_bindings = {
                 "source": source_identity,
                 "profile_sha256": inputs["profile_sha256"],
-                "preflight_report_sha256": hashlib.sha256(inputs["preflight_bytes"]).hexdigest(),
+                "preflight_report_sha256": hashlib.sha256(
+                    inputs["preflight_bytes"]
+                ).hexdigest(),
                 "backup_manifest_sha256": inputs["manifest_sha256"],
                 "backup_dump_sha256": inputs["dump_digest"]["sha256"],
             }
@@ -1537,11 +1600,7 @@ def inspect_source_bind_backup(args):
                     "topic_count": validated_cleanup["topic_count"],
                     "copy_count": validated_cleanup["copy_count"],
                 }
-            other_clients = conn.execute(
-                "SELECT count(*) FROM pg_stat_activity "
-                "WHERE pid<>pg_backend_pid() AND backend_type='client backend'"
-            ).fetchone()[0]
-            if other_clients:
+            if _source_database_client_count(lock_conn):
                 fail("source_database_clients_present")
 
         _validate_source_unchanged(
@@ -1605,15 +1664,15 @@ def verify_migrations(conn):
     return result
 
 
-def schema_state(conn):
+def schema_state(conn, *, catalog_state_locked=False):
     path = Path(__file__).with_name("pg_snapshot.py")
     spec = importlib.util.spec_from_file_location("vka_operator_snapshot", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.snapshot_catalog(conn)
+    return module.snapshot_catalog(conn, catalog_state_locked=catalog_state_locked)
 
 
-def inventory(conn, *, lock=False):
+def inventory(conn, *, lock=False, catalog_state_locked=False):
     present = conn.execute(
         "SELECT nspname FROM pg_namespace WHERE left(nspname,4)='vka_' ORDER BY nspname"
     ).fetchall()
@@ -1658,8 +1717,129 @@ def inventory(conn, *, lock=False):
             sql.SQL("SELECT last_value,is_called FROM {}").format(sql.Identifier(schema, name))
         ).fetchone()
         result[schema + "." + name] = {"sequence": list(state)}
-    result["__catalog__"] = schema_state(conn)
+    result["__catalog__"] = schema_state(conn, catalog_state_locked=catalog_state_locked)
     return result
+
+
+def _lock_source_backup_tables(conn, manifest_inventory):
+    """Freeze source rows, sequence values, and DDL before binding a backup."""
+    if type(manifest_inventory) is not dict or len(manifest_inventory) > 10_000:
+        fail("source_backup_manifest_rejected")
+    tables = []
+    sequences = []
+    for identity, item in manifest_inventory.items():
+        if identity == "__catalog__":
+            continue
+        if type(identity) is not str or type(item) is not dict:
+            fail("source_backup_manifest_rejected")
+        schema, separator, name = identity.partition(".")
+        if (
+            not separator
+            or schema not in SCHEMAS
+            or not name
+            or "\x00" in name
+            or _utf8_name_too_long(name)
+        ):
+            fail("source_backup_manifest_rejected")
+        if set(item) == {"rows", "sha256"}:
+            if type(item["rows"]) is not int or item["rows"] < 0 or not _valid_sha256(
+                item["sha256"]
+            ):
+                fail("source_backup_manifest_rejected")
+            tables.append((schema, name))
+        elif set(item) == {"sequence"}:
+            state = item["sequence"]
+            if (
+                type(state) is not list
+                or len(state) != 2
+                or type(state[0]) is not int
+                or type(state[1]) is not bool
+            ):
+                fail("source_backup_manifest_rejected")
+            sequences.append((schema, name))
+        else:
+            fail("source_backup_manifest_rejected")
+    if not tables or len(tables) + len(sequences) > 10_000:
+        fail("source_backup_manifest_rejected")
+
+    # SHARE locks on every pg_catalog base table prevent objects from being
+    # created or altered while the profile/catalog inventory is captured.
+    # Lock project tables in the same statement before the catalogs, matching
+    # normal DDL's object-then-catalog lock order.
+    catalog_tables = _source_catalog_lock_relations(conn)
+    if not catalog_tables:
+        fail("source_backup_catalog_lock_failed")
+    lockables = [
+        sql.Identifier(schema, name) for schema, name in tables
+    ] + [sql.Identifier("pg_catalog", row[0]) for row in catalog_tables]
+    conn.execute(
+        sql.SQL("LOCK TABLE {} IN SHARE MODE").format(sql.SQL(",").join(lockables))
+    )
+
+    # PostgreSQL does not support LOCK TABLE on sequences. Lock each sequence
+    # through ALTER SEQUENCE with its unchanged cache setting. pg_sequence is
+    # already SHARE-locked, so the setting cannot drift between reading it and
+    # acquiring the sequence's AccessExclusive lock. source_database() always
+    # rolls this transaction back by closing it without commit.
+    for schema, name in sequences:
+        cache_row = conn.execute(
+            "SELECT seqcache FROM pg_catalog.pg_sequence WHERE seqrelid=to_regclass(%s)",
+            (sql.Identifier(schema, name).as_string(conn),),
+        ).fetchone()
+        if cache_row is None or type(cache_row[0]) is not int or cache_row[0] < 1:
+            fail("source_backup_sequence_lock_failed")
+        conn.execute(
+            sql.SQL("ALTER SEQUENCE {}.{} CACHE {}").format(
+                sql.Identifier(schema), sql.Identifier(name), sql.Literal(cache_row[0])
+            )
+        )
+    return len(tables) + len(sequences) + len(catalog_tables)
+
+
+def _source_service_argv(argv):
+    if not argv or re.fullmatch(r"python(?:\d+(?:\.\d+)*)?", Path(argv[0]).name) is None:
+        return False
+    index = 1
+    while index < len(argv):
+        value = argv[index]
+        if value == "-m":
+            return index + 1 < len(argv) and argv[index + 1] in {
+                "vka_api.main",
+                "vka_worker.main",
+            }
+        if value in {"-X", "-W"}:
+            index += 2
+            continue
+        if value.startswith("-") and value != "-":
+            index += 1
+            continue
+        # The first non-option is a script or stdin; later arguments are data.
+        break
+    return False
+
+
+def _source_catalog_lock_relations(conn):
+    return conn.execute(
+        "SELECT c.relname FROM pg_catalog.pg_class c "
+        "JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace "
+        "WHERE n.nspname='pg_catalog' AND c.relkind IN ('r','p') "
+        "ORDER BY c.relname"
+    ).fetchall()
+
+
+def _source_service_command_prefix(command):
+    return re.match(
+        r"^(?:\S*/)?python(?:\d+(?:\.\d+)*)?(?:\s+(?:-I|-B|-u))*\s+-m\s+"
+        r"vka_(?:api|worker)\.main(?:\s|$)",
+        command,
+    ) is not None
+
+
+def _utf8_name_too_long(value):
+    try:
+        return len(value.encode("utf-8")) > 63
+    except UnicodeEncodeError:
+        return True
 
 
 def validate_inputs(c, *, model=True):
@@ -2319,8 +2499,58 @@ def _migration_target_config(args, manifest):
         values["api_port"] = args.api_port
     if type(values["api_port"]) is not int or not 1024 <= values["api_port"] <= 65535:
         fail("invalid_port")
-    validate_inputs(values, model=True)
+    # A schema-only restore must not load or require the local embedding model.
+    # The held target cannot serve requests until explicitly activated; model
+    # availability is checked by the normal runtime path before service use.
+    validate_inputs(values, model=False)
     return values
+
+
+def _migration_bound_model_manifest_sha256(target_root, receipt):
+    path = Path(target_root) / "migration-pre-restore-comparison.json"
+    try:
+        raw = read_private(path, limit=40 * 1024**2)
+        report = parse_json(raw)
+    except Exception:
+        fail("migration_model_assets_unavailable")
+    if (
+        hashlib.sha256(raw).hexdigest() != receipt["comparison_report_sha256"]
+        or type(report) is not dict
+        or report.get("format") != "vka-migration-pre-restore-comparison-v1"
+        or report.get("status") != "match"
+        or report.get("binding_sha256") != receipt["backup_binding_sha256"]
+        or not _valid_sha256(report.get("model_assets_manifest_sha256"))
+    ):
+        fail("migration_model_assets_unavailable")
+    return report["model_assets_manifest_sha256"]
+
+
+def _validate_migration_activation_assets(target_config, receipt):
+    """Verify the restore-bound, fixed model manifest before irreversible activation."""
+    try:
+        from vka_core.embedding_eval import ASSETS_SHA256
+        from vka_core.model_assets import AssetManifest, verify_assets
+        from vka_core.retrieval_eval import read_json
+
+        expected_sha256 = _migration_bound_model_manifest_sha256(
+            target_config["root"], receipt
+        )
+        manifest_value, manifest_bytes = read_json(Path(target_config["assets"]))
+        manifest_sha256 = hashlib.sha256(manifest_bytes).hexdigest()
+        if (
+            manifest_sha256 != expected_sha256
+            or manifest_sha256 != ASSETS_SHA256
+        ):
+            fail("migration_model_assets_unavailable")
+        verify_assets(
+            Path(target_config["model_root"]),
+            AssetManifest.model_validate(manifest_value),
+        )
+        import numpy  # noqa: F401
+        import onnxruntime  # noqa: F401
+        import tokenizers  # noqa: F401
+    except Exception:
+        fail("migration_model_assets_unavailable")
 
 
 def _copy_migration_dump(source, destination, expected):
@@ -2375,6 +2605,26 @@ def _migration_hmac(value, key, domain):
     digest.update(len(raw).to_bytes(8, "big"))
     digest.update(raw)
     return digest.hexdigest()
+
+
+def _migration_privacy_safe_differences(differences, privacy_key):
+    safe = []
+    for difference in differences:
+        item = dict(difference)
+        for digest_key in ("source_sha256", "target_sha256"):
+            raw_digest = item.pop(digest_key, None)
+            output_key = digest_key.replace("sha256", "hmac_sha256")
+            item[output_key] = (
+                _migration_hmac(
+                    raw_digest,
+                    privacy_key,
+                    b"vka-migration-difference-value-v1\0",
+                )
+                if raw_digest is not None
+                else None
+            )
+        safe.append(item)
+    return safe
 
 
 def _migration_client_count(conn):
@@ -2886,8 +3136,12 @@ def _migration_postgres_servers(source_spec, source_config, target_spec, target_
     source_root, target_root = Path(source_spec["root"]), Path(target_config["root"])
     _source_validate_postgres(source_spec, source_config["pg_config"])
     _source_validate_postgres(target_spec, target_config["pg_config"])
-    assert_source_runtime_stopped(source_spec, source_config["api_port"])
-    assert_source_runtime_stopped(target_spec, target_config["api_port"])
+    assert_source_runtime_stopped(
+        source_spec, source_config["api_port"], source_config["redis_bin"]
+    )
+    assert_source_runtime_stopped(
+        target_spec, target_config["api_port"], target_config["redis_bin"]
+    )
     source_started = target_started = False
     try:
         with defer_signals():
@@ -3533,6 +3787,9 @@ def migrate_sql006(args):
                         )
                         source_conn.rollback()
                         target_conn.rollback()
+                        target_conn.execute(
+                            "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+                        )
                         facts_report = verify_migration_relation_facts(target_conn)
                         target_conn.rollback()
                         marker_after = _migration_admission_marker(source_root, admission)
@@ -3892,7 +4149,7 @@ def _migration_root_database(root, config_value, expected_system_id, *, final_ad
     _source_status_stopped(spec)
     _source_socket_clean(spec)
     _source_validate_postgres(spec, config_value["pg_config"])
-    assert_source_runtime_stopped(spec, config_value["api_port"])
+    assert_source_runtime_stopped(spec, config_value["api_port"], config_value["redis_bin"])
     started = False
     connection = None
     try:
@@ -4592,7 +4849,9 @@ def _run_activation_step_four(root, receipt, digest):
         receipt["target_system_id"],
         final_admission=True,
     ) as (_conn, initial_admission):
-        if type(initial_admission) is not bool:
+        if type(initial_admission) is not bool or (
+            current_config_sha == held_config_sha and initial_admission is not False
+        ):
             _activation_manual_recovery(root, receipt, digest)
         if current_config_sha == held_config_sha:
             target_config["restore_hold"] = False
@@ -4791,6 +5050,7 @@ def migrate_activate(args):
             ):
                 fail("migration_activation_billing_changed")
             _assert_activation_report_billing(report, projection)
+            _validate_migration_activation_assets(target_config, receipt)
             upgraded = dict(
                 receipt,
                 format=2,
@@ -4821,6 +5081,8 @@ def migrate_activate(args):
                     "receipt_sha256": digest,
                     "activation_report_sha256": report_file_sha,
                 }
+            target_config = _activation_target_config(target_root, receipt, digest)
+            _validate_migration_activation_assets(target_config, receipt)
         else:
             fail("migration_phase_rejected")
 
@@ -5091,7 +5353,9 @@ def migrate_restore(args):
                 binding_raw,
                 args.expected_binding_sha256,
             )
-            assert_source_runtime_stopped(source_spec, source_config["api_port"])
+            assert_source_runtime_stopped(
+                source_spec, source_config["api_port"], source_config["redis_bin"]
+            )
             if {path.name for path in root.iterdir()} != {"lifecycle.lock"}:
                 fail("migration_target_reservation_changed")
 
@@ -5222,11 +5486,12 @@ def migrate_restore(args):
                                 snapshot_comparison = compare_migration_snapshots(
                                     source_snapshot, target_snapshot
                                 )
+                                snapshot_matches = snapshot_comparison["status"] == "exact_match"
                                 source_conn.rollback()
                                 target_conn.rollback()
                                 row_comparison = None
                                 row_comparison_error = None
-                                if snapshot_comparison["status"] == "match":
+                                if snapshot_matches:
                                     try:
                                         row_comparison = compare_migration_rows(
                                             source_conn, target_conn
@@ -5244,7 +5509,7 @@ def migrate_restore(args):
                         "format": "vka-migration-pre-restore-comparison-v1",
                         "status": (
                             "match"
-                            if snapshot_comparison["status"] == "match"
+                            if snapshot_matches
                             and row_comparison is not None
                             and row_comparison["status"] == "match"
                             else "mismatch"
@@ -5266,14 +5531,20 @@ def migrate_restore(args):
                             b"vka-migration-inventory-v1\0",
                         ),
                         "snapshot_comparison": {
-                            "status": snapshot_comparison["status"],
+                            "status": "match" if snapshot_matches else "mismatch",
                             "difference_count": snapshot_comparison["difference_count"],
-                            "truncated": snapshot_comparison["truncated"],
+                            "truncated": snapshot_comparison["differences_truncated"],
+                            "differences": _migration_privacy_safe_differences(
+                                snapshot_comparison["differences"], privacy_key
+                            ),
                         },
                         "snapshot_difference_count": snapshot_comparison["difference_count"],
                         "row_comparison": row_comparison,
                         "row_comparison_error": row_comparison_error,
                         "binding_sha256": binding_sha256,
+                        "model_assets_manifest_sha256": target_config[
+                            "prerequisites"
+                        ]["assets"]["sha256"],
                     }
                     report_path = root / "migration-pre-restore-comparison.json"
                     _write_private_report(report_path, comparison_report, limit=40 * 1024**2)
@@ -5290,7 +5561,7 @@ def migrate_restore(args):
                         root, receipt, receipt_sha256
                     )
                     target_config[MIGRATION_CONFIG_KEY] = receipt_sha256
-                    if snapshot_comparison["status"] != "match":
+                    if not snapshot_matches:
                         fail("migration_pre_restore_snapshot_mismatch")
                     if row_comparison is None or row_comparison["status"] != "match":
                         fail("migration_pre_restore_row_mismatch")

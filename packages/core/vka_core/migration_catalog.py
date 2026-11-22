@@ -42,6 +42,163 @@ _MAX_PROJECTION_BYTES = 64 * 1024**2
 _MAX_ROW_BYTES = 64 * 1024**2
 
 
+def _word_at(text: str, index: int, word: str) -> bool:
+    end = index + len(word)
+    return (
+        text[index:end].upper() == word
+        and (index == 0 or not (text[index - 1].isalnum() or text[index - 1] in "_$"))
+        and (end == len(text) or not (text[end].isalnum() or text[end] in "_$"))
+    )
+
+
+def _split_boolean(text: str, keyword: str) -> list[str]:
+    """Split a CHECK expression at top-level boolean operators only."""
+    parts, start = [], 0
+    depth = 0
+    case_depth = 0
+    between_pending = 0
+    index = 0
+    while index < len(text):
+        char = text[index]
+        if char in "'\"":
+            quote = char
+            index += 1
+            while index < len(text):
+                if text[index] == "\\" and index + 1 < len(text):
+                    index += 2
+                elif text[index] == quote:
+                    if index + 1 < len(text) and text[index + 1] == quote:
+                        index += 2
+                    else:
+                        index += 1
+                        break
+                else:
+                    index += 1
+            continue
+        if char == "$":
+            delimiter_end = text.find("$", index + 1)
+            if delimiter_end >= 0:
+                tag = text[index : delimiter_end + 1]
+                if all(ch.isalnum() or ch == "_" for ch in tag[1:-1]):
+                    close = text.find(tag, delimiter_end + 1)
+                    if close < 0:
+                        raise ValueError("migration_snapshot_invalid")
+                    index = close + len(tag)
+                    continue
+        if char == "(":
+            depth += 1
+            index += 1
+            continue
+        if char == ")":
+            depth -= 1
+            if depth < 0:
+                raise ValueError("migration_snapshot_invalid")
+            index += 1
+            continue
+        if char.isalpha() or char == "_":
+            end = index + 1
+            while end < len(text) and (text[end].isalnum() or text[end] in "_$"):
+                end += 1
+            word = text[index:end].upper()
+            if word == "CASE":
+                case_depth += 1
+            elif word == "END" and case_depth:
+                case_depth -= 1
+            elif depth == 0 and case_depth == 0 and word == "BETWEEN":
+                between_pending += 1
+            elif depth == 0 and case_depth == 0 and word == keyword:
+                if word == "AND" and between_pending:
+                    between_pending -= 1
+                else:
+                    parts.append(text[start:index].strip())
+                    start = end
+            index = end
+            continue
+        index += 1
+    if depth != 0 or case_depth != 0:
+        raise ValueError("migration_snapshot_invalid")
+    if not parts:
+        return [text.strip()]
+    parts.append(text[start:].strip())
+    if any(not part for part in parts):
+        raise ValueError("migration_snapshot_invalid")
+    return parts
+
+
+def _outer_parentheses(text: str) -> bool:
+    if len(text) < 2 or text[0] != "(":
+        return False
+    depth = 0
+    index = 0
+    while index < len(text):
+        char = text[index]
+        if char in "'\"":
+            quote = char
+            index += 1
+            while index < len(text):
+                if text[index] == "\\" and index + 1 < len(text):
+                    index += 2
+                elif text[index] == quote:
+                    if index + 1 < len(text) and text[index + 1] == quote:
+                        index += 2
+                    else:
+                        index += 1
+                        break
+                else:
+                    index += 1
+            continue
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0 and index != len(text) - 1:
+                return False
+            if depth < 0:
+                return False
+        index += 1
+    return depth == 0
+
+
+def canonical_check_expression(expression: str) -> list[Any]:
+    """Canonicalize CHECK boolean grouping while preserving OR/NOT semantics.
+
+    PostgreSQL's pg_dump round trip may flatten associative AND nodes in the
+    stored expression tree. This read-only normalizer flattens only AND nodes;
+    it retains operand order, OR grouping, NOT, quoted text, CASE bodies and
+    BETWEEN's internal AND. Other expression syntax remains an opaque atom.
+    """
+    if type(expression) is not str or not expression.strip():
+        raise ValueError("migration_catalog_constraint_invalid")
+    # The hand-written lexer deliberately does not interpret quoted identifiers
+    # or escaped strings. Preserve them byte-for-byte instead of risking a
+    # false semantic match; fixed-profile constraints needing normalization use
+    # plain identifiers and numeric/boolean literals.
+    if '"' in expression or "\\" in expression:
+        return ["RAW", expression]
+
+    def normalize(value: str, depth: int = 0) -> list[Any]:
+        if depth > 128:
+            raise ValueError("migration_catalog_constraint_limit")
+        value = value.strip()
+        while _outer_parentheses(value):
+            value = value[1:-1].strip()
+        disjunction = _split_boolean(value, "OR")
+        if len(disjunction) > 1:
+            return ["OR", *(normalize(part, depth + 1) for part in disjunction)]
+        conjunction = _split_boolean(value, "AND")
+        if len(conjunction) > 1:
+            children = []
+            for part in conjunction:
+                child = normalize(part, depth + 1)
+                children.extend(child[1:] if child[0] == "AND" else [child])
+            return ["AND", *children]
+        if _word_at(value, 0, "NOT"):
+            return ["NOT", normalize(value[len("NOT") :], depth + 1)]
+        return ["EXPR", value]
+
+    return normalize(expression)
+
+
 def _function_reference(oid_expression: str) -> str:
     """Build a name-tuple projection for a function OID, never regproc text."""
     return f"""
@@ -382,6 +539,25 @@ def _canonical_row(row: Sequence[Any]) -> tuple[bytes, list[Any]]:
         allow_nan=False,
     ).encode("utf-8")
     return encoded, values
+
+
+def _canonical_constraint_rows(rows: list[Any]) -> list[Any]:
+    """Normalize CHECK AND grouping and sort rows for semantic comparison."""
+    normalized = []
+    for row in rows:
+        if type(row) is not list or len(row) != 17:
+            raise ValueError("migration_catalog_constraint_invalid")
+        value = list(row)
+        if value[3] == "c":
+            expression = value[16]
+            try:
+                canonical = canonical_check_expression(expression)
+            except ValueError:
+                raise ValueError("migration_catalog_constraint_invalid") from None
+            value[15] = ["CHECK", canonical]
+            value[16] = canonical
+        normalized.append(value)
+    return sorted(normalized, key=lambda row: _canonical_row(row)[0])
 
 
 def _select_rows(cursor: Any, query: str) -> list[Sequence[Any]]:

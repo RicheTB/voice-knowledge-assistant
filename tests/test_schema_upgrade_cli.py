@@ -309,6 +309,91 @@ def test_source_runtime_probe_rejects_live_api_or_worker(monkeypatch, tmp_path, 
         local.assert_source_runtime_stopped(spec, 8000)
 
 
+def test_source_runtime_probe_refuses_unparseable_owned_process_list(monkeypatch, tmp_path):
+    class ProbeSocket:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def bind(self, address):
+            pass
+
+    monkeypatch.setattr(local.socket, "socket", ProbeSocket)
+    monkeypatch.setattr(local, "_source_socket_clean", lambda spec: None)
+    malformed = f"{os.getuid()} python -m vka_api.main -c 'unterminated quote\n"
+    monkeypatch.setattr(
+        local.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=0, stdout=malformed.encode(), stderr=b""
+        ),
+    )
+
+    with pytest.raises(local.LocalError, match="source_runtime_state_unverified"):
+        local.assert_source_runtime_stopped({"root": str(tmp_path / "source")}, 8000)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "python -c 'print(\"vka_api.main O'Brien\")",
+        "notpython -m vka_api.main -c 'unterminated quote",
+    ],
+)
+def test_source_runtime_probe_ignores_unrelated_unparseable_process(
+    monkeypatch, tmp_path, command
+):
+    class ProbeSocket:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def bind(self, address):
+            pass
+
+    monkeypatch.setattr(local.socket, "socket", ProbeSocket)
+    monkeypatch.setattr(local, "_source_socket_clean", lambda spec: None)
+    unrelated = f"{os.getuid()} {command}\n"
+    monkeypatch.setattr(
+        local.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=0, stdout=unrelated.encode(), stderr=b""
+        ),
+    )
+
+    local.assert_source_runtime_stopped({"root": str(tmp_path / "source")}, 8000)
+
+
+def test_source_runtime_probe_ignores_service_text_after_script_arguments(monkeypatch, tmp_path):
+    class ProbeSocket:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def bind(self, address):
+            pass
+
+    monkeypatch.setattr(local.socket, "socket", ProbeSocket)
+    monkeypatch.setattr(local, "_source_socket_clean", lambda spec: None)
+    command = "python worker.py -- -m vka_api.main"
+    monkeypatch.setattr(
+        local.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=0, stdout=f"{os.getuid()} {command}\n".encode(), stderr=b""
+        ),
+    )
+
+    local.assert_source_runtime_stopped({"root": str(tmp_path / "source")}, 8000)
+
+
 def test_inspect_source_cli_requires_explicit_preflight_flag():
     with pytest.raises(SystemExit):
         local.main(
@@ -316,7 +401,7 @@ def test_inspect_source_cli_requires_explicit_preflight_flag():
         )
 
 
-def test_source_preflight_snapshot_requests_explicit_read_write_for_legacy_catalog(monkeypatch):
+def test_source_preflight_snapshot_uses_read_only_repeatable_read(monkeypatch):
     monkeypatch.setattr(
         schema_upgrade,
         "verify_source_database",
@@ -333,11 +418,44 @@ def test_source_preflight_snapshot_requests_explicit_read_write_for_legacy_catal
     )
     monkeypatch.setattr(recovery_audit, "_ledger_checks", lambda tables: [])
     connection = _Connection(clients=(0, 0))
-    local._source_preflight_snapshot(connection, "123456789", read_only=False)
+    local._source_preflight_snapshot(connection, "123456789", read_only=True)
 
     assert connection.statements[0][0] == (
-        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ WRITE"
+        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
     )
+
+
+def test_migration_comparison_detail_hashes_are_keyed_before_persistence():
+    details = [
+        {
+            "kind": "table",
+            "schema": "vka_chat",
+            "name": "messages",
+            "source_sha256": "a" * 64,
+            "target_sha256": None,
+            "source_rows": 1,
+            "target_rows": 0,
+        }
+    ]
+    key = b"synthetic migration privacy key"
+
+    safe = local._migration_privacy_safe_differences(details, key)
+
+    assert safe == [
+        {
+            "kind": "table",
+            "schema": "vka_chat",
+            "name": "messages",
+            "source_hmac_sha256": local._migration_hmac(
+                "a" * 64, key, b"vka-migration-difference-value-v1\0"
+            ),
+            "target_hmac_sha256": None,
+            "source_rows": 1,
+            "target_rows": 0,
+        }
+    ]
+    assert "source_sha256" not in safe[0]
+    assert "target_sha256" not in safe[0]
 
 
 def test_b3_timestamp_order_rejects_equal_and_accepts_later():
@@ -502,9 +620,10 @@ def test_bind_backup_revalidates_prep_projection_and_emits_binding(tmp_path, mon
     for path in paths:
         path.touch(mode=0o600)
     manifest_inventory = {
-        "synthetic": {"rows": 0, "sha256": "a" * 64},
+        "vka_vector.synthetic": {"rows": 0, "sha256": "a" * 64},
         "__catalog__": {"sha256": "f" * 64},
     }
+    binding_events = []
     inputs = {
         "paths": paths,
         "preflight_bytes": b"preflight",
@@ -540,13 +659,25 @@ def test_bind_backup_revalidates_prep_projection_and_emits_binding(tmp_path, mon
     monkeypatch.setattr(local, "_validate_source_unchanged", lambda *args: None)
     monkeypatch.setattr(
         local,
+        "_lock_source_backup_tables",
+        lambda conn, inventory: binding_events.append("locks"),
+    )
+    monkeypatch.setattr(
+        local,
         "_source_preflight_snapshot",
-        lambda conn, system_id, read_only: (None, {"sha256": "e" * 64}),
+        lambda conn, system_id, **kwargs: (
+            binding_events.append("snapshot") or (None, {"sha256": "e" * 64})
+        ),
     )
     monkeypatch.setattr(
         local,
         "inventory",
-        lambda conn, lock: manifest_inventory if lock else pytest.fail("inventory lock required"),
+        lambda conn, lock, catalog_state_locked=False: (
+            binding_events.append("inventory")
+            or manifest_inventory
+            if not lock and catalog_state_locked
+            else pytest.fail("locks must be acquired before snapshot")
+        ),
     )
     monkeypatch.setattr(local, "_source_removal_rows", lambda conn: [])
     monkeypatch.setattr(
@@ -555,16 +686,41 @@ def test_bind_backup_revalidates_prep_projection_and_emits_binding(tmp_path, mon
         lambda conn: ("123e4567-e89b-12d3-a456-426614174000", []),
     )
 
-    @contextlib.contextmanager
-    def source_database(ignored_spec, ignored_config):
-        class Connection:
-            def execute(self, statement):
-                assert "pg_stat_activity" in statement
-                return SimpleNamespace(fetchone=lambda: (0,))
+    binding_connections = []
 
-        yield Connection()
+    @contextlib.contextmanager
+    def source_database(ignored_spec, ignored_config, *, stop_while_locked=False):
+        assert stop_while_locked is True
+        class Connection:
+            info = SimpleNamespace(dsn="synthetic-source-dsn")
+
+            def execute(self, statement, params=None):
+                if "SET TRANSACTION" in statement:
+                    event = "transaction"
+                    value = 0
+                elif "SELECT pg_backend_pid()" in statement:
+                    event = "pid"
+                    value = 123
+                else:
+                    event = "clients"
+                    value = 0
+                binding_events.append(event)
+                return SimpleNamespace(fetchone=lambda: (value,))
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        lock_connection = Connection()
+        binding_connections.append(Connection())
+        yield lock_connection
+        binding_events.append("stop_while_locked")
 
     monkeypatch.setattr(local, "source_database", source_database)
+    monkeypatch.setattr(local, "make_conninfo", lambda dsn, **kwargs: dsn)
+    monkeypatch.setattr(local.psycopg, "connect", lambda dsn: binding_connections[0])
     prep_report = {
         "format": "vka-privacy-cleanup-prep-v1",
         "status": "privacy_cleanup_prepared",
@@ -604,3 +760,7 @@ def test_bind_backup_revalidates_prep_projection_and_emits_binding(tmp_path, mon
         "topic_count": 0,
     }
     assert report["backup_cleanup"]["status"] == "not_required"
+    assert binding_events.index("transaction") < binding_events.index("locks")
+    assert binding_events.index("locks") < binding_events.index("snapshot")
+    assert binding_events.index("snapshot") < binding_events.index("inventory")
+    assert binding_events.index("clients") < binding_events.index("stop_while_locked")

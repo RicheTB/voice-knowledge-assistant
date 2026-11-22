@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import json
 import os
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -620,6 +621,38 @@ def test_step_four_config_drift_persists_manual_recovery_marker(roots):
     assert persisted[local.MIGRATION_CONFIG_KEY] == recovered_digest
     with pytest.raises(local.LocalError, match="migration_root_not_activated"):
         local.config(target)
+
+
+def test_step_four_rejects_open_database_while_target_config_is_held(roots, monkeypatch):
+    source, target = roots
+    local.write_new(
+        source / "local.json", _root_config(source, "7412345678901234567", restore_hold=True)
+    )
+    digest = _activated_receipt(
+        target,
+        _receipt(source, target),
+        finish_activation=False,
+        stop_before_step_four=True,
+    )
+    target_config = _root_config(target, "8412345678901234567", restore_hold=True)
+    target_config[local.MIGRATION_CONFIG_KEY] = digest
+    local.write_new(target / "local.json", target_config)
+    pending, digest = migration_receipt.read_receipt(target)
+    monkeypatch.setattr(
+        local,
+        "_migration_root_database",
+        lambda *_args, **_kwargs: nullcontext((None, True)),
+    )
+
+    with pytest.raises(local.LocalError, match="migration_activation_recovery_required"):
+        local._run_activation_step_four(target, pending, digest)
+
+    recovered, recovered_digest = migration_receipt.read_receipt(target)
+    config = json.loads((target / "local.json").read_text())
+    assert recovered["manual_recovery_required"] is True
+    assert recovered["activation_steps"]["target_restore_hold_cleared"] is False
+    assert config["restore_hold"] is True
+    assert config[local.MIGRATION_CONFIG_KEY] == recovered_digest
 
 
 @pytest.mark.parametrize("invalid_restore_hold", [None, 0])

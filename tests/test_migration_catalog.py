@@ -414,3 +414,39 @@ def test_rows_are_compact_utf8_json_serializable_arrays():
     assert "\\u77" not in serialized
     assert "[null]" in serialized
     assert serialized.encode("utf-8")
+
+
+def test_check_expression_canonicalizes_only_associative_and_grouping():
+    source = "(((a AND b) AND (c AND d)))"
+    restored = "((a AND b AND c AND d))"
+
+    assert migration_catalog.canonical_check_expression(source) == (
+        migration_catalog.canonical_check_expression(restored)
+    )
+    assert migration_catalog.canonical_check_expression("a OR (b AND c)") != (
+        migration_catalog.canonical_check_expression("(a OR b) AND c")
+    )
+
+
+def test_check_expression_keeps_and_inside_literals_between_and_case_opaque():
+    expression = "label = 'bread AND butter' AND n BETWEEN 1 AND 4 AND " \
+        "(CASE WHEN enabled THEN left_ok AND right_ok ELSE false END)"
+
+    normalized = migration_catalog.canonical_check_expression(expression)
+
+    assert normalized[0] == "AND"
+    assert len(normalized) == 4
+    assert "'bread AND butter'" in json.dumps(normalized)
+    assert "BETWEEN 1 AND 4" in json.dumps(normalized)
+    assert "left_ok AND right_ok" in json.dumps(normalized)
+
+
+def test_check_expression_preserves_quoted_identifier_case_and_boolean_words():
+    upper = '"a AND b" = 1 AND enabled'
+    lower = '"a and b" = 1 AND enabled'
+
+    assert migration_catalog.canonical_check_expression(upper) == ["RAW", upper]
+    assert migration_catalog.canonical_check_expression(lower) == ["RAW", lower]
+    assert migration_catalog.canonical_check_expression(upper) != (
+        migration_catalog.canonical_check_expression(lower)
+    )

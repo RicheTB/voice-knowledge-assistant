@@ -247,6 +247,60 @@ def test_comparison_accepts_json_round_trip_with_sorted_object_keys():
     assert result["status"] == "exact_match"
 
 
+def test_comparison_accepts_pg_dump_flattened_check_and_grouping():
+    source = _snapshot(
+        sections={
+            "constraints": [[
+                "vka_chat", "stream", "stream_bound", "c", True, False, False,
+                True, True, 0, None, None, None, None, None,
+                "CHECK (((stream_seq >= 0) AND (stream_seq <= 512)) AND "
+                "((batch_seq >= 0) AND (batch_seq <= stream_seq)))",
+                "(((stream_seq >= 0) AND (stream_seq <= 512)) AND "
+                "((batch_seq >= 0) AND (batch_seq <= stream_seq)))",
+            ]]
+        }
+    )
+    target = _snapshot(
+        sections={
+            "constraints": [[
+                "vka_chat", "stream", "stream_bound", "c", True, False, False,
+                True, True, 0, None, None, None, None, None,
+                "CHECK ((stream_seq >= 0) AND (stream_seq <= 512) AND "
+                "(batch_seq >= 0) AND (batch_seq <= stream_seq))",
+                "((stream_seq >= 0) AND (stream_seq <= 512) AND "
+                "(batch_seq >= 0) AND (batch_seq <= stream_seq))",
+            ]]
+        }
+    )
+
+    result = migration_snapshot.compare_migration_snapshots(source, target)
+
+    assert result["status"] == "exact_match"
+    assert result["difference_count"] == 0
+
+
+def test_comparison_still_distinguishes_check_or_grouping():
+    source = _snapshot(
+        sections={"constraints": [[
+            "vka_chat", "stream", "stream_guard", "c", True, False, False,
+            True, True, 0, None, None, None, None, None,
+            "CHECK ((a OR b) AND c)", "(a OR b) AND c",
+        ]]}
+    )
+    target = _snapshot(
+        sections={"constraints": [[
+            "vka_chat", "stream", "stream_guard", "c", True, False, False,
+            True, True, 0, None, None, None, None, None,
+            "CHECK (a OR (b AND c))", "a OR (b AND c)",
+        ]]}
+    )
+
+    result = migration_snapshot.compare_migration_snapshots(source, target)
+
+    assert result["status"] == "mismatch"
+    assert result["differences"][0]["section"] == "constraints"
+
+
 def test_comparison_distinguishes_boolean_from_integer_catalog_values():
     source = _snapshot(sections={"relations": [[False]]})
     target = _snapshot(sections={"relations": [[0]]})

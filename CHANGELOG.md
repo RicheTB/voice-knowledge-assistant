@@ -1,13 +1,15 @@
 # 版本记录
 
-## DEV042 开发中（未发布）— 2026-11-20
+## DEV042 开发中（未发布）— 更新至 2026-11-22
 
 - B2 `inspect-source --preflight`：固定旧FORMAT3 profile/PG-only根映射，检查PG17/vector/迁移账本、所有数据库client backend、来源删除/活跃索引代次profile与账务尾账，并排他生成0600内容无关报告。92项相关定向测试通过，Franklin第三轮静态复核无发现并签收模块；隔离PG17端到端验收待做，未迁移或访问真实数据根。[DEV042](docs/tasks/DEV-042.md)
 - F1 service-run持久状态模块由Turing修复活跃/unknown PGID唯一性和CAS并发测试同步点；175项模块测试通过，Linnaeus独立静态复核无发现并建议签收。模块尚未接入正式运行器。[DEV042](docs/tasks/DEV-042.md)
 - A `account-resume` 已由Cicero提交 `b09ad2c`、`d8444e0`、`a114d17` 并集成；Hegel第三轮静态复核P0–P3=0并签收。作者报告35项单测、10项隔离PG17用例通过；确定提交前后中断分类，不重放已提交操作。[DEV042](docs/tasks/DEV-042.md)
 - C1 只读catalog快照器提交`b19f762`：固定17节catalog投影；校验PostgreSQL 17只读事务、search_path、timezone、datestyle、intervalstyle、row_security、bytea_output和extra_float_digits，named cursor逐行读取并受10,000行/64MiB上限约束。源/目标真实PG17集成留在G阶段。[DEV042](docs/tasks/DEV-042.md)
-- B3a/B3b CLI已接线：`inspect-source --prepare-cleanup`先输出purge manifest SHA供操作员填写cleanup文件；`--bind-backup`重新核验P/Q/M/D、源状态和FORMAT3 inventory/catalog，再生成私有绑定回执。5项定向mock/事务测试与Ruff/format/diff通过；Mill、Franklin独立静态复核均P0–P3=0并签收。B3b使用RR/READ WRITE事务与固定0.37快照器的回滚TEMP归一核对旧manifest摘要；Q和R时间戳严格递增。source-vs-target的C1纯SELECT比较留在C阶段。源状态漂移阻断verified/activation，目标保持held。B3静态签收完成，PG17集成留在G，下一切片为C新目标恢复。[DEV042](docs/tasks/DEV-042.md)
+- B3a/B3b CLI已接线：`inspect-source --prepare-cleanup`生成purge摘要清单；`--bind-backup`重新核验P/Q/M/D与源状态。B3b现用READ COMMITTED锁定事务，在取得业务表、catalog基表和sequence锁后读取旧FORMAT3 inventory/catalog，TEMP归一操作强制rollback；RR/READ ONLY预检和C阶段source-vs-target只读比较保持独立。Mill、Franklin独立复核P0–P3=0；G阶段38项隔离PG17集成已覆盖B3备份绑定及迁移链路。源状态漂移仍阻断verified/activation。[DEV042](docs/tasks/DEV-042.md)
 - C2新增源/目标快照比较器：逐表用类型输出文本及长度前缀算SHA，保存序列值与catalog节摘要；拒绝RLS过滤，固定影响文本的GUC，游标每次取1行，限制对象/行/投影大小和差异明细。按复核修正catalog标量列投影、布尔/整数比较和嵌套深度上限，并减少大快照相等比较的临时内存；33项synthetic cursor/纯比较测试及Ruff/format通过。Sagan最终静态复核无可执行发现（P0–P3=0）；未接入restore CLI或PG17。[DEV042](docs/tasks/DEV-042.md)
+
+- G迁移集成验收由Codex在隔离PG17完成：38项通过，覆盖30参数/28物理位置故障矩阵、双根恢复、SQL006、激活/中止以及表写/sequence nextval/catalog DDL并发阻断；补修目录锁定快照时序、步骤4准入校验与Python命令误判。F2服务run/关闭/reconcile接线仍未实现；独立复核指出测试harness动态端口选择有低概率TOCTOU P3。仅使用合成数据，DEV042未完成。[DEV042](docs/tasks/DEV-042.md)
 
 ## 0.38.0 — 2026-11-20
 

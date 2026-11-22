@@ -229,14 +229,24 @@ def _check_expression(cur, table, expression):
     raise RuntimeError("catalog_check_normalization_not_converged")
 
 
-def snapshot_catalog(conn) -> dict:
-    """Return versioned counts/hashes; raise on unsupported PG or normalization failure."""
+def snapshot_catalog(conn, *, catalog_state_locked=False) -> dict:
+    """Return versioned counts/hashes; raise on unsupported PG or normalization failure.
+
+    ``catalog_state_locked`` is reserved for migration backup binding, where the
+    caller holds SHARE locks on every pg_catalog base table. Those locks make a
+    READ COMMITTED transaction stable while this legacy normalizer creates its
+    rollback-only temporary tables on the same connection.
+    """
     idle = conn.info.transaction_status == TransactionStatus.IDLE
     with conn.transaction(force_rollback=True), conn.cursor(row_factory=tuple_row) as cur:
         if idle:
             cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         cur.execute("SHOW transaction_isolation")
-        if cur.fetchone()[0] not in {"repeatable read", "serializable"}:
+        isolation = cur.fetchone()[0]
+        allowed_isolation = {"repeatable read", "serializable"}
+        if catalog_state_locked:
+            allowed_isolation.add("read committed")
+        if isolation not in allowed_isolation:
             raise RuntimeError("catalog_requires_repeatable_read")
         cur.execute("SHOW transaction_read_only")
         if cur.fetchone()[0] != "off":

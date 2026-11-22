@@ -102,6 +102,35 @@ def test_catalog_digest_is_stable_for_equivalent_row_order():
     assert delta._catalog_digest(first) == delta._catalog_digest(shuffled)
 
 
+def test_check_and_reparse_is_not_reported_as_sql006_catalog_delta(monkeypatch):
+    source_constraint = [
+        "vka_chat", "stream", "stream_bound", "c", True, False, False,
+        True, True, 0, None, None, None, None, None,
+        "CHECK (((a = 0) AND (a <= 512)) AND ((b = 0) AND (b <= a)))",
+        "(((a = 0) AND (a <= 512)) AND ((b = 0) AND (b <= a)))",
+    ]
+    restored_constraint = [
+        *source_constraint[:15],
+        "CHECK ((a = 0) AND (a <= 512) AND (b = 0) AND (b <= a))",
+        "((a = 0) AND (a <= 512) AND (b = 0) AND (b <= a))",
+    ]
+    before = catalog(constraints=[source_constraint])
+    after = catalog(constraints=[restored_constraint])
+    fixture = make_fixture(before, after)
+    assert fixture["sections"]["constraints"] == {"added": [], "removed": []}
+    added_fixture = make_fixture(catalog(), after)
+    assert added_fixture["sections"]["constraints"]["added"] == [restored_constraint]
+    monkeypatch.setattr(delta, "load_catalog_delta_fixture", lambda: (fixture, "e" * 64))
+    monkeypatch.setattr(delta, "read_applied_sql006_checksum", lambda _conn: delta.SQL_006_SHA256)
+    monkeypatch.setattr(delta, "migration_catalog_objects", lambda _conn: after)
+
+    report = delta.compare_catalog_delta(before, after, target_conn=object())
+
+    assert report["status"] == "match"
+    assert report["sections"]["constraints"]["added_count"] == 0
+    assert report["sections"]["constraints"]["removed_count"] == 0
+
+
 @pytest.mark.parametrize(
     "bad",
     [

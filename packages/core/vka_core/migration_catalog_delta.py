@@ -11,6 +11,7 @@ from typing import Any
 
 from vka_core.migration_catalog import (
     _SECTIONS,
+    _canonical_constraint_rows,
     migration_catalog_objects,
     require_migration_snapshot_transaction,
 )
@@ -74,6 +75,12 @@ def _row_bytes(row: Sequence[Any]) -> bytes:
     return _canonical(list(row))
 
 
+def _comparison_row_bytes(section: str, row: Sequence[Any]) -> bytes:
+    if section == "constraints":
+        return _row_bytes(_canonical_constraint_rows([list(row)])[0])
+    return _row_bytes(row)
+
+
 def _catalog_digest(catalog: Mapping[str, Any]) -> str:
     digest = hashlib.sha256()
     digest.update(b"vka-catalog-projection-v1\0")
@@ -81,7 +88,10 @@ def _catalog_digest(catalog: Mapping[str, Any]) -> str:
         name = section.encode("ascii")
         digest.update(len(name).to_bytes(2, "big"))
         digest.update(name)
-        for encoded in sorted(_row_bytes(row) for row in catalog["sections"][section]):
+        rows = catalog["sections"][section]
+        if section == "constraints":
+            rows = _canonical_constraint_rows(rows)
+        for encoded in sorted(_row_bytes(row) for row in rows):
             digest.update(len(encoded).to_bytes(8, "big"))
             digest.update(encoded)
     return digest.hexdigest()
@@ -128,26 +138,34 @@ def build_catalog_delta_fixture(
 
     sections = {}
     for section in _SECTIONS:
-        left = sorted((_row_bytes(row), row) for row in before_value["sections"][section])
-        right = sorted((_row_bytes(row), row) for row in after_value["sections"][section])
+        left = sorted(
+            (_comparison_row_bytes(section, row), _row_bytes(row), row)
+            for row in before_value["sections"][section]
+        )
+        right = sorted(
+            (_comparison_row_bytes(section, row), _row_bytes(row), row)
+            for row in after_value["sections"][section]
+        )
         added, removed = [], []
         left_index = right_index = 0
         while left_index < len(left) or right_index < len(right):
             if left_index == len(left):
-                added.append(right[right_index][1])
+                added.append(right[right_index][2])
                 right_index += 1
             elif right_index == len(right):
-                removed.append(left[left_index][1])
+                removed.append(left[left_index][2])
                 left_index += 1
             elif left[left_index][0] == right[right_index][0]:
                 left_index += 1
                 right_index += 1
             elif left[left_index][0] < right[right_index][0]:
-                removed.append(left[left_index][1])
+                removed.append(left[left_index][2])
                 left_index += 1
             else:
-                added.append(right[right_index][1])
+                added.append(right[right_index][2])
                 right_index += 1
+        added.sort(key=_row_bytes)
+        removed.sort(key=_row_bytes)
         sections[section] = {"added": added, "removed": removed}
 
     return {
@@ -204,7 +222,14 @@ def load_catalog_delta_fixture() -> tuple[dict[str, Any], str]:
     return _validate_fixture(fixture), digest
 
 
-def _compare_section(before, after, expected):
+def _compare_section(before, after, expected, *, section):
+    if section == "constraints":
+        before = _canonical_constraint_rows(before)
+        after = _canonical_constraint_rows(after)
+        expected = {
+            "added": _canonical_constraint_rows(expected["added"]),
+            "removed": _canonical_constraint_rows(expected["removed"]),
+        }
     left = sorted((_row_bytes(row), row) for row in before)
     right = sorted((_row_bytes(row), row) for row in after)
     added_expected = [_row_bytes(row) for row in expected["added"]]
@@ -293,6 +318,7 @@ def compare_catalog_delta(
             before_value["sections"][section],
             after_value["sections"][section],
             expected["sections"][section],
+            section=section,
         )
         for section in _SECTIONS
     }
