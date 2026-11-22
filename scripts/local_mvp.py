@@ -147,7 +147,7 @@ def read_json(path):
 
 
 def write_new(path, value, *, limit=2 * 1024**2):
-    raw = json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2).encode() + b"\n"
+    raw = _private_json_bytes(value)
     if len(raw) > limit:
         fail("private_file_limit")
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
@@ -155,6 +155,10 @@ def write_new(path, value, *, limit=2 * 1024**2):
         stream.write(raw)
         stream.flush()
         os.fsync(stream.fileno())
+
+
+def _private_json_bytes(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2).encode() + b"\n"
 
 
 def update_config(root, value):
@@ -2231,6 +2235,722 @@ def serve(args):
     finally:
         for signum, handler in previous.items():
             signal.signal(signum, handler)
+
+
+def _service_endpoint_context(root, run_id, c, review_only):
+    """Bind the endpoints for a run to the exact root, config, and private dirs."""
+    root = absolute(root)
+    if (
+        type(run_id) is not str
+        or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", run_id)
+        or type(review_only) is not bool
+        or type(c.get("api_port")) is not int
+        or not 1024 <= c["api_port"] <= 65535
+        or type(c.get("system_id")) is not str
+        or not c["system_id"].isdigit()
+    ):
+        fail("run_endpoint_context_invalid")
+    root_info = root.stat()
+    directories = {}
+    for label, path in (
+        ("pgdata", root / "pgdata"),
+        ("socket_dir", root / "socket"),
+        ("redis_dir", root / "redis"),
+    ):
+        info = private(path, directory=True).stat()
+        directories[label] = {"device": info.st_dev, "inode": info.st_ino}
+    config_sha = hashlib.sha256(read_private(root / "local.json")).hexdigest()
+    return {
+        "format": 1,
+        "root": str(root),
+        "root_device": root_info.st_dev,
+        "root_inode": root_info.st_ino,
+        "run_id": run_id,
+        "review_only": review_only,
+        "local_config_sha256": config_sha,
+        "system_id": c["system_id"],
+        "api_host": "127.0.0.1",
+        "api_port": c["api_port"],
+        "pgdata": str(root / "pgdata"),
+        "pgdata_device": directories["pgdata"]["device"],
+        "pgdata_inode": directories["pgdata"]["inode"],
+        "socket_dir": str(root / "socket"),
+        "socket_dir_device": directories["socket_dir"]["device"],
+        "socket_dir_inode": directories["socket_dir"]["inode"],
+        "pg_socket": str(root / "socket/.s.PGSQL.5432"),
+        "redis_dir": str(root / "redis"),
+        "redis_dir_device": directories["redis_dir"]["device"],
+        "redis_dir_inode": directories["redis_dir"]["inode"],
+        "redis_socket": str(root / "redis/cache.sock"),
+    }
+
+
+_RECONCILE_RECEIPT_KEYS = {
+    "format",
+    "root",
+    "root_device",
+    "root_inode",
+    "run_id",
+    "confirm_run_id",
+    "run_manifest_sha256",
+    "scan_sha256",
+    "scan",
+    "endpoint_context_sha256",
+    "reconciled_at",
+    "run_state_before",
+    "reconciled_manifest_sha256",
+}
+_RECONCILE_RECEIPT_BLOCK_KEYS = {
+    "recovery_block_generation",
+    "recovery_block_sha256_before",
+    "recovery_block_sha256_after",
+}
+
+
+def _reconcile_receipt_is_valid(
+    value,
+    *,
+    root,
+    root_info,
+    run_id,
+    confirm_run_id,
+    endpoint_context_sha256,
+    has_block,
+    roles,
+    review_only,
+):
+    if type(value) is not dict:
+        return False
+    expected_keys = _RECONCILE_RECEIPT_KEYS | (
+        _RECONCILE_RECEIPT_BLOCK_KEYS if has_block else set()
+    )
+    if value.keys() != expected_keys:
+        return False
+    if (
+        type(value["format"]) is not int
+        or value["format"] != 1
+        or value["root"] != str(root)
+        or type(value["root_device"]) is not int
+        or value["root_device"] != root_info.st_dev
+        or type(value["root_inode"]) is not int
+        or value["root_inode"] != root_info.st_ino
+        or value["run_id"] != run_id
+        or value["confirm_run_id"] != confirm_run_id
+        or value["endpoint_context_sha256"] != endpoint_context_sha256
+        or value["run_state_before"]
+        not in ("manual_recovery_required", "stopped", "failed", "reconciled_failed")
+        or type(value["scan"]) is not dict
+    ):
+        return False
+    for key in (
+        "run_manifest_sha256",
+        "scan_sha256",
+        "endpoint_context_sha256",
+        "reconciled_manifest_sha256",
+    ):
+        if type(value[key]) is not str or not re.fullmatch(r"[0-9a-f]{64}", value[key]):
+            return False
+    try:
+        timestamp = datetime.fromisoformat(value["reconciled_at"])
+    except (TypeError, ValueError):
+        return False
+    if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+        return False
+    scan_sha256 = hashlib.sha256(
+        json.dumps(
+            value["scan"], sort_keys=True, ensure_ascii=False, separators=(",", ":")
+        ).encode()
+    ).hexdigest()
+    if scan_sha256 != value["scan_sha256"]:
+        return False
+    scan = value["scan"]
+    scan_keys = {
+        "run_id",
+        "endpoint_context_sha256",
+        "api_host",
+        "api_port",
+        "postgres_system_id",
+        "processes",
+        "groups",
+        "unregistered_run_directory_pids",
+        "pg_ctl_status",
+        "postmaster_pid_absent",
+        "postgres_socket_absent",
+        "redis_socket_absent",
+        "api_port_free",
+    }
+    if (
+        scan.keys() != scan_keys
+        or scan["run_id"] != run_id
+        or scan["endpoint_context_sha256"] != endpoint_context_sha256
+        or type(scan["api_host"]) is not str
+        or type(scan["api_port"]) is not int
+        or not 1 <= scan["api_port"] <= 65535
+        or type(scan["postgres_system_id"]) is not str
+        or not scan["postgres_system_id"]
+        or type(scan["processes"]) is not dict
+        or scan["processes"].keys() != set(roles)
+        or type(scan["groups"]) is not dict
+        or type(scan["unregistered_run_directory_pids"]) is not list
+        or scan["unregistered_run_directory_pids"]
+        or scan["pg_ctl_status"] != 3
+        or any(scan[key] is not True for key in (
+            "postmaster_pid_absent",
+            "postgres_socket_absent",
+            "redis_socket_absent",
+            "api_port_free",
+        ))
+    ):
+        return False
+    for role, process in scan["processes"].items():
+        if type(process) is not dict or process.keys() != {"pid", "status"}:
+            return False
+        status, pid = process["status"], process["pid"]
+        if status == "absent":
+            if type(pid) is not int or pid < 1:
+                return False
+        elif status == "never_launched":
+            if value["run_state_before"] != "failed" or pid is not None:
+                return False
+        elif status == "disabled_review_only":
+            if not review_only or role not in ("imports", "sources") or pid is not None:
+                return False
+        else:
+            return False
+    if any(
+        type(group) is not dict
+        or group.keys() != {"members", "exists"}
+        or type(group["members"]) is not list
+        or group["members"]
+        or group["exists"] is not False
+        for group in scan["groups"].values()
+    ):
+        return False
+    if has_block:
+        if type(value["recovery_block_generation"]) is not int or value[
+            "recovery_block_generation"
+        ] < 1:
+            return False
+        for key in ("recovery_block_sha256_before", "recovery_block_sha256_after"):
+            if type(value[key]) is not str or not re.fullmatch(r"[0-9a-f]{64}", value[key]):
+                return False
+    return True
+
+
+def run_reconcile(args):
+    """Prove one recorded run is fully gone, then write its SHA-bound receipt."""
+    from vka_core import local_process_probe, local_run_state
+
+    root = absolute(args.root)
+    run_id = args.run_id
+    expected = args.expected_manifest_sha256
+    confirm = args.confirm_run_id
+    output = absolute(args.output)
+    if (
+        confirm != run_id
+        or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", run_id or "")
+        or not re.fullmatch(r"[0-9a-f]{64}", expected or "")
+    ):
+        fail("run_reconcile_confirmation_invalid")
+
+    with locked_stack(root):
+        c = config(root)
+        try:
+            manifest, actual = local_run_state.read_run(root, run_id)
+        except local_run_state.RunStateError:
+            fail("run_reconcile_manifest_invalid")
+        state = manifest["state"]
+        retry_after_commit = (
+            state == "reconciled_failed"
+            and not (root / "runs" / run_id / "recovery-block.json").exists()
+            and manifest["reconciliation"]["scan_manifest_sha256"] == expected
+        )
+        if actual != expected and not retry_after_commit:
+            fail("run_manifest_changed")
+        if state not in (
+            "manual_recovery_required",
+            "stopped",
+            "failed",
+            "reconciled_failed",
+        ):
+            fail("run_reconcile_requires_manual_recovery")
+
+        run_dir = private(root / "runs" / run_id, directory=True)
+        block_path = run_dir / "recovery-block.json"
+        try:
+            block_path.lstat()
+            if state == "manual_recovery_required":
+                fail("run_reconcile_recovery_block_state_mismatch")
+            block, block_sha_before = local_run_state.read_recovery_block(root, run_id)
+            block_present = True
+        except FileNotFoundError:
+            block, block_sha_before, block_present = None, None, False
+        except local_run_state.RunStateError:
+            fail("run_reconcile_recovery_block_invalid")
+        if state in ("stopped", "failed") and not block_present:
+            fail("run_reconcile_recovery_block_missing")
+        if state == "reconciled_failed" and block_present and actual != expected:
+            fail("run_manifest_changed")
+        receipt_name = (
+            f"reconcile-receipt-block-{block['generation']}.json"
+            if block_present
+            else "reconcile-receipt.json"
+        )
+        receipt_path = run_dir / receipt_name
+        if output != receipt_path:
+            fail("run_reconcile_output_path_invalid")
+        context_path = run_dir / "service-endpoints.json"
+        try:
+            context_raw = read_private(context_path, 16 * 1024)
+            context = parse_json(context_raw)
+            private(root / "pgdata", directory=True)
+            private(root / "socket", directory=True)
+            private(root / "redis", directory=True)
+            private(root / "runs", directory=True)
+        except (LocalError, OSError):
+            fail("run_reconcile_endpoint_context_invalid")
+        root_info = root.stat()
+        expected_context = _service_endpoint_context(
+            root, run_id, c, manifest["review_only"]
+        )
+        if (
+            type(context) is not dict
+            or context.keys() != expected_context.keys()
+            or any(
+                type(context[key]) is not type(value) or context[key] != value
+                for key, value in expected_context.items()
+            )
+        ):
+            fail("run_reconcile_endpoint_context_mismatch")
+        context_sha = hashlib.sha256(context_raw).hexdigest()
+
+        required_roles = set(local_run_state.ROLES)
+        if manifest["review_only"]:
+            required_roles -= {"imports", "sources"}
+        observed = {
+            "run_id": run_id,
+            "endpoint_context_sha256": context_sha,
+            "api_host": context["api_host"],
+            "api_port": context["api_port"],
+            "postgres_system_id": context["system_id"],
+            "processes": {},
+            "groups": {},
+        }
+        if manifest.get("endpoint_context_sha256") != context_sha:
+            fail("run_reconcile_endpoint_context_unbound")
+        seen_groups = set()
+        for role in local_run_state.ROLES:
+            record = manifest["processes"][role]
+            if role not in required_roles:
+                if record["state"] != "prepared" or record["pid"] is not None:
+                    fail("run_reconcile_disabled_service_changed")
+                observed["processes"][role] = {"pid": None, "status": "disabled_review_only"}
+                continue
+            if record["pid"] is None:
+                never_launched = (
+                    state == "failed"
+                    and manifest["startup_gate"] == "held"
+                    and record["state"] == "prepared"
+                )
+                if not never_launched:
+                    fail("run_reconcile_process_identity_missing")
+                observed["processes"][role] = {"pid": None, "status": "never_launched"}
+                continue
+            if record["state"] == "prepared":
+                fail("run_reconcile_process_identity_missing")
+            try:
+                status = local_process_probe.identity_status(record)
+            except local_process_probe.ProcessProbeError:
+                fail("run_reconcile_process_probe_failed")
+            if status != "absent":
+                fail("run_reconcile_process_residue")
+            observed["processes"][role] = {"pid": record["pid"], "status": status}
+            pgid = record["pgid"]
+            if pgid is not None:
+                if pgid in seen_groups:
+                    continue
+                seen_groups.add(pgid)
+                try:
+                    members = local_process_probe.process_group_members(pgid)
+                    group_exists = local_process_probe.process_group_exists(pgid)
+                except local_process_probe.ProcessProbeError:
+                    fail("run_reconcile_group_probe_failed")
+                if members or group_exists:
+                    fail("run_reconcile_process_group_residue")
+                observed["groups"][str(pgid)] = {"members": members, "exists": group_exists}
+
+        try:
+            unregistered_pids = local_process_probe.processes_for_run(run_dir, run_id)
+        except local_process_probe.ProcessProbeError:
+            fail("run_reconcile_process_census_failed")
+        if unregistered_pids:
+            fail("run_reconcile_unregistered_process_residue")
+        observed["unregistered_run_directory_pids"] = unregistered_pids
+
+        try:
+            pg_control = run_command(
+                [binary(c, "pg_controldata"), "-D", str(root / "pgdata")], timeout=10
+            )
+        except LocalError:
+            fail("run_reconcile_postgres_identity_probe_failed")
+        system_ids = [
+            line.split(":", 1)[1].strip()
+            for line in pg_control.decode("utf-8", errors="replace").splitlines()
+            if line.startswith("Database system identifier:")
+        ]
+        if system_ids != [context["system_id"]]:
+            fail("run_reconcile_postgres_identity_mismatch")
+
+        if state == "reconciled_failed":
+            recovery = manifest["reconciliation"]
+            original_receipt_path = run_dir / "reconcile-receipt.json"
+            try:
+                original_receipt = parse_json(read_private(original_receipt_path, 256 * 1024))
+            except (LocalError, OSError, ValueError):
+                fail("run_reconcile_original_receipt_missing")
+            if type(original_receipt) is not dict:
+                fail("run_reconcile_original_receipt_invalid")
+            if not _reconcile_receipt_is_valid(
+                original_receipt,
+                root=root,
+                root_info=root_info,
+                run_id=run_id,
+                confirm_run_id=confirm,
+                endpoint_context_sha256=context_sha,
+                has_block=False,
+                roles=local_run_state.ROLES,
+                review_only=manifest["review_only"],
+            ):
+                fail("run_reconcile_original_receipt_invalid")
+            original_scan_sha = hashlib.sha256(
+                json.dumps(
+                    original_receipt.get("scan"),
+                    sort_keys=True,
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                ).encode()
+            ).hexdigest()
+            if (
+                original_receipt.get("root") != str(root)
+                or original_receipt.get("root_device") != root_info.st_dev
+                or original_receipt.get("root_inode") != root_info.st_ino
+                or original_receipt.get("run_id") != run_id
+                or original_receipt.get("confirm_run_id") != confirm
+                or original_receipt.get("run_manifest_sha256")
+                != recovery["scan_manifest_sha256"]
+                or original_receipt.get("scan_sha256")
+                != recovery["unregistered_child_scan_sha256"]
+                or original_scan_sha != recovery["unregistered_child_scan_sha256"]
+                or original_receipt.get("reconciled_manifest_sha256") != actual
+                or original_receipt.get("run_state_before") != "manual_recovery_required"
+                or original_receipt.get("endpoint_context_sha256") != context_sha
+            ):
+                fail("run_reconcile_original_receipt_invalid")
+
+        try:
+            pg_status = subprocess.run(
+                [binary(c, "pg_ctl"), "-D", str(root / "pgdata"), "status"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                env=clean_env(),
+                timeout=10,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            fail("run_reconcile_postgres_status_probe_failed")
+        if pg_status.returncode != 3:
+            fail("run_reconcile_postgres_not_stopped")
+        observed["pg_ctl_status"] = pg_status.returncode
+        pg_pid = root / "pgdata/postmaster.pid"
+        pg_socket = root / "socket/.s.PGSQL.5432"
+        pg_lock = root / "socket/.s.PGSQL.5432.lock"
+        redis_socket = root / "redis/cache.sock"
+        for path, code in (
+            (pg_pid, "run_reconcile_postmaster_pid_present"),
+            (pg_socket, "run_reconcile_postgres_socket_present"),
+            (pg_lock, "run_reconcile_postgres_socket_present"),
+            (redis_socket, "run_reconcile_redis_socket_present"),
+        ):
+            try:
+                path.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError:
+                fail("run_reconcile_endpoint_probe_failed")
+            fail(code)
+        observed["postmaster_pid_absent"] = True
+        observed["postgres_socket_absent"] = True
+        observed["redis_socket_absent"] = True
+        try:
+            with socket.socket() as probe:
+                probe.bind((context["api_host"], context["api_port"]))
+        except OSError:
+            fail("run_reconcile_api_port_busy")
+        observed["api_port_free"] = True
+
+        scan_sha = hashlib.sha256(
+            json.dumps(observed, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+        ).hexdigest()
+        evidence = {
+            "pg_status_stopped": True,
+            "postmaster_pid_absent": True,
+            "pg_socket_absent": True,
+            "pid_exited": True,
+            "all_groups_gone": True,
+            "all_pids_exited": True,
+            "api_port_free": True,
+            "redis_socket_absent": True,
+            "unregistered_child_scan_sha256": scan_sha,
+            "scan_manifest_sha256": actual,
+            "scan_run_id": run_id,
+        }
+        receipt = {
+            "format": 1,
+            "root": str(root),
+            "root_device": root_info.st_dev,
+            "root_inode": root_info.st_ino,
+            "run_id": run_id,
+            "confirm_run_id": confirm,
+            "run_manifest_sha256": (
+                manifest["reconciliation"]["scan_manifest_sha256"]
+                if state == "reconciled_failed" and not block_present
+                else actual
+            ),
+            "scan_sha256": scan_sha,
+            "scan": observed,
+            "endpoint_context_sha256": context_sha,
+            "reconciled_at": datetime.now(timezone.utc).isoformat(),
+            "run_state_before": state,
+        }
+
+        if state == "manual_recovery_required":
+            try:
+                successor = local_run_state.transition_manifest(
+                    manifest,
+                    "reconciled_failed",
+                    confirm_run_id=confirm,
+                    evidence=evidence,
+                    expected_sha256=actual,
+                )
+            except local_run_state.RunStateError:
+                fail("run_reconcile_transition_invalid")
+            predicted = hashlib.sha256(
+                json.dumps(
+                    successor, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+                ).encode()
+            ).hexdigest()
+            receipt["reconciled_manifest_sha256"] = predicted
+        else:
+            receipt["reconciled_manifest_sha256"] = actual
+        if block_present:
+            receipt["recovery_block_generation"] = block["generation"]
+            receipt["recovery_block_sha256_before"] = block_sha_before
+            if block["state"] == "blocked":
+                if block["run_manifest_sha256"] != actual:
+                    fail("run_reconcile_recovery_block_manifest_mismatch")
+                cleared_block = dict(
+                    block,
+                    format=2,
+                    state="cleared",
+                    cleared_by={
+                        "run_manifest_sha256": actual,
+                        "unregistered_child_scan_sha256": scan_sha,
+                        "confirm_run_id": confirm,
+                        "previous_block_sha256": block_sha_before,
+                    },
+                )
+                block_sha_after = hashlib.sha256(
+                    json.dumps(
+                        cleared_block,
+                        sort_keys=True,
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                    ).encode()
+                ).hexdigest()
+            else:
+                cleared = block["cleared_by"]
+                if (
+                    cleared["run_manifest_sha256"] != actual
+                    or cleared["unregistered_child_scan_sha256"] != scan_sha
+                    or cleared["confirm_run_id"] != confirm
+                ):
+                    fail("run_reconcile_recovery_block_changed")
+                block_sha_after = block_sha_before
+            receipt["recovery_block_sha256_after"] = block_sha_after
+
+        receipt_binding = (
+            str(root),
+            root_info.st_dev,
+            root_info.st_ino,
+            run_id,
+            confirm,
+        )
+
+        try:
+            if receipt_path.exists() or receipt_path.is_symlink():
+                existing = read_json(receipt_path)
+                if not _reconcile_receipt_is_valid(
+                    existing,
+                    root=root,
+                    root_info=root_info,
+                    run_id=run_id,
+                    confirm_run_id=confirm,
+                    endpoint_context_sha256=context_sha,
+                    has_block=block_present,
+                    roles=local_run_state.ROLES,
+                    review_only=manifest["review_only"],
+                ):
+                    fail("run_reconcile_receipt_conflict")
+                exact_binding = (
+                    existing.get("root"),
+                    existing.get("root_device"),
+                    existing.get("root_inode"),
+                    existing.get("run_id"),
+                    existing.get("confirm_run_id"),
+                ) == receipt_binding and existing.get("endpoint_context_sha256") == context_sha
+                stored_scan_sha = hashlib.sha256(
+                    json.dumps(
+                        existing.get("scan"),
+                        sort_keys=True,
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                    ).encode()
+                ).hexdigest()
+                if state == "manual_recovery_required":
+                    matching = (
+                        exact_binding
+                        and existing.get("run_manifest_sha256") == actual
+                        and existing.get("scan_sha256") == scan_sha
+                        and stored_scan_sha == scan_sha
+                        and existing.get("reconciled_manifest_sha256")
+                        == receipt["reconciled_manifest_sha256"]
+                        and existing.get("run_state_before") == "manual_recovery_required"
+                    )
+                elif state == "reconciled_failed" and not block_present:
+                    recovery = manifest["reconciliation"]
+                    matching = (
+                        exact_binding
+                        and existing.get("run_manifest_sha256")
+                        == recovery["scan_manifest_sha256"]
+                        and existing.get("scan_sha256")
+                        == recovery["unregistered_child_scan_sha256"]
+                        and stored_scan_sha == existing.get("scan_sha256") == scan_sha
+                        and existing.get("reconciled_manifest_sha256") == actual
+                    )
+                else:
+                    matching = (
+                        exact_binding
+                        and existing.get("run_manifest_sha256") == actual
+                        and existing.get("reconciled_manifest_sha256") == actual
+                        and existing.get("scan_sha256") == scan_sha
+                        and stored_scan_sha == scan_sha
+                        and existing.get("recovery_block_generation")
+                        == receipt.get("recovery_block_generation")
+                        and existing.get("run_state_before") == state
+                    )
+                    if block_present:
+                        if block["state"] == "blocked":
+                            matching = (
+                                matching
+                                and existing.get("recovery_block_sha256_before")
+                                == receipt.get("recovery_block_sha256_before")
+                                and existing.get("recovery_block_sha256_after")
+                                == receipt.get("recovery_block_sha256_after")
+                            )
+                        else:
+                            matching = (
+                                matching
+                                and block["format"] == 2
+                                and existing.get("recovery_block_sha256_before")
+                                == block["cleared_by"].get("previous_block_sha256")
+                                and existing.get("recovery_block_sha256_after")
+                                == block_sha_before
+                            )
+                if not matching:
+                    fail("run_reconcile_receipt_conflict")
+                receipt = existing
+            else:
+                if (state == "reconciled_failed" and not block_present) or (
+                    block_present and block["state"] == "cleared"
+                ):
+                    fail("run_reconcile_receipt_missing")
+                temp = run_dir / (".reconcile-" + uuid4().hex)
+                try:
+                    write_new(temp, receipt, limit=256 * 1024)
+                    os.replace(temp, receipt_path)
+                finally:
+                    try:
+                        temp.unlink()
+                    except FileNotFoundError:
+                        pass
+            dir_fd = os.open(run_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+        except LocalError:
+            raise
+        except OSError:
+            fail("run_reconcile_receipt_write_failed")
+
+        if state == "manual_recovery_required" or (
+            block_present and block["state"] == "blocked"
+        ):
+            try:
+                updated = local_run_state.reconcile_run(
+                    root,
+                    run_id,
+                    expected_sha256=actual,
+                    confirm_run_id=confirm,
+                    evidence=evidence,
+                    expected_block_sha256=block_sha_before,
+                )
+            except local_run_state.RunStateError:
+                fail("run_reconcile_state_write_failed")
+            expected_updated = (
+                receipt["reconciled_manifest_sha256"]
+                if state == "manual_recovery_required"
+                else receipt["recovery_block_sha256_after"]
+            )
+            if updated != expected_updated:
+                fail("run_reconcile_state_sha_mismatch")
+        expected_final_sha = (
+            receipt["reconciled_manifest_sha256"]
+            if state == "manual_recovery_required"
+            else actual
+        )
+        expected_final_block_sha = (
+            receipt["recovery_block_sha256_after"] if block_present else None
+        )
+        try:
+            final_manifest, final_sha, final_block, final_block_sha = (
+                local_run_state.verify_recovery_snapshot(
+                    root,
+                    run_id,
+                    expected_manifest_sha256=expected_final_sha,
+                    expected_block_sha256=expected_final_block_sha,
+                )
+            )
+        except local_run_state.RunStateError:
+            fail("run_reconcile_final_state_changed")
+        if block_present and (
+            final_block is None
+            or final_block["state"] != "cleared"
+            or final_block_sha != expected_final_block_sha
+        ):
+            fail("run_reconcile_recovery_block_not_cleared")
+        return {
+            "status": (
+                "reconciled_failed"
+                if final_manifest["state"] == "reconciled_failed" and not block_present
+                else "recovery_block_cleared"
+            ),
+            "run_id": run_id,
+            "manifest_sha256": final_sha,
+            "receipt": str(receipt_path),
+            "scan_sha256": scan_sha,
+        }
 
 
 def backup(args):
@@ -5891,6 +6611,12 @@ def main(argv=None):
         "--migration-receipt-sha256",
         dest="migration_receipt_sha256",
     )
+    reconcile_run = commands.add_parser("run-reconcile", allow_abbrev=False)
+    reconcile_run.add_argument("--root", type=Path, required=True)
+    reconcile_run.add_argument("--run-id", required=True)
+    reconcile_run.add_argument("--expected-manifest-sha256", required=True)
+    reconcile_run.add_argument("--confirm-run-id", required=True)
+    reconcile_run.add_argument("--output", type=Path, required=True)
     save = commands.add_parser("backup")
     save.add_argument("--root", type=Path, required=True)
     save.add_argument("--output", type=Path, required=True)
@@ -5981,6 +6707,7 @@ def main(argv=None):
             result = {
                 "init": initialize,
                 "run": serve,
+                "run-reconcile": run_reconcile,
                 "backup": backup,
                 "restore": restore,
                 "upgrade-restore": upgrade_restore,

@@ -1,5 +1,6 @@
 """Local operator boundary regressions; actual PG lifecycle has a separate smoke receipt."""
 
+import hashlib
 import importlib.util
 import json
 import os
@@ -221,6 +222,755 @@ def test_migrate_recover_cli_requires_receipt_digest_and_dispatches(monkeypatch,
     )
     assert captured == {"root": "/tmp/held-target", "digest": digest}
     assert json.loads(capsys.readouterr().out)["status"] == "migration_interruption_recovered"
+
+
+def test_run_reconcile_cli_requires_exact_manifest_confirmation_and_dispatches(
+    monkeypatch, capsys
+):
+    captured = {}
+
+    def operation(args):
+        captured.update(
+            root=str(args.root),
+            run_id=args.run_id,
+            manifest=args.expected_manifest_sha256,
+            confirm=args.confirm_run_id,
+        )
+        return {"status": "reconciled_failed"}
+
+    monkeypatch.setattr(local, "run_reconcile", operation)
+    monkeypatch.setattr(local.os, "umask", lambda _value: None)
+    monkeypatch.setattr(local.os, "environ", dict(local.os.environ))
+    digest = "a" * 64
+    assert local.main(
+        [
+            "run-reconcile",
+            "--root",
+            "/tmp/private-root",
+            "--run-id",
+            "run-123",
+            "--expected-manifest-sha256",
+            digest,
+            "--confirm-run-id",
+            "run-123",
+            "--output",
+            "/tmp/private-root/runs/run-123/reconcile-receipt.json",
+        ]
+    ) == 0
+    assert captured == {
+        "root": "/tmp/private-root",
+        "run_id": "run-123",
+        "manifest": digest,
+        "confirm": "run-123",
+    }
+    assert json.loads(capsys.readouterr().out)["status"] == "reconciled_failed"
+
+
+def _manual_reconcile_root(
+    tmp_path, *, review_only=True, register_roles=None, startup_failure=False
+):
+    from vka_core import local_run_state
+
+    root = tmp_path / "run-root"
+    root.mkdir(mode=0o700)
+    (root / "pgdata").mkdir(mode=0o700)
+    (root / "socket").mkdir(mode=0o700)
+    (root / "redis").mkdir(mode=0o700)
+    (root / "runs").mkdir(mode=0o700)
+    run_id = "run-reconcile-1"
+    local.write_new(root / "local.json", {"synthetic": True})
+    endpoint_context = local._service_endpoint_context(
+        root, run_id, {"system_id": "12345", "api_port": 39123}, review_only
+    )
+    endpoint_context_sha = hashlib.sha256(local._private_json_bytes(endpoint_context)).hexdigest()
+    digest = local_run_state.create_run(
+        root,
+        run_id,
+        review_only=review_only,
+        endpoint_context_sha256=endpoint_context_sha,
+    )
+    digest = local_run_state.update_run(root, run_id, expected_sha256=digest, state="starting")
+    if startup_failure:
+        digest = local_run_state.update_run(
+            root,
+            run_id,
+            expected_sha256=digest,
+            state="failed",
+            evidence={key: True for key in local_run_state._STARTUP_EXIT},
+        )
+        local_run_state.create_recovery_block(
+            root,
+            run_id,
+            expected_sha256=digest,
+            scan_sha256="c" * 64,
+            reason="residual_process",
+        )
+        run_dir = root / "runs" / run_id
+        local.write_new(run_dir / "service-endpoints.json", endpoint_context)
+        return root, run_id, digest
+    roles = register_roles or (
+        ("postgres", "redis", "api")
+        if review_only
+        else ("postgres", "redis", "api", "imports", "sources")
+    )
+    for role in roles:
+        pid = 500 + local_run_state.ROLES.index(role) + 1
+        digest = local_run_state.update_run(
+            root,
+            run_id,
+            expected_sha256=digest,
+            state="registered",
+            role=role,
+            identity={
+                "pid": pid,
+                "pgid": None if role == "postgres" else pid,
+                "os_start_ns": pid * 1000,
+                "exe_path": "/bin/synthetic",
+                "exe_sha256": "a" * 64,
+                "argv_sha256": "b" * 64,
+            },
+        )
+    required = set(local_run_state.ROLES)
+    if review_only:
+        required -= {"imports", "sources"}
+    if set(roles) == required:
+        digest = local_run_state.update_run(root, run_id, expected_sha256=digest, state="running")
+        for role in roles:
+            digest = local_run_state.update_run(
+                root, run_id, expected_sha256=digest, state="running", role=role
+            )
+    digest = local_run_state.update_run(
+        root,
+        run_id,
+        expected_sha256=digest,
+        state="manual_recovery_required",
+    )
+    run_dir = root / "runs" / run_id
+    local.write_new(run_dir / "service-endpoints.json", endpoint_context)
+    return root, run_id, digest
+
+
+def _patch_reconcile_os_probes(
+    monkeypatch, *, group_members=None, pg_status=3, port_busy=False, identity_status="absent"
+):
+    import contextlib
+    import subprocess
+
+    from vka_core import local_process_probe
+
+    monkeypatch.setattr(local, "locked_stack", lambda _root: contextlib.nullcontext())
+    monkeypatch.setattr(
+        local,
+        "config",
+        lambda root: {"root": str(root), "api_port": 39123, "system_id": "12345"},
+    )
+    monkeypatch.setattr(local, "binary", lambda _config, _name: "/fake/pg_ctl")
+    monkeypatch.setattr(
+        local,
+        "run_command",
+        lambda *_args, **_kwargs: b"Database system identifier: 12345\n",
+    )
+    monkeypatch.setattr(
+        local.subprocess,
+        "run",
+        lambda *_args, **_kwargs: subprocess.CompletedProcess([], pg_status),
+    )
+    monkeypatch.setattr(
+        local_process_probe, "identity_status", lambda _record: identity_status
+    )
+    monkeypatch.setattr(
+        local_process_probe,
+        "process_group_members",
+        lambda _pgid: list(group_members or []),
+    )
+    monkeypatch.setattr(local_process_probe, "process_group_exists", lambda _pgid: False)
+    monkeypatch.setattr(local_process_probe, "processes_for_run", lambda _path, _run_id: [])
+
+    class ProbeSocket:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def bind(self, _address):
+            if port_busy:
+                raise OSError("busy")
+
+    monkeypatch.setattr(local.socket, "socket", ProbeSocket)
+
+
+def test_run_reconcile_requires_all_os_evidence_and_writes_private_receipt(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from vka_core import local_run_state
+
+    root, run_id, digest = _manual_reconcile_root(tmp_path)
+    _patch_reconcile_os_probes(monkeypatch)
+    result = local.run_reconcile(
+        SimpleNamespace(
+            root=root,
+            run_id=run_id,
+            expected_manifest_sha256=digest,
+            confirm_run_id=run_id,
+            output=root / "runs" / run_id / "reconcile-receipt.json",
+        )
+    )
+    manifest, new_digest = local_run_state.read_run(root, run_id)
+    receipt_path = root / "runs" / run_id / "reconcile-receipt.json"
+    assert result["status"] == "reconciled_failed"
+    assert result["manifest_sha256"] == new_digest
+    assert manifest["state"] == "reconciled_failed"
+    assert receipt_path.stat().st_mode & 0o777 == 0o600
+    receipt = json.loads(receipt_path.read_text())
+    assert receipt["run_manifest_sha256"] == digest
+    assert receipt["reconciled_manifest_sha256"] == new_digest
+
+    replay = local.run_reconcile(
+        SimpleNamespace(
+            root=root,
+            run_id=run_id,
+            expected_manifest_sha256=digest,
+            confirm_run_id=run_id,
+            output=root / "runs" / run_id / "reconcile-receipt.json",
+        )
+    )
+    assert replay["manifest_sha256"] == new_digest
+
+    receipt_path.unlink()
+    with pytest.raises(local.LocalError, match="run_reconcile_original_receipt_missing"):
+        local.run_reconcile(
+            SimpleNamespace(
+                root=root,
+                run_id=run_id,
+                expected_manifest_sha256=new_digest,
+                confirm_run_id=run_id,
+                output=receipt_path,
+            )
+        )
+
+    local.write_new(receipt_path, dict(receipt, format=2))
+    with pytest.raises(local.LocalError, match="run_reconcile_original_receipt_invalid"):
+        local.run_reconcile(
+            SimpleNamespace(
+                root=root,
+                run_id=run_id,
+                expected_manifest_sha256=new_digest,
+                confirm_run_id=run_id,
+                output=receipt_path,
+            )
+        )
+    receipt_path.unlink()
+
+    local_run_state.create_recovery_block(
+        root,
+        run_id,
+        expected_sha256=new_digest,
+        scan_sha256="d" * 64,
+        reason="identity_mismatch",
+    )
+    block_receipt = root / "runs" / run_id / "reconcile-receipt-block-1.json"
+    with pytest.raises(local.LocalError, match="run_reconcile_original_receipt_missing"):
+        local.run_reconcile(
+            SimpleNamespace(
+                root=root,
+                run_id=run_id,
+                expected_manifest_sha256=new_digest,
+                confirm_run_id=run_id,
+                output=block_receipt,
+            )
+        )
+    assert local_run_state.read_recovery_block(root, run_id)[0]["state"] == "blocked"
+    local.write_new(receipt_path, receipt)
+    blocked_replay = local.run_reconcile(
+        SimpleNamespace(
+            root=root,
+            run_id=run_id,
+            expected_manifest_sha256=new_digest,
+            confirm_run_id=run_id,
+            output=block_receipt,
+        )
+    )
+    assert blocked_replay["status"] == "recovery_block_cleared"
+    assert local_run_state.read_run(root, run_id)[1] == new_digest
+    assert local_run_state.read_recovery_block(root, run_id)[0]["state"] == "cleared"
+    local_run_state.create_run(root, "run-after-block-clear", review_only=True)
+
+
+def test_run_reconcile_replay_rechecks_no_block_under_f1_lock(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from vka_core import local_run_state
+
+    root, run_id, digest = _manual_reconcile_root(tmp_path)
+    _patch_reconcile_os_probes(monkeypatch)
+    initial_args = SimpleNamespace(
+        root=root,
+        run_id=run_id,
+        expected_manifest_sha256=digest,
+        confirm_run_id=run_id,
+        output=root / "runs" / run_id / "reconcile-receipt.json",
+    )
+    local.run_reconcile(initial_args)
+    verify_snapshot = local_run_state.verify_recovery_snapshot
+
+    def create_block_before_snapshot_check(
+        root, run_id, *, expected_manifest_sha256, expected_block_sha256
+    ):
+        local_run_state.create_recovery_block(
+            root,
+            run_id,
+            expected_sha256=expected_manifest_sha256,
+            scan_sha256="c" * 64,
+            reason="residual_process",
+        )
+        return verify_snapshot(
+            root,
+            run_id,
+            expected_manifest_sha256=expected_manifest_sha256,
+            expected_block_sha256=expected_block_sha256,
+        )
+
+    monkeypatch.setattr(
+        local_run_state, "verify_recovery_snapshot", create_block_before_snapshot_check
+    )
+    with pytest.raises(local.LocalError, match="run_reconcile_final_state_changed"):
+        local.run_reconcile(initial_args)
+    block, _ = local_run_state.read_recovery_block(root, run_id)
+    assert block["state"] == "blocked"
+
+
+def test_run_reconcile_refuses_unregistered_process_in_run_directory(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from vka_core import local_process_probe
+
+    root, run_id, digest = _manual_reconcile_root(tmp_path)
+    _patch_reconcile_os_probes(monkeypatch)
+    monkeypatch.setattr(local_process_probe, "processes_for_run", lambda _path, _run_id: [9876])
+    with pytest.raises(local.LocalError, match="run_reconcile_unregistered_process_residue"):
+        local.run_reconcile(
+            SimpleNamespace(
+                root=root,
+                run_id=run_id,
+                expected_manifest_sha256=digest,
+                confirm_run_id=run_id,
+                output=root / "runs" / run_id / "reconcile-receipt.json",
+            )
+        )
+
+
+def test_run_reconcile_replays_durable_receipt_after_manifest_write_interruption(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from vka_core import local_run_state
+
+    root, run_id, digest = _manual_reconcile_root(tmp_path)
+    _patch_reconcile_os_probes(monkeypatch)
+    original = local_run_state.reconcile_run
+    monkeypatch.setattr(
+        local_run_state,
+        "reconcile_run",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(local_run_state.RunStateError("simulated")),
+    )
+    args = SimpleNamespace(
+        root=root,
+        run_id=run_id,
+        expected_manifest_sha256=digest,
+        confirm_run_id=run_id,
+        output=root / "runs" / run_id / "reconcile-receipt.json",
+    )
+    with pytest.raises(local.LocalError, match="run_reconcile_state_write_failed"):
+        local.run_reconcile(args)
+    assert local_run_state.read_run(root, run_id)[1] == digest
+    receipt_path = root / "runs" / run_id / "reconcile-receipt.json"
+    valid_receipt = json.loads(receipt_path.read_text())
+
+    monkeypatch.setattr(local_run_state, "reconcile_run", original)
+    malformed_receipts = []
+    missing_binding = dict(valid_receipt)
+    missing_binding.pop("run_state_before")
+    missing_binding.pop("endpoint_context_sha256")
+    malformed_receipts.append(missing_binding)
+    malformed_receipts.append(dict(valid_receipt, format=2))
+    malformed_receipts.append(dict(valid_receipt, reconciled_at=None))
+    malformed_receipts.append(dict(valid_receipt, reconciled_at="2026-11-22T12:00:00"))
+    for malformed in malformed_receipts:
+        receipt_path.unlink()
+        local.write_new(receipt_path, malformed)
+        with pytest.raises(local.LocalError, match="run_reconcile_receipt_conflict"):
+            local.run_reconcile(args)
+        assert local_run_state.read_run(root, run_id)[1] == digest
+
+    receipt_path.unlink()
+    local.write_new(receipt_path, valid_receipt)
+    run_dir = root / "runs" / run_id
+    real_fsync = os.fsync
+    run_dir_syncs = []
+
+    def record_sync(fd):
+        if os.fstat(fd).st_ino == run_dir.stat().st_ino:
+            run_dir_syncs.append(True)
+        return real_fsync(fd)
+
+    def require_sync_before_commit(*commit_args, **commit_kwargs):
+        assert run_dir_syncs
+        return original(*commit_args, **commit_kwargs)
+
+    monkeypatch.setattr(local.os, "fsync", record_sync)
+    monkeypatch.setattr(local_run_state, "reconcile_run", require_sync_before_commit)
+    result = local.run_reconcile(args)
+    assert result["status"] == "reconciled_failed"
+    assert local_run_state.read_run(root, run_id)[0]["state"] == "reconciled_failed"
+
+
+def test_run_reconcile_retry_syncs_receipt_directory_after_fsync_failure(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from vka_core import local_run_state
+
+    root, run_id, digest = _manual_reconcile_root(tmp_path)
+    _patch_reconcile_os_probes(monkeypatch)
+    run_dir = root / "runs" / run_id
+    real_fsync = os.fsync
+    failed = []
+
+    def fail_once_on_run_directory(fd):
+        if os.fstat(fd).st_ino == run_dir.stat().st_ino and not failed:
+            failed.append(True)
+            raise OSError("simulated directory fsync failure")
+        return real_fsync(fd)
+
+    monkeypatch.setattr(local.os, "fsync", fail_once_on_run_directory)
+    args = SimpleNamespace(
+        root=root,
+        run_id=run_id,
+        expected_manifest_sha256=digest,
+        confirm_run_id=run_id,
+        output=run_dir / "reconcile-receipt.json",
+    )
+    with pytest.raises(local.LocalError, match="run_reconcile_receipt_write_failed"):
+        local.run_reconcile(args)
+    assert local_run_state.read_run(root, run_id)[1] == digest
+    assert args.output.exists()
+
+    monkeypatch.setattr(local.os, "fsync", real_fsync)
+    result = local.run_reconcile(args)
+    assert result["status"] == "reconciled_failed"
+    assert local_run_state.read_run(root, run_id)[0]["state"] == "reconciled_failed"
+
+
+@pytest.mark.parametrize(
+    "probe_options,error",
+    [
+        ({"group_members": [900]}, "run_reconcile_process_group_residue"),
+        ({"identity_status": "mismatch"}, "run_reconcile_process_residue"),
+        ({"pg_status": 0}, "run_reconcile_postgres_not_stopped"),
+        ({"port_busy": True}, "run_reconcile_api_port_busy"),
+    ],
+)
+def test_run_reconcile_refuses_residual_services_without_mutating_manifest(
+    tmp_path, monkeypatch, probe_options, error
+):
+    from types import SimpleNamespace
+
+    from vka_core import local_run_state
+
+    root, run_id, digest = _manual_reconcile_root(tmp_path)
+    _patch_reconcile_os_probes(monkeypatch, **probe_options)
+    with pytest.raises(local.LocalError, match=error):
+        local.run_reconcile(
+            SimpleNamespace(
+                root=root,
+                run_id=run_id,
+                expected_manifest_sha256=digest,
+                confirm_run_id=run_id,
+                output=root / "runs" / run_id / "reconcile-receipt.json",
+            )
+        )
+    assert local_run_state.read_run(root, run_id)[1] == digest
+    assert not (root / "runs" / run_id / "reconcile-receipt.json").exists()
+
+
+def test_run_reconcile_refuses_unregistered_enabled_services(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from vka_core import local_run_state
+
+    root, run_id, digest = _manual_reconcile_root(
+        tmp_path,
+        review_only=False,
+        register_roles=("postgres", "redis", "api"),
+    )
+    _patch_reconcile_os_probes(monkeypatch)
+    with pytest.raises(local.LocalError, match="run_reconcile_process_identity_missing"):
+        local.run_reconcile(
+            SimpleNamespace(
+                root=root,
+                run_id=run_id,
+                expected_manifest_sha256=digest,
+                confirm_run_id=run_id,
+                output=root / "runs" / run_id / "reconcile-receipt.json",
+            )
+        )
+    assert local_run_state.read_run(root, run_id)[1] == digest
+    assert not (root / "runs" / run_id / "reconcile-receipt.json").exists()
+
+
+def test_run_reconcile_recovers_failed_startup_with_proven_never_launched_roles(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from vka_core import local_run_state
+
+    root, run_id, digest = _manual_reconcile_root(tmp_path, startup_failure=True)
+    run_dir = root / "runs" / run_id
+    args = SimpleNamespace(
+        root=root,
+        run_id=run_id,
+        expected_manifest_sha256=digest,
+        confirm_run_id=run_id,
+        output=run_dir / "reconcile-receipt-block-1.json",
+    )
+    _patch_reconcile_os_probes(monkeypatch, port_busy=True)
+    with pytest.raises(local.LocalError, match="run_reconcile_api_port_busy"):
+        local.run_reconcile(args)
+    assert not args.output.exists()
+
+    _patch_reconcile_os_probes(monkeypatch)
+    result = local.run_reconcile(args)
+    manifest, _ = local_run_state.read_run(root, run_id)
+    block, _ = local_run_state.read_recovery_block(root, run_id)
+    receipt = json.loads(args.output.read_text())
+    assert result["status"] == "recovery_block_cleared"
+    assert manifest["state"] == "failed"
+    assert all(
+        receipt["scan"]["processes"][role]["status"] == "never_launched"
+        for role in ("postgres", "redis", "api")
+    )
+    assert block["state"] == "cleared"
+
+
+def test_run_reconcile_binds_postgres_and_api_to_persisted_endpoint_context(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from vka_core import local_run_state
+
+    root, run_id, digest = _manual_reconcile_root(tmp_path)
+    _patch_reconcile_os_probes(monkeypatch)
+    monkeypatch.setattr(
+        local,
+        "config",
+        lambda selected: {
+            "root": str(selected),
+            "api_port": 39124,
+            "system_id": "12345",
+        },
+    )
+    with pytest.raises(local.LocalError, match="run_reconcile_endpoint_context_mismatch"):
+        local.run_reconcile(
+            SimpleNamespace(
+                root=root,
+                run_id=run_id,
+                expected_manifest_sha256=digest,
+                confirm_run_id=run_id,
+                output=root / "runs" / run_id / "reconcile-receipt.json",
+            )
+        )
+    assert local_run_state.read_run(root, run_id)[1] == digest
+
+
+def test_run_reconcile_rejects_replaced_context_even_when_current_config_matches(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from vka_core import local_run_state
+
+    root, run_id, digest = _manual_reconcile_root(tmp_path)
+    run_dir = root / "runs" / run_id
+    context_path = run_dir / "service-endpoints.json"
+    context_path.unlink()
+    replacement = local._service_endpoint_context(
+        root,
+        run_id,
+        {"system_id": "12345", "api_port": 39124},
+        True,
+    )
+    local.write_new(context_path, replacement)
+    _patch_reconcile_os_probes(monkeypatch)
+    monkeypatch.setattr(
+        local,
+        "config",
+        lambda selected: {
+            "root": str(selected),
+            "api_port": 39124,
+            "system_id": "12345",
+        },
+    )
+    with pytest.raises(local.LocalError, match="run_reconcile_endpoint_context_unbound"):
+        local.run_reconcile(
+            SimpleNamespace(
+                root=root,
+                run_id=run_id,
+                expected_manifest_sha256=digest,
+                confirm_run_id=run_id,
+                output=root / "runs" / run_id / "reconcile-receipt.json",
+            )
+        )
+    assert local_run_state.read_run(root, run_id)[1] == digest
+
+
+def test_run_reconcile_probes_reused_historical_pgid_once(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from vka_core import local_process_probe, local_run_state
+
+    root, run_id, _digest = _manual_reconcile_root(tmp_path)
+    manifest, _ = local_run_state.read_run(root, run_id)
+    shared_pgid = manifest["processes"]["redis"]["pgid"]
+    manifest["processes"]["api"]["pgid"] = shared_pgid
+    for role in ("redis", "api"):
+        manifest["processes"][role]["state"] = "stopped"
+        manifest["processes"][role]["exit_code"] = 0
+    manifest_path = root / "runs" / run_id / "service-run.json"
+    manifest_path.write_bytes(local_run_state._canonical(manifest))
+    digest = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+
+    _patch_reconcile_os_probes(monkeypatch)
+    group_calls = []
+    monkeypatch.setattr(
+        local_process_probe,
+        "process_group_members",
+        lambda pgid: group_calls.append(pgid) or [],
+    )
+    result = local.run_reconcile(
+        SimpleNamespace(
+            root=root,
+            run_id=run_id,
+            expected_manifest_sha256=digest,
+            confirm_run_id=run_id,
+            output=root / "runs" / run_id / "reconcile-receipt.json",
+        )
+    )
+    assert result["status"] == "reconciled_failed"
+    assert group_calls.count(shared_pgid) == 1
+
+
+def test_run_reconcile_clears_terminal_recovery_block_and_unblocks_next_run(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from vka_core import local_run_state
+
+    root = tmp_path / "terminal-root"
+    root.mkdir(mode=0o700)
+    for name in ("pgdata", "socket", "redis"):
+        (root / name).mkdir(mode=0o700)
+    run_id = "run-terminal-1"
+    local.write_new(root / "local.json", {"synthetic": True})
+    endpoint_context = local._service_endpoint_context(
+        root, run_id, {"system_id": "12345", "api_port": 39123}, True
+    )
+    endpoint_context_sha = hashlib.sha256(local._private_json_bytes(endpoint_context)).hexdigest()
+    digest = local_run_state.create_run(
+        root,
+        run_id,
+        review_only=True,
+        endpoint_context_sha256=endpoint_context_sha,
+    )
+    digest = local_run_state.update_run(root, run_id, expected_sha256=digest, state="starting")
+    for role, pid in (("postgres", 601), ("redis", 602), ("api", 603)):
+        digest = local_run_state.update_run(
+            root,
+            run_id,
+            expected_sha256=digest,
+            state="registered",
+            role=role,
+            identity={
+                "pid": pid,
+                "pgid": None if role == "postgres" else pid,
+                "os_start_ns": pid * 1000,
+                "exe_path": "/bin/synthetic",
+                "exe_sha256": "a" * 64,
+                "argv_sha256": "b" * 64,
+            },
+        )
+    digest = local_run_state.update_run(root, run_id, expected_sha256=digest, state="running")
+    for role in ("postgres", "redis", "api"):
+        digest = local_run_state.update_run(
+            root, run_id, expected_sha256=digest, state="running", role=role
+        )
+    digest = local_run_state.update_run(root, run_id, expected_sha256=digest, state="stopping")
+    group_exit = {"pid_exited": True, "group_gone": True}
+    pg_exit = {
+        "pg_status_stopped": True,
+        "postmaster_pid_absent": True,
+        "pg_socket_absent": True,
+        "pid_exited": True,
+    }
+    for role in ("api", "redis", "postgres"):
+        digest = local_run_state.update_run(
+            root, run_id, expected_sha256=digest, state="stopping", role=role
+        )
+        digest = local_run_state.update_run(
+            root,
+            run_id,
+            expected_sha256=digest,
+            state="stopped",
+            role=role,
+            evidence=pg_exit if role == "postgres" else group_exit,
+            exit_code=0,
+        )
+    all_exit = pg_exit | {"all_groups_gone": True, "all_pids_exited": True}
+    digest = local_run_state.update_run(
+        root, run_id, expected_sha256=digest, state="stopped", evidence=all_exit
+    )
+    local_run_state.create_recovery_block(
+        root,
+        run_id,
+        expected_sha256=digest,
+        scan_sha256="c" * 64,
+        reason="residual_process",
+    )
+    local.write_new(root / "runs" / run_id / "service-endpoints.json", endpoint_context)
+    _patch_reconcile_os_probes(monkeypatch)
+    args = SimpleNamespace(
+        root=root,
+        run_id=run_id,
+        expected_manifest_sha256=digest,
+        confirm_run_id=run_id,
+        output=root / "runs" / run_id / "reconcile-receipt-block-1.json",
+    )
+    result = local.run_reconcile(args)
+    assert result["status"] == "recovery_block_cleared"
+    manifest, manifest_sha = local_run_state.read_run(root, run_id)
+    block, _ = local_run_state.read_recovery_block(root, run_id)
+    assert manifest["state"] == "stopped"
+    assert manifest_sha == digest
+    assert block["state"] == "cleared"
+
+    receipt_path = args.output
+    valid_receipt = json.loads(receipt_path.read_text())
+    malformed = dict(valid_receipt)
+    malformed.pop("recovery_block_sha256_before")
+    receipt_path.unlink()
+    local.write_new(receipt_path, malformed)
+    with pytest.raises(local.LocalError, match="run_reconcile_receipt_conflict"):
+        local.run_reconcile(args)
+    receipt_path.unlink()
+    local.write_new(receipt_path, valid_receipt)
+    replay = local.run_reconcile(args)
+    assert replay["status"] == "recovery_block_cleared"
+    local_run_state.create_run(root, "next-run", review_only=True)
 
 
 def _migration_receipt_fixture(tmp_path, *, phase="restored"):

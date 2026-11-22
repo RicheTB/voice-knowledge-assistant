@@ -48,11 +48,12 @@ def prepared_process():
 
 def manifest(state="prepared", *, gate="held", review=False, processes=None, reconciliation=None):
     return {
-        "format": 1,
+        "format": 2,
         "root": "/private/example",
         "root_dev": 0,
         "root_ino": 17,
         "run_id": RUN_ID,
+        "endpoint_context_sha256": None,
         "state": state,
         "review_only": review,
         "startup_gate": gate,
@@ -145,6 +146,21 @@ def test_create_uses_private_files_and_records_root_identity(root):
     assert set(value["processes"]) == set(rs.ROLES)
     with pytest.raises(rs.RunStateError, match="run_manifest_exists"):
         rs.create_run(root, RUN_ID)
+
+
+def test_legacy_format_one_terminal_manifest_remains_readable_for_next_run(root):
+    stop_all(root)
+    path = manifest_path(root)
+    value = json.loads(path.read_bytes())
+    value["format"] = 1
+    value.pop("endpoint_context_sha256")
+    path.write_bytes(rs._canonical(value))
+    legacy, _ = rs.read_run(root, RUN_ID)
+    assert legacy["format"] == 1
+    assert "endpoint_context_sha256" not in legacy
+    rs.create_run(root, NEXT_ID)
+    created, _ = rs.read_run(root, NEXT_ID)
+    assert created["format"] == 2
 
 
 def test_create_syncs_each_parent_before_publishing_child(root, monkeypatch):
@@ -276,7 +292,13 @@ def test_identityless_unknown_cannot_be_reconciled_from_manifest_alone(root):
             evidence=recovery_evidence("f" * 64),
         )
     assert rs.read_run(root, RUN_ID)[1] == digest
-    rs.reconcile_run(root, RUN_ID, expected_sha256=digest, confirm_run_id=RUN_ID, evidence=evidence)
+    rs.reconcile_run(
+        root,
+        RUN_ID,
+        expected_sha256=digest,
+        confirm_run_id=RUN_ID,
+        evidence=evidence,
+    )
     after, _ = rs.read_run(root, RUN_ID)
     assert after["state"] == "reconciled_failed"
     assert after["processes"]["sources"]["state"] == "unknown"
@@ -301,7 +323,13 @@ def test_explicit_reconcile_requires_every_scan_and_process_probe(root):
             evidence={k: v for k, v in evidence.items() if k != "unregistered_child_scan_sha256"},
         )
     assert rs.read_run(root, RUN_ID)[1] == digest
-    rs.reconcile_run(root, RUN_ID, expected_sha256=digest, confirm_run_id=RUN_ID, evidence=evidence)
+    rs.reconcile_run(
+        root,
+        RUN_ID,
+        expected_sha256=digest,
+        confirm_run_id=RUN_ID,
+        evidence=evidence,
+    )
 
 
 def test_terminal_run_recovery_block_blocks_restart_and_reconcile_preserves_terminal(root):
@@ -320,12 +348,21 @@ def test_terminal_run_recovery_block_blocks_restart_and_reconcile_preserves_term
     with pytest.raises(rs.RunRecoveryRequired, match="run_restart_blocked"):
         rs.create_run(root, NEXT_ID)
     evidence = recovery_evidence(digest, scan_sha="d" * 64)
-    rs.reconcile_run(root, RUN_ID, expected_sha256=digest, confirm_run_id=RUN_ID, evidence=evidence)
+    rs.reconcile_run(
+        root,
+        RUN_ID,
+        expected_sha256=digest,
+        confirm_run_id=RUN_ID,
+        evidence=evidence,
+        expected_block_sha256=block_sha,
+    )
     final, _ = rs.read_run(root, RUN_ID)
     cleared, _ = rs.read_recovery_block(root, RUN_ID)
     assert final == original and final["state"] == "stopped"
     assert cleared["state"] == "cleared"
+    assert cleared["format"] == 2
     assert cleared["cleared_by"]["run_manifest_sha256"] == digest
+    assert cleared["cleared_by"]["previous_block_sha256"] == block_sha
     rs.create_run(root, NEXT_ID)
 
 
@@ -346,8 +383,44 @@ def test_terminal_recovery_block_is_bound_to_manifest(root):
             expected_sha256=digest,
             confirm_run_id=RUN_ID,
             evidence={k: v for k, v in evidence.items() if k != "api_port_free"},
+            expected_block_sha256=block,
         )
     assert rs.read_recovery_block(root, RUN_ID)[1] == block
+
+
+def test_recovery_snapshot_checks_manifest_and_block_under_one_f1_lock(root):
+    digest = stop_all(root)
+    manifest, actual, block, block_sha = rs.verify_recovery_snapshot(
+        root,
+        RUN_ID,
+        expected_manifest_sha256=digest,
+        expected_block_sha256=None,
+    )
+    assert actual == digest and manifest["state"] == "stopped"
+    assert block is None and block_sha is None
+
+    created = rs.create_recovery_block(
+        root,
+        RUN_ID,
+        expected_sha256=digest,
+        scan_sha256="c" * 64,
+        reason="residual_process",
+    )
+    with pytest.raises(rs.RunRecoveryRequired, match="run_recovery_snapshot_changed"):
+        rs.verify_recovery_snapshot(
+            root,
+            RUN_ID,
+            expected_manifest_sha256=digest,
+            expected_block_sha256=None,
+        )
+    manifest, actual, block, block_sha = rs.verify_recovery_snapshot(
+        root,
+        RUN_ID,
+        expected_manifest_sha256=digest,
+        expected_block_sha256=created,
+    )
+    assert actual == digest and manifest["state"] == "stopped"
+    assert block["state"] == "blocked" and block_sha == created
     assert rs.read_run(root, RUN_ID)[1] == digest
 
 
@@ -627,7 +700,12 @@ def test_terminal_block_clearing_requires_current_manifest_scan_sha(root):
     evidence["scan_manifest_sha256"] = "f" * 64
     with pytest.raises(rs.RunRecoveryRequired, match="run_recovery_scan_unbound"):
         rs.reconcile_run(
-            root, RUN_ID, expected_sha256=digest, confirm_run_id=RUN_ID, evidence=evidence
+            root,
+            RUN_ID,
+            expected_sha256=digest,
+            confirm_run_id=RUN_ID,
+            evidence=evidence,
+            expected_block_sha256=rs.read_recovery_block(root, RUN_ID)[1],
         )
     assert rs.read_recovery_block(root, RUN_ID)[0]["state"] == "blocked"
     assert rs.read_run(root, RUN_ID)[1] == digest
@@ -667,7 +745,13 @@ def test_prepared_processes_require_scan_evidence_for_reconciliation(root):
             evidence=evidence | {"scan_manifest_sha256": "f" * 64},
         )
     assert rs.read_run(root, RUN_ID)[1] == digest
-    rs.reconcile_run(root, RUN_ID, expected_sha256=digest, confirm_run_id=RUN_ID, evidence=evidence)
+    rs.reconcile_run(
+        root,
+        RUN_ID,
+        expected_sha256=digest,
+        confirm_run_id=RUN_ID,
+        evidence=evidence,
+    )
 
 
 @pytest.mark.parametrize("bad_state", [[], {}, True, 4])
@@ -832,7 +916,7 @@ def test_every_process_state_edge_is_forward_only(old, new):
 
 def test_cleared_terminal_block_can_be_reblocked_with_hash_chain(root):
     digest = stop_all(root)
-    rs.create_recovery_block(
+    block_sha = rs.create_recovery_block(
         root, RUN_ID, expected_sha256=digest, scan_sha256="c" * 64, reason="residual_process"
     )
     rs.reconcile_run(
@@ -841,6 +925,7 @@ def test_cleared_terminal_block_can_be_reblocked_with_hash_chain(root):
         expected_sha256=digest,
         confirm_run_id=RUN_ID,
         evidence=recovery_evidence(digest, scan_sha="d" * 64),
+        expected_block_sha256=block_sha,
     )
     previous_sha = rs.read_recovery_block(root, RUN_ID)[1]
     new_sha = rs.create_recovery_block(
@@ -851,8 +936,37 @@ def test_cleared_terminal_block_can_be_reblocked_with_hash_chain(root):
     assert block["state"] == "blocked"
     assert block["generation"] == 2
     assert block["previous_block_sha256"] == previous_sha
+    with pytest.raises(rs.RunRecoveryRequired, match="recovery_block_changed"):
+        rs.reconcile_run(
+            root,
+            RUN_ID,
+            expected_sha256=digest,
+            confirm_run_id=RUN_ID,
+            evidence=recovery_evidence(digest, scan_sha="f" * 64),
+            expected_block_sha256=previous_sha,
+        )
+    assert rs.read_recovery_block(root, RUN_ID)[1] == new_sha
+    assert rs.read_recovery_block(root, RUN_ID)[0]["state"] == "blocked"
     with pytest.raises(rs.RunRecoveryRequired, match="run_restart_blocked"):
         rs.create_run(root, NEXT_ID)
+
+
+def test_reconcile_transition_uses_verified_raw_manifest_sha(root):
+    digest = rs.create_run(root, RUN_ID)
+    digest = rs.update_run(root, RUN_ID, expected_sha256=digest, state="manual_recovery_required")
+    path = manifest_path(root)
+    path.write_bytes(path.read_bytes() + b"\n")
+    manifest_value, raw_digest = rs.read_run(root, RUN_ID)
+    assert raw_digest != hashlib.sha256(rs._canonical(manifest_value)).hexdigest()
+    evidence = recovery_evidence(raw_digest)
+    successor = rs.transition_manifest(
+        manifest_value,
+        "reconciled_failed",
+        confirm_run_id=RUN_ID,
+        evidence=evidence,
+        expected_sha256=raw_digest,
+    )
+    assert successor["reconciliation"]["scan_manifest_sha256"] == raw_digest
 
 
 def test_permission_drift_during_open_manifest_read_fails_closed(root, monkeypatch):

@@ -40,7 +40,7 @@ PROCESS_EDGES = {
 }
 _IDENTITY = {"pid", "pgid", "os_start_ns", "exe_path", "exe_sha256", "argv_sha256"}
 _RECORD_KEYS = _IDENTITY | {"state", "exit_code"}
-_ROOT_KEYS = {
+_ROOT_KEYS_V1 = {
     "format",
     "root",
     "root_dev",
@@ -52,6 +52,7 @@ _ROOT_KEYS = {
     "processes",
     "reconciliation",
 }
+_ROOT_KEYS = _ROOT_KEYS_V1 | {"endpoint_context_sha256"}
 _PG_EXIT = {"pg_status_stopped", "postmaster_pid_absent", "pg_socket_absent", "pid_exited"}
 _GROUP_EXIT = {"pid_exited", "group_gone"}
 _ALL_EXIT = _PG_EXIT | {"all_groups_gone", "all_pids_exited"}
@@ -152,10 +153,19 @@ def _validate_reconciliation(value):
 
 def validate_manifest(value):
     """Validate a closed run manifest and cross-process state invariants."""
-    _require(type(value) is dict and value.keys() == _ROOT_KEYS)
-    _require(type(value["format"]) is int and value["format"] == 1)
+    _require(type(value) is dict)
+    manifest_format = value.get("format")
+    _require(
+        type(manifest_format) is int
+        and (
+            (manifest_format == 1 and value.keys() == _ROOT_KEYS_V1)
+            or (manifest_format == 2 and value.keys() == _ROOT_KEYS)
+        ),
+    )
     _require(_path(value["root"]) and value["root"] != "/" and _id(value["run_id"]))
     _require(_integer(value["root_dev"], 0) and _integer(value["root_ino"], 1))
+    endpoint_context_sha256 = value.get("endpoint_context_sha256")
+    _require(endpoint_context_sha256 is None or _hash(endpoint_context_sha256))
     state = value["state"]
     _require(type(state) is str and state in RUN_EDGES and type(value["review_only"]) is bool)
     gate = value["startup_gate"]
@@ -412,11 +422,20 @@ def _transition(old, state, role, identity, exit_code, evidence, confirm_run_id,
 
 
 def transition_manifest(
-    old, state, role=None, identity=None, exit_code=None, evidence=None, confirm_run_id=None
+    old,
+    state,
+    role=None,
+    identity=None,
+    exit_code=None,
+    evidence=None,
+    confirm_run_id=None,
+    expected_sha256=None,
 ):
     """Return a pure, validated successor; recovery evidence is SHA-bound to old."""
     validate_manifest(old)
-    digest = hashlib.sha256(_canonical(old)).hexdigest()
+    canonical_digest = hashlib.sha256(_canonical(old)).hexdigest()
+    digest = canonical_digest if expected_sha256 is None else expected_sha256
+    _require(_hash(digest), "run_manifest_changed")
     try:
         return _transition(old, state, role, identity, exit_code, evidence, confirm_run_id, digest)
     except _UnverifiedExit:
@@ -564,7 +583,8 @@ def _validate_block(value, binding):
         "cleared_by",
     }
     _require(type(value) is dict and value.keys() == keys)
-    _require(type(value["format"]) is int and value["format"] == 1)
+    block_format = value["format"]
+    _require(type(block_format) is int and block_format in (1, 2))
     _require(
         tuple(value[k] for k in ("root", "root_dev", "root_ino", "run_id")) == binding,
         "run_identity_mismatch",
@@ -581,14 +601,16 @@ def _validate_block(value, binding):
     if value["state"] == "blocked":
         _require(cleared is None)
     else:
+        cleared_keys = {
+            "run_manifest_sha256",
+            "unregistered_child_scan_sha256",
+            "confirm_run_id",
+        }
+        if block_format == 2:
+            cleared_keys.add("previous_block_sha256")
         _require(
             type(cleared) is dict
-            and cleared.keys()
-            == {
-                "run_manifest_sha256",
-                "unregistered_child_scan_sha256",
-                "confirm_run_id",
-            }
+            and cleared.keys() == cleared_keys
         )
         _require(
             _hash(cleared["run_manifest_sha256"])
@@ -596,6 +618,8 @@ def _validate_block(value, binding):
             and _hash(cleared["unregistered_child_scan_sha256"])
             and cleared["confirm_run_id"] == value["run_id"]
         )
+        if block_format == 2:
+            _require(_hash(cleared["previous_block_sha256"]))
 
 
 def _write_file(fd, name, value, *, create):
@@ -671,9 +695,14 @@ def _assert_no_recovery_block(runs_fd, binding):
             os.close(run_fd)
 
 
-def create_run(root, run_id, *, review_only=False):
+def create_run(root, run_id, *, review_only=False, endpoint_context_sha256=None):
     """Create all run directories durably, then exclusively publish prepared state."""
-    _require(type(review_only) is bool and _id(run_id), "invalid_run_location")
+    _require(
+        type(review_only) is bool
+        and _id(run_id)
+        and (endpoint_context_sha256 is None or _hash(endpoint_context_sha256)),
+        "invalid_run_location",
+    )
     with _root_scope(root, create=True) as (_, runs_fd, binding):
         try:
             os.stat(run_id, dir_fd=runs_fd, follow_symlinks=False)
@@ -691,11 +720,12 @@ def create_run(root, run_id, *, review_only=False):
         try:
             path, dev, ino = binding
             value = {
-                "format": 1,
+                "format": 2,
                 "root": path,
                 "root_dev": dev,
                 "root_ino": ino,
                 "run_id": run_id,
+                "endpoint_context_sha256": endpoint_context_sha256,
                 "state": "prepared",
                 "review_only": review_only,
                 "startup_gate": "held",
@@ -776,7 +806,16 @@ def _validate_recovery_evidence(evidence, expected_sha256, run_id):
     _recovery_proof(evidence, expected_sha256, run_id)
 
 
-def _clear_block_locked(runs_fd, binding, run_id, manifest_sha, evidence, *, required=False):
+def _clear_block_locked(
+    runs_fd,
+    binding,
+    run_id,
+    manifest_sha,
+    evidence,
+    expected_block_sha256,
+    *,
+    required=False,
+):
     run_fd = _run_dir(runs_fd, run_id)
     try:
         try:
@@ -784,10 +823,20 @@ def _clear_block_locked(runs_fd, binding, run_id, manifest_sha, evidence, *, req
         except FileNotFoundError:
             if required:
                 raise RunRecoveryRequired("recovery_block_missing") from None
+            _require(
+                expected_block_sha256 is None,
+                "recovery_block_changed",
+                RunRecoveryRequired,
+            )
             return None
         except OSError:
             raise RunRecoveryRequired("run_manifest_unreadable") from None
         block, block_sha = _read_file(run_fd, _BLOCK_FILE, binding)
+        _require(
+            block_sha == expected_block_sha256,
+            "recovery_block_changed",
+            RunRecoveryRequired,
+        )
         _validate_recovery_evidence(evidence, manifest_sha, run_id)
         if block["state"] == "cleared":
             cleared = block["cleared_by"]
@@ -806,18 +855,28 @@ def _clear_block_locked(runs_fd, binding, run_id, manifest_sha, evidence, *, req
             RunRecoveryRequired,
         )
         updated = copy.deepcopy(block)
+        updated["format"] = 2
         updated["state"] = "cleared"
         updated["cleared_by"] = {
             "run_manifest_sha256": manifest_sha,
             "unregistered_child_scan_sha256": evidence["unregistered_child_scan_sha256"],
             "confirm_run_id": run_id,
+            "previous_block_sha256": block_sha,
         }
         return _write_file(run_fd, _BLOCK_FILE, updated, create=False)
     finally:
         os.close(run_fd)
 
 
-def reconcile_run(root, run_id, *, expected_sha256, confirm_run_id, evidence):
+def reconcile_run(
+    root,
+    run_id,
+    *,
+    expected_sha256,
+    confirm_run_id,
+    evidence,
+    expected_block_sha256=None,
+):
     """Explicitly reconcile a manual run or clear its SHA-bound terminal block."""
     with _root_scope(root) as (_, runs_fd, binding):
         value, actual = _read_locked(runs_fd, binding, run_id)
@@ -825,7 +884,14 @@ def reconcile_run(root, run_id, *, expected_sha256, confirm_run_id, evidence):
         _require(confirm_run_id == run_id, "run_confirmation_required")
         _validate_recovery_evidence(evidence, actual, run_id)
         if value["state"] == "manual_recovery_required":
-            _clear_block_locked(runs_fd, (*binding, run_id), run_id, actual, evidence)
+            _clear_block_locked(
+                runs_fd,
+                (*binding, run_id),
+                run_id,
+                actual,
+                evidence,
+                expected_block_sha256,
+            )
             value = _transition(
                 value, "reconciled_failed", None, None, None, evidence, confirm_run_id, actual
             )
@@ -839,7 +905,13 @@ def reconcile_run(root, run_id, *, expected_sha256, confirm_run_id, evidence):
             value["state"] in ("stopped", "failed", "reconciled_failed"), "invalid_run_transition"
         )
         return _clear_block_locked(
-            runs_fd, (*binding, run_id), run_id, actual, evidence, required=True
+            runs_fd,
+            (*binding, run_id),
+            run_id,
+            actual,
+            evidence,
+            expected_block_sha256,
+            required=True,
         )
 
 
@@ -873,7 +945,7 @@ def create_recovery_block(root, run_id, *, expected_sha256, scan_sha256, reason)
                 generation = previous_block["generation"] + 1
                 create = False
             block = {
-                "format": 1,
+                "format": 2,
                 "root": binding[0],
                 "root_dev": binding[1],
                 "root_ino": binding[2],
@@ -908,5 +980,41 @@ def read_recovery_block(root, run_id):
                 RunRecoveryRequired,
             )
             return block
+        finally:
+            os.close(run_fd)
+
+
+def verify_recovery_snapshot(
+    root, run_id, *, expected_manifest_sha256, expected_block_sha256
+):
+    """Atomically verify a terminal manifest and optional block generation under F1 lock."""
+    with _root_scope(root) as (_, runs_fd, binding):
+        manifest, manifest_sha = _read_locked(runs_fd, binding, run_id)
+        _require(
+            manifest_sha == expected_manifest_sha256,
+            "run_recovery_snapshot_changed",
+            RunRecoveryRequired,
+        )
+        run_fd = _run_dir(runs_fd, run_id)
+        try:
+            try:
+                os.stat(_BLOCK_FILE, dir_fd=run_fd, follow_symlinks=False)
+            except FileNotFoundError:
+                _require(
+                    expected_block_sha256 is None,
+                    "run_recovery_snapshot_changed",
+                    RunRecoveryRequired,
+                )
+                return manifest, manifest_sha, None, None
+            except OSError:
+                raise RunRecoveryRequired("run_recovery_snapshot_changed") from None
+            block, block_sha = _read_file(run_fd, _BLOCK_FILE, (*binding, run_id))
+            _require(
+                block_sha == expected_block_sha256
+                and block["run_manifest_sha256"] == manifest_sha,
+                "run_recovery_snapshot_changed",
+                RunRecoveryRequired,
+            )
+            return manifest, manifest_sha, block, block_sha
         finally:
             os.close(run_fd)
