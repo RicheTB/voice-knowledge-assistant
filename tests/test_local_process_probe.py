@@ -31,6 +31,30 @@ def test_identity_status_requires_all_recorded_process_fields(monkeypatch):
     assert probe.identity_status(expected) == "mismatch"
 
 
+def test_postgres_identity_can_omit_process_group(monkeypatch):
+    expected = {
+        "pid": 42,
+        "pgid": None,
+        "os_start_ns": 123,
+        "exe_path": "/bin/postgres",
+        "exe_sha256": "a" * 64,
+        "argv_sha256": "b" * 64,
+    }
+    monkeypatch.setattr(probe.os, "kill", lambda *_: None)
+    monkeypatch.setattr(
+        probe,
+        "process_snapshot",
+        lambda _pid: {
+            "pgid": 42,
+            "os_start_ns": 123,
+            "exe_path": "/bin/postgres",
+            "exe_sha256": "a" * 64,
+            "argv_sha256": "b" * 64,
+        },
+    )
+    assert probe.identity_status(expected) == "match"
+
+
 def test_identity_status_distinguishes_absent_and_unreadable(monkeypatch):
     expected = {
         "pid": 42,

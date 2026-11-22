@@ -569,8 +569,19 @@ def defer_signals():
                 raise KeyboardInterrupt
 
 
+def _postmaster_pid(root):
+    raw = read_private(root / "pgdata/postmaster.pid", 4096)
+    try:
+        pid = int(raw.splitlines()[0])
+    except (ValueError, IndexError):
+        fail("postgres_pid_invalid")
+    if pid < 1:
+        fail("postgres_pid_invalid")
+    return pid
+
+
 @contextmanager
-def database(c, *, verify=True):
+def database(c, *, verify=True, on_started=None, on_stopping=None, on_stopped=None):
     root = Path(c["root"])
     private(root / "pgdata", directory=True)
     private(root / "socket", directory=True)
@@ -623,14 +634,26 @@ def database(c, *, verify=True):
             )
             if verify and actual != c["system_id"]:
                 fail("database_identity_mismatch")
+        if on_started is not None:
+            on_started(_postmaster_pid(root))
         yield actual
     except LocalError as exc:
         preserve = str(exc) == "shutdown_incomplete_preserve_dependencies"
         raise
     finally:
         if not preserve and (started or (attempted and (root / "pgdata/postmaster.pid").exists())):
+            stopping_error = None
+            if on_stopping is not None:
+                try:
+                    on_stopping()
+                except BaseException as exc:
+                    stopping_error = exc
             with defer_signals():
                 pg(c, "-m", "fast", "-w", "stop")
+            if on_stopped is not None:
+                on_stopped()
+            if stopping_error is not None:
+                raise stopping_error
 
 
 _SOURCE_PG_SETTINGS = {
@@ -1985,16 +2008,253 @@ def settings_env(root, c, review):
     return env, token
 
 
-def stop_children(children):
-    for child in children:
-        if child.poll() is None:
-            child.terminate()
-    deadline = time.monotonic() + 150
-    for child in children:
+class _RunJournal:
+    def __init__(self, root, run_id, digest):
+        from vka_core import local_run_state
+
+        self.local_run_state = local_run_state
+        self.root = root
+        self.run_id = run_id
+        self.digest = digest
+        self.refresh()
+
+    def refresh(self):
+        self.manifest, self.digest = self.local_run_state.read_run(self.root, self.run_id)
+        self.state = self.manifest["state"]
+
+    def update(self, state, *, role=None, identity=None, exit_code=None, evidence=None):
+        self.digest = self.local_run_state.update_run(
+            self.root,
+            self.run_id,
+            expected_sha256=self.digest,
+            state=state,
+            role=role,
+            identity=identity,
+            exit_code=exit_code,
+            evidence=evidence,
+        )
+        self.refresh()
+        return self.digest
+
+
+def _postgres_stopped_evidence(root, c, identity=None):
+    from vka_core import local_process_probe
+
+    try:
+        status = subprocess.run(
+            [binary(c, "pg_ctl"), "-D", str(root / "pgdata"), "status"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            env=clean_env(),
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        fail("postgres_stop_probe_failed")
+    if status.returncode != 3:
+        fail("postgres_not_stopped")
+    pg_pid = root / "pgdata/postmaster.pid"
+    pg_socket = root / "socket/.s.PGSQL.5432"
+    pg_lock = root / "socket/.s.PGSQL.5432.lock"
+    for path, code in (
+        (pg_pid, "postgres_pid_present_after_stop"),
+        (pg_socket, "postgres_socket_present_after_stop"),
+        (pg_lock, "postgres_socket_present_after_stop"),
+    ):
         try:
-            child.wait(timeout=max(0.1, deadline - time.monotonic()))
-        except subprocess.TimeoutExpired:
-            fail("shutdown_incomplete_preserve_dependencies")
+            path.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            fail("postgres_stop_probe_failed")
+        fail(code)
+    if identity is not None:
+        try:
+            process_status = local_process_probe.identity_status(identity)
+        except local_process_probe.ProcessProbeError:
+            fail("postgres_stop_probe_failed")
+        if process_status != "absent":
+            fail("postgres_process_present_after_stop")
+    return {
+        "pg_status_stopped": True,
+        "postmaster_pid_absent": True,
+        "pg_socket_absent": True,
+        "pid_exited": True,
+    }
+
+
+def _service_run_exit_evidence(root, c, run_id, run_dir, journal, pg_identity=None):
+    from vka_core import local_process_probe
+
+    pg_proof = _postgres_stopped_evidence(root, c, pg_identity)
+    journal.refresh()
+    required = set(journal.local_run_state.ROLES)
+    if journal.manifest["review_only"]:
+        required -= {"imports", "sources"}
+    seen_groups = set()
+    for role in required:
+        record = journal.manifest["processes"][role]
+        if record["pid"] is None:
+            if record["state"] != "prepared":
+                fail("service_exit_identity_missing")
+            continue
+        try:
+            status = local_process_probe.identity_status(record)
+        except local_process_probe.ProcessProbeError:
+            fail("service_exit_probe_failed")
+        if status != "absent":
+            fail("service_process_residue")
+        pgid = record["pgid"]
+        if pgid is None or pgid in seen_groups:
+            continue
+        seen_groups.add(pgid)
+        try:
+            members = local_process_probe.process_group_members(pgid)
+            exists = local_process_probe.process_group_exists(pgid)
+        except local_process_probe.ProcessProbeError:
+            fail("service_exit_probe_failed")
+        if members or exists:
+            fail("service_process_group_residue")
+    try:
+        unregistered = local_process_probe.processes_for_run(run_dir, run_id)
+    except local_process_probe.ProcessProbeError:
+        fail("service_process_census_failed")
+    if unregistered:
+        fail("service_process_residue")
+    try:
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", c["api_port"]))
+    except OSError:
+        fail("api_port_busy_after_stop")
+    redis_socket = root / "redis/cache.sock"
+    try:
+        redis_socket.lstat()
+    except FileNotFoundError:
+        pass
+    except OSError:
+        fail("redis_socket_probe_failed")
+    else:
+        fail("redis_socket_present_after_stop")
+    return {
+        **pg_proof,
+        "all_groups_gone": True,
+        "all_pids_exited": True,
+        "api_port_free": True,
+        "redis_socket_absent": True,
+    }
+
+
+def _assert_prior_service_runs_clean(root, c):
+    """Block a new run when any terminal run still owns processes or endpoints."""
+    from vka_core import local_run_state
+
+    runs_root = private(root / "runs", directory=True)
+    try:
+        run_dirs = sorted(runs_root.iterdir(), key=lambda path: path.name)
+    except OSError:
+        fail("run_manifest_unreadable")
+    for run_dir in run_dirs:
+        run_id = run_dir.name
+        if run_id.startswith("."):
+            continue
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", run_id):
+            fail("run_manifest_unreadable")
+        try:
+            manifest, manifest_sha = local_run_state.read_run(root, run_id)
+        except local_run_state.RunStateError:
+            fail("run_manifest_unreadable")
+        if manifest["state"] not in ("stopped", "failed", "reconciled_failed"):
+            fail("run_restart_blocked")
+        run_dir = private(run_dir, directory=True)
+        block_path = run_dir / "recovery-block.json"
+        try:
+            block_path.lstat()
+        except FileNotFoundError:
+            block = None
+        except OSError:
+            fail("run_recovery_block_invalid")
+        else:
+            try:
+                block, _ = local_run_state.read_recovery_block(root, run_id)
+            except local_run_state.RunStateError:
+                fail("run_recovery_block_invalid")
+            if block["state"] == "blocked":
+                fail("run_restart_blocked")
+        journal = _RunJournal(root, run_id, manifest_sha)
+        try:
+            historical_config = _prior_run_endpoint_config(root, run_id, c, manifest)
+            _service_run_exit_evidence(
+                root, historical_config, run_id, run_dir, journal
+            )
+        except LocalError as exc:
+            reason_code = str(exc)
+            if any(
+                token in reason_code for token in ("process_residue", "group_residue", "census")
+            ):
+                reason = "residual_process"
+            elif "identity" in reason_code or "probe" in reason_code:
+                reason = "identity_mismatch"
+            else:
+                reason = "stale_endpoint"
+            scan_sha = hashlib.sha256(
+                json.dumps(
+                    {
+                        "run_id": run_id,
+                        "run_manifest_sha256": manifest_sha,
+                        "probe_error": reason_code,
+                    },
+                    sort_keys=True,
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                ).encode()
+            ).hexdigest()
+            try:
+                local_run_state.create_recovery_block(
+                    root,
+                    run_id,
+                    expected_sha256=manifest_sha,
+                    scan_sha256=scan_sha,
+                    reason=reason,
+                )
+            except local_run_state.RunStateError:
+                fail("run_recovery_block_write_failed")
+            fail("run_restart_blocked")
+
+
+def _prior_run_endpoint_config(root, run_id, current_config, manifest):
+    """Validate the durable endpoint binding and probe its historical API port."""
+    expected_digest = manifest.get("endpoint_context_sha256")
+    if expected_digest is None:
+        fail("run_endpoint_context_unbound")
+    try:
+        context_raw = read_private(root / "runs" / run_id / "service-endpoints.json", 16 * 1024)
+        context = parse_json(context_raw)
+    except (LocalError, OSError):
+        fail("run_endpoint_context_invalid")
+    if hashlib.sha256(context_raw).hexdigest() != expected_digest:
+        fail("run_endpoint_context_mismatch")
+    if type(context) is not dict:
+        fail("run_endpoint_context_invalid")
+    historical = dict(current_config)
+    historical["api_port"] = context.get("api_port")
+    historical["system_id"] = context.get("system_id")
+    expected = _service_endpoint_context(
+        root, run_id, historical, manifest["review_only"]
+    )
+    # The local config hash can legitimately differ after a run; the run's
+    # signed-by-digest endpoint record remains authoritative for its port.
+    expected.pop("local_config_sha256")
+    observed = dict(context)
+    config_digest = observed.pop("local_config_sha256", None)
+    if type(config_digest) is not str or not re.fullmatch(r"[0-9a-f]{64}", config_digest):
+        fail("run_endpoint_context_mismatch")
+    if observed.keys() != expected.keys() or any(
+        type(observed[key]) is not type(value) or observed[key] != value
+        for key, value in expected.items()
+    ):
+        fail("run_endpoint_context_mismatch")
+    return historical
 
 
 class ReviewOnly:
@@ -2047,7 +2307,7 @@ def review_api():
 
 def serve(args):
     root = absolute(args.root)
-    stopped, children = threading.Event(), []
+    stopped = threading.Event()
     previous = {}
     for signum in (signal.SIGINT, signal.SIGTERM):
         previous[signum] = signal.signal(signum, lambda *_: stopped.set())
@@ -2069,164 +2329,460 @@ def serve(args):
             if artifact_state(c) != c["prerequisites"]:
                 fail("runtime_artifacts_changed")
             env, token = settings_env(root, c, args.review_only)
+            _assert_prior_service_runs_clean(root, c)
             # Detect an occupied endpoint before starting the owned dependencies.
             with socket.socket() as probe:
                 probe.bind(("127.0.0.1", c["api_port"]))
             if not args.review_only:
                 c = _record_migration_service_started(root, c)
-            run_dir = root / "runs" / uuid4().hex
-            run_dir.mkdir(mode=0o700)
+            from vka_core import local_process_probe, local_run_state
+            from vka_core.local_service_process import GatedService, ServiceProcessError
 
-            def start(argv, child_env, name):
-                log = os.open(
-                    run_dir / (name + ".log"), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600
-                )
-                try:
-                    child = subprocess.Popen(
-                        argv,
-                        cwd=run_dir,
-                        env=child_env,
-                        stdin=subprocess.DEVNULL,
-                        stdout=log,
-                        stderr=log,
-                        start_new_session=True,
-                    )
-                finally:
-                    os.close(log)
-                children.append(child)
-                return child
+            run_id = uuid4().hex
+            endpoint_context = _service_endpoint_context(root, run_id, c, args.review_only)
+            digest = local_run_state.create_run(
+                root,
+                run_id,
+                review_only=args.review_only,
+                endpoint_context=endpoint_context,
+            )
+            run_dir = root / "runs" / run_id
+            journal = _RunJournal(root, run_id, digest)
+            services = {}
+            pg_identity = {}
+            failure = None
 
-            with database(c):
-                with connect(root) as conn:
-                    verify_migrations(conn)
-                redis_sock = root / "redis/cache.sock"
-                if redis_sock.exists() or redis_sock.is_symlink():
-                    fail("redis_socket_present_manual_recovery_required")
-                redis = start(
-                    [
-                        c["redis_bin"],
-                        "--port",
-                        "0",
-                        "--unixsocket",
-                        str(redis_sock),
-                        "--unixsocketperm",
-                        "600",
-                        "--save",
-                        "",
-                        "--appendonly",
-                        "no",
-                        "--maxmemory",
-                        "64mb",
-                        "--maxmemory-policy",
-                        "allkeys-lru",
-                        "--daemonize",
-                        "no",
-                        "--dir",
-                        str(root / "redis"),
-                        "--logfile",
-                        "",
-                        "--pidfile",
-                        str(run_dir / "redis.pid"),
-                    ],
-                    clean_env(),
-                    "redis",
-                )
-                try:
-                    from redis import Redis
+            def register_postgres(pid):
+                identity = local_process_probe.identity(pid)
+                identity["pgid"] = None
+                pg_identity["record"] = identity
+                journal.update("registered", role="postgres", identity=identity)
 
-                    deadline = time.monotonic() + 10
-                    while not stopped.is_set():
-                        try:
-                            with Redis(
-                                unix_socket_path=str(redis_sock), socket_timeout=0.2
-                            ) as client:
-                                if client.ping():
-                                    break
-                        except Exception:
-                            pass
-                        if redis.poll() is not None or time.monotonic() > deadline:
-                            fail("redis_start_failed")
-                        stopped.wait(0.05)
-                    if stopped.is_set():
-                        return {
-                            "status": "stopped",
-                            "migration_receipt_sha256": c.get(MIGRATION_CONFIG_KEY),
-                        }
-                    api_command = [sys.executable, "-I", "-B", "-m", "vka_api.main"]
-                    if args.review_only:
-                        api_command = [
-                            sys.executable,
-                            "-I",
-                            "-B",
-                            "-c",
-                            (
-                                "import runpy,sys;"
-                                "runpy.run_path(sys.argv[1], "
-                                "run_name='vka_local_api')['review_api']()"
-                            ),
-                            str(Path(__file__).resolve()),
-                        ]
-                    api = start(api_command, env, "api")
-                    deadline = time.monotonic() + 20
-                    url = f"http://127.0.0.1:{c['api_port']}"
-                    with httpx.Client(base_url=url, trust_env=False, timeout=0.5) as client:
-                        while not stopped.is_set():
-                            try:
-                                result = client.get(
-                                    "/v1/topics", headers={"Authorization": "Bearer " + token}
-                                )
-                                if result.status_code == 200 and isinstance(
-                                    result.json().get("topics"), list
-                                ):
-                                    break
-                            except Exception:
-                                pass
-                            if api.poll() is not None or time.monotonic() > deadline:
-                                fail("api_start_failed")
-                            stopped.wait(0.05)
-                    if not args.review_only and not stopped.is_set():
-                        start(
-                            [sys.executable, "-I", "-B", "-m", "vka_worker.main", "--sources"],
-                            env,
-                            "sources",
+            def postgres_stopping():
+                journal.refresh()
+                if journal.state == "running":
+                    journal.update("stopping")
+                if journal.state == "stopping":
+                    postgres = journal.manifest["processes"]["postgres"]
+                    if postgres["state"] == "running":
+                        journal.update("stopping", role="postgres")
+
+            def postgres_stopped():
+                journal.refresh()
+                if journal.state == "stopping":
+                    postgres = journal.manifest["processes"]["postgres"]
+                    if postgres["state"] == "stopping":
+                        evidence = _postgres_stopped_evidence(
+                            root, c, pg_identity.get("record")
                         )
-                        start(
-                            [
+                        journal.update(
+                            "stopped",
+                            role="postgres",
+                            exit_code=0,
+                            evidence=evidence,
+                        )
+
+            def preserve_dependencies(role=None):
+                try:
+                    journal.refresh()
+                    if role is None:
+                        if journal.state in ("prepared", "starting", "running", "stopping"):
+                            journal.update("manual_recovery_required")
+                    else:
+                        process = journal.manifest["processes"][role]
+                        if process["state"] not in (
+                            "unknown",
+                            "failed",
+                            "stopped",
+                            "prepared",
+                        ):
+                            journal.update("unknown", role=role)
+                except BaseException:
+                    pass
+                fail("shutdown_incomplete_preserve_dependencies")
+
+            def record_exited_service(role):
+                service = services[role]
+                try:
+                    service.process.wait(timeout=0)
+                    service._assert_group_gone()
+                except (subprocess.TimeoutExpired, ServiceProcessError):
+                    preserve_dependencies(role)
+                try:
+                    journal.update(
+                        "failed",
+                        role=role,
+                        exit_code=service.process.returncode,
+                        evidence={"pid_exited": True, "group_gone": True},
+                    )
+                except BaseException:
+                    preserve_dependencies(role)
+
+            try:
+                journal.update("starting")
+                with database(
+                    c,
+                    on_started=register_postgres,
+                    on_stopping=postgres_stopping,
+                    on_stopped=postgres_stopped,
+                ):
+                    try:
+                        with connect(root) as conn:
+                            verify_migrations(conn)
+                        redis_sock = root / "redis/cache.sock"
+                        if redis_sock.exists() or redis_sock.is_symlink():
+                            fail("redis_socket_present_manual_recovery_required")
+
+                        api_command = [sys.executable, "-I", "-B", "-m", "vka_api.main"]
+                        if args.review_only:
+                            api_command = [
                                 sys.executable,
                                 "-I",
                                 "-B",
-                                "-m",
-                                "vka_worker.main",
-                                "--imports",
-                                "--model-root",
-                                c["model_root"],
-                                "--assets",
-                                c["assets"],
-                            ],
-                            env,
-                            "imports",
-                        )
-                    if not stopped.is_set():
-                        print(
-                            json.dumps(
-                                {
-                                    "status": "serving",
-                                    "url": url + "/app/",
-                                    "review_only": args.review_only,
-                                    "product_ready": False,
-                                    "token_file": str(root / "api-token"),
-                                    "migration_receipt_sha256": c.get(MIGRATION_CONFIG_KEY),
-                                }
+                                "-c",
+                                (
+                                    "import runpy,sys;"
+                                    "runpy.run_path(sys.argv[1], "
+                                    "run_name='vka_local_api')['review_api']()"
+                                ),
+                                str(Path(__file__).resolve()),
+                            ]
+                        service_commands = {
+                            "redis": (
+                                [
+                                    c["redis_bin"],
+                                    "--port",
+                                    "0",
+                                    "--unixsocket",
+                                    str(redis_sock),
+                                    "--unixsocketperm",
+                                    "600",
+                                    "--save",
+                                    "",
+                                    "--appendonly",
+                                    "no",
+                                    "--maxmemory",
+                                    "64mb",
+                                    "--maxmemory-policy",
+                                    "allkeys-lru",
+                                    "--daemonize",
+                                    "no",
+                                    "--dir",
+                                    str(root / "redis"),
+                                    "--logfile",
+                                    "",
+                                    "--pidfile",
+                                    str(run_dir / "redis.pid"),
+                                ],
+                                clean_env(),
                             ),
-                            flush=True,
+                            "api": (api_command, env),
+                        }
+                        if not args.review_only:
+                            service_commands["sources"] = (
+                                [
+                                    sys.executable,
+                                    "-I",
+                                    "-B",
+                                    "-m",
+                                    "vka_worker.main",
+                                    "--sources",
+                                ],
+                                env,
+                            )
+                            service_commands["imports"] = (
+                                [
+                                    sys.executable,
+                                    "-I",
+                                    "-B",
+                                    "-m",
+                                    "vka_worker.main",
+                                    "--imports",
+                                    "--model-root",
+                                    c["model_root"],
+                                    "--assets",
+                                    c["assets"],
+                                ],
+                                env,
+                            )
+                        for role, (command, child_env) in service_commands.items():
+                            log = os.open(
+                                run_dir / (role + ".log"),
+                                os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                                0o600,
+                            )
+                            try:
+                                service = GatedService.start(
+                                    command,
+                                    env=child_env,
+                                    cwd=run_dir,
+                                    log_fd=log,
+                                    run_id=run_id,
+                                    role=role,
+                                )
+                            finally:
+                                os.close(log)
+                            services[role] = service
+                            journal.update(
+                                "registered", role=role, identity=service.identity
+                            )
+
+                        journal.update("running")
+                        for role in ("postgres", *services):
+                            journal.update("running", role=role)
+
+                        if not stopped.is_set():
+                            services["redis"].release()
+                            from redis import Redis
+
+                            deadline = time.monotonic() + 10
+                            while not stopped.is_set():
+                                try:
+                                    with Redis(
+                                        unix_socket_path=str(redis_sock), socket_timeout=0.2
+                                    ) as client:
+                                        if client.ping():
+                                            break
+                                except Exception:
+                                    pass
+                                if (
+                                    services["redis"].process.poll() is not None
+                                    or time.monotonic() > deadline
+                                ):
+                                    fail("redis_start_failed")
+                                stopped.wait(0.05)
+
+                        url = f"http://127.0.0.1:{c['api_port']}"
+                        if not stopped.is_set():
+                            services["api"].release()
+                            deadline = time.monotonic() + 20
+                            with httpx.Client(
+                                base_url=url, trust_env=False, timeout=0.5
+                            ) as client:
+                                while not stopped.is_set():
+                                    try:
+                                        result = client.get(
+                                            "/v1/topics",
+                                            headers={"Authorization": "Bearer " + token},
+                                        )
+                                        if result.status_code == 200 and isinstance(
+                                            result.json().get("topics"), list
+                                        ):
+                                            break
+                                    except Exception:
+                                        pass
+                                    if (
+                                        services["api"].process.poll() is not None
+                                        or time.monotonic() > deadline
+                                    ):
+                                        fail("api_start_failed")
+                                    stopped.wait(0.05)
+
+                        if not stopped.is_set():
+                            for role in ("sources", "imports"):
+                                if role in services:
+                                    services[role].release()
+                            if "sources" in services or "imports" in services:
+                                stopped.wait(0.1)
+                        if not stopped.is_set():
+                            exited = next(
+                                (
+                                    role
+                                    for role, service in services.items()
+                                    if service.process.poll() is not None
+                                ),
+                                None,
+                            )
+                            if exited is not None:
+                                record_exited_service(exited)
+                                fail(
+                                    "worker_start_failed"
+                                    if exited in ("sources", "imports")
+                                    else "owned_service_exited"
+                                )
+                        if not stopped.is_set():
+                            print(
+                                json.dumps(
+                                    {
+                                        "status": "serving",
+                                        "url": url + "/app/",
+                                        "review_only": args.review_only,
+                                        "product_ready": False,
+                                        "token_file": str(root / "api-token"),
+                                        "migration_receipt_sha256": c.get(
+                                            MIGRATION_CONFIG_KEY
+                                        ),
+                                    }
+                                ),
+                                flush=True,
+                            )
+                        while not stopped.wait(0.2):
+                            exited = next(
+                                (
+                                    role
+                                    for role, service in services.items()
+                                    if service.process.poll() is not None
+                                ),
+                                None,
+                            )
+                            if exited is not None:
+                                record_exited_service(exited)
+                                fail("owned_service_exited")
+                    except BaseException as exc:
+                        failure = exc
+                    finally:
+                        try:
+                            journal.refresh()
+                        except BaseException:
+                            for role in ("sources", "imports", "api", "redis"):
+                                service = services.get(role)
+                                if service is None:
+                                    continue
+                                try:
+                                    if service._released:
+                                        service.stop(timeout=150)
+                                    else:
+                                        service.abort(timeout=10)
+                                except ServiceProcessError:
+                                    preserve_dependencies()
+                                finally:
+                                    service.close()
+                            preserve_dependencies()
+                        if journal.state == "starting":
+                            for role in ("sources", "imports", "api", "redis"):
+                                service = services.get(role)
+                                if service is None:
+                                    continue
+                                try:
+                                    service.abort(timeout=10)
+                                except ServiceProcessError:
+                                    preserve_dependencies(role)
+                                finally:
+                                    service.close()
+                        elif journal.state in ("running", "stopping"):
+                            try:
+                                if journal.state == "running":
+                                    journal.update("stopping")
+                            except BaseException:
+                                preserve_dependencies()
+                            for role in ("sources", "imports", "api", "redis"):
+                                service = services.get(role)
+                                if service is None:
+                                    continue
+                                try:
+                                    journal.refresh()
+                                    phase = journal.manifest["processes"][role]["state"]
+                                    if phase in ("stopped", "failed", "prepared"):
+                                        continue
+                                    if phase == "registered":
+                                        journal.update("running", role=role)
+                                    if phase in ("registered", "running"):
+                                        journal.update("stopping", role=role)
+                                    exit_code = service.stop(timeout=150)
+                                    journal.update(
+                                        "stopped",
+                                        role=role,
+                                        exit_code=exit_code,
+                                        evidence={"pid_exited": True, "group_gone": True},
+                                    )
+                                except BaseException:
+                                    preserve_dependencies(role)
+                                finally:
+                                    service.close()
+                    if (
+                        isinstance(failure, LocalError)
+                        and str(failure) == "shutdown_incomplete_preserve_dependencies"
+                    ):
+                        raise failure
+            except BaseException as exc:
+                failure = exc
+
+            try:
+                journal.refresh()
+                if journal.state in ("prepared", "starting"):
+                    evidence = _service_run_exit_evidence(
+                        root, c, run_id, run_dir, journal, pg_identity.get("record")
+                    )
+                    startup_flags = {
+                        "startup_gate_held": True,
+                        "no_service_process_alive": True,
+                        "parent_pipe_eof": True,
+                    }
+                    for role in ("postgres", "redis", "api", "imports", "sources"):
+                        journal.refresh()
+                        record = journal.manifest["processes"][role]
+                        if record["state"] != "registered":
+                            continue
+                        if role == "postgres":
+                            role_evidence = _postgres_stopped_evidence(
+                                root, c, pg_identity.get("record")
+                            )
+                            exit_code = 0
+                        else:
+                            service = services[role]
+                            service.process.wait(timeout=0)
+                            service._assert_group_gone()
+                            role_evidence = {"pid_exited": True, "group_gone": True}
+                            exit_code = service.process.returncode
+                        journal.update(
+                            "failed",
+                            role=role,
+                            exit_code=exit_code,
+                            evidence={**role_evidence, **startup_flags},
                         )
-                    while not stopped.wait(0.2):
-                        if any(child.poll() is not None for child in children):
-                            fail("owned_service_exited")
-                finally:
-                    # Business services first; keep PG/Redis alive for cancellation settlement.
-                    stop_children(list(reversed(children[1:])))
-                    stop_children(children[:1])
+                    journal.update("failed", evidence={**evidence, **startup_flags})
+                elif journal.state in ("running", "stopping"):
+                    if journal.state == "running":
+                        journal.update("stopping")
+                    evidence = _service_run_exit_evidence(
+                        root, c, run_id, run_dir, journal, pg_identity.get("record")
+                    )
+                    for role in ("postgres", "redis", "api", "imports", "sources"):
+                        journal.refresh()
+                        record = journal.manifest["processes"][role]
+                        if record["state"] not in ("registered", "running", "stopping"):
+                            continue
+                        if role == "postgres":
+                            role_evidence = _postgres_stopped_evidence(
+                                root, c, pg_identity.get("record")
+                            )
+                            exit_code = 0
+                        else:
+                            role_evidence = {"pid_exited": True, "group_gone": True}
+                            service = services[role]
+                            service.process.wait(timeout=0)
+                            exit_code = service.process.returncode
+                        journal.update(
+                            "failed",
+                            role=role,
+                            exit_code=exit_code,
+                            evidence=role_evidence,
+                        )
+                        if failure is None:
+                            failure = LocalError("service_run_journal_incomplete")
+                    journal.update(
+                        "failed" if failure is not None else "stopped", evidence=evidence
+                    )
+                elif journal.state == "manual_recovery_required":
+                    if failure is None:
+                        failure = LocalError("service_run_recovery_required")
+            except BaseException as exc:
+                try:
+                    journal.refresh()
+                    if journal.state in ("prepared", "starting", "running", "stopping"):
+                        journal.update("manual_recovery_required")
+                except BaseException:
+                    pass
+                if failure is None:
+                    failure = exc
+                else:
+                    failure = LocalError("service_run_recovery_required")
+            finally:
+                for service in services.values():
+                    service.close()
+
+            if failure is not None:
+                raise failure
             return {
                 "status": "stopped",
                 "data_retained": True,

@@ -2,7 +2,9 @@
 
 ## DEV042 开发中（未发布）— 更新至 2026-11-22
 
-- F2恢复切片返修：五轮独立复核共30项安全/契约发现均已修复；macOS通过有效UID/PID枚举后读取原始argv，Linux保留含`=`路径，最终manifest与恢复块在F1锁内复核。F1/F2定向265项通过，Ruff、compileall、diff检查通过；最终只读返审P0–P3=0。`serve()`启动握手、有序关闭与PostgreSQL停止证明仍未接线，DEV042未完成。[DEV042](docs/tasks/DEV-042.md)
+- F2首次接入正式`serve()`：持久endpoint context、PostgreSQL PID登记与停库回调、Redis/API/Worker监督进程登记闸门；依Redis→API→Worker启动、Worker→API→Redis→PostgreSQL停服。终态核对进程/组、run目录残留、API端口、Redis socket和PG状态；无法证实停服时写入manual recovery并保留依赖。复审后修复监督器pipe参数顺序、历史run endpoint SHA/端口与严格类型核验、Worker放行后存活探测、pipe分配FD清理及启动异常进程组退出证明；模拟生命周期集成覆盖正常停止、Redis启动失败、停服不确定、非review Worker与配置端口变化、畸形端点和启动清理失败。F1/F2定向281项、Ruff、compileall、diff check通过。Aquinas最终窄范围只读返审P0–P3=0（未运行测试）；真实PG完整serve和F2崩溃故障矩阵仍待完成，不代表DEV042完成。[DEV042](docs/tasks/DEV-042.md)
+
+- F2进程探测与reconcile五轮只读复核共30项安全/契约发现已逐项修复；macOS读取原始argv、Linux保留含`=`路径，最终manifest与恢复块在F1锁内复核。此前265项定向测试及Pauli最终P0–P3=0只覆盖本次serve接线之前的代码。[DEV042](docs/tasks/DEV-042.md)
 
 - B2 `inspect-source --preflight`：固定旧FORMAT3 profile/PG-only根映射，检查PG17/vector/迁移账本、所有数据库client backend、来源删除/活跃索引代次profile与账务尾账，并排他生成0600内容无关报告。92项相关定向测试通过，Franklin第三轮静态复核无发现并签收模块；隔离PG17端到端验收待做，未迁移或访问真实数据根。[DEV042](docs/tasks/DEV-042.md)
 - F1 service-run持久状态模块由Turing修复活跃/unknown PGID唯一性和CAS并发测试同步点；175项模块测试通过，Linnaeus独立静态复核无发现并建议签收。模块尚未接入正式运行器。[DEV042](docs/tasks/DEV-042.md)

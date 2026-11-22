@@ -55,7 +55,12 @@ _ROOT_KEYS_V1 = {
 _ROOT_KEYS = _ROOT_KEYS_V1 | {"endpoint_context_sha256"}
 _PG_EXIT = {"pg_status_stopped", "postmaster_pid_absent", "pg_socket_absent", "pid_exited"}
 _GROUP_EXIT = {"pid_exited", "group_gone"}
-_ALL_EXIT = _PG_EXIT | {"all_groups_gone", "all_pids_exited"}
+_ALL_EXIT = _PG_EXIT | {
+    "all_groups_gone",
+    "all_pids_exited",
+    "api_port_free",
+    "redis_socket_absent",
+}
 _STARTUP_EXIT = _ALL_EXIT | {"startup_gate_held", "no_service_process_alive", "parent_pipe_eof"}
 _RECOVERY_FLAGS = _ALL_EXIT | {"api_port_free", "redis_socket_absent"}
 _RECOVERY_KEYS = _RECOVERY_FLAGS | {
@@ -64,6 +69,7 @@ _RECOVERY_KEYS = _RECOVERY_FLAGS | {
     "scan_run_id",
 }
 _FILE = "service-run.json"
+_ENDPOINT_CONTEXT_FILE = "service-endpoints.json"
 _BLOCK_FILE = "recovery-block.json"
 _LOCK_FILE = ".run-state.lock"
 _LIMIT = 65536
@@ -622,8 +628,7 @@ def _validate_block(value, binding):
             _require(_hash(cleared["previous_block_sha256"]))
 
 
-def _write_file(fd, name, value, *, create):
-    raw = _canonical(value)
+def _write_bytes(fd, name, raw, *, create):
     _require(len(raw) <= _LIMIT)
     temp = ".state-" + uuid4().hex
     try:
@@ -656,6 +661,10 @@ def _write_file(fd, name, value, *, create):
     except OSError:
         raise RunRecoveryRequired("run_manifest_durability_unknown") from None
     return hashlib.sha256(raw).hexdigest()
+
+
+def _write_file(fd, name, value, *, create):
+    return _write_bytes(fd, name, _canonical(value), create=create)
 
 
 def _assert_no_recovery_block(runs_fd, binding):
@@ -695,8 +704,25 @@ def _assert_no_recovery_block(runs_fd, binding):
             os.close(run_fd)
 
 
-def create_run(root, run_id, *, review_only=False, endpoint_context_sha256=None):
+def create_run(
+    root,
+    run_id,
+    *,
+    review_only=False,
+    endpoint_context_sha256=None,
+    endpoint_context=None,
+):
     """Create all run directories durably, then exclusively publish prepared state."""
+    context_raw = None
+    if endpoint_context is not None:
+        _require(type(endpoint_context) is dict, "invalid_run_location")
+        context_raw = _canonical(endpoint_context)
+        context_digest = hashlib.sha256(context_raw).hexdigest()
+        _require(
+            endpoint_context_sha256 is None or endpoint_context_sha256 == context_digest,
+            "invalid_run_location",
+        )
+        endpoint_context_sha256 = context_digest
     _require(
         type(review_only) is bool
         and _id(run_id)
@@ -718,6 +744,8 @@ def create_run(root, run_id, *, review_only=False, endpoint_context_sha256=None)
         os.fsync(runs_fd)
         run_fd = _run_dir(runs_fd, run_id)
         try:
+            if context_raw is not None:
+                _write_bytes(run_fd, _ENDPOINT_CONTEXT_FILE, context_raw, create=True)
             path, dev, ino = binding
             value = {
                 "format": 2,

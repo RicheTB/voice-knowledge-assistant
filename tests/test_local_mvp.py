@@ -4,6 +4,8 @@ import hashlib
 import importlib.util
 import json
 import os
+import socket
+import sys
 from pathlib import Path
 
 import pytest
@@ -930,7 +932,12 @@ def test_run_reconcile_clears_terminal_recovery_block_and_unblocks_next_run(
             evidence=pg_exit if role == "postgres" else group_exit,
             exit_code=0,
         )
-    all_exit = pg_exit | {"all_groups_gone": True, "all_pids_exited": True}
+    all_exit = pg_exit | {
+        "all_groups_gone": True,
+        "all_pids_exited": True,
+        "api_port_free": True,
+        "redis_socket_absent": True,
+    }
     digest = local_run_state.update_run(
         root, run_id, expected_sha256=digest, state="stopped", evidence=all_exit
     )
@@ -2256,6 +2263,353 @@ def test_runtime_subdirectory_alias_rejected_before_dependencies(root, monkeypat
     with pytest.raises(local.LocalError, match="symlink_path_denied"):
         local.serve(SimpleNamespace(root=root, review_only=True))
     assert list(outside.iterdir()) == []
+
+
+@pytest.mark.parametrize("scenario", ["normal", "redis_start_failure", "stop_failure"])
+def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
+    from contextlib import contextmanager, nullcontext
+    from types import SimpleNamespace
+
+    from vka_core import local_process_probe, local_run_state, local_service_process
+
+    redis_ready = scenario != "redis_start_failure"
+    for name in ("pgdata", "socket", "redis", "runs"):
+        (root / name).mkdir(mode=0o700)
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        api_port = probe.getsockname()[1]
+    c = {
+        "root": str(root),
+        "restore_hold": False,
+        "api_port": api_port,
+        "system_id": "123456",
+        "prerequisites": {"artifact": "fixed"},
+        "redis_bin": "/usr/bin/redis-server",
+        "model_root": str(root / "model"),
+        "assets": str(root / "assets.json"),
+    }
+    local.write_new(root / "local.json", c)
+    monkeypatch.setattr(local, "config", lambda _root: c)
+    monkeypatch.setattr(local, "locked_stack", lambda _root: nullcontext())
+    monkeypatch.setattr(local, "validate_inputs", lambda _config: None)
+    monkeypatch.setattr(local, "artifact_state", lambda _config: c["prerequisites"])
+    monkeypatch.setattr(local, "_record_migration_service_started", lambda _root, config: config)
+    monkeypatch.setattr(local, "settings_env", lambda *_args: ({"PATH": "/usr/bin:/bin"}, "token"))
+    monkeypatch.setattr(local, "connect", lambda _root: nullcontext(object()))
+    monkeypatch.setattr(local, "verify_migrations", lambda _conn: None)
+    monkeypatch.setattr(local, "_postgres_stopped_evidence", lambda *_args: {
+        "pg_status_stopped": True,
+        "postmaster_pid_absent": True,
+        "pg_socket_absent": True,
+        "pid_exited": True,
+    })
+
+    alive, groups, events = {}, {}, []
+
+    def identity(pid, role):
+        value = {
+            "pid": pid,
+            "pgid": None if role == "postgres" else pid,
+            "os_start_ns": pid + 1000,
+            "exe_path": sys.executable,
+            "exe_sha256": "a" * 64,
+            "argv_sha256": "b" * 64,
+        }
+        alive[(pid, value["os_start_ns"])] = True
+        groups[pid] = True
+        return value
+
+    postgres_identity = identity(9000, "postgres")
+    monkeypatch.setattr(
+        local_process_probe,
+        "identity",
+        lambda pid: postgres_identity if pid == 9000 else pytest.fail("unexpected pid"),
+    )
+    monkeypatch.setattr(
+        local_process_probe,
+        "identity_status",
+        lambda record: "match"
+        if alive.get((record["pid"], record["os_start_ns"]), False)
+        else "absent",
+    )
+    monkeypatch.setattr(
+        local_process_probe,
+        "process_group_members",
+        lambda pgid: [] if not groups.get(pgid) else [pgid],
+    )
+    monkeypatch.setattr(
+        local_process_probe, "process_group_exists", lambda pgid: groups.get(pgid, False)
+    )
+    monkeypatch.setattr(local_process_probe, "processes_for_run", lambda *_args: [])
+
+    class FakeProcess:
+        def __init__(self, pid, start_ns, role):
+            self.pid = pid
+            self.start_ns = start_ns
+            self.role = role
+            self.returncode = None
+
+        def poll(self):
+            events.append(f"poll:{self.role}")
+            return self.returncode
+
+        def wait(self, timeout=None):
+            if self.returncode is None:
+                raise local.subprocess.TimeoutExpired("fake-service", timeout)
+            return self.returncode
+
+    class FakeService:
+        def __init__(self, role, process_identity):
+            self.identity = process_identity
+            self.role = role
+            self.process = FakeProcess(
+                process_identity["pid"], process_identity["os_start_ns"], role
+            )
+            self._released = False
+
+        def release(self):
+            self._released = True
+            events.append(f"release:{self.role}")
+
+        def abort(self, *, timeout=10):
+            del timeout
+            events.append(f"stop:{self.role}")
+            self.process.returncode = 125
+            alive[(self.identity["pid"], self.identity["os_start_ns"])] = False
+            groups[self.identity["pgid"]] = False
+            return self.process.returncode
+
+        def stop(self, *, timeout=150):
+            del timeout
+            if scenario == "stop_failure" and self.role == "api":
+                events.append(f"stop:{self.role}")
+                raise local_service_process.ServiceProcessError(
+                    "shutdown_incomplete_preserve_dependencies"
+                )
+            if not self._released:
+                return self.abort()
+            events.append(f"stop:{self.role}")
+            self.process.returncode = 0
+            alive[(self.identity["pid"], self.identity["os_start_ns"])] = False
+            groups[self.identity["pgid"]] = False
+            return self.process.returncode
+
+        def _assert_group_gone(self):
+            assert self.process.returncode is not None
+            assert not groups[self.identity["pgid"]]
+
+        def close(self):
+            pass
+
+    next_pid = 9100
+
+    class FakeGatedService:
+        @staticmethod
+        def start(command, *, role, **_kwargs):
+            nonlocal next_pid
+            del command
+            next_pid += 1
+            return FakeService(role, identity(next_pid, role))
+
+    monkeypatch.setattr(local_service_process, "GatedService", FakeGatedService)
+
+    @contextmanager
+    def fake_database(_config, *, on_started, on_stopping, on_stopped):
+        on_started(9000)
+        events.append("postgres_started")
+        preserve = False
+        try:
+            yield "123456"
+        except local.LocalError as exc:
+            preserve = str(exc) == "shutdown_incomplete_preserve_dependencies"
+            raise
+        finally:
+            if not preserve:
+                on_stopping()
+                events.append("postgres_stopping")
+                alive[(9000, postgres_identity["os_start_ns"])] = False
+                on_stopped()
+                events.append("postgres_stopped")
+
+    monkeypatch.setattr(local, "database", fake_database)
+
+    class FakeRedis:
+        def __init__(self, **_kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def ping(self):
+            if redis_ready:
+                events.append("redis_ready")
+            return redis_ready
+
+    monkeypatch.setitem(sys.modules, "redis", SimpleNamespace(Redis=FakeRedis))
+
+    class FakeHttp:
+        def __init__(self, **_kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def get(self, *_args, **_kwargs):
+            events.append("api_healthy")
+            return SimpleNamespace(status_code=200, json=lambda: {"topics": []})
+
+    monkeypatch.setattr(local.httpx, "Client", FakeHttp)
+
+    def fake_print(*_args, **_kwargs):
+        events.append("serving")
+        if scenario != "redis_start_failure":
+            local.signal.getsignal(local.signal.SIGTERM)(local.signal.SIGTERM, None)
+
+    monkeypatch.setattr(local, "print", fake_print, raising=False)
+    if scenario == "redis_start_failure":
+        monotonic_values = iter((0, 11))
+        monkeypatch.setattr(
+            local,
+            "time",
+            SimpleNamespace(monotonic=lambda: next(monotonic_values)),
+        )
+        with pytest.raises(local.LocalError, match="redis_start_failed"):
+            local.serve(SimpleNamespace(root=root, review_only=False))
+        expected_state = "failed"
+        assert events.index("release:redis") < events.index("stop:api")
+        assert events.index("stop:redis") < events.index("postgres_stopping")
+    elif scenario == "stop_failure":
+        with pytest.raises(local.LocalError, match="shutdown_incomplete_preserve_dependencies"):
+            local.serve(SimpleNamespace(root=root, review_only=False))
+        expected_state = "manual_recovery_required"
+        assert events.index("release:redis") < events.index("redis_ready")
+        assert events.index("redis_ready") < events.index("release:api")
+        assert events.index("release:api") < events.index("api_healthy")
+        assert events.index("api_healthy") < events.index("release:sources")
+        assert events.index("release:sources") < events.index("release:imports")
+        assert "stop:redis" not in events
+        assert "postgres_stopping" not in events
+    else:
+        result = local.serve(SimpleNamespace(root=root, review_only=False))
+        assert result["status"] == "stopped"
+        expected_state = "stopped"
+        assert events.index("release:redis") < events.index("redis_ready")
+        assert events.index("redis_ready") < events.index("release:api")
+        assert events.index("release:api") < events.index("api_healthy")
+        assert events.index("api_healthy") < events.index("release:sources")
+        assert events.index("release:sources") < events.index("release:imports")
+        assert events.index("poll:sources") < events.index("serving")
+        assert events.index("poll:imports") < events.index("serving")
+        assert events.index("stop:sources") < events.index("stop:imports")
+        assert events.index("stop:imports") < events.index("stop:api")
+        assert events.index("stop:api") < events.index("stop:redis")
+        assert events.index("stop:redis") < events.index("postgres_stopping")
+        assert events.index("postgres_stopping") < events.index("postgres_stopped")
+
+    run_ids = [path.name for path in (root / "runs").iterdir() if path.is_dir()]
+    assert len(run_ids) == 1
+    manifest, _ = local_run_state.read_run(root, run_ids[0])
+    endpoint_context = root / "runs" / run_ids[0] / "service-endpoints.json"
+    assert manifest["state"] == expected_state
+    assert manifest["startup_gate"] == "released"
+    assert endpoint_context.stat().st_mode & 0o777 == 0o600
+    assert hashlib.sha256(endpoint_context.read_bytes()).hexdigest() == manifest[
+        "endpoint_context_sha256"
+    ]
+    if scenario == "stop_failure":
+        assert manifest["processes"]["api"]["state"] == "unknown"
+        assert manifest["processes"]["redis"]["state"] == "running"
+        assert manifest["processes"]["postgres"]["state"] == "running"
+    else:
+        assert all(
+            manifest["processes"][role]["state"] == "stopped"
+            for role in ("postgres", "redis", "api", "imports", "sources")
+        )
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "active_run",
+        "terminal_residue",
+        "terminal_clean",
+        "terminal_config_changed",
+        "terminal_malformed_context",
+    ],
+)
+def test_serve_preflight_checks_prior_run_residue(root, monkeypatch, case):
+    from vka_core import local_run_state
+
+    for name in ("pgdata", "socket", "redis", "runs"):
+        (root / name).mkdir(mode=0o700)
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        api_port = probe.getsockname()[1]
+    c = {
+        "root": str(root),
+        "restore_hold": True,
+        "api_port": api_port,
+        "system_id": "123456",
+    }
+    local.write_new(root / "local.json", c)
+    run_id = "prior-run"
+    context = local._service_endpoint_context(root, run_id, c, True)
+    if case == "terminal_malformed_context":
+        context["format"] = True
+    local_run_state.create_run(
+        root, run_id, review_only=True, endpoint_context=context
+    )
+    if case != "active_run":
+        digest = local_run_state.update_run(
+            root, run_id, expected_sha256=local_run_state.read_run(root, run_id)[1], state="failed",
+            evidence={key: True for key in local_run_state._STARTUP_EXIT},
+        )
+        assert local_run_state.read_run(root, run_id)[1] == digest
+
+    if case == "terminal_residue":
+        monkeypatch.setattr(
+            local,
+            "_service_run_exit_evidence",
+            lambda *_args: local.fail("service_process_residue"),
+        )
+        with pytest.raises(local.LocalError, match="run_restart_blocked"):
+            local._assert_prior_service_runs_clean(root, c)
+        block, _ = local_run_state.read_recovery_block(root, run_id)
+        assert block["state"] == "blocked"
+        assert block["reason"] == "residual_process"
+    elif case == "terminal_malformed_context":
+        with pytest.raises(local.LocalError, match="run_restart_blocked"):
+            local._assert_prior_service_runs_clean(root, c)
+        block, _ = local_run_state.read_recovery_block(root, run_id)
+        assert block["state"] == "blocked"
+        assert block["reason"] == "stale_endpoint"
+    elif case == "active_run":
+        monkeypatch.setattr(
+            local,
+            "_service_run_exit_evidence",
+            lambda *_args: pytest.fail("active run must block before process probing"),
+        )
+        with pytest.raises(local.LocalError, match="run_restart_blocked"):
+            local._assert_prior_service_runs_clean(root, c)
+    else:
+        observed_ports = []
+
+        def capture_historical_config(_root, historical, *_args):
+            observed_ports.append(historical["api_port"])
+            return {}
+
+        monkeypatch.setattr(local, "_service_run_exit_evidence", capture_historical_config)
+        if case == "terminal_config_changed":
+            c["api_port"] = api_port + 1
+        assert local._assert_prior_service_runs_clean(root, c) is None
+        assert observed_ports == [api_port]
+        assert not (root / "runs" / run_id / "recovery-block.json").exists()
 
 
 def test_web_bytes_and_pinned_manifest_bind_restore_prerequisites(root, monkeypatch):

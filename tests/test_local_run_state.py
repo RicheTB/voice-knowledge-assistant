@@ -21,7 +21,12 @@ PG_EXIT = {
     "pg_socket_absent": True,
     "pid_exited": True,
 }
-ALL_EXIT = PG_EXIT | {"all_groups_gone": True, "all_pids_exited": True}
+ALL_EXIT = PG_EXIT | {
+    "all_groups_gone": True,
+    "all_pids_exited": True,
+    "api_port_free": True,
+    "redis_socket_absent": True,
+}
 STARTUP_EXIT = ALL_EXIT | {
     "startup_gate_held": True,
     "no_service_process_alive": True,
@@ -146,6 +151,29 @@ def test_create_uses_private_files_and_records_root_identity(root):
     assert set(value["processes"]) == set(rs.ROLES)
     with pytest.raises(rs.RunStateError, match="run_manifest_exists"):
         rs.create_run(root, RUN_ID)
+
+
+def test_create_publishes_bound_endpoint_context_before_run_manifest(root):
+    endpoint = {"format": 1, "run_id": RUN_ID, "api_port": 54321}
+    digest = rs.create_run(root, RUN_ID, endpoint_context=endpoint)
+    manifest, manifest_sha = rs.read_run(root, RUN_ID)
+    raw_context = (root / "runs" / RUN_ID / "service-endpoints.json").read_bytes()
+    assert manifest["state"] == "prepared"
+    assert manifest["endpoint_context_sha256"] == hashlib.sha256(raw_context).hexdigest()
+    assert json.loads(raw_context) == endpoint
+    assert manifest_sha == digest
+    assert os.stat(root / "runs" / RUN_ID / "service-endpoints.json").st_mode & 0o777 == 0o600
+
+
+def test_create_rejects_endpoint_context_digest_mismatch(root):
+    with pytest.raises(rs.RunStateError, match="invalid_run_location"):
+        rs.create_run(
+            root,
+            RUN_ID,
+            endpoint_context_sha256="0" * 64,
+            endpoint_context={"format": 1, "run_id": RUN_ID},
+        )
+    assert not (root / "runs" / RUN_ID).exists()
 
 
 def test_legacy_format_one_terminal_manifest_remains_readable_for_next_run(root):

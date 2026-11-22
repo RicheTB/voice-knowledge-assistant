@@ -168,6 +168,9 @@ def identity_status(record):
         snapshot[key]
         for key in ("pgid", "os_start_ns", "exe_path", "exe_sha256", "argv_sha256")
     )
+    if record["pgid"] is None:
+        expected = expected[1:]
+        actual = actual[1:]
     return "match" if actual == expected else "mismatch"
 
 
