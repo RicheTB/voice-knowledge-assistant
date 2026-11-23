@@ -56,3 +56,7 @@ DEV042 v0.67（2026-11-23）：Halley只读文档一致性复核P0–P3=0，确�
 
 
 DEV042 v0.68（2026-11-23）：`test_serve_sigkill_at_worker_held_gate_registration_reconciles`覆盖sources Worker manifest登记前、登记后但startup gate仍held时的真实`serve()` launcher中断。macOS定向2 passed/130 deselected/5.92s；Ruff与`git diff --check`通过。Mill对最终测试blob只读复核P0–P3=0，未运行测试。测试使用合成子进程；Linux真机、DEV042整票和MVP仍未验收。
+
+DEV043 v0.1（2026-11-23）：`apps/client/src/chat.test.tsx`覆盖从已完成回执恢复原问题、输入框聚焦且不触发第二个POST；`research.test.tsx`确认只有索引完成才展示入口。`npm test -- src/research.test.tsx src/chat.test.tsx`：120 passed；`npm run typecheck`与`npm run build`通过。仅合成API，无供应商/网站调用。DEV043待独立复核，尚未提交/推送。
+
+DEV043 v0.2（2026-11-23）：返修后同一run身份拒绝supplement.question等字段变更；历史会话测试显式展开回执并恢复/编辑草稿；U+200B旧回执的原文和无效/空草稿警示有覆盖。`npm test -- src/research.test.tsx src/chat.test.tsx`：121 passed；`npm run build`（含typecheck）通过。Pascal只读复核P0–P3=0，未运行测试。使用合成API，无供应商/网站调用；DEV043仍为未合并WIP。

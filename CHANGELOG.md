@@ -2,6 +2,8 @@
 
 ## DEV042 开发中（未发布）— 更新至 2026-11-23
 
+- DEV043补采后恢复问题草稿：索引完成时可从持久回执把原问题带回聊天输入框并聚焦；完整补采身份校验、拒绝字符警示与历史响应恢复均有回归覆盖。两文件121项定向前端测试及类型检查/生产构建通过，Pascal独立只读复核P0–P3=0；不新增API/schema/模型调用。M3整体尚未签收。任务与回滚边界见[DEV043](docs/tasks/DEV-043.md)。
+
 - DEV042当前为未发布WIP：owned migration PostgreSQL使用直接子进程句柄、runtime/restart端口隔离、逐字节PID字段解析及命令级SIGCHLD wait作用域。Hubble对v0.63终审P0=0/P1=0/P2=2/P3=1，路径问题已返修；Halley对v0.64复审P0=0/P1=0/P2=1/P3=1，指出清理后临时restart_port遗留。v0.65恢复稳定5432重启行；Halley后续发现原子替换后fsync报错会漏登记恢复状态，v0.66登记原子写恢复意图并覆盖PG17 `postmaster.opts`写失败安全重试。v0.68新增`serve()` startup gate held期间sources Worker登记前/后的SIGKILL恢复用例，macOS定向2项通过；Mill对最终测试增量只读复核P0–P3=0。7项离线定向和1项真实PG17.11迁移后source/target分别restart到5432通过；v4.52历史“Ruff”已改为“Ruff lint”。Halley对文档更新作只读复核P0–P3=0，上一快照的v0.65/5项差异已关闭；未重跑完整24项矩阵。Linux真机未验证，未合并main或签收DEV042/MVP。详细实现、测试回执和平台限制见[DEV042任务票](docs/tasks/DEV-042.md)。
 
 - 整票终审返修：保留历史PG启动回执表示并完整重扫；SIGALRM作为迁移取消传播，在PG启停和receipt/SHA交接完成后递送。endpoint context format2仅允许迁移receipt digest变化，其他配置仍绑定；旧format1要求精确SHA。补FD失败清理，E2E异常SIGTERM/残留验证/保留现场和显式禁用代理与重定向。308离线、7种真实PG17 deadline故障注入及7项helper回归通过，追加两库清理整体取消保护与外层身份核验收尾、首配置写入保护和去速度依赖的预算用例；12种deadline独立边界已逐项通过；进一步按本次启动时捕获的postmaster身份限制补偿清理，kernel argv保留空格参数，失败收据在解锁前落盘，在后续复审中进一步区分启动尝试/成功/身份，把expected身份带到最终停库；新增3项真实PG所有权反例、360离线通过，18种不同PG场景已有当前源码通过证据，拥有的PG停止动作进一步改为直接对登记PID发SIGINT并有界等待；最后核验后替换实例反例通过，其余18项受影响PG复验与末次独立复审进行中。[DEV042](docs/tasks/DEV-042.md)

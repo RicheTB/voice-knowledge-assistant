@@ -212,10 +212,10 @@ function ConnectedResearchPanel({ api, topicId, onIndexed }: { api: Api; topicId
   </section>;
 }
 
-export function ResearchOutcome({ api, topicId, responseId, responseState, onOpenPolicy, onIndexed }: { api: Api; topicId: string; responseId: string; responseState?: string; onOpenPolicy?: () => void; onIndexed?: () => void }) {
-  return <ConnectedResearchOutcome key={`${researchSession(api, topicId).id}:${topicId}:${responseId}`} api={api} topicId={topicId} responseId={responseId} responseState={responseState} onOpenPolicy={onOpenPolicy} onIndexed={onIndexed} />;
+export function ResearchOutcome({ api, topicId, responseId, responseState, onOpenPolicy, onIndexed, onRestoreQuestion, restoreDisabled }: { api: Api; topicId: string; responseId: string; responseState?: string; onOpenPolicy?: () => void; onIndexed?: () => void; onRestoreQuestion?: (question: string) => void; restoreDisabled?: boolean }) {
+  return <ConnectedResearchOutcome key={`${researchSession(api, topicId).id}:${topicId}:${responseId}`} api={api} topicId={topicId} responseId={responseId} responseState={responseState} onOpenPolicy={onOpenPolicy} onIndexed={onIndexed} onRestoreQuestion={onRestoreQuestion} restoreDisabled={restoreDisabled} />;
 }
-function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onOpenPolicy, onIndexed }: { api: Api; topicId: string; responseId: string; responseState?: string; onOpenPolicy?: () => void; onIndexed?: () => void }) {
+function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onOpenPolicy, onIndexed, onRestoreQuestion, restoreDisabled }: { api: Api; topicId: string; responseId: string; responseState?: string; onOpenPolicy?: () => void; onIndexed?: () => void; onRestoreQuestion?: (question: string) => void; restoreDisabled?: boolean }) {
   const requests = useRequests(api);
   const indexed = useIndexedNotice(onIndexed);
   const { cancel, busy: cancelling, store } = useRunCancel(api, topicId);
@@ -234,10 +234,15 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onO
     finally { if (version === requests.revision) setBusy(false); }
   }
   useEffect(() => { void load(); }, [responseState]);
+  const restorableQuestion = run?.collection?.phase === 'complete' ? run.collection.supplement?.question : null;
   return <section className="research-outcome" aria-label="此响应的自动补采"><div className="section-heading"><h3>此响应的自动补采</h3><button disabled={busy || cancelling} onClick={() => void load()}>刷新此响应补采</button></div>
     {busy && <Notice>正在只读查询原响应的补采决定…</Notice>}{error && <Notice error>{error}</Notice>}
     {!busy && !error && !run && <p>此响应暂无已绑定的补采决定。查询不会触发采集，也不会自动重新提问。</p>}
     {run && <RunView run={run} busy={busy || cancelling} cancellation={store.cancellations.get(run.run_id)} onCancel={() => void cancel(run).then(value => { if (value) { setRun(value); indexed([value]); } })} />}
+    {restorableQuestion && onRestoreQuestion && <>
+      <button disabled={busy || cancelling || restoreDisabled} onClick={() => onRestoreQuestion(restorableQuestion)}>带入原问题（不发送）</button>
+      <p className="field-help">只把已保存的问题恢复为聊天草稿并定位输入框；核对后由你手动发送。</p>
+    </>}
     {onOpenPolicy && <button onClick={onOpenPolicy}>查看自动补采授权</button>}
   </section>;
 }

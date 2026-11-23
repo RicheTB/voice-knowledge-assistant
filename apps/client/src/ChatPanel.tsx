@@ -133,6 +133,8 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   const [historyReady, setHistoryReady] = useState(false);
   const [historyBusy, setHistoryBusy] = useState(false);
   const [question, setQuestion] = useState('');
+  const [questionRestoreWarning, setQuestionRestoreWarning] = useState('');
+  const questionInput = useRef<HTMLTextAreaElement | null>(null);
   const [key, setKey] = useState(recovery?.key ?? '');
   const [locked, setLocked] = useState(recovery?.pending ?? false);
   const originalKey = useRef(recovery?.key ?? '');
@@ -163,6 +165,11 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
     }
   }
   function clear() { current.current = null; setResponse(null); }
+  function restoreQuestion(value: string) {
+    setQuestion(value);
+    setQuestionRestoreWarning(validText(value) ? '' : '原问题含聊天输入不接受的字符。已保留原文，请编辑后再手动发送。');
+    questionInput.current?.focus();
+  }
   function clearInvalidatedAnswer() {
     historyRequests.cancel();
     control.cancel();
@@ -264,13 +271,13 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
       <ol>{history.map(message => <li key={message.seq}><strong>{message.role === 'user' ? '你' : '助手'} · #{message.seq}</strong><p className="evidence-text">{message.text}</p><button disabled={busy} onClick={() => void lookup(message.response_id)}>核验响应 {message.response_id}</button></li>)}</ol>
       {historyReady && after !== null && <button disabled={historyBusy} onClick={() => void loadHistory(after)}>加载更多历史</button>}
     </details>
-    <form onSubmit={send}><label htmlFor="chat-question">你的问题</label><textarea id="chat-question" value={question} onChange={event => setQuestion(event.target.value)} maxLength={2000} disabled={locked || posting || busy} placeholder="基于当前主题资料提问…" /><p className="field-help">问题最多 2000 字；可用中文、换行和制表，不接受隐形控制字符。</p>
+    <form onSubmit={send}><label htmlFor="chat-question">你的问题</label><textarea ref={questionInput} id="chat-question" value={question} onChange={event => { const value = event.target.value; setQuestion(value); if (questionRestoreWarning) setQuestionRestoreWarning(validText(value) ? '' : '原问题含聊天输入不接受的字符。已保留原文，请编辑后再手动发送。'); }} maxLength={2000} disabled={locked || posting || busy} placeholder="基于当前主题资料提问…" /><p className="field-help">问题最多 2000 字；可用中文、换行和制表，不接受隐形控制字符。</p>{questionRestoreWarning && <Notice>{questionRestoreWarning}</Notice>}
       <button className="button-primary" disabled={!canSend || !historyReady || locked || posting || busy || !!(response && running(response)) || !validText(question)}>发送问题</button></form>
     <div className="recovery-details"><label htmlFor="chat-key">原响应恢复 key</label><input id="chat-key" maxLength={128} autoComplete="off" value={key} readOnly={locked && !!key} onChange={event => { linkedResponse.current = null; originalKey.current = event.target.value.trim(); setKey(event.target.value); }} placeholder="刷新前请自行记下原 key" /><button disabled={busy || !key.trim()} onClick={() => void lookup()}>按原 key 查询响应</button><p className="field-help">提交前生成 key，仅在内存保留。超时、404 或断开后继续查原 key；刷新后也可从历史找到响应。没有自动 POST 重试。</p></div>
     {streamStatus && <Notice>{streamStatus}</Notice>}
     {response && <div className="chat-response"><p className="field-help">响应 <code>{response.response_id}</code> · 状态 {response.state === 'succeeded' && !response.result ? '待重新核验' : response.state}</p>
       <div className="inline-controls"><button disabled={busy} onClick={() => void lookup(response.response_id)}>核验当前响应</button><button disabled={busy} onClick={() => void reconnect()}>重连 / 重取快照</button>{running(response) && <button disabled={busy} className="button-danger" onClick={() => void cancel()}>取消响应</button>}</div>
-      <ResearchOutcome api={api} topicId={topicId} responseId={response.response_id} responseState={response.state} onOpenPolicy={onOpenResearch} onIndexed={onIndexed} />
+      <ResearchOutcome api={api} topicId={topicId} responseId={response.response_id} responseState={response.state} onOpenPolicy={onOpenResearch} onIndexed={onIndexed} onRestoreQuestion={restoreQuestion} restoreDisabled={locked || posting || busy || running(response)} />
       {response.state === 'cancelled' && <Notice>响应已取消；取消不代表免收费。</Notice>}
       {response.state === 'failed' && <Notice error>{response.error_code === 'grant_scope_denied' ? '问题或上下文包含未授权的数据类别。请到“模型与授权”核对数据类别（包括新保存的个人或主题记忆），或到“记忆管理”调整记忆，再手动提问。不会自动扩大授权或重发。' : '响应失败，请核对当前资料、授权和费用状态。'}</Notice>}
       {response.state === 'succeeded' && response.result && <ChatResult key={JSON.stringify(response)} api={api} response={response}

@@ -69,7 +69,12 @@ export function researchOutcome(value: unknown, responseId: string, expected?: R
 }
 function sameRun(previous: ResearchRun, next: ResearchRun) {
   return previous.run_id === next.run_id && previous.response_id === next.response_id && previous.policy_revision === next.policy_revision && previous.created_at === next.created_at && previous.decision === next.decision && previous.reason === next.reason && previous.collection?.task_id === next.collection?.task_id &&
+    sameSupplement(previous.collection?.supplement, next.collection?.supplement) &&
     (!previous.collection?.index || previous.collection.index.task_id === next.collection?.index?.task_id);
+}
+function sameSupplement(previous: CollectionJob['supplement'], next: CollectionJob['supplement']) {
+  if (previous == null || next == null) return previous === next;
+  return previous.question === next.question && previous.gap_kind === next.gap_kind && previous.request_limit === next.request_limit && previous.run_seconds === next.run_seconds;
 }
 type ResearchState = {
   policyAttempt: ResearchPolicyInput | null; cancellations: Map<string, string>; known: Map<string, ResearchRun>;

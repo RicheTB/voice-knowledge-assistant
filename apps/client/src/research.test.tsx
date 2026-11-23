@@ -97,7 +97,12 @@ describe('strict run, collection and read identity boundary', () => {
     { ...queued, collection: { ...collection, phase: 'complete' } }, { ...queued, collection: { ...collection, supplement: { ...collection.supplement, model_calls: 1 } } },
   ])('rejects malformed decision/child %#', value => expect(isResearchRun(value)).toBe(false));
   test('rejects response/run/collection rebinding and null recovery for a known decision', () => {
-    for (const value of [{ run: { ...queued, response_id: otherId } }, { run: null }, { run: { ...queued, run_id: otherId } }, { run: { ...queued, collection: { ...collection, task_id: otherId } } }, { run: { ...queued, policy_revision: 2 } }, { run: stopped }, { run: queued, extra: 1 }]) expect(() => researchOutcome(value, responseId, queued)).toThrow();
+    for (const value of [
+      { run: { ...queued, response_id: otherId } }, { run: null }, { run: { ...queued, run_id: otherId } },
+      { run: { ...queued, collection: { ...queued.collection!, task_id: otherId } } },
+      { run: { ...queued, collection: { ...queued.collection!, supplement: { ...queued.collection!.supplement!, question: '替换后的问题' } } } },
+      { run: { ...queued, policy_revision: 2 } }, { run: stopped }, { run: queued, extra: 1 },
+    ]) expect(() => researchOutcome(value, responseId, queued)).toThrow();
     expect(researchOutcome({ run: cancelled }, responseId, queued)).toEqual(cancelled);
     expect(() => researchOutcome({ run: { ...complete, collection: { ...complete.collection!, index: { ...complete.collection!.index!, task_id: taskId } } } }, responseId, complete)).toThrow();
   });
@@ -257,8 +262,12 @@ test.each([
   [complete, /请显式再次提问以使用新资料/],
 ] as const)('outcome renders persisted state without a new search, answer or collection %#', async (run, text) => {
   const fetcher = install(path => path.endsWith('/research') ? response({ run }) : undefined);
-  render(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} />);
-  expect(await screen.findByText(text)).toBeTruthy(); expect(fetcher.mock.calls).toHaveLength(1); expect(writes(fetcher)).toHaveLength(0);
+  const restore = vi.fn();
+  render(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} onRestoreQuestion={restore} />);
+  expect(await screen.findByText(text)).toBeTruthy();
+  if (run.collection?.phase === 'complete') expect(await screen.findByRole('button', { name: '带入原问题（不发送）' })).toBeTruthy();
+  else expect(screen.queryByRole('button', { name: '带入原问题（不发送）' })).toBe(null);
+  expect(restore).not.toHaveBeenCalled(); expect(fetcher.mock.calls).toHaveLength(1); expect(writes(fetcher)).toHaveLength(0);
 });
 
 test('outcome null is read-only; saved response state transition refreshes original binding', async () => {

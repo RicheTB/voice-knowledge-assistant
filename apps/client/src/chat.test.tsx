@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { answer, ask, chatFetch, config, conversation, conversationPath, inProgress, openChat, responsePath, workspace } from './chat-test-utils';
-import { deferred, response } from './test-utils';
+import { deferred, job, response } from './test-utils';
 
 test('Chinese chat persists one POST, displays current citations as text and clears on 409', async () => {
   const html = '<img src=x onerror=alert(1)> 合成答案';
@@ -19,6 +19,126 @@ test('Chinese chat persists one POST, displays current citations as text and cle
   stale = true; fireEvent.click(screen.getByRole('button', { name: '核验当前响应' }));
   await screen.findByText(/当前资料、记忆或授权已变化/);
   expect(screen.queryByText(html)).toBe(null); expect(screen.queryByText('引用 1 · 合成资料')).toBe(null);
+});
+
+test('completed automatic collection restores the saved question from history as an editable draft without another POST', async () => {
+  const sourceId = `web-${'a'.repeat(64)}`;
+  const researchRun = {
+    run_id: '52345678-1234-4234-8234-123456789012',
+    response_id: answer.response_id,
+    policy_revision: 1,
+    decision: 'queued',
+    reason: null,
+    created_at: '2026-11-23T00:00:00Z',
+    collection: {
+      task_id: '62345678-1234-4234-8234-123456789012',
+      state: 'succeeded', phase: 'complete', request_count: 1, error_code: null,
+      source_ids: [sourceId],
+      index: {
+        ...job,
+        task_id: '72345678-1234-4234-8234-123456789012',
+        state: 'succeeded', result_generation_id: '82345678-1234-4234-8234-123456789012',
+        result_index_revision: 2, result_current: true,
+        inputs: [{ ...job.inputs[0], source_id: sourceId }],
+      },
+      supplement: { question: '中文问题', gap_kind: 'missing_evidence', request_limit: 3, run_seconds: 120 },
+    },
+  };
+  let submitted = false;
+  const fetcher = chatFetch((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') {
+      submitted = true;
+      return response({ response: answer });
+    }
+    if (path.includes('/history')) return response({
+      conversation,
+      messages: submitted ? [
+        { seq: 1, role: 'user', text: answer.question, response_id: answer.response_id },
+        { seq: 2, role: 'assistant', text: answer.result!.answer, response_id: answer.response_id },
+      ] : [],
+      next_after: null,
+    });
+    if (path === responsePath) return response({ response: answer });
+    if (path.endsWith('/research')) return response({ run: researchRun });
+  });
+  await openChat(); ask();
+  await screen.findByRole('region', { name: '回答与证据' });
+  fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  await screen.findByRole('heading', { name: '模型、授权与费用' });
+  fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  fireEvent.click(screen.getByText('会话历史（审计记录，引用未作当前核验）'));
+  const verifiers = await screen.findAllByRole('button', { name: `核验响应 ${answer.response_id}` });
+  fireEvent.click(verifiers[1]);
+  const restore = await screen.findByRole('button', { name: '带入原问题（不发送）' });
+  const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  fireEvent.click(restore);
+  expect(input.value).toBe('中文问题');
+  expect(document.activeElement).toBe(input);
+  fireEvent.change(input, { target: { value: '修改后的中文问题' } });
+  expect(input.value).toBe('修改后的中文问题');
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+});
+
+test('legacy completed collection preserves its exact question and keeps the warning until the draft is valid', async () => {
+  const originalQuestion = '中\u200b文问题';
+  const legacyAnswer = { ...answer, question: originalQuestion };
+  const sourceId = `web-${'b'.repeat(64)}`;
+  const researchRun = {
+    run_id: '92345678-1234-4234-8234-123456789012',
+    response_id: legacyAnswer.response_id,
+    policy_revision: 1,
+    decision: 'queued',
+    reason: null,
+    created_at: '2026-11-23T00:00:00Z',
+    collection: {
+      task_id: '92345678-1234-4234-8234-123456789013',
+      state: 'succeeded', phase: 'complete', request_count: 1, error_code: null,
+      source_ids: [sourceId],
+      index: {
+        ...job,
+        task_id: '92345678-1234-4234-8234-123456789014',
+        state: 'succeeded', result_generation_id: '92345678-1234-4234-8234-123456789015',
+        result_index_revision: 2, result_current: true,
+        inputs: [{ ...job.inputs[0], source_id: sourceId }],
+      },
+      supplement: { question: originalQuestion, gap_kind: 'missing_evidence', request_limit: 3, run_seconds: 120 },
+    },
+  };
+  let submitted = false;
+  const fetcher = chatFetch((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') {
+      submitted = true;
+      return response({ response: legacyAnswer });
+    }
+    if (path.includes('/history')) return response({
+      conversation,
+      messages: submitted ? [
+        { seq: 1, role: 'user', text: originalQuestion, response_id: legacyAnswer.response_id },
+        { seq: 2, role: 'assistant', text: legacyAnswer.result!.answer, response_id: legacyAnswer.response_id },
+      ] : [],
+      next_after: null,
+    });
+    if (path.endsWith(`/responses/${legacyAnswer.response_id}/research`)) return response({ run: researchRun });
+    if (path.endsWith(`/responses/${legacyAnswer.response_id}`)) return response({ response: legacyAnswer });
+  });
+  await openChat(); ask();
+  await screen.findByRole('region', { name: '回答与证据' });
+  fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  await screen.findByRole('heading', { name: '模型、授权与费用' });
+  fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  fireEvent.click(screen.getByText('会话历史（审计记录，引用未作当前核验）'));
+  fireEvent.click((await screen.findAllByRole('button', { name: `核验响应 ${legacyAnswer.response_id}` }))[1]);
+  fireEvent.click(await screen.findByRole('button', { name: '带入原问题（不发送）' }));
+  const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  expect(input.value).toBe(originalQuestion);
+  expect(await screen.findByText(/已保留原文，请编辑后再手动发送/)).toBeTruthy();
+  fireEvent.change(input, { target: { value: '' } });
+  expect(screen.getByText(/已保留原文，请编辑后再手动发送/)).toBeTruthy();
+  fireEvent.change(input, { target: { value: '修改后的中文问题' } });
+  expect(screen.queryByText(/已保留原文，请编辑后再手动发送/)).toBe(null);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
 });
 
 test('unknown response keeps original key through 404 and tab changes, without reposting', async () => {
