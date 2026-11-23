@@ -1,5 +1,6 @@
 """Local operator boundary regressions; actual PG lifecycle has a separate smoke receipt."""
 
+import errno
 import hashlib
 import importlib.util
 import json
@@ -15,6 +16,51 @@ SPEC = importlib.util.spec_from_file_location(
 )
 local = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(local)
+
+
+def test_bind_local_tcp_port_allows_closed_connection_time_wait():
+    listener = socket.socket()
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(1)
+    address = listener.getsockname()
+    client = socket.socket()
+    client.connect(address)
+    server, _ = listener.accept()
+    listener.close()
+    try:
+        server.shutdown(socket.SHUT_WR)
+        assert client.recv(1) == b""
+    finally:
+        client.close()
+        server.close()
+
+    try:
+        with socket.socket() as probe:
+            probe.bind(address)
+    except OSError:
+        pass
+    else:
+        pytest.skip("this platform did not retain server-side TIME_WAIT")
+    local._bind_local_tcp_port(address)
+
+
+def test_bind_local_tcp_port_rejects_an_active_listener():
+    with socket.socket() as listener:
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        with pytest.raises(OSError):
+            local._bind_local_tcp_port(listener.getsockname())
+
+
+def test_bind_local_tcp_port_rejects_a_wildcard_listener():
+    with socket.socket() as listener:
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        listener.bind(("0.0.0.0", 0))
+        listener.listen(1)
+        with pytest.raises(OSError):
+            local._bind_local_tcp_port(("127.0.0.1", listener.getsockname()[1]))
 
 
 @pytest.mark.parametrize("kind", ["interrupt", "timeout"])
@@ -410,9 +456,20 @@ def _patch_reconcile_os_probes(
         def __exit__(self, *_args):
             return False
 
+        def setsockopt(self, level, option, value):
+            assert level == socket.SOL_SOCKET
+            assert option == socket.SO_REUSEADDR
+            assert value == 1
+
+        def settimeout(self, _timeout):
+            pass
+
         def bind(self, _address):
             if port_busy:
                 raise OSError("busy")
+
+        def connect_ex(self, _address):
+            return errno.ECONNREFUSED
 
     monkeypatch.setattr(local.socket, "socket", ProbeSocket)
 
@@ -2446,9 +2503,113 @@ def test_runtime_subdirectory_alias_rejected_before_dependencies(root, monkeypat
     assert list(outside.iterdir()) == []
 
 
-@pytest.mark.parametrize("scenario", ["normal", "redis_start_failure", "stop_failure"])
+def test_database_preserves_postgres_exit_failure_when_pg_ctl_stop_fails(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    root = tmp_path / "owned"
+    root.mkdir(mode=0o700)
+    (root / "pgdata").mkdir(mode=0o700)
+    (root / "socket").mkdir(mode=0o700)
+    (root / "postgres.log").write_text("")
+    (root / "postgres.log").chmod(0o600)
+    config = {"root": str(root), "pg_config": "fixed", "system_id": "123456"}
+    settings = {
+        "listen_addresses": "",
+        "unix_socket_directories": str(root / "socket"),
+        "unix_socket_permissions": "448",
+        "port": "5432",
+        "data_directory": str(root / "pgdata"),
+        "config_file": str(root / "pgdata/postgresql.conf"),
+        "hba_file": str(root / "pgdata/pg_hba.conf"),
+        "ident_file": str(root / "pgdata/pg_ident.conf"),
+        "external_pid_file": "",
+        "logging_collector": "off",
+        "archive_mode": "off",
+        "restore_command": "",
+        "shared_preload_libraries": "",
+    }
+    monkeypatch.setattr(local, "pg_configuration", lambda _root: "fixed")
+    monkeypatch.setattr(local, "binary", lambda _config, _name: "/bin/postgres")
+    monkeypatch.setattr(
+        local,
+        "run_command",
+        lambda argv, **_kwargs: settings[argv[-1]].encode("utf-8"),
+    )
+    pg_calls = []
+
+    def fake_pg(_config, *args):
+        pg_calls.append(args)
+        if "stop" in args:
+            raise local.LocalError("owned_command_failed")
+        return b""
+
+    monkeypatch.setattr(local, "pg", fake_pg)
+    conn = SimpleNamespace(
+        execute=lambda *_args: SimpleNamespace(fetchone=lambda: ("123456",))
+    )
+    monkeypatch.setattr(local, "connect", lambda _root: nullcontext(conn))
+    events = []
+
+    with pytest.raises(local.LocalError, match="owned_service_exited"):
+        with local.database(
+            config,
+            verify=False,
+            on_stopping=lambda: events.append("stopping"),
+            on_stopped=lambda: events.append("stopped"),
+        ):
+            raise local.LocalError("owned_service_exited")
+
+    assert pg_calls == [
+        ("-l", str(root / "postgres.log"), "-w", "start"),
+        ("-m", "fast", "-w", "stop"),
+    ]
+    assert events == ["stopping"]
+
+    pg_calls.clear()
+
+    def ownership_unproven():
+        raise local.LocalError("shutdown_incomplete_preserve_dependencies")
+
+    with pytest.raises(local.LocalError, match="shutdown_incomplete_preserve_dependencies"):
+        with local.database(
+            config,
+            verify=False,
+            on_stopping=ownership_unproven,
+        ):
+            pass
+    assert pg_calls == [("-l", str(root / "postgres.log"), "-w", "start")]
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "normal",
+        "redis_start_failure",
+        "stop_failure",
+        "postgres_exit",
+        "postgres_absent_during_initial_signal_stop_failure",
+        "postgres_absent_during_initial_signal_manual_write_failure",
+        "postgres_mismatch",
+        "postgres_probe_failure",
+        "postgres_probe_failure_then_match",
+        "postgres_probe_initial_timeout",
+        "postgres_signal_during_initial_probe",
+        "postgres_signal_after_mismatch",
+        "postgres_mismatch_after_migration",
+        "postgres_mismatch_before_workers",
+        "postgres_probe_join_timeout",
+        "postgres_replaced_during_child_drain",
+        "postgres_replaced_during_stop_journal",
+        "postgres_worker_group_uncertain_and_postgres_absent",
+        "postgres_slow_probe",
+        "postgres_stale_probe",
+    ],
+)
 def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
     from contextlib import contextmanager, nullcontext
+    from threading import Event
+    from time import monotonic as wall_monotonic
     from types import SimpleNamespace
 
     from vka_core import local_process_probe, local_run_state, local_service_process
@@ -2477,15 +2638,48 @@ def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
     monkeypatch.setattr(local, "_record_migration_service_started", lambda _root, config: config)
     monkeypatch.setattr(local, "settings_env", lambda *_args: ({"PATH": "/usr/bin:/bin"}, "token"))
     monkeypatch.setattr(local, "connect", lambda _root: nullcontext(object()))
-    monkeypatch.setattr(local, "verify_migrations", lambda _conn: None)
-    monkeypatch.setattr(local, "_postgres_stopped_evidence", lambda *_args: {
-        "pg_status_stopped": True,
-        "postmaster_pid_absent": True,
-        "pg_socket_absent": True,
-        "pid_exited": True,
-    })
+
+    def fake_verify_migrations(_conn):
+        if scenario == "postgres_mismatch_after_migration":
+            probe_phase_entered.set()
+            assert probe_failure_returning.wait(timeout=2)
+            monitor_threads[0].join(timeout=2)
+            assert not monitor_threads[0].is_alive()
+
+    monkeypatch.setattr(local, "verify_migrations", fake_verify_migrations)
+    real_postgres_stopped_evidence = local._postgres_stopped_evidence
+    stale_pid_evidence_seen = {"value": False}
+
+    def fake_postgres_stopped_evidence(*_args):
+        if scenario in ("postgres_mismatch", "postgres_probe_failure"):
+            raise local.LocalError("postgres_not_stopped")
+        if scenario in (
+            "postgres_absent_during_initial_signal_stop_failure",
+            "postgres_absent_during_initial_signal_manual_write_failure",
+        ):
+            monkeypatch.setattr(local, "binary", lambda _config, _name: "/fake/pg_ctl")
+            monkeypatch.setattr(
+                local.subprocess,
+                "run",
+                lambda *_args, **_kwargs: SimpleNamespace(returncode=3),
+            )
+            try:
+                return real_postgres_stopped_evidence(*_args)
+            except local.LocalError as exc:
+                if str(exc) == "postgres_pid_present_after_stop":
+                    stale_pid_evidence_seen["value"] = True
+                raise
+        return {
+            "pg_status_stopped": True,
+            "postmaster_pid_absent": True,
+            "pg_socket_absent": True,
+            "pid_exited": True,
+        }
+
+    monkeypatch.setattr(local, "_postgres_stopped_evidence", fake_postgres_stopped_evidence)
 
     alive, groups, events = {}, {}, []
+    fake_services = {}
 
     def identity(pid, role):
         value = {
@@ -2501,18 +2695,187 @@ def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
         return value
 
     postgres_identity = identity(9000, "postgres")
+    if scenario == "postgres_replaced_during_stop_journal":
+        real_update_run = local_run_state.update_run
+        replacement_triggered = {"value": False}
+
+        def replace_postgres_after_journal_write(*args, **kwargs):
+            result = real_update_run(*args, **kwargs)
+            if kwargs.get("state") == "stopping" and kwargs.get("role") == "postgres":
+                replacement_triggered["value"] = True
+                alive[(9000, postgres_identity["os_start_ns"])] = False
+                (root / "pgdata/postmaster.pid").write_text("9001\n")
+            return result
+
+        monkeypatch.setattr(
+            local_run_state, "update_run", replace_postgres_after_journal_write
+        )
+    if scenario == "postgres_absent_during_initial_signal_manual_write_failure":
+        real_update_run = local_run_state.update_run
+
+        def fail_manual_recovery_journal_write(*args, **kwargs):
+            if kwargs.get("state") == "manual_recovery_required":
+                raise local_run_state.RunStateError("simulated journal write failure")
+            return real_update_run(*args, **kwargs)
+
+        monkeypatch.setattr(
+            local_run_state, "update_run", fail_manual_recovery_journal_write
+        )
+    if scenario in ("postgres_stale_probe", "postgres_probe_initial_timeout"):
+        real_update_run = local_run_state.update_run
+
+        def release_probe_after_stale_state(*args, **kwargs):
+            result = real_update_run(*args, **kwargs)
+            if kwargs.get("state") == "unknown" and kwargs.get("role") == "postgres":
+                probe_release.set()
+            return result
+
+        monkeypatch.setattr(
+            local_run_state, "update_run", release_probe_after_stale_state
+        )
     monkeypatch.setattr(
         local_process_probe,
         "identity",
         lambda pid: postgres_identity if pid == 9000 else pytest.fail("unexpected pid"),
     )
-    monkeypatch.setattr(
-        local_process_probe,
-        "identity_status",
-        lambda record: "match"
-        if alive.get((record["pid"], record["os_start_ns"]), False)
-        else "absent",
-    )
+    pg_probe_calls = 0
+    probe_entered = Event()
+    probe_failure_returning = Event()
+    probe_phase_entered = Event()
+    initial_wait_entered = Event()
+    probe_release = Event()
+    probe_completed = Event()
+    probe_next_started = Event()
+    probe_allow_second = Event()
+    probe_start_times = []
+    probe_second_completed_at = None
+    monitor_threads = []
+    thread_class = local.threading.Thread
+
+    def tracked_thread(*args, **kwargs):
+        thread = thread_class(*args, **kwargs)
+        monitor_threads.append(thread)
+        return thread
+
+    monkeypatch.setattr(local.threading, "Thread", tracked_thread)
+    if scenario in (
+        "postgres_signal_during_initial_probe",
+        "postgres_absent_during_initial_signal_stop_failure",
+        "postgres_absent_during_initial_signal_manual_write_failure",
+    ):
+        event_type = local.threading.Event
+        local_events = []
+
+        class ObservedEvent(event_type):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                local_events.append(self)
+
+            def wait(self, timeout=None):
+                if len(local_events) >= 2 and self is local_events[1]:
+                    initial_wait_entered.set()
+                return super().wait(timeout)
+
+        monkeypatch.setattr(local.threading, "Event", ObservedEvent)
+    if scenario in (
+        "postgres_probe_initial_timeout",
+        "postgres_stale_probe",
+    ):
+        monkeypatch.setattr(local, "_POSTGRES_PROBE_FIRST_RESULT_TIMEOUT_SECONDS", 0.05)
+        monkeypatch.setattr(local, "_POSTGRES_PROBE_MAX_AGE_SECONDS", 5.0)
+        monkeypatch.setattr(local, "_POSTGRES_PROBE_JOIN_TIMEOUT_SECONDS", 0.5)
+        monkeypatch.setattr(local, "_POSTGRES_PROBE_PERIOD_SECONDS", 0.01)
+    elif scenario == "postgres_slow_probe":
+        monkeypatch.setattr(local, "_POSTGRES_PROBE_PERIOD_SECONDS", 0.1)
+    elif scenario in (
+        "postgres_signal_after_mismatch",
+        "postgres_mismatch_after_migration",
+        "postgres_mismatch_before_workers",
+        "postgres_replaced_during_child_drain",
+        "postgres_worker_group_uncertain_and_postgres_absent",
+        "postgres_probe_join_timeout",
+    ):
+        monkeypatch.setattr(local, "_POSTGRES_PROBE_PERIOD_SECONDS", 0.01)
+        if scenario == "postgres_probe_join_timeout":
+            monkeypatch.setattr(local, "_POSTGRES_PROBE_JOIN_TIMEOUT_SECONDS", 0.05)
+
+    clock_value = {"value": 0.0}
+    if scenario == "postgres_stale_probe":
+        monkeypatch.setattr(
+            local,
+            "time",
+            SimpleNamespace(monotonic=lambda: clock_value["value"]),
+        )
+
+    def fake_identity_status(record):
+        nonlocal pg_probe_calls, probe_second_completed_at
+        if record["pid"] == 9000:
+            pg_probe_calls += 1
+            if scenario == "postgres_slow_probe":
+                probe_start_times.append(wall_monotonic())
+            if scenario == "postgres_mismatch":
+                return "mismatch"
+            if scenario == "postgres_signal_after_mismatch" and pg_probe_calls == 2:
+                assert probe_phase_entered.wait(timeout=2)
+                local.signal.getsignal(local.signal.SIGTERM)(local.signal.SIGTERM, None)
+                probe_failure_returning.set()
+                return "mismatch"
+            if scenario == "postgres_mismatch_after_migration" and pg_probe_calls == 2:
+                assert probe_phase_entered.wait(timeout=2)
+                probe_failure_returning.set()
+                return "mismatch"
+            if scenario == "postgres_mismatch_before_workers" and pg_probe_calls == 2:
+                assert probe_phase_entered.wait(timeout=2)
+                probe_failure_returning.set()
+                return "mismatch"
+            if (
+                scenario
+                in (
+                    "postgres_absent_during_initial_signal_stop_failure",
+                    "postgres_absent_during_initial_signal_manual_write_failure",
+                )
+                and pg_probe_calls == 1
+            ):
+                probe_entered.set()
+                assert initial_wait_entered.wait(timeout=2)
+                local.signal.getsignal(local.signal.SIGTERM)(local.signal.SIGTERM, None)
+                alive[(9000, postgres_identity["os_start_ns"])] = False
+                return "absent"
+            if scenario == "postgres_probe_join_timeout" and pg_probe_calls == 2:
+                probe_entered.set()
+                assert probe_release.wait(timeout=5)
+            if scenario == "postgres_probe_failure":
+                raise local_process_probe.ProcessProbeError("process_probe_unavailable")
+            if scenario == "postgres_probe_failure_then_match" and pg_probe_calls == 1:
+                raise local_process_probe.ProcessProbeError("process_probe_unavailable")
+            if scenario == "postgres_probe_initial_timeout":
+                probe_entered.set()
+                assert probe_release.wait(timeout=5)
+                probe_completed.set()
+            if scenario == "postgres_signal_during_initial_probe":
+                probe_entered.set()
+                assert initial_wait_entered.wait(timeout=2)
+                local.signal.getsignal(local.signal.SIGTERM)(local.signal.SIGTERM, None)
+            if scenario == "postgres_slow_probe" and pg_probe_calls == 2:
+                probe_entered.set()
+                assert probe_release.wait(timeout=5)
+                probe_second_completed_at = wall_monotonic()
+                probe_completed.set()
+            elif scenario == "postgres_slow_probe" and pg_probe_calls == 3:
+                probe_next_started.set()
+                local.signal.getsignal(local.signal.SIGTERM)(local.signal.SIGTERM, None)
+            if scenario == "postgres_stale_probe" and pg_probe_calls == 2:
+                assert probe_allow_second.wait(timeout=5)
+                probe_entered.set()
+                assert probe_release.wait(timeout=5)
+                probe_completed.set()
+        return (
+            "match"
+            if alive.get((record["pid"], record["os_start_ns"]), False)
+            else "absent"
+        )
+
+    monkeypatch.setattr(local_process_probe, "identity_status", fake_identity_status)
     monkeypatch.setattr(
         local_process_probe,
         "process_group_members",
@@ -2537,6 +2900,13 @@ def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
         def wait(self, timeout=None):
             if self.returncode is None:
                 raise local.subprocess.TimeoutExpired("fake-service", timeout)
+            if (
+                scenario == "postgres_worker_group_uncertain_and_postgres_absent"
+                and self.role == "sources"
+            ):
+                alive[(9000, postgres_identity["os_start_ns"])] = False
+                monitor_threads[0].join(timeout=2)
+                assert not monitor_threads[0].is_alive()
             return self.returncode
 
     class FakeService:
@@ -2562,6 +2932,20 @@ def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
 
         def stop(self, *, timeout=150):
             del timeout
+            if (
+                scenario == "postgres_worker_group_uncertain_and_postgres_absent"
+                and self.role == "sources"
+            ):
+                events.append(f"stop:{self.role}")
+                raise local_service_process.ServiceProcessError(
+                    "shutdown_incomplete_preserve_dependencies"
+                )
+            if (
+                scenario == "postgres_replaced_during_child_drain"
+                and self.role == "sources"
+            ):
+                alive[(9000, postgres_identity["os_start_ns"])] = False
+                (root / "pgdata/postmaster.pid").write_text("9001\n")
             if scenario == "stop_failure" and self.role == "api":
                 events.append(f"stop:{self.role}")
                 raise local_service_process.ServiceProcessError(
@@ -2577,6 +2961,13 @@ def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
 
         def _assert_group_gone(self):
             assert self.process.returncode is not None
+            if (
+                scenario == "postgres_worker_group_uncertain_and_postgres_absent"
+                and self.role == "sources"
+            ):
+                raise local_service_process.ServiceProcessError(
+                    "shutdown_incomplete_preserve_dependencies"
+                )
             assert not groups[self.identity["pgid"]]
 
         def close(self):
@@ -2589,25 +2980,48 @@ def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
         def start(command, *, role, **_kwargs):
             nonlocal next_pid
             del command
+            events.append(f"start:{role}")
             next_pid += 1
-            return FakeService(role, identity(next_pid, role))
+            service = FakeService(role, identity(next_pid, role))
+            fake_services[role] = service
+            return service
 
     monkeypatch.setattr(local_service_process, "GatedService", FakeGatedService)
 
     @contextmanager
     def fake_database(_config, *, on_started, on_stopping, on_stopped):
         on_started(9000)
+        postmaster_pid = root / "pgdata/postmaster.pid"
+        postmaster_pid.write_text("9000\n")
+        postmaster_pid.chmod(0o600)
         events.append("postgres_started")
+        if scenario == "postgres_probe_initial_timeout":
+            assert probe_entered.wait(timeout=2)
         preserve = False
+        pending_error = None
         try:
             yield "123456"
         except local.LocalError as exc:
+            pending_error = exc
             preserve = str(exc) == "shutdown_incomplete_preserve_dependencies"
             raise
         finally:
             if not preserve:
                 on_stopping()
                 events.append("postgres_stopping")
+                events.append("pg_ctl_stop")
+                if scenario in (
+                    "postgres_exit",
+                    "postgres_absent_during_initial_signal_stop_failure",
+                    "postgres_absent_during_initial_signal_manual_write_failure",
+                ):
+                    events.append("postgres_stop_failed")
+                    if (
+                        isinstance(pending_error, local.LocalError)
+                        and str(pending_error) == "owned_service_exited"
+                    ):
+                        raise pending_error
+                    raise local.LocalError("owned_command_failed")
                 alive[(9000, postgres_identity["os_start_ns"])] = False
                 on_stopped()
                 events.append("postgres_stopped")
@@ -2627,6 +3041,8 @@ def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
         def ping(self):
             if redis_ready:
                 events.append("redis_ready")
+            elif scenario == "redis_start_failure":
+                clock_value["value"] = 11.0
             return redis_ready
 
     monkeypatch.setitem(sys.modules, "redis", SimpleNamespace(Redis=FakeRedis))
@@ -2642,6 +3058,11 @@ def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
             return None
 
         def get(self, *_args, **_kwargs):
+            if scenario == "postgres_mismatch_before_workers":
+                probe_phase_entered.set()
+                assert probe_failure_returning.wait(timeout=2)
+                monitor_threads[0].join(timeout=2)
+                assert not monitor_threads[0].is_alive()
             events.append("api_healthy")
             return SimpleNamespace(status_code=200, json=lambda: {"topics": []})
 
@@ -2649,22 +3070,90 @@ def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
 
     def fake_print(*_args, **_kwargs):
         events.append("serving")
-        if scenario != "redis_start_failure":
+        if scenario == "postgres_exit":
+            alive[(9000, postgres_identity["os_start_ns"])] = False
+            events.append("postgres_crashed")
+        elif scenario == "postgres_slow_probe":
+            assert probe_entered.wait(timeout=2)
+            probe_release.set()
+            assert probe_completed.wait(timeout=2)
+            assert probe_next_started.wait(timeout=2)
+        elif scenario == "postgres_stale_probe":
+            probe_allow_second.set()
+            assert probe_entered.wait(timeout=2)
+            clock_value["value"] = 10.0
+        elif scenario == "postgres_signal_after_mismatch":
+            probe_phase_entered.set()
+            assert probe_failure_returning.wait(timeout=2)
+            monitor_threads[0].join(timeout=2)
+            assert not monitor_threads[0].is_alive()
+        elif scenario == "postgres_probe_join_timeout":
+            assert probe_entered.wait(timeout=2)
+            local.signal.getsignal(local.signal.SIGTERM)(local.signal.SIGTERM, None)
+        elif scenario == "postgres_worker_group_uncertain_and_postgres_absent":
+            fake_services["sources"].process.returncode = 17
+        elif scenario == "postgres_probe_initial_timeout":
+            pytest.fail("an unverified PostgreSQL identity reached serving")
+        elif scenario in (
+            "postgres_signal_during_initial_probe",
+            "postgres_absent_during_initial_signal_stop_failure",
+            "postgres_absent_during_initial_signal_manual_write_failure",
+        ):
+            pytest.fail("a stopped startup reached serving")
+        elif scenario == "postgres_probe_failure_then_match":
+            pytest.fail("a failed first PostgreSQL probe reached serving")
+        elif scenario != "redis_start_failure":
             local.signal.getsignal(local.signal.SIGTERM)(local.signal.SIGTERM, None)
 
     monkeypatch.setattr(local, "print", fake_print, raising=False)
     if scenario == "redis_start_failure":
-        monotonic_values = iter((0, 11))
+        def fake_monotonic():
+            if local.threading.current_thread().name == "vka-postgres-liveness":
+                return 0
+            return clock_value["value"]
+
         monkeypatch.setattr(
             local,
             "time",
-            SimpleNamespace(monotonic=lambda: next(monotonic_values)),
+            SimpleNamespace(monotonic=fake_monotonic),
         )
         with pytest.raises(local.LocalError, match="redis_start_failed"):
             local.serve(SimpleNamespace(root=root, review_only=False))
         expected_state = "failed"
         assert events.index("release:redis") < events.index("stop:api")
         assert events.index("stop:redis") < events.index("postgres_stopping")
+    elif scenario == "postgres_slow_probe":
+        try:
+            result = local.serve(SimpleNamespace(root=root, review_only=False))
+        finally:
+            probe_release.set()
+        assert result["status"] == "stopped"
+        expected_state = "stopped"
+        assert pg_probe_calls >= 3
+        assert probe_start_times[2] - probe_second_completed_at >= 0.09
+        assert len(monitor_threads) == 1
+        assert not monitor_threads[0].is_alive()
+    elif scenario == "postgres_signal_during_initial_probe":
+        with pytest.raises(local.LocalError, match="serve_startup_cancelled"):
+            local.serve(SimpleNamespace(root=root, review_only=False))
+        expected_state = "failed"
+        assert initial_wait_entered.is_set()
+        assert not any(event.startswith(("release:", "stop:")) for event in events)
+    elif scenario == "postgres_absent_during_initial_signal_stop_failure":
+        with pytest.raises(local.LocalError, match="owned_service_exited"):
+            local.serve(SimpleNamespace(root=root, review_only=False))
+        expected_state = "manual_recovery_required"
+        assert initial_wait_entered.is_set()
+        assert "postgres_stop_failed" in events
+        assert not any(event.startswith(("release:", "stop:")) for event in events)
+        assert stale_pid_evidence_seen["value"]
+    elif scenario == "postgres_absent_during_initial_signal_manual_write_failure":
+        with pytest.raises(local.LocalError, match="service_run_recovery_required"):
+            local.serve(SimpleNamespace(root=root, review_only=False))
+        expected_state = "starting"
+        assert stale_pid_evidence_seen["value"]
+        assert initial_wait_entered.is_set()
+        assert "postgres_stop_failed" in events
     elif scenario == "stop_failure":
         with pytest.raises(local.LocalError, match="shutdown_incomplete_preserve_dependencies"):
             local.serve(SimpleNamespace(root=root, review_only=False))
@@ -2676,6 +3165,82 @@ def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
         assert events.index("release:sources") < events.index("release:imports")
         assert "stop:redis" not in events
         assert "postgres_stopping" not in events
+    elif scenario == "postgres_exit":
+        with pytest.raises(local.LocalError, match="owned_service_exited"):
+            local.serve(SimpleNamespace(root=root, review_only=False))
+        expected_state = "failed"
+        assert events.index("postgres_crashed") < events.index("stop:sources")
+        assert events.index("stop:sources") < events.index("stop:imports")
+        assert events.index("stop:imports") < events.index("stop:api")
+        assert events.index("stop:api") < events.index("stop:redis")
+        assert events.index("stop:redis") < events.index("postgres_stopping")
+        assert "postgres_stop_failed" in events
+    elif scenario == "postgres_replaced_during_child_drain":
+        with pytest.raises(local.LocalError, match="shutdown_incomplete_preserve_dependencies"):
+            local.serve(SimpleNamespace(root=root, review_only=False))
+        expected_state = "manual_recovery_required"
+        assert events.index("stop:sources") < events.index("stop:imports")
+        assert events.index("stop:imports") < events.index("stop:api")
+        assert events.index("stop:api") < events.index("stop:redis")
+        assert "pg_ctl_stop" not in events
+    elif scenario == "postgres_replaced_during_stop_journal":
+        with pytest.raises(
+            local.LocalError, match="shutdown_incomplete_preserve_dependencies"
+        ):
+            local.serve(SimpleNamespace(root=root, review_only=False))
+        expected_state = "manual_recovery_required"
+        assert replacement_triggered["value"]
+        assert "pg_ctl_stop" not in events
+    elif scenario == "postgres_worker_group_uncertain_and_postgres_absent":
+        with pytest.raises(
+            local.LocalError, match="shutdown_incomplete_preserve_dependencies"
+        ):
+            local.serve(SimpleNamespace(root=root, review_only=False))
+        expected_state = "manual_recovery_required"
+        assert "pg_ctl_stop" not in events
+    elif scenario in (
+        "postgres_mismatch",
+        "postgres_probe_failure",
+        "postgres_probe_failure_then_match",
+        "postgres_probe_initial_timeout",
+        "postgres_signal_after_mismatch",
+        "postgres_mismatch_after_migration",
+        "postgres_mismatch_before_workers",
+        "postgres_probe_join_timeout",
+        "postgres_stale_probe",
+    ):
+        monitor_alive_on_return = False
+        with pytest.raises(
+            local.LocalError, match="shutdown_incomplete_preserve_dependencies"
+        ):
+            try:
+                local.serve(SimpleNamespace(root=root, review_only=False))
+            finally:
+                if scenario == "postgres_probe_join_timeout":
+                    monitor_alive_on_return = any(
+                        thread.is_alive() for thread in monitor_threads
+                    )
+                    probe_release.set()
+                for thread in monitor_threads:
+                    thread.join(timeout=1)
+        expected_state = "manual_recovery_required"
+        assert "postgres_stopping" not in events
+        assert not any(event.startswith("stop:") for event in events)
+        assert all(not thread.is_alive() for thread in monitor_threads)
+        if scenario == "postgres_probe_join_timeout":
+            assert monitor_alive_on_return
+        if scenario in ("postgres_stale_probe", "postgres_probe_initial_timeout"):
+            assert probe_completed.is_set()
+        if scenario == "postgres_mismatch_after_migration":
+            assert not any(event.startswith("start:") for event in events)
+        if scenario == "postgres_mismatch_before_workers":
+            assert "release:api" in events
+            assert "release:sources" not in events
+            assert "release:imports" not in events
+        if scenario == "postgres_signal_after_mismatch":
+            assert any(event.startswith("release:") for event in events)
+        if scenario == "postgres_probe_failure_then_match":
+            assert pg_probe_calls == 1
     else:
         result = local.serve(SimpleNamespace(root=root, review_only=False))
         assert result["status"] == "stopped"
@@ -2693,12 +3258,29 @@ def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
         assert events.index("stop:redis") < events.index("postgres_stopping")
         assert events.index("postgres_stopping") < events.index("postgres_stopped")
 
+    assert all(not thread.is_alive() for thread in monitor_threads)
+
     run_ids = [path.name for path in (root / "runs").iterdir() if path.is_dir()]
     assert len(run_ids) == 1
     manifest, _ = local_run_state.read_run(root, run_ids[0])
     endpoint_context = root / "runs" / run_ids[0] / "service-endpoints.json"
     assert manifest["state"] == expected_state
-    assert manifest["startup_gate"] == "released"
+    expected_gate = (
+        "held"
+        if scenario
+        in (
+            "postgres_mismatch",
+            "postgres_probe_failure",
+            "postgres_probe_failure_then_match",
+            "postgres_probe_initial_timeout",
+            "postgres_mismatch_after_migration",
+            "postgres_signal_during_initial_probe",
+            "postgres_absent_during_initial_signal_stop_failure",
+            "postgres_absent_during_initial_signal_manual_write_failure",
+        )
+        else "released"
+    )
+    assert manifest["startup_gate"] == expected_gate
     assert endpoint_context.stat().st_mode & 0o777 == 0o600
     assert hashlib.sha256(endpoint_context.read_bytes()).hexdigest() == manifest[
         "endpoint_context_sha256"
@@ -2707,6 +3289,65 @@ def test_serve_persists_and_stops_service_run(root, monkeypatch, scenario):
         assert manifest["processes"]["api"]["state"] == "unknown"
         assert manifest["processes"]["redis"]["state"] == "running"
         assert manifest["processes"]["postgres"]["state"] == "running"
+    elif scenario == "postgres_signal_during_initial_probe":
+        assert manifest["processes"]["postgres"]["state"] == "failed"
+        assert all(
+            manifest["processes"][role]["state"] == "prepared"
+            for role in ("redis", "api", "imports", "sources")
+        )
+    elif scenario == "postgres_absent_during_initial_signal_stop_failure":
+        assert manifest["processes"]["postgres"]["state"] == "registered"
+        assert all(
+            manifest["processes"][role]["state"] == "prepared"
+            for role in ("redis", "api", "imports", "sources")
+        )
+    elif scenario == "postgres_absent_during_initial_signal_manual_write_failure":
+        assert manifest["state"] == "starting"
+        assert manifest["processes"]["postgres"]["state"] == "registered"
+    elif scenario == "postgres_exit":
+        assert manifest["processes"]["postgres"]["state"] == "failed"
+        assert all(
+            manifest["processes"][role]["state"] == "stopped"
+            for role in ("redis", "api", "imports", "sources")
+        )
+    elif scenario == "postgres_replaced_during_child_drain":
+        assert manifest["processes"]["postgres"]["state"] == "unknown"
+        assert all(
+            manifest["processes"][role]["state"] == "stopped"
+            for role in ("redis", "api", "imports", "sources")
+        )
+    elif scenario == "postgres_replaced_during_stop_journal":
+        assert manifest["processes"]["postgres"]["state"] == "unknown"
+    elif scenario == "postgres_worker_group_uncertain_and_postgres_absent":
+        assert manifest["processes"]["sources"]["state"] == "unknown"
+        assert manifest["processes"]["postgres"]["state"] != "stopped"
+    elif scenario in (
+        "postgres_mismatch",
+        "postgres_probe_failure",
+        "postgres_probe_failure_then_match",
+        "postgres_probe_initial_timeout",
+        "postgres_signal_after_mismatch",
+        "postgres_mismatch_after_migration",
+        "postgres_mismatch_before_workers",
+        "postgres_probe_join_timeout",
+        "postgres_stale_probe",
+    ):
+        assert manifest["processes"]["postgres"]["state"] == "unknown"
+        if scenario in (
+            "postgres_stale_probe",
+            "postgres_signal_after_mismatch",
+            "postgres_mismatch_before_workers",
+            "postgres_probe_join_timeout",
+        ):
+            assert all(
+                manifest["processes"][role]["state"] == "running"
+                for role in ("redis", "api", "imports", "sources")
+            )
+        else:
+            assert all(
+                manifest["processes"][role]["state"] == "prepared"
+                for role in ("redis", "api", "imports", "sources")
+            )
     else:
         assert all(
             manifest["processes"][role]["state"] == "stopped"

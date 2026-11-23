@@ -1,6 +1,6 @@
 # 本机启动、停机与备份恢复
 
-版本v1.4.0；2026-11-22；DEV024当前版本操作手册，DEV029同schema跨版恢复的限定验收证据见[DEV029任务](tasks/DEV-029.md)。0.38.0本机正式运行器只支持新建数据根；既有根跨schema升级/回退尚未交付。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。DEV042已通过隔离PG17普通serve启停与两类本机进程崩溃接管验证，但不代表完整MVP或真实问答质量已验收。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)。
+版本v1.5.0；2026-11-23；DEV024当前版本操作手册，DEV029同schema跨版恢复的限定验收证据见[DEV029任务](tasks/DEV-029.md)。0.38.0本机正式运行器只支持新建数据根；既有根跨schema升级/回退尚未交付。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。DEV042已通过隔离PG17普通serve、PG SIGKILL后同根人工恢复与run-reconcile验证，但不代表完整MVP或真实问答质量已验收。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)。
 
 ## 准备固定依赖与私有目录
 
@@ -39,11 +39,15 @@ npm run build
 
 四类前台子进程是API、sources worker、imports worker、Redis；PG由该专用根的pg_ctl控制。生命周期锁拒绝同时run/backup。Ctrl-C或SIGTERM先停止业务并等待已有取消/结算，再停Redis/PG，数据保留。隔离PG17.11真实普通run已验证SIGTERM后的有序关闭和PID/socket/端口证据；此验证不覆盖任意强杀时序、所有平台或Worker应用级ready。强杀/掉电仍可能留下进程；若出现postmaster.pid、旧socket或shutdown_incomplete，不删文件、不猜PID。
 
+API端口复用检查先以`SO_REUSEADDR`尝试绑定，再对精确loopback端点作有界连接探测：正常`TIME_WAIT`可通过，活动的loopback或wildcard监听会被拒绝。启动前的占用检查和停后证据使用同一规则。
+
 ### 启动器强制中断后的恢复
 
 启动器意外退出后，先确保旧启动器已退出。下一次普通`run`会尝试取得根锁：若仍有运行中的操作则以`stack_is_busy`拒绝；若format-2 manifest仍处于非终态，则将其持久转为`manual_recovery_required`并停止启动，不会自动杀进程。format-1旧manifest没有历史endpoint摘要，程序以`run_endpoint_context_unbound`拒绝自动恢复并保留原清单；不要用当前API端口猜测旧端口。
 
 恢复时按manifest核对每个PID的启动时间、可执行文件和argv摘要；只对全部匹配的登记进程组按sources worker、imports worker、API、Redis顺序发送SIGTERM并等待退出。PG须与manifest PID身份匹配后，才可对该专用根执行`pg_ctl -D "$ROOT/pgdata" stop -m fast -w`。任何身份不匹配、探测不完整或进程无法退出时停止操作，保留现场和数据库依赖；不使用`killall`、不盲杀、不删PID/socket文件。`run-reconcile`只做停后验证与写入SHA绑定回执，不负责停止服务。
+
+如果PostgreSQL本身被强杀，登记PID已退出但`postmaster.pid`或PG socket仍在：先证明所有登记Worker/API/Redis的PID和进程组均已退出、run扫描为空、Redis socket不存在、API端口无活动监听。保留PG残留文件；仅在确认该专用根没有其他PostgreSQL进程后，使用配置的PostgreSQL 17二进制在**同一`$ROOT/pgdata`与socket目录**启动一次恢复实例，核对`pg_control_system()`的system identifier与`local.json`相同，再对该实例执行fast stop。复核`pg_ctl status`返回3、PID/socket消失、身份和组无残留后，读取最新manifest SHA与run-id，用固定venv Python执行`run-reconcile`。启动失败、system identifier不匹配或任何进程身份不确定时停止并保留现场；禁止手工删PID/socket文件或对其他根执行stop。
 
 核对run-id和当前manifest SHA：
 
@@ -156,6 +160,7 @@ npm run build
 |---|---|---|
 |v1.3.0|2026-11-20|DEV024本机初始化、运行、停写备份及恢复操作手册。|
 |v1.4.0|2026-11-22|补充真实PG17普通启停证据、启动器强制中断后的manual/run-reconcile流程、format-1恢复限制及固定venv调用方式。|
+|v1.5.0|2026-11-23|记录TIME_WAIT/活动监听端口检查规则与PG自身SIGKILL后的同根系统标识核验、快速停库和SHA绑定run-reconcile步骤。|
 
 ### 同schema版本转移（DEV029）
 

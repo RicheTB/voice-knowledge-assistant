@@ -5,6 +5,7 @@ model download or supplier fallback. Run with the project's installed Python.
 """
 
 import argparse
+import errno
 import fcntl
 import hashlib
 import hmac
@@ -92,6 +93,20 @@ class LocalError(RuntimeError):
 
 def fail(code):
     raise LocalError(code)
+
+
+def _bind_local_tcp_port(address):
+    """Check that no listener accepts the endpoint, ignoring harmless TIME_WAIT."""
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind(address)
+    with socket.socket() as probe:
+        probe.settimeout(0.25)
+        result = probe.connect_ex(address)
+    if result == 0:
+        raise OSError(errno.EADDRINUSE, "TCP listener accepts connections", address)
+    if result != errno.ECONNREFUSED:
+        raise OSError(result, os.strerror(result), address)
 
 
 def absolute(path):
@@ -642,18 +657,33 @@ def database(c, *, verify=True, on_started=None, on_stopping=None, on_stopped=No
         raise
     finally:
         if not preserve and (started or (attempted and (root / "pgdata/postmaster.pid").exists())):
+            pending_error = sys.exc_info()[1]
             stopping_error = None
             if on_stopping is not None:
                 try:
                     on_stopping()
                 except BaseException as exc:
                     stopping_error = exc
-            with defer_signals():
-                pg(c, "-m", "fast", "-w", "stop")
+            if stopping_error is not None:
+                # The callback performs the last ownership check. If it cannot
+                # prove this is still our postmaster, never ask pg_ctl to stop it.
+                raise stopping_error
+            try:
+                with defer_signals():
+                    pg(c, "-m", "fast", "-w", "stop")
+            except BaseException:
+                # A process-exit probe is the original service failure. The
+                # outer runner still verifies the stopped state independently;
+                # do not replace that diagnosis with pg_ctl's expected failure
+                # when PostgreSQL has already exited.
+                if (
+                    isinstance(pending_error, LocalError)
+                    and str(pending_error) == "owned_service_exited"
+                ):
+                    raise pending_error from None
+                raise
             if on_stopped is not None:
                 on_stopped()
-            if stopping_error is not None:
-                raise stopping_error
 
 
 _SOURCE_PG_SETTINGS = {
@@ -863,8 +893,7 @@ def source_database(spec, pg_config, *, migration_snapshot=False, stop_while_loc
 def assert_source_runtime_stopped(spec, api_port, redis_bin=None):
     """Check the old API endpoint and Redis socket before briefly opening PG."""
     try:
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", api_port))
+        _bind_local_tcp_port(("127.0.0.1", api_port))
     except OSError:
         fail("source_runtime_not_stopped")
     _source_socket_clean(spec)
@@ -2123,8 +2152,7 @@ def _service_run_exit_evidence(root, c, run_id, run_dir, journal, pg_identity=No
     if unregistered:
         fail("service_process_residue")
     try:
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", c["api_port"]))
+        _bind_local_tcp_port(("127.0.0.1", c["api_port"]))
     except OSError:
         fail("api_port_busy_after_stop")
     redis_socket = root / "redis/cache.sock"
@@ -2320,6 +2348,12 @@ def review_api():
     )
 
 
+_POSTGRES_PROBE_PERIOD_SECONDS = 1.0
+_POSTGRES_PROBE_FIRST_RESULT_TIMEOUT_SECONDS = 7.0
+_POSTGRES_PROBE_MAX_AGE_SECONDS = 8.0
+_POSTGRES_PROBE_JOIN_TIMEOUT_SECONDS = 7.0
+
+
 def serve(args):
     root = absolute(args.root)
     stopped = threading.Event()
@@ -2346,8 +2380,7 @@ def serve(args):
             env, token = settings_env(root, c, args.review_only)
             _assert_prior_service_runs_clean(root, c)
             # Detect an occupied endpoint before starting the owned dependencies.
-            with socket.socket() as probe:
-                probe.bind(("127.0.0.1", c["api_port"]))
+            _bind_local_tcp_port(("127.0.0.1", c["api_port"]))
             if not args.review_only:
                 c = _record_migration_service_started(root, c)
             from vka_core import local_process_probe, local_run_state
@@ -2365,15 +2398,65 @@ def serve(args):
             journal = _RunJournal(root, run_id, digest)
             services = {}
             pg_identity = {}
+            postgres_probe = {
+                "status": None,
+                "last_completed_at": None,
+                "failure": None,
+            }
+            postgres_probe_lock = threading.Lock()
+            postgres_probe_ready = threading.Event()
+            postgres_probe_stop = threading.Event()
+            postgres_probe_thread = None
             failure = None
 
             def register_postgres(pid):
+                nonlocal postgres_probe_thread
                 identity = local_process_probe.identity(pid)
                 identity["pgid"] = None
                 pg_identity["record"] = identity
                 journal.update("registered", role="postgres", identity=identity)
 
+                def monitor_postgres():
+                    while not postgres_probe_stop.is_set():
+                        try:
+                            status = local_process_probe.identity_status(identity)
+                        except Exception:
+                            status = "unavailable"
+                        completed_at = time.monotonic()
+                        if status != "match":
+                            # Shutdown may race with a completed probe. Preserve an
+                            # unhealthy ownership result instead of discarding it.
+                            with postgres_probe_lock:
+                                if postgres_probe["failure"] is None:
+                                    postgres_probe["failure"] = status
+                                postgres_probe["status"] = status
+                                postgres_probe["last_completed_at"] = completed_at
+                                postgres_probe_ready.set()
+                            break
+                        if postgres_probe_stop.is_set() or stopped.is_set():
+                            break
+                        with postgres_probe_lock:
+                            if postgres_probe_stop.is_set() or stopped.is_set():
+                                break
+                            postgres_probe["status"] = status
+                            postgres_probe["last_completed_at"] = completed_at
+                            postgres_probe_ready.set()
+                        if postgres_probe_stop.wait(_POSTGRES_PROBE_PERIOD_SECONDS):
+                            break
+
+                postgres_probe_thread = threading.Thread(
+                    target=monitor_postgres,
+                    name="vka-postgres-liveness",
+                    daemon=True,
+                )
+                postgres_probe_thread.start()
+
             def postgres_stopping():
+                if (
+                    isinstance(failure, LocalError)
+                    and str(failure) == "shutdown_incomplete_preserve_dependencies"
+                ):
+                    preserve_dependencies()
                 journal.refresh()
                 if journal.state == "running":
                     journal.update("stopping")
@@ -2381,6 +2464,17 @@ def serve(args):
                     postgres = journal.manifest["processes"]["postgres"]
                     if postgres["state"] == "running":
                         journal.update("stopping", role="postgres")
+
+                record = pg_identity.get("record")
+                if record is None:
+                    preserve_dependencies("postgres")
+                try:
+                    identity_state = local_process_probe.identity_status(record)
+                    postmaster_pid = _postmaster_pid(root)
+                except Exception:
+                    preserve_dependencies("postgres")
+                if identity_state not in ("match", "absent") or postmaster_pid != record["pid"]:
+                    preserve_dependencies("postgres")
 
             def postgres_stopped():
                 journal.refresh()
@@ -2433,6 +2527,57 @@ def serve(args):
                 except BaseException:
                     preserve_dependencies(role)
 
+            def check_postgres_identity(*, wait_for_initial=False):
+                record = pg_identity.get("record")
+                if record is None or postgres_probe_thread is None:
+                    preserve_dependencies("postgres")
+                if wait_for_initial and stopped.is_set():
+                    fail("serve_startup_cancelled")
+                if not postgres_probe_ready.is_set():
+                    if not wait_for_initial:
+                        preserve_dependencies("postgres")
+                    if stopped.is_set():
+                        fail("serve_startup_cancelled")
+                    deadline = (
+                        time.monotonic()
+                        + _POSTGRES_PROBE_FIRST_RESULT_TIMEOUT_SECONDS
+                    )
+                    while not postgres_probe_ready.is_set() and not stopped.is_set():
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0:
+                            break
+                        postgres_probe_ready.wait(timeout=min(0.05, remaining))
+                    if stopped.is_set():
+                        fail("serve_startup_cancelled")
+                if not postgres_probe_ready.is_set():
+                    preserve_dependencies("postgres")
+                if wait_for_initial and stopped.is_set():
+                    fail("serve_startup_cancelled")
+                with postgres_probe_lock:
+                    status = postgres_probe["status"]
+                    completed_at = postgres_probe["last_completed_at"]
+                    latched_failure = postgres_probe["failure"]
+                if latched_failure is not None:
+                    status = latched_failure
+                if status == "absent":
+                    fail("owned_service_exited")
+                if status != "match":
+                    preserve_dependencies("postgres")
+                now = time.monotonic()
+                if (
+                    completed_at is None
+                    or now < completed_at
+                    or now - completed_at > _POSTGRES_PROBE_MAX_AGE_SECONDS
+                ):
+                    preserve_dependencies("postgres")
+
+            def check_before_service_release():
+                if stopped.is_set():
+                    fail("serve_startup_cancelled")
+                check_postgres_identity()
+                if stopped.is_set():
+                    fail("serve_startup_cancelled")
+
             try:
                 journal.update("starting")
                 with database(
@@ -2442,8 +2587,10 @@ def serve(args):
                     on_stopped=postgres_stopped,
                 ):
                     try:
+                        check_postgres_identity(wait_for_initial=True)
                         with connect(root) as conn:
                             verify_migrations(conn)
+                        check_postgres_identity()
                         redis_sock = root / "redis/cache.sock"
                         if redis_sock.exists() or redis_sock.is_symlink():
                             fail("redis_socket_present_manual_recovery_required")
@@ -2521,6 +2668,9 @@ def serve(args):
                                 env,
                             )
                         for role, (command, child_env) in service_commands.items():
+                            check_postgres_identity()
+                            if stopped.is_set():
+                                fail("serve_startup_cancelled")
                             log = os.open(
                                 run_dir / (role + ".log"),
                                 os.O_WRONLY | os.O_CREAT | os.O_EXCL,
@@ -2542,16 +2692,21 @@ def serve(args):
                                 "registered", role=role, identity=service.identity
                             )
 
+                        if stopped.is_set():
+                            fail("serve_startup_cancelled")
+                        check_postgres_identity()
                         journal.update("running")
                         for role in ("postgres", *services):
                             journal.update("running", role=role)
 
                         if not stopped.is_set():
+                            check_before_service_release()
                             services["redis"].release()
                             from redis import Redis
 
                             deadline = time.monotonic() + 10
                             while not stopped.is_set():
+                                check_postgres_identity()
                                 try:
                                     with Redis(
                                         unix_socket_path=str(redis_sock), socket_timeout=0.2
@@ -2569,12 +2724,14 @@ def serve(args):
 
                         url = f"http://127.0.0.1:{c['api_port']}"
                         if not stopped.is_set():
+                            check_before_service_release()
                             services["api"].release()
                             deadline = time.monotonic() + 20
                             with httpx.Client(
                                 base_url=url, trust_env=False, timeout=0.5
                             ) as client:
                                 while not stopped.is_set():
+                                    check_postgres_identity()
                                     try:
                                         result = client.get(
                                             "/v1/topics",
@@ -2596,7 +2753,10 @@ def serve(args):
                         if not stopped.is_set():
                             for role in ("sources", "imports"):
                                 if role in services:
+                                    check_before_service_release()
                                     services[role].release()
+                                    if stopped.is_set():
+                                        fail("serve_startup_cancelled")
                             if "sources" in services or "imports" in services:
                                 stopped.wait(0.1)
                         if not stopped.is_set():
@@ -2616,6 +2776,7 @@ def serve(args):
                                     else "owned_service_exited"
                                 )
                         if not stopped.is_set():
+                            check_postgres_identity()
                             print(
                                 json.dumps(
                                     {
@@ -2632,6 +2793,7 @@ def serve(args):
                                 flush=True,
                             )
                         while not stopped.wait(0.2):
+                            check_postgres_identity()
                             exited = next(
                                 (
                                     role
@@ -2646,6 +2808,24 @@ def serve(args):
                     except BaseException as exc:
                         failure = exc
                     finally:
+                        with postgres_probe_lock:
+                            postgres_probe_stop.set()
+                        if postgres_probe_thread is not None:
+                            postgres_probe_thread.join(
+                                timeout=_POSTGRES_PROBE_JOIN_TIMEOUT_SECONDS
+                            )
+                            if postgres_probe_thread.is_alive():
+                                preserve_dependencies("postgres")
+                        with postgres_probe_lock:
+                            postgres_failure = postgres_probe["failure"]
+                        if postgres_failure == "absent" and not (
+                            isinstance(failure, LocalError)
+                            and str(failure)
+                            == "shutdown_incomplete_preserve_dependencies"
+                        ):
+                            failure = LocalError("owned_service_exited")
+                        elif postgres_failure is not None:
+                            preserve_dependencies("postgres")
                         try:
                             journal.refresh()
                         except BaseException:
@@ -2706,7 +2886,11 @@ def serve(args):
                                     service.close()
                     if (
                         isinstance(failure, LocalError)
-                        and str(failure) == "shutdown_incomplete_preserve_dependencies"
+                        and str(failure)
+                        in (
+                            "shutdown_incomplete_preserve_dependencies",
+                            "owned_service_exited",
+                        )
                     ):
                         raise failure
             except BaseException as exc:
@@ -2782,15 +2966,24 @@ def serve(args):
                     if failure is None:
                         failure = LocalError("service_run_recovery_required")
             except BaseException as exc:
+                recovery_recorded = False
                 try:
                     journal.refresh()
                     if journal.state in ("prepared", "starting", "running", "stopping"):
                         journal.update("manual_recovery_required")
+                    journal.refresh()
+                    recovery_recorded = journal.state == "manual_recovery_required"
                 except BaseException:
                     pass
                 if failure is None:
                     failure = exc
-                else:
+                elif not (
+                    isinstance(failure, LocalError)
+                    and str(failure) == "owned_service_exited"
+                    and isinstance(exc, LocalError)
+                    and str(exc) == "postgres_pid_present_after_stop"
+                    and recovery_recorded
+                ):
                     failure = LocalError("service_run_recovery_required")
             finally:
                 for service in services.values():
@@ -3264,8 +3457,7 @@ def run_reconcile(args):
         observed["postgres_socket_absent"] = True
         observed["redis_socket_absent"] = True
         try:
-            with socket.socket() as probe:
-                probe.bind((context["api_host"], context["api_port"]))
+            _bind_local_tcp_port((context["api_host"], context["api_port"]))
         except OSError:
             fail("run_reconcile_api_port_busy")
         observed["api_port_free"] = True

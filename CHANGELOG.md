@@ -1,10 +1,10 @@
 # 版本记录
 
-## DEV042 开发中（未发布）— 更新至 2026-11-22
+## DEV042 开发中（未发布）— 更新至 2026-11-23
 
-- F2 `serve()`生命周期已通过真实临时PG17.11普通启动/API健康/有序SIGTERM停机，且验证PG、Redis、API与两Worker的登记身份和终态清理。真实imports Worker进程组SIGKILL后运行器收口为failed；启动器SIGKILL后按manifest身份手工停服务，再用SHA绑定`run-reconcile`恢复重启门禁。修复陈旧format-2 run未转manual、format-1无endpoint SHA却被改写、held-gate `never_launched`回执重放不匹配等问题；补锁竞争、双模式未启动角色和receipt中断重放回归。`tests/test_local_mvp.py` + `tests/test_local_run_state.py` 270项通过，Ruff、compileall、diff check通过。Averroes最终只读复核P0–P3=0、未运行测试；其他故障矩阵与G整体验收仍待完成，DEV042未完成。[DEV042](docs/tasks/DEV-042.md) [真实服务报告](evals/dev042-serve-lifecycle-v1/REPORT.md)
+- F2 `serve()`通过最新代码的真实PG17.11/Redis8.10.2验收：Bearer API返回200/空主题、Redis PONG，SIGTERM后manifest `stopped`，PID/组、PG状态、PID/socket、run扫描和API端口复核均通过。对已登记PG PID发送SIGKILL后报告`owned_service_exited`并进入`manual_recovery_required`；同根恢复校验system identifier、fast stop、SHA绑定`run-reconcile`后到`reconciled_failed`。修复异步PG身份探测与关停竞态、工作组不确定时保留依赖、恢复失败原因误覆盖，以及macOS `TIME_WAIT`端口误报和wildcard监听漏检。F2相关套件308项通过，Ruff、compileall、diff check通过；James最终只读复核无阻塞发现、未运行测试。DEV042其余故障矩阵、整体返审和G验收待完成。[DEV042](docs/tasks/DEV-042.md) [真实服务报告](evals/dev042-serve-lifecycle-v1/REPORT.md)
 
-- F2进程探测与reconcile五轮只读复核共30项安全/契约发现已逐项修复；macOS读取原始argv、Linux保留含`=`路径，最终manifest与恢复块在F1锁内复核。此前265项定向测试及Pauli最终P0–P3=0只覆盖本次serve接线之前的代码。[DEV042](docs/tasks/DEV-042.md)
+- F2进程探测与reconcile前序复核共30项安全/契约发现已逐项修复；本轮补齐PG PID替换/缺失、shutdown uncertainty、过期探针、初次探针超时、恢复journal写入失败、loopback/wildcard监听及TIME_WAIT回归。macOS读取原始argv、Linux保留含`=`路径，最终manifest与恢复块在F1锁内复核。[DEV042](docs/tasks/DEV-042.md)
 
 - B2 `inspect-source --preflight`：固定旧FORMAT3 profile/PG-only根映射，检查PG17/vector/迁移账本、所有数据库client backend、来源删除/活跃索引代次profile与账务尾账，并排他生成0600内容无关报告。92项相关定向测试通过，Franklin第三轮静态复核无发现并签收模块；隔离PG17端到端验收待做，未迁移或访问真实数据根。[DEV042](docs/tasks/DEV-042.md)
 - F1 service-run持久状态模块由Turing修复活跃/unknown PGID唯一性和CAS并发测试同步点；175项模块测试通过，Linnaeus独立静态复核无发现并建议签收。模块尚未接入正式运行器。[DEV042](docs/tasks/DEV-042.md)
