@@ -132,6 +132,32 @@ def test_spawn_failure_reports_static_error_without_private_diagnostics(process_
     assert process_io.calls.mock_calls == []
 
 
+def test_spawn_failure_inside_wait_scope_preserves_sigchld_until_release(
+    process_io, launch_args, sigchld
+):
+    sigchld.action = signal.SIG_IGN
+    sigchld.no_cld_wait = True
+    process_io.popen.side_effect = OSError("synthetic private spawn failure")
+    OwnedPostgres.retain_child_wait_semantics()
+
+    try:
+        with pytest.raises(PostgresProcessError, match="^migration_postgres_start_failed$"):
+            OwnedPostgres.start(COMMAND, **launch_args)
+
+        assert sigchld.action == signal.SIG_DFL
+        assert pg_process._PREVIOUS_SIGCHLD == signal.SIG_IGN
+        assert pg_process._WAIT_SCOPE_COUNT == 1
+        assert OwnedPostgres.restore_child_wait_semantics() is False
+
+        OwnedPostgres.release_child_wait_semantics()
+        assert sigchld.action == signal.SIG_IGN
+        assert pg_process._PREVIOUS_SIGCHLD is pg_process._UNSET_SIGCHLD
+        assert pg_process._WAIT_SCOPE_COUNT == 0
+    finally:
+        if pg_process._WAIT_SCOPE_COUNT:
+            OwnedPostgres.release_child_wait_semantics()
+
+
 @pytest.mark.parametrize(
     "original_action", [signal.SIG_IGN, signal.SIG_DFL], ids=["ignored", "default-with-nocldwait"]
 )

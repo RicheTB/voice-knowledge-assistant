@@ -55,7 +55,7 @@ def _restore_child_wait_semantics():
     """Restore the caller's SIGCHLD disposition after all owned children reap."""
     global _PREVIOUS_SIGCHLD
 
-    if _ACTIVE or _PREVIOUS_SIGCHLD is _UNSET_SIGCHLD:
+    if _ACTIVE or _WAIT_SCOPE_COUNT or _PREVIOUS_SIGCHLD is _UNSET_SIGCHLD:
         return
     if signal.getsignal(signal.SIGCHLD) != signal.SIG_DFL:
         raise PostgresProcessError("migration_postgres_reaping_semantics_changed")

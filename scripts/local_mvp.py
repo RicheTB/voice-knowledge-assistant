@@ -4894,12 +4894,68 @@ def _sanitize_migration_postmaster_opts(entry):
     _write_private_bytes(options_path, safe_options)
 
 
+def _prepare_migration_postmaster_opts(entry):
+    """Snapshot restart options, then install a safe sentinel before startup."""
+    spec = entry["spec"]
+    options_path = Path(spec["pgdata"]) / "postmaster.opts"
+    previous = _read_optional_private(options_path, limit=16 * 1024)
+
+    safe_options = _migration_postmaster_opts_line(
+        entry, entry["restart_port"], escape_shell=True
+    )
+    entry["previous_postmaster_options"] = previous
+    entry["temporary_restart_options"] = safe_options
+    # Record recovery intent before publishing the sentinel. The atomic write
+    # can report an fsync error after the replacement has already happened.
+    entry["postmaster_opts_pending"] = True
+    _write_private_bytes(options_path, safe_options)
+
+
+def _migration_postmaster_opts_ready(entry):
+    """Wait until PostgreSQL replaces the pre-start restart sentinel."""
+    spec = entry["spec"]
+    options_path = Path(spec["pgdata"]) / "postmaster.opts"
+    try:
+        raw = read_private(options_path, limit=16 * 1024)
+    except FileNotFoundError:
+        return False
+    expected = _migration_postmaster_opts_line(
+        entry, entry["runtime_port"], escape_shell=False
+    )
+    return raw == expected
+
+
 def _restore_migration_postmaster_opts(entry):
     """Remove the per-run port after verified shutdown so normal restart works."""
-    if entry.get("started") is not True:
+    if entry.get("started") is not True and entry.get("postmaster_opts_pending") is not True:
         return
     spec = entry["spec"]
     options_path = Path(spec["pgdata"]) / "postmaster.opts"
+    temporary_options = entry.get("temporary_restart_options")
+
+    if entry.get("started") is not True:
+        # A failed spawn must leave a pre-existing PostgreSQL restart file
+        # byte-for-byte intact (or restore its original absence).
+        previous = entry.get("previous_postmaster_options")
+        try:
+            raw = read_private(options_path, limit=16 * 1024)
+        except FileNotFoundError:
+            raw = None
+        if previous is None and raw is None:
+            _fsync_migration_postmaster_opts_dir(options_path)
+            entry["postmaster_opts_pending"] = False
+            return
+        if raw not in (previous, temporary_options):
+            fail("migration_postgres_restart_options_invalid")
+        if previous is None:
+            _remove_migration_postmaster_opts(options_path, temporary_options)
+        else:
+            # Rewrite even when the bytes already match: a prior atomic
+            # replacement may have published them but failed its directory fsync.
+            _write_private_bytes(options_path, previous)
+        entry["postmaster_opts_pending"] = False
+        return
+
     stable_port = int(_SOURCE_PG_SETTINGS["port"])
     stable_options = _migration_postmaster_opts_line(
         entry, stable_port, escape_shell=True
@@ -4915,13 +4971,66 @@ def _restore_migration_postmaster_opts(entry):
         stable_options,
         _migration_postmaster_opts_line(entry, stable_port, escape_shell=False),
     }
-    temporary_options = entry.get("temporary_restart_options")
     if isinstance(temporary_options, bytes):
         allowed_options.add(temporary_options)
     if raw not in allowed_options:
         fail("migration_postgres_restart_options_invalid")
     if raw != stable_options:
         _write_private_bytes(options_path, stable_options)
+
+
+def _fsync_migration_postmaster_opts_dir(path):
+    """Confirm a private postmaster.opts directory state is durable."""
+    parent = private(Path(path).parent, directory=True)
+    try:
+        dir_fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    except OSError:
+        fail("migration_activation_durability_unknown")
+
+
+def _remove_migration_postmaster_opts(path, expected):
+    """Remove only our private sentinel and persist the directory update."""
+    path = Path(path)
+    parent = private(path.parent, directory=True)
+    try:
+        dir_fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError:
+        fail("migration_activation_durability_unknown")
+    try:
+        try:
+            fd = os.open(
+                path.name,
+                os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                dir_fd=dir_fd,
+            )
+        except FileNotFoundError:
+            try:
+                os.fsync(dir_fd)
+            except OSError:
+                fail("migration_activation_durability_unknown")
+            return
+        except OSError:
+            fail("migration_postgres_restart_options_invalid")
+        with os.fdopen(fd, "rb") as stream:
+            info = os.fstat(stream.fileno())
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or info.st_uid != os.getuid()
+                or stat.S_IMODE(info.st_mode) != 0o600
+                or stream.read(16 * 1024 + 1) != expected
+            ):
+                fail("migration_postgres_restart_options_invalid")
+        try:
+            os.unlink(path.name, dir_fd=dir_fd)
+            os.fsync(dir_fd)
+        except OSError:
+            fail("migration_activation_durability_unknown")
+    finally:
+        os.close(dir_fd)
 
 
 def _allocate_migration_postgres_port(spec, *, excluded=()):
@@ -4985,6 +5094,7 @@ def _launch_migration_postgres(entry):
             or stat.S_IMODE(info.st_mode) != 0o600
         ):
             fail("private_owned_path_required")
+        _prepare_migration_postmaster_opts(entry)
         process = OwnedPostgres.start(
             [
                 _source_binary(spec, "postgres"),
@@ -5030,6 +5140,11 @@ def _wait_migration_postgres(entry, connect, *, timeout=40):
             if pid != process.pid:
                 fail("migration_postgres_identity_unverified")
             if not entry.get("restart_options_sanitized"):
+                if not _migration_postmaster_opts_ready(entry):
+                    if time.monotonic() >= deadline:
+                        fail("migration_postgres_restart_options_invalid")
+                    time.sleep(0.1)
+                    continue
                 _sanitize_migration_postmaster_opts(entry)
                 entry["restart_options_sanitized"] = True
             if entry["identity"] is None:

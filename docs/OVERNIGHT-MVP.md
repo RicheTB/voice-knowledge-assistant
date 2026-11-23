@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v4.59.0；2026-11-23（Asia/Shanghai）。首个可交付MVP仍未完成。DEV042 v0.68新增serve启动门闩held期间sources Worker登记前/后的SIGKILL恢复用例，macOS定向2项通过；Mill对最新测试增量只读复核P0–P3=0。DEV043补采和索引完成后，可从原响应持久回执将原问题恢复为草稿；返修后两文件121项定向测试、类型检查、生产构建通过，Pascal独立只读复核P0–P3=0。DEV042完整24项矩阵未重跑，Linux真机尚未验证；当前变更保留为功能分支WIP，未合并main、不签收整票。真实模型质量、其余M1–M9用户验收仍保留；任务真源docs/tasks，需求/测试完整清单见[MVP验收入口](MVP-ACCEPTANCE.md)。仅使用合成数据，无新增供应商或外站业务调用。
+版本v4.60.0；2026-11-24（Asia/Shanghai）。首个可交付MVP仍未完成。DEV042 v0.69修复迁移PG启动前postmaster.opts哨兵和原文件快照恢复，并覆盖目录fsync失败后的重试；8项相关离线、2项SIGCHLD spawn测试及PG17.11 `spaces`真实迁移通过，Ruff/compileall/diff通过；Bernoulli最终只读代码复核P0–P3=0。DEV043补采和索引完成后，可从原响应持久回执将原问题恢复为草稿；返修后两文件121项定向测试、类型检查、生产构建通过，Pascal独立只读复核P0–P3=0。DEV042完整24项矩阵未重跑，Linux真机尚未验证；当前变更保留为功能分支WIP，未合并main、不签收整票。真实模型质量、其余M1–M9用户验收仍保留；任务真源docs/tasks，需求/测试完整清单见[MVP验收入口](MVP-ACCEPTANCE.md)。仅使用合成数据，无新增供应商或外站业务调用。
 
 ## 当前阶段与后续顺序
 
@@ -166,3 +166,4 @@ flowchart LR
 |v4.57.0|2026-11-23|Codex + Mill（最新测试增量只读复核，P0–P3=0）|新增真实`serve()`启动门闩held期间sources Worker登记前后SIGKILL恢复的合成测试，macOS定向2项通过；Ruff/diff通过。Mill未编辑或运行测试；Linux真机和DEV042/MVP整体验收仍开放。|
 |v4.58.0|2026-11-23|Codex + Beauvoir（M3范围只读审查）+ Pascal（DEV043独立代码复核进行中）|新增DEV043：从完成补采回执恢复原问题为可编辑草稿，显式聚焦但不自动发送；前端定向120项、类型检查和生产构建通过。Beauvoir只读审查建议保持零模型调用、精确网址与手动复问边界；Pascal最终代码复核待回。DEV042/MVP仍开放。|
 |v4.59.0|2026-11-23|Codex + Pascal（DEV043返修后只读复核）|DEV043绑定完整补采supplement身份、无效草稿保持警示、显式展开会话历史核验；121项两文件定向测试与生产构建/typecheck通过，Pascal P0–P3=0。仅代码复核通过，M3整体、DEV042及MVP未签收。|
+|v4.60.0|2026-11-24|Codex + Bernoulli（DEV042启动恢复返修最终只读复核）|postmaster.opts启动哨兵先快照原文件或缺失状态，spawn失败恢复旧状态；目录fsync失败可重试。8项离线、2项SIGCHLD spawn、PG17.11 `spaces`迁移1项和静态检查通过；Bernoulli复核P0–P3=0且未运行测试。未重跑完整24项矩阵，Linux真机未验证；DEV042/MVP未签收。|

@@ -93,6 +93,187 @@ def test_migration_ready_wait_tolerates_empty_pidfile_until_sql_is_ready(monkeyp
     assert observed == ["record", "sql_ready"]
 
 
+def test_migration_ready_waits_for_current_postmaster_opts(monkeypatch, tmp_path):
+    process = SimpleNamespace(pid=4321, exited_unreaped=lambda: False)
+    entry = {
+        "process": process,
+        "spec": {
+            "root": str(tmp_path),
+            "pgdata": str(tmp_path / "pgdata"),
+            "pg_bin": "/private/postgres/bin",
+        },
+        "runtime_port": 23456,
+        "restart_port": 23457,
+        "identity": None,
+    }
+    monkeypatch.setattr(
+        local, "_source_binary", lambda *_args: "/private/postgres/bin/postgres"
+    )
+    expected = local._migration_postmaster_opts_line(
+        entry, entry["runtime_port"], escape_shell=False
+    )
+    sentinel = local._migration_postmaster_opts_line(
+        entry, entry["restart_port"], escape_shell=True
+    )
+    entry["temporary_restart_options"] = sentinel
+    entry["postmaster_opts_pending"] = True
+    states = [sentinel, None, b"previous launch options\n", expected, expected]
+    observed = {"options": [], "sleep": 0, "recorded": 0}
+
+    def read_options(_path, *, limit):
+        assert limit == 16 * 1024
+        raw = states.pop(0) if states else expected
+        observed["options"].append(raw)
+        if raw is None:
+            raise FileNotFoundError
+        return raw
+
+    monkeypatch.setattr(local, "read_private", read_options)
+    monkeypatch.setattr(local, "_migration_postmaster_pid", lambda _entry: process.pid)
+    monkeypatch.setattr(
+        local,
+        "_write_private_bytes",
+        lambda _path, _raw: observed.update(written=True),
+    )
+    monkeypatch.setattr(
+        local,
+        "_record_migration_postgres",
+        lambda _entry: observed.update(recorded=observed["recorded"] + 1),
+    )
+    monkeypatch.setattr(
+        local.time,
+        "sleep",
+        lambda _seconds: observed.update(sleep=observed["sleep"] + 1),
+    )
+    connection = object()
+
+    assert local._wait_migration_postgres(entry, lambda: connection, timeout=1) is connection
+    assert observed["options"] == [sentinel, None, b"previous launch options\n", expected, expected]
+    assert observed["sleep"] == 3
+    assert observed["written"] is True
+    assert observed["recorded"] == 1
+
+
+def test_prepare_migration_postmaster_opts_replaces_stale_runtime_line(monkeypatch, tmp_path):
+    spec = {
+        "root": str(tmp_path),
+        "pgdata": str(tmp_path / "pgdata"),
+        "pg_bin": "/private/postgres/bin",
+    }
+    Path(spec["pgdata"]).mkdir(mode=0o700)
+    entry = {"spec": spec, "runtime_port": 23456, "restart_port": 23457}
+    monkeypatch.setattr(
+        local, "_source_binary", lambda *_args: "/private/postgres/bin/postgres"
+    )
+    stale = local._migration_postmaster_opts_line(entry, 23456, escape_shell=False)
+    path = Path(spec["pgdata"]) / "postmaster.opts"
+    path.write_bytes(stale)
+    path.chmod(0o600)
+
+    local._prepare_migration_postmaster_opts(entry)
+
+    assert entry["previous_postmaster_options"] == stale
+    assert path.read_bytes() == entry["temporary_restart_options"]
+    assert path.read_bytes() != stale
+    assert entry["postmaster_opts_pending"] is True
+
+
+@pytest.mark.parametrize(
+    "previous", [None, b"/old/postgres -D /old/pgdata\n"], ids=["absent", "legacy"]
+)
+def test_pending_migration_postmaster_opts_restore_after_spawn_failure(
+    monkeypatch, tmp_path, previous
+):
+    spec = {
+        "root": str(tmp_path),
+        "pgdata": str(tmp_path / "pgdata"),
+        "pg_bin": "/private/postgres/bin",
+    }
+    Path(spec["pgdata"]).mkdir(mode=0o700)
+    entry = {"spec": spec, "runtime_port": 23456, "restart_port": 23457}
+    monkeypatch.setattr(
+        local, "_source_binary", lambda *_args: "/private/postgres/bin/postgres"
+    )
+
+    path = Path(spec["pgdata"]) / "postmaster.opts"
+    if previous is not None:
+        path.write_bytes(previous)
+        path.chmod(0o600)
+
+    local._prepare_migration_postmaster_opts(entry)
+
+    assert path.read_bytes() == entry["temporary_restart_options"]
+    assert entry["postmaster_opts_pending"] is True
+    assert entry.get("started") is None
+
+    local._restore_migration_postmaster_opts(entry)
+
+    if previous is None:
+        assert not path.exists()
+    else:
+        assert path.read_bytes() == previous
+    assert entry["postmaster_opts_pending"] is False
+    local._restore_migration_postmaster_opts(entry)
+    assert (path.read_bytes() if path.exists() else None) == previous
+
+
+@pytest.mark.parametrize(
+    "previous", [None, b"/old/postgres -D /old/pgdata\n"], ids=["absent", "legacy"]
+)
+def test_pending_migration_postmaster_opts_restore_retries_fsync_failure(
+    monkeypatch, tmp_path, previous
+):
+    spec = {
+        "root": str(tmp_path),
+        "pgdata": str(tmp_path / "pgdata"),
+        "pg_bin": "/private/postgres/bin",
+    }
+    Path(spec["pgdata"]).mkdir(mode=0o700)
+    path = Path(spec["pgdata"]) / "postmaster.opts"
+    entry = {"spec": spec, "runtime_port": 23456, "restart_port": 23457}
+    monkeypatch.setattr(
+        local, "_source_binary", lambda *_args: "/private/postgres/bin/postgres"
+    )
+    if previous is not None:
+        path.write_bytes(previous)
+        path.chmod(0o600)
+    local._prepare_migration_postmaster_opts(entry)
+
+    if previous is None:
+        original_fsync = local.os.fsync
+        failures = {"remaining": 1}
+
+        def fsync_once(fd):
+            if failures["remaining"]:
+                failures["remaining"] -= 1
+                raise OSError("simulated directory fsync failure")
+            return original_fsync(fd)
+
+        monkeypatch.setattr(local.os, "fsync", fsync_once)
+    else:
+        writes = []
+
+        def publish_then_fail_once(target, raw):
+            writes.append(raw)
+            target.write_bytes(raw)
+            target.chmod(0o600)
+            if len(writes) == 1:
+                raise local.LocalError("migration_activation_durability_unknown")
+
+        monkeypatch.setattr(local, "_write_private_bytes", publish_then_fail_once)
+
+    with pytest.raises(local.LocalError, match="^migration_activation_durability_unknown$"):
+        local._restore_migration_postmaster_opts(entry)
+    assert entry["postmaster_opts_pending"] is True
+
+    local._restore_migration_postmaster_opts(entry)
+
+    assert (path.read_bytes() if path.exists() else None) == previous
+    assert entry["postmaster_opts_pending"] is False
+    if previous is not None:
+        assert writes == [previous, previous]
+
+
 def test_migration_pidfile_parses_only_complete_ascii_identity_fields(monkeypatch):
     process = SimpleNamespace(pid=4321)
     entry = {
