@@ -8,6 +8,7 @@ import os
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import sys
 import tarfile
@@ -45,9 +46,43 @@ ACTIVATION_BOUNDARIES = (
 )
 
 
+def _pg_test_temp_parent():
+    """Use /tmp's canonical short path for Unix sockets on macOS and Linux."""
+    try:
+        path = Path("/tmp").resolve(strict=True)
+    except OSError as exc:
+        raise RuntimeError("/tmp is unavailable for DEV042 integration roots") from exc
+    if path.is_dir() and os.access(path, os.W_OK | os.X_OK):
+        return path
+    raise RuntimeError("/tmp is not writable for DEV042 integration roots")
+
+
+def test_pg_test_temp_parent_uses_canonical_tmp():
+    assert _pg_test_temp_parent() == Path("/tmp").resolve(strict=True)
+
+
 @pytest.fixture
-def owned_e2e_area(pg_dsn):
+def owned_e2e_area(pg_dsn, request):
     del pg_dsn  # Require the marked PG17 test harness before creating migration roots.
+    parent_value = os.environ.get("PGTEST_E2E_PARENT")
+    if not parent_value:
+        pytest.fail("Run scripts/test_pg_queue.py to provision a marked DEV042 e2e parent")
+    parent = Path(parent_value).resolve(strict=True)
+    cluster_root = Path(os.environ["PGTEST_CLUSTER_ROOT"]).resolve(strict=True)
+    parent_info = parent.lstat()
+    parent_marker = parent / "DEV042_E2E_PARENT"
+    marker_info = parent_marker.lstat()
+    if (
+        parent != cluster_root / "e2e"
+        or parent_info.st_uid != os.getuid()
+        or not stat.S_ISDIR(parent_info.st_mode)
+        or parent_info.st_mode & 0o777 != 0o700
+        or marker_info.st_uid != os.getuid()
+        or not stat.S_ISREG(marker_info.st_mode)
+        or marker_info.st_mode & 0o777 != 0o600
+        or marker_info.st_size != 0
+    ):
+        pytest.fail("DEV042 e2e parent ownership is unverified")
     pg_ctl = shutil.which("pg_ctl")
     redis = shutil.which("redis-server")
     git = shutil.which("git")
@@ -64,57 +99,59 @@ def owned_e2e_area(pg_dsn):
     if " 17." not in version:
         pytest.skip("PostgreSQL 17 is required for migration CLI integration")
 
-    base = Path(tempfile.mkdtemp(prefix="vka-pg-dev042-e2e-", dir="/private/tmp"))
+    base = Path(tempfile.mkdtemp(prefix="e-", dir=parent))
     os.chmod(base, 0o700)
     marker = base / "DEV042_E2E_ROOTS"
     marker.touch(mode=0o600)
-    web = base / "web"
-    web.mkdir(mode=0o700)
-    (web / "index.html").write_text("<!doctype html><title>synthetic migration</title>\n")
-    os.chmod(web / "index.html", 0o600)
-    model_root = base / "models"
-    model_root.mkdir(mode=0o700)
-    asset_dir = model_root / "onnx"
-    asset_dir.mkdir(mode=0o700)
-    asset_file = asset_dir / "synthetic-model.bin"
-    asset_file.write_bytes(b"synthetic-model-weight\n")
-    asset_file.chmod(0o600)
-    assets = base / "synthetic-assets.json"
-    _write_private_json(
-        assets,
-        {
-            "repo_id": "synthetic/bge-test",
-            "revision": "a" * 40,
-            "files": [
-                {
-                    "path": "onnx/synthetic-model.bin",
-                    "size": asset_file.stat().st_size,
-                    "sha256": _sha256(asset_file),
-                }
-            ],
-        },
-    )
-    cli_entry = base / "local-cli.py"
-    cli_entry.write_text(
-        "import hashlib, importlib.util, sys\n"
-        "from pathlib import Path\n"
-        "import vka_core.embedding_eval as embedding_eval\n"
-        "embedding_eval.ASSETS_SHA256 = hashlib.sha256(\n"
-        f"    Path({str(assets)!r}).read_bytes()\n"
-        ").hexdigest()\n"
-        "spec = importlib.util.spec_from_file_location(\n"
-        f"    'local_mvp_e2e_cli', {str(LOCAL_SCRIPT)!r}\n"
-        ")\n"
-        "local = importlib.util.module_from_spec(spec)\n"
-        "spec.loader.exec_module(local)\n"
-        "raise SystemExit(local.main(sys.argv[1:]))\n"
-    )
-    cli_entry.chmod(0o600)
-    source_api_port = _available_tcp_port()
+    request.node._vka_e2e_base = str(base)
+    request.node._vka_e2e_cleanup = lambda: _cleanup_e2e_after_all_fixtures(base, marker)
     source = base / "source"
     source_tree = base / "source-037"
     service_shutdown = {}
     try:
+        web = base / "web"
+        web.mkdir(mode=0o700)
+        (web / "index.html").write_text("<!doctype html><title>synthetic migration</title>\n")
+        os.chmod(web / "index.html", 0o600)
+        model_root = base / "models"
+        model_root.mkdir(mode=0o700)
+        asset_dir = model_root / "onnx"
+        asset_dir.mkdir(mode=0o700)
+        asset_file = asset_dir / "synthetic-model.bin"
+        asset_file.write_bytes(b"synthetic-model-weight\n")
+        asset_file.chmod(0o600)
+        assets = base / "synthetic-assets.json"
+        _write_private_json(
+            assets,
+            {
+                "repo_id": "synthetic/bge-test",
+                "revision": "a" * 40,
+                "files": [
+                    {
+                        "path": "onnx/synthetic-model.bin",
+                        "size": asset_file.stat().st_size,
+                        "sha256": _sha256(asset_file),
+                    }
+                ],
+            },
+        )
+        cli_entry = base / "local-cli.py"
+        cli_entry.write_text(
+            "import hashlib, importlib.util, sys\n"
+            "from pathlib import Path\n"
+            "import vka_core.embedding_eval as embedding_eval\n"
+            "embedding_eval.ASSETS_SHA256 = hashlib.sha256(\n"
+            f"    Path({str(assets)!r}).read_bytes()\n"
+            ").hexdigest()\n"
+            "spec = importlib.util.spec_from_file_location(\n"
+            f"    'local_mvp_e2e_cli', {str(LOCAL_SCRIPT)!r}\n"
+            ")\n"
+            "local = importlib.util.module_from_spec(spec)\n"
+            "spec.loader.exec_module(local)\n"
+            "raise SystemExit(local.main(sys.argv[1:]))\n"
+        )
+        cli_entry.chmod(0o600)
+        source_api_port = _available_tcp_port()
         archive_path = base / "source-037.tar"
         with archive_path.open("wb") as output:
             subprocess.run(
@@ -179,7 +216,16 @@ def owned_e2e_area(pg_dsn):
             "service_shutdown": service_shutdown,
         }
     finally:
-        _teardown_owned_e2e_area(base, marker, source, pg_bin, service_shutdown)
+        call_report = getattr(request.node, "rep_call", None)
+        preserve_failed_case = call_report is None or call_report.failed
+        _teardown_owned_e2e_area(
+            base,
+            marker,
+            source,
+            pg_bin,
+            service_shutdown,
+            preserve=preserve_failed_case,
+        )
 
 
 @pytest.fixture
@@ -645,7 +691,7 @@ def test_sql006_commit_interruption_recovers_fail_closed(prepared_migration):
 
 
 def test_cleanup_preserves_roots_when_postgres_status_is_unknown(monkeypatch, tmp_path):
-    base = tmp_path / "vka-pg-dev042-e2e-unknown-status"
+    base = tmp_path / "e-unknown-status"
     base.mkdir(mode=0o700)
     marker = base / "DEV042_E2E_ROOTS"
     marker.touch(mode=0o600)
@@ -663,6 +709,25 @@ def test_cleanup_preserves_roots_when_postgres_status_is_unknown(monkeypatch, tm
     assert base.is_dir()
     assert marker.is_file()
     assert (target / "pgdata").is_dir()
+
+
+def test_cleanup_preserves_failed_case_root_for_diagnostics(tmp_path):
+    base = tmp_path / "e-failed-case"
+    base.mkdir(mode=0o700)
+    marker = base / "DEV042_E2E_ROOTS"
+    marker.touch(mode=0o600)
+
+    _teardown_owned_e2e_area(
+        base,
+        marker,
+        base / "source",
+        Path("/owned/postgres/bin"),
+        {},
+        preserve=True,
+    )
+
+    assert base.is_dir()
+    assert marker.is_file()
 
 
 @pytest.mark.parametrize(
@@ -786,7 +851,7 @@ def test_migrated_run_cleans_up_after_injected_failure_without_using_proxy(
         )
         _teardown_owned_e2e_area(tmp_path, marker, old_run, tmp_path, area["service_shutdown"])
         stop_root.assert_called_once_with(old_run, tmp_path)
-        remove_area.assert_called_once_with(tmp_path, marker)
+        remove_area.assert_not_called()
     else:
         assert any(diagnostic in note for note in injected.value.__notes__)
         with pytest.raises(pytest.fail.Exception, match="service shutdown is unverified"):
@@ -794,6 +859,74 @@ def test_migrated_run_cleans_up_after_injected_failure_without_using_proxy(
         stop_root.assert_not_called()
         remove_area.assert_not_called()
         assert marker.is_file() and old_run.is_dir()
+
+
+@pytest.mark.parametrize(
+    ("outcomes", "cleanup_expected"),
+    [
+        pytest.param((True, True, True), True, id="all-phases-passed"),
+        pytest.param((False, True, True), False, id="setup-failed"),
+        pytest.param((True, False, True), False, id="call-failed"),
+        pytest.param((True, True, False), False, id="teardown-failed"),
+    ],
+)
+def test_e2e_cleanup_waits_for_final_teardown_report(outcomes, cleanup_expected):
+    import conftest as integration_hooks
+
+    nodeid = f"synthetic-e2e-cleanup-{id(outcomes)}"
+    cleanup = Mock()
+    item = SimpleNamespace(nodeid=nodeid, _vka_e2e_cleanup=cleanup)
+    integration_hooks._remember_test_cleanup(item)
+    for phase, passed in zip(("setup", "call", "teardown"), outcomes, strict=True):
+        report = SimpleNamespace(nodeid=nodeid, when=phase, passed=passed)
+        integration_hooks.pytest_runtest_logreport(report)
+        if phase != "teardown":
+            cleanup.assert_not_called()
+
+    if cleanup_expected:
+        cleanup.assert_called_once_with()
+    else:
+        cleanup.assert_not_called()
+    assert nodeid not in integration_hooks._test_reports
+    assert nodeid not in integration_hooks._test_cleanups
+
+
+def test_e2e_cleanup_error_is_reported_without_aborting_pytest(monkeypatch):
+    import conftest as integration_hooks
+
+    monkeypatch.setattr(integration_hooks, "_test_cleanup_errors", {})
+    nodeid = "synthetic-e2e-cleanup-error"
+    cleanup = Mock(side_effect=RuntimeError("PostgreSQL status is unknown"))
+    item = SimpleNamespace(
+        nodeid=nodeid,
+        _vka_e2e_base="/tmp/e-synthetic",
+        _vka_e2e_cleanup=cleanup,
+    )
+    integration_hooks._remember_test_cleanup(item)
+    for phase in ("setup", "call", "teardown"):
+        integration_hooks.pytest_runtest_logreport(
+            SimpleNamespace(nodeid=nodeid, when=phase, passed=True)
+        )
+    assert integration_hooks._test_cleanup_errors[nodeid] == (
+        "path=/tmp/e-synthetic; reason=PostgreSQL status is unknown"
+    )
+
+    terminal = Mock()
+    session = SimpleNamespace(
+        exitstatus=pytest.ExitCode.OK,
+        config=SimpleNamespace(
+            pluginmanager=SimpleNamespace(
+                getplugin=lambda name: terminal if name == "terminalreporter" else None
+            )
+        ),
+    )
+    integration_hooks.pytest_sessionfinish(session, pytest.ExitCode.OK)
+    assert session.exitstatus == pytest.ExitCode.TESTS_FAILED
+    terminal.write_sep.assert_called_once()
+    diagnostic = terminal.write_sep.call_args.args[1]
+    assert nodeid in diagnostic
+    assert "/tmp/e-synthetic" in diagnostic
+    assert nodeid not in integration_hooks._test_cleanup_errors
 
 
 def test_backup_binding_rejects_writer_that_commits_before_lock(prepared_migration):
@@ -1700,7 +1833,13 @@ def _sha256(path):
 
 
 def _clean_env():
-    return {"PATH": "/opt/homebrew/bin:/usr/bin:/bin", "LC_ALL": "C", "LANG": "C", "TZ": "UTC"}
+    tool_paths = [
+        str(Path(found).resolve().parent)
+        for name in ("pg_ctl", "redis-server", "git")
+        if (found := shutil.which(name))
+    ]
+    path = os.pathsep.join(dict.fromkeys((*tool_paths, "/usr/bin", "/bin")))
+    return {"PATH": path, "LC_ALL": "C", "LANG": "C", "TZ": "UTC"}
 
 
 def _run(argv, *, cwd, timeout=120, env=None):
@@ -1901,7 +2040,9 @@ def _stderr_json(stderr):
     raise AssertionError("migration CLI returned no JSON error response")
 
 
-def _teardown_owned_e2e_area(base, marker, source, pg_bin, service_shutdown):
+def _teardown_owned_e2e_area(
+    base, marker, source, pg_bin, service_shutdown, *, preserve=False
+):
     unverified = [str(root) for root, verified in service_shutdown.items() if not verified]
     if unverified:
         pytest.fail(f"Preserving {base} because service shutdown is unverified for {unverified}")
@@ -1910,7 +2051,13 @@ def _teardown_owned_e2e_area(base, marker, source, pg_bin, service_shutdown):
     for target in base.glob("target-*"):
         if target not in service_shutdown:
             _stop_owned_root(target, pg_bin)
-    _cleanup_owned_e2e_area(base, marker)
+    if preserve:
+        print(f"Preserving failed DEV042 case for diagnostics: {base}", file=sys.stderr)
+
+
+def _cleanup_e2e_after_all_fixtures(base, marker):
+    if not _cleanup_owned_e2e_area(base, marker):
+        raise RuntimeError(f"Preserving {base} because owned scratch-root cleanup was not verified")
 
 
 def _stop_owned_root(root, pg_bin):
@@ -1955,9 +2102,12 @@ def _any_pg_running(base):
     return False
 
 
-def _cleanup_owned_e2e_area(base, marker, *, allowed_parent=Path("/private/tmp")):
+def _cleanup_owned_e2e_area(base, marker, *, allowed_parent=None):
     base = Path(base)
     marker = Path(marker)
+    if allowed_parent is None:
+        allowed_parent = os.environ.get("PGTEST_E2E_PARENT") or _pg_test_temp_parent()
+    allowed_parent = Path(allowed_parent).resolve(strict=True)
     try:
         info = base.lstat()
         marker_info = marker.lstat()
@@ -1965,7 +2115,7 @@ def _cleanup_owned_e2e_area(base, marker, *, allowed_parent=Path("/private/tmp")
         return False
     if (
         base.parent == Path(allowed_parent)
-        and base.name.startswith("vka-pg-dev042-e2e-")
+        and base.name.startswith("e-")
         and info.st_uid == os.getuid()
         and info.st_mode & 0o777 == 0o700
         and marker_info.st_uid == os.getuid()
