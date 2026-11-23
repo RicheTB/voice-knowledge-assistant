@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v4.61.0；2026-11-24（Asia/Shanghai）。首个可交付MVP仍未完成。DEV042 v0.70完成PG队列测试运行器清理和中断边界加固，并在macOS/PG17.11重跑完整24项deadline矩阵（150.73秒通过）；JUnit精确集合核验24个唯一case、无skip。新增Ubuntu 24.04 Linux workflow，PGDG源使用专属文件并避免覆盖，Linux真实结果待推送后运行。Ruff、compileall、YAML解析、workflow shell `bash -n`和diff检查通过；Hilbert末次复核待回。DEV043补采草稿仍有两文件121项测试、类型检查、构建及Pascal P0–P3=0的既有证据。DEV042及Linux平台验收未完成；功能分支WIP未合并、不签收整票。真实模型质量、其余M1–M9用户验收仍保留；任务真源docs/tasks，需求/测试完整清单见[MVP验收入口](MVP-ACCEPTANCE.md)。仅使用合成数据，无新增供应商或外站业务调用。
+版本v4.62.0；2026-11-24（Asia/Shanghai）。首个可交付MVP仍未完成。DEV042 v0.70在macOS/PG17.11完整24项deadline矩阵150.73秒通过，JUnit精确核验24个唯一case、无skip；新增Ubuntu 24.04 Linux workflow及PGDG源保护。v0.70代码与记录已推送至功能分支提交[`20c47fc`](https://github.com/RicheTB/voice-knowledge-assistant/commit/20c47fc52b257f8c3bd4d6a79b833d932e94e4b9)，但当前GitHub连接器没有返回该提交的Actions运行记录，Linux结果仍待核验。Ruff、compileall、YAML解析、workflow shell `bash -n`和diff检查为已记录的本地验证；Hilbert对v0.70文档末次复核P0–P3=0，v0.71最终文档复核P0–P3=0；前一轮提出的CHANGELOG摘要P3已补齐。DEV042未合并/签收；M1–M9用户验收和真实模型质量仍保留。仅使用合成数据，无新增供应商或外站业务调用。
 
 ## 当前阶段与后续顺序
 
@@ -29,8 +29,8 @@
 |DEV040 分歧证据定向补采|从当前两条分歧引文生成两项可选核对问题，复核后转手动补采草稿|本机固定规则覆盖生效日期与适用范围，用户填写网址后确认。开放语义规划、多轮研究待开发|
 |DEV043 补采后恢复原问题草稿|索引完成后从持久回执恢复问题到聊天框；只填草稿、由用户检查并手动发送|两文件121项定向前端测试、类型检查、生产构建通过；Pascal只读复核P0–P3=0；当前WIP未合并|
 |DEV041 持久关系事实|关系事实随PG索引代次存储；实体查询不扫描64片段；对失效来源做当前版本过滤|546定向Python、2隔离PG、27前端用例与静态独立复核通过。0.38.0本机运行器限定新数据根，旧根跨schema迁移/回退仍是M1/M9阻塞项|
-|当前 DEV042 v0.70（测试运行器及Linux workflow WIP）|迁移PG直属子进程监督、runtime/restart端口隔离、PG17路径转义、cleanup后稳定重启端口恢复；测试运行器进程组与标记临时根清理保护|macOS/PG17.11完整24项矩阵150.73秒通过，JUnit exact allowlist 24唯一case/0 skipped；runner单节点smoke 1项、清理最终报告/错误处理及外层PG安全停机信号handoff回归16项、timeout/SIGTERM进程组及原信号mask继承smoke通过。新增Ubuntu 24.04 workflow，PGDG源不覆盖；Linux Actions尚未运行，Hilbert最终复核待回。代码保存在功能分支WIP，未推送/合并；DEV042和MVP均未签收。|
-|DEV042收口门禁|v0.70补齐Linux能力矩阵运行器、PGDG源保护与本机完整24项复验；Linux Actions及整票验收仍待|不把macOS/PG17.11结果外推Linux，也不把局部复核当整票签收；WIP提交/GitHub同步须保留平台边界。随后进入FIRST-TRIAL实际操作M1–M9，不预填用户结果|
+|当前 DEV042 v0.71（文档/状态同步；代码仍为v0.70）|迁移PG直属子进程监督、runtime/restart端口隔离、PG17路径转义、cleanup后稳定重启端口恢复；测试运行器进程组与标记临时根清理保护|macOS/PG17.11完整24项矩阵150.73秒通过，JUnit exact allowlist 24唯一case/0 skipped；runner单节点smoke 1项、清理最终报告/错误处理及外层PG安全停机信号handoff回归16项、timeout/SIGTERM进程组及原信号mask继承smoke通过。代码已推送至GitHub提交[`20c47fc`](https://github.com/RicheTB/voice-knowledge-assistant/commit/20c47fc52b257f8c3bd4d6a79b833d932e94e4b9)；Actions运行结果待核验，Hilbert对v0.70文档复核P0–P3=0，v0.71最终文档复核P0–P3=0；前一轮提出的CHANGELOG摘要P3已补齐。DEV042和MVP均未签收。|
+|DEV042收口门禁|代码与工作流已推送；Linux Actions结果及整票验收仍待核验|分别记录macOS与Linux证据，不以本机矩阵替代Linux验收或整票签收；完成DEV042门禁后进入FIRST-TRIAL实际操作M1–M9，不预填用户结果|
 |下一关：用户试用|按FIRST-TRIAL操作M1–M9，提交实际发现后按影响修复|不预填用户结果、不以持续重复测试替代使用；真实模型配置/外发数值授权与质量另行进入|
 |最终 M1–M9|新安装启动→建主题→采集→问答/追问→补采→纠错/删除→重启/恢复|全部需求矩阵有证据、无阻塞缺陷；真实模型质量与用户最终验收单列，未满足不标整体done|
 
@@ -168,4 +168,5 @@ flowchart LR
 |v4.59.0|2026-11-23|Codex + Pascal（DEV043返修后只读复核）|DEV043绑定完整补采supplement身份、无效草稿保持警示、显式展开会话历史核验；121项两文件定向测试与生产构建/typecheck通过，Pascal P0–P3=0。仅代码复核通过，M3整体、DEV042及MVP未签收。|
 |v4.60.0|2026-11-24|Codex + Bernoulli（DEV042启动恢复返修最终只读复核）|postmaster.opts启动哨兵先快照原文件或缺失状态，spawn失败恢复旧状态；目录fsync失败可重试。8项离线、2项SIGCHLD spawn、PG17.11 `spaces`迁移1项和静态检查通过；Bernoulli复核P0–P3=0且未运行测试。未重跑完整24项矩阵，Linux真机未验证；DEV042/MVP未签收。|
 
-|v4.61.0|2026-11-24|Codex + Hilbert（Linux workflow/PGDG最终只读复核待回）|DEV042测试运行器以安全标记根界定清理并处理pytest进程组；macOS/PG17.11完整24项矩阵通过，JUnit核验24唯一case/0 skipped。新增Ubuntu 24.04 Linux Actions workflow及避免覆盖apt源的PGDG安装逻辑；Linux尚未实跑，DEV042/MVP未签收。|
+|v4.61.0|2026-11-24|Codex + Hilbert（Linux workflow/PGDG最终只读复核待回）|DEV042测试运行器以安全标记根界定清理并处理pytest进程组；macOS/PG17.11的16项受影响回归与完整24项矩阵（150.73秒）通过，JUnit核验24唯一case/0 skipped。新增Ubuntu 24.04 Linux Actions workflow及避免覆盖apt源的PGDG安装逻辑；DEV042/MVP未签收。|
+|v4.62.0|2026-11-24|Codex（状态与文档同步）+ Hilbert（v0.70与v0.71文档终检均P0–P3=0；v0.71修复CHANGELOG摘要P3）|确认DEV042 v0.70已推送至功能分支提交`20c47fc52b257f8c3bd4d6a79b833d932e94e4b9`；现有GitHub接口未提供Actions运行记录，Linux结果保持未核验，不宣称通过。DEV042/MVP仍未签收。|
