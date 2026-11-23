@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v4.41.0；2026-11-23（Asia/Shanghai）。用户持续授权Codex规划、开发、独立复核和发布。合成资料的最小可试用流程已具备启动、资料/问答/记忆/删除及正常重开入口；首个可交付MVP仍未完成。DEV042 F2最新代码通过308项相关测试、Ruff、compileall和diff check；真实PG17.11/Redis8.10.2普通serve、API/Redis健康与SIGTERM停服通过；PG SIGKILL后的manual状态、同根恢复和SHA绑定run-reconcile也通过。修复异步PG身份探测、停前身份复核、依赖保留、TIME_WAIT误报与wildcard listener识别；James最终只读复核无阻塞发现。DEV042整体故障矩阵、最终返审及G验收仍待完成。业务只用合成数据，不新增外部资料/付费模型调用，不把控制面运行验证当真实问答质量通过。任务状态真源为docs/tasks，完整需求/测试清单见[MVP验收入口](MVP-ACCEPTANCE.md)，两份开发准备主稿与用户决定定义范围。
+版本v4.48.0；2026-11-23（Asia/Shanghai）。首个可交付MVP仍未完成。DEV042本轮多项P1已修复，Curie最后窄审仍有1P2：数字PID在最终核验与信号调用间被OS复用的窗口。当前仅保存功能分支WIP，不合并main或签收整票；下一步实现迁移postmaster直接子进程监督/生命周期句柄。五相关离线模块360项通过；19种PG场景已有逐轮通过证据，最后直接SIGINT等待中的2项失败已定向修复并21.50s通过。真实模型/开放研究等业务缺口及M1–M9验收保留。任务真源docs/tasks，需求/测试完整清单见[MVP验收入口](MVP-ACCEPTANCE.md)。业务只用合成数据，无新供应商或外站业务调用。
 
 ## 当前阶段与后续顺序
 
@@ -136,3 +136,16 @@ flowchart LR
 |v4.39.0|2026-11-22|Codex + Aquinas（末次返审待回）|补严历史endpoint context逐字段类型校验；启动身份探测异常后清理并证明监督进程组退出，未能证明则显式失败。281项F1/F2定向测试、Ruff、compileall、diff check通过；Aquinas窄范围只读复核无P0–P3且未运行测试。真实PG serve与崩溃故障矩阵待完成。|
 |v4.40.0|2026-11-22|Codex + Hooke + Pascal + Maxwell + Ohm + Averroes（本切片最终只读复核P0–P3=0）|真实PG17普通serve/正常SIGTERM、Worker组SIGKILL清理、启动器SIGKILL后的manual接管与SHA绑定run-reconcile通过。修复孤儿非终态manifest、legacy format-1保护与held-gate回执重放；local_mvp/run_state 270项通过，Ruff、compileall、diff check通过。完整故障矩阵、DEV042整体最终返审和G验收仍待完成。|
 |v4.41.0|2026-11-23|Codex + James（最终只读复核无阻塞发现）|接入异步PG liveness与关停前身份重核，修复TIME_WAIT端口误报并覆盖loopback/wildcard listener；保留依赖和有据可依的PG退出诊断。真实PG17正常SIGTERM、PG SIGKILL/同根恢复/run-reconcile通过；308项测试及静态检查通过。DEV042剩余故障矩阵、整体返审、G验收和首个可交付MVP仍未完成。|
+|v4.42.0|2026-11-23|Codex + Hegel（回执/endpoint定向只读复核P0–P3=0）+ Sartre（只读梳理近限额测量方案）|修复run原子发布、reconcile中断重试、endpoint历史摘要漂移与migrate-restore全程30分钟deadline。302项受影响单测、同一PG17迁移根正常启动/API鉴权/合成账务resume/停机/重启1项集成通过；每行63MiB、2→8行比较2项通过，客户端峰值RSS 654.17→666.33MiB、耗时2.066→8.061秒。完整DEV042故障矩阵、最终返审、G签收与首个可交付MVP仍未完成。|
+
+|v4.43.0|2026-11-23|Codex + Confucius + Curie（复审待回）|修复全diff终审3P1/4P2/2P3；308离线、7种真实PG17 deadline故障通过，E2E清理/代理7项回归通过；修复后同根PG17重开1项32.05s通过，独立复审继续，DEV042/MVP未完成。|
+
+|v4.44.0|2026-11-23|Codex + Curie（复审待回）|继续处理两条PG清理取消路径、首配置写入和速度依赖测试；当前摘要以308项为准，302项保留为前轮证据，DEV042尚未签收。|
+
+|v4.45.0|2026-11-23|Codex + Curie（末次复审待回）|补严PG本次启动所有权登记/身份匹配收回、内核argv空格路径和锁内失败回执；15种真实PG边界已有逐项通过证据，未关闭DEV042。|
+
+|v4.46.0|2026-11-23|Codex + Curie（末次复审待回）|启动尝试、成功与完整身份分开；最后停库复核expected身份；3项真实PG所有权反例及360离线通过，其余15项经14项111.34s及补偿失败mock修正后1项8.64s通过，18种不同PG边界都有当前源码证据，DEV042/MVP未完成。|
+
+|v4.47.0|2026-11-23|Codex + Curie（最后单项复审待回）|最后停机动作绑定登记PID：SIGINT fast shutdown并等待该身份退出，最后核验后替换PG反例通过，其余18种受影响PG用例复验中；DEV042/MVP未完成。|
+
+|v4.48.0|2026-11-23|Codex + Curie（1P2开放）|保存DEV042阶段WIP；多项P1关闭，数字PID复用P2待直接子进程监督解决，不关闭DEV042或MVP；最后2项受影响PG21.50s通过。|

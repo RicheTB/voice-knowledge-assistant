@@ -2,6 +2,13 @@
 
 ## DEV042 开发中（未发布）— 更新至 2026-11-23
 
+- 当前保存为WIP：Curie最后窄审P0=0/P1=0/P2=1/P3=0；数字PID复用窗口仍开放，下一步迁移postmaster直接子进程监督/生命周期句柄。多项P1已修复，未合并main或签收DEV042/MVP。直接SIGINT等待的SQL006/空格两项定向21.50s通过，完整证据与历史失败见DEV042任务票。
+
+- 整票终审返修：保留历史PG启动回执表示并完整重扫；SIGALRM作为迁移取消传播，在PG启停和receipt/SHA交接完成后递送。endpoint context format2仅允许迁移receipt digest变化，其他配置仍绑定；旧format1要求精确SHA。补FD失败清理，E2E异常SIGTERM/残留验证/保留现场和显式禁用代理与重定向。308离线、7种真实PG17 deadline故障注入及7项helper回归通过，追加两库清理整体取消保护与外层身份核验收尾、首配置写入保护和去速度依赖的预算用例；12种deadline独立边界已逐项通过；进一步按本次启动时捕获的postmaster身份限制补偿清理，kernel argv保留空格参数，失败收据在解锁前落盘，在后续复审中进一步区分启动尝试/成功/身份，把expected身份带到最终停库；新增3项真实PG所有权反例、360离线通过，18种不同PG场景已有当前源码通过证据，拥有的PG停止动作进一步改为直接对登记PID发SIGINT并有界等待；最后核验后替换实例反例通过，其余18项受影响PG复验与末次独立复审进行中。[DEV042](docs/tasks/DEV-042.md)
+
+- 本轮收口整票审查发现：run目录先私有staging、manifest与endpoint context fsync后再原子改名发布；reconcile先验证已持久原回执以支持“回执已写、恢复块未清”重试；PG启动后尚未回调登记时记为`launch_unverified`；历史配置摘要可变但API端口与PG system ID仍须匹配。`migrate-restore`现在对完整流程使用30分钟wall-clock deadline，并屏蔽根目录mkdir到设备/inode登记之间的SIGALRM窗口。两个受影响单测模块302项通过；Hegel针对回执重放与endpoint身份定向只读复核P0–P3=0、未运行测试。DEV042整体仍未完成。[DEV042](docs/tasks/DEV-042.md)
+- G补充：PG17.11同一迁移目标完成激活后首次正常启动、Bearer API鉴权、合成`account-resume`、有序停止及再次启动，集成1项通过。近限额实测每行ROW文本63MiB、2行与8行均匹配；比较客户端峰值RSS为654.17/666.33MiB，比较时间2.066/8.061秒。该测量只说明此PG行比较器的两个合成样本，不代表8GiB dump或完整30分钟迁移资源界限；方法和限制见[资源测量报告](evals/dev042-migration-resource-v1/REPORT.md)。
+
 - F2 `serve()`通过最新代码的真实PG17.11/Redis8.10.2验收：Bearer API返回200/空主题、Redis PONG，SIGTERM后manifest `stopped`，PID/组、PG状态、PID/socket、run扫描和API端口复核均通过。对已登记PG PID发送SIGKILL后报告`owned_service_exited`并进入`manual_recovery_required`；同根恢复校验system identifier、fast stop、SHA绑定`run-reconcile`后到`reconciled_failed`。修复异步PG身份探测与关停竞态、工作组不确定时保留依赖、恢复失败原因误覆盖，以及macOS `TIME_WAIT`端口误报和wildcard监听漏检。F2相关套件308项通过，Ruff、compileall、diff check通过；James最终只读复核无阻塞发现、未运行测试。DEV042其余故障矩阵、整体返审和G验收待完成。[DEV042](docs/tasks/DEV-042.md) [真实服务报告](evals/dev042-serve-lifecycle-v1/REPORT.md)
 
 - F2进程探测与reconcile前序复核共30项安全/契约发现已逐项修复；本轮补齐PG PID替换/缺失、shutdown uncertainty、过期探针、初次探针超时、恢复journal写入失败、loopback/wildcard监听及TIME_WAIT回归。macOS读取原始argv、Linux保留含`=`路径，最终manifest与恢复块在F1锁内复核。[DEV042](docs/tasks/DEV-042.md)

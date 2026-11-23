@@ -8,6 +8,25 @@ import time
 from vka_core import local_process_probe as probe
 
 
+def test_kernel_argv_preserves_spaces_and_argument_boundaries():
+    script = "import time; print('ready', flush=True); time.sleep(30)"
+    child = subprocess.Popen(
+        [sys.executable, "-c", script, "directory with spaces", "-D"],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        assert child.stdout.readline() == b"ready\n"
+        assert probe.process_argv(child.pid)[1:] == [
+            "-c", script, "directory with spaces", "-D",
+        ]
+    finally:
+        child.terminate()
+        child.wait(timeout=5)
+        child.stdout.close()
+
+
 def test_identity_status_requires_all_recorded_process_fields(monkeypatch):
     expected = {
         "pid": 42,

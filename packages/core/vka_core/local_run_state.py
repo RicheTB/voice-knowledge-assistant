@@ -72,6 +72,7 @@ _FILE = "service-run.json"
 _ENDPOINT_CONTEXT_FILE = "service-endpoints.json"
 _BLOCK_FILE = "recovery-block.json"
 _LOCK_FILE = ".run-state.lock"
+_PENDING_RUN_RE = re.compile(r"\.pending-run-[0-9a-f]{32}")
 _LIMIT = 65536
 _BLOCK_REASONS = {"residual_process", "stale_endpoint", "identity_mismatch"}
 
@@ -528,6 +529,83 @@ def _run_dir(runs_fd, run_id):
     return fd
 
 
+def _pending_run_dir(runs_fd, name):
+    if not _PENDING_RUN_RE.fullmatch(name):
+        raise RunRecoveryRequired("run_staging_directory_invalid")
+    fd = os.open(
+        name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=runs_fd
+    )
+    try:
+        _private(os.fstat(fd), 0o700, is_dir=True)
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def _remove_pending_run(runs_fd, name):
+    """Remove only an unpublished, private staging directory with known files."""
+    run_fd = _pending_run_dir(runs_fd, name)
+    try:
+        entries = []
+        for child in os.listdir(run_fd):
+            is_temp = re.fullmatch(r"\.state-[0-9a-f]{32}", child) is not None
+            if child not in (_FILE, _ENDPOINT_CONTEXT_FILE) and not is_temp:
+                raise RunRecoveryRequired("run_staging_contents_invalid")
+            try:
+                info = os.stat(child, dir_fd=run_fd, follow_symlinks=False)
+            except OSError:
+                raise RunRecoveryRequired("run_staging_contents_invalid") from None
+            if (
+                info.st_uid != os.getuid()
+                or stat.S_IMODE(info.st_mode) != 0o600
+                or not stat.S_ISREG(info.st_mode)
+            ):
+                raise RunRecoveryRequired("run_staging_contents_invalid")
+            entries.append((child, info, is_temp))
+        for child, info, is_temp in entries:
+            peers = [
+                (peer_name, peer_temp)
+                for peer_name, peer_info, peer_temp in entries
+                if (peer_info.st_dev, peer_info.st_ino) == (info.st_dev, info.st_ino)
+            ]
+            if info.st_nlink != len(peers) or len(peers) > 2:
+                raise RunRecoveryRequired("run_staging_contents_invalid")
+            if len(peers) == 2 and not (
+                sum(peer_temp for _, peer_temp in peers) == 1
+                and sum(peer_name in (_FILE, _ENDPOINT_CONTEXT_FILE) for peer_name, _ in peers)
+                == 1
+            ):
+                raise RunRecoveryRequired("run_staging_contents_invalid")
+        for child, _info, _is_temp in entries:
+            try:
+                os.unlink(child, dir_fd=run_fd)
+            except OSError:
+                raise RunRecoveryRequired("run_staging_cleanup_failed") from None
+        try:
+            os.fsync(run_fd)
+        except OSError:
+            raise RunRecoveryRequired("run_staging_cleanup_failed") from None
+    finally:
+        os.close(run_fd)
+    try:
+        os.rmdir(name, dir_fd=runs_fd)
+        os.fsync(runs_fd)
+    except OSError:
+        raise RunRecoveryRequired("run_staging_cleanup_failed") from None
+
+
+def _cleanup_pending_runs(runs_fd):
+    try:
+        names = os.listdir(runs_fd)
+    except OSError:
+        raise RunRecoveryRequired("run_manifest_unreadable") from None
+    for name in names:
+        if not name.startswith(".pending-run-"):
+            continue
+        _remove_pending_run(runs_fd, name)
+
+
 def _reject_json_constant(_value):
     raise ValueError("invalid JSON constant")
 
@@ -730,6 +808,7 @@ def create_run(
         "invalid_run_location",
     )
     with _root_scope(root, create=True) as (_, runs_fd, binding):
+        _cleanup_pending_runs(runs_fd)
         try:
             os.stat(run_id, dir_fd=runs_fd, follow_symlinks=False)
         except FileNotFoundError:
@@ -737,36 +816,79 @@ def create_run(
         else:
             raise RunStateError("run_manifest_exists")
         _assert_no_recovery_block(runs_fd, binding)
+        pending_name = ".pending-run-" + uuid4().hex
+        pending_created = False
+        published = False
         try:
-            os.mkdir(run_id, 0o700, dir_fd=runs_fd)
-        except FileExistsError:
-            raise RunStateError("run_manifest_exists") from None
-        os.fsync(runs_fd)
-        run_fd = _run_dir(runs_fd, run_id)
-        try:
-            if context_raw is not None:
-                _write_bytes(run_fd, _ENDPOINT_CONTEXT_FILE, context_raw, create=True)
-            path, dev, ino = binding
-            value = {
-                "format": 2,
-                "root": path,
-                "root_dev": dev,
-                "root_ino": ino,
-                "run_id": run_id,
-                "endpoint_context_sha256": endpoint_context_sha256,
-                "state": "prepared",
-                "review_only": review_only,
-                "startup_gate": "held",
-                "reconciliation": None,
-                "processes": {
-                    role: {**dict.fromkeys(_IDENTITY | {"exit_code"}), "state": "prepared"}
-                    for role in ROLES
-                },
-            }
-            validate_manifest(value)
-            return _write_file(run_fd, _FILE, value, create=True)
-        finally:
-            os.close(run_fd)
+            os.mkdir(pending_name, 0o700, dir_fd=runs_fd)
+            pending_created = True
+            os.fsync(runs_fd)
+            run_fd = _pending_run_dir(runs_fd, pending_name)
+            try:
+                if context_raw is not None:
+                    _write_bytes(run_fd, _ENDPOINT_CONTEXT_FILE, context_raw, create=True)
+                path, dev, ino = binding
+                value = {
+                    "format": 2,
+                    "root": path,
+                    "root_dev": dev,
+                    "root_ino": ino,
+                    "run_id": run_id,
+                    "endpoint_context_sha256": endpoint_context_sha256,
+                    "state": "prepared",
+                    "review_only": review_only,
+                    "startup_gate": "held",
+                    "reconciliation": None,
+                    "processes": {
+                        role: {
+                            **dict.fromkeys(_IDENTITY | {"exit_code"}),
+                            "state": "prepared",
+                        }
+                        for role in ROLES
+                    },
+                }
+                validate_manifest(value)
+                digest = _write_file(run_fd, _FILE, value, create=True)
+            finally:
+                os.close(run_fd)
+            try:
+                os.rename(
+                    pending_name,
+                    run_id,
+                    src_dir_fd=runs_fd,
+                    dst_dir_fd=runs_fd,
+                )
+            except FileExistsError:
+                raise RunStateError("run_manifest_exists") from None
+            except OSError:
+                raise RunStateError("run_manifest_write_failed") from None
+            published = True
+            try:
+                os.fsync(runs_fd)
+            except OSError:
+                raise RunRecoveryRequired("run_manifest_durability_unknown") from None
+            return digest
+        except BaseException:
+            if pending_created and not published:
+                try:
+                    os.stat(pending_name, dir_fd=runs_fd, follow_symlinks=False)
+                except FileNotFoundError:
+                    try:
+                        os.stat(run_id, dir_fd=runs_fd, follow_symlinks=False)
+                    except FileNotFoundError:
+                        raise RunRecoveryRequired(
+                            "run_manifest_durability_unknown"
+                        ) from None
+                    except OSError:
+                        raise RunRecoveryRequired(
+                            "run_manifest_durability_unknown"
+                        ) from None
+                    published = True
+                except OSError:
+                    raise RunRecoveryRequired("run_manifest_durability_unknown") from None
+                if not published:
+                    _remove_pending_run(runs_fd, pending_name)
+            raise
 
 
 def _read_locked(runs_fd, binding, run_id):

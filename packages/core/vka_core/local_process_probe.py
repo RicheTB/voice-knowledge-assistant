@@ -135,6 +135,26 @@ def identity(pid):
     }
 
 
+def process_argv(pid):
+    """Return kernel argv with argument boundaries, never ps display splitting."""
+    if type(pid) is not int or pid < 1:
+        raise ProcessProbeError("process_probe_invalid_pid")
+    try:
+        if sys.platform == "darwin":
+            argv = _darwin_process_argv(pid)
+        elif sys.platform.startswith("linux"):
+            argv = (Path("/proc") / str(pid) / "cmdline").read_bytes().split(b"\0")
+            if argv and argv[-1] == b"":
+                argv.pop()
+        else:
+            raise ProcessProbeError("process_probe_platform_unsupported")
+        if not argv:
+            raise ProcessProbeError("process_probe_unavailable")
+        return [os.fsdecode(value) for value in argv]
+    except OSError:
+        raise ProcessProbeError("process_probe_unavailable") from None
+
+
 def identity_status(record):
     """Return absent, match, or mismatch; uncertainty raises instead of guessing."""
     try:

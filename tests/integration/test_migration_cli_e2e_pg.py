@@ -1,17 +1,25 @@
 """Exercise the migration CLI against an isolated synthetic 0.37.0 root."""
 
+import errno
 import hashlib
+import io
 import json
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
+import urllib.error
+import urllib.request
+import urllib.response
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from vka_core.schema_upgrade import load_source_profile
@@ -105,6 +113,7 @@ def owned_e2e_area(pg_dsn):
     source_api_port = _available_tcp_port()
     source = base / "source"
     source_tree = base / "source-037"
+    service_shutdown = {}
     try:
         archive_path = base / "source-037.tar"
         with archive_path.open("wb") as output:
@@ -167,13 +176,10 @@ def owned_e2e_area(pg_dsn):
             "assets": assets,
             "cli_entry": cli_entry,
             "marker": marker,
+            "service_shutdown": service_shutdown,
         }
     finally:
-        if source.exists():
-            _stop_owned_root(source, pg_bin)
-        for target in base.glob("target-*"):
-            _stop_owned_root(target, pg_bin)
-        _cleanup_owned_e2e_area(base, marker)
+        _teardown_owned_e2e_area(base, marker, source, pg_bin, service_shutdown)
 
 
 @pytest.fixture
@@ -265,6 +271,7 @@ def prepared_migration(owned_e2e_area):
 
 
 def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_migration):
+    from vka_core import local_run_state
     from vka_core.migration_receipt import read_receipt
     from vka_core.model_assets import AssetManifest, verify_assets
 
@@ -503,6 +510,86 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
     ]["provider_calls_performed"] is False
     assert not _any_pg_running(area["base"])
 
+    activated, current_receipt_sha = read_receipt(second)
+    assert activated["service_started_at"] is None
+
+    def resume_synthetic_account_while_running(root):
+        resume_input = area["base"] / "account-resume.json"
+        resume_output = area["base"] / "account-resume-receipt.json"
+        _write_private_json(
+            resume_input,
+            {
+                "expected_owner_version": 8,
+                "monthly_limit_microusd": 100000,
+                "confirmation": "RESUME_BILLING:synthetic-owner:8:100000",
+            },
+        )
+        env = _clean_env()
+        env["VKA_DATABASE_URL"] = (
+            f"host={root / 'socket'} port=5432 user=vka_local dbname=postgres connect_timeout=3"
+        )
+        result = _run(
+            [
+                sys.executable,
+                "-m",
+                "vka_core.billing_cli",
+                "account-resume",
+                "--owner-id",
+                "synthetic-owner",
+                "--input",
+                resume_input,
+                "--output",
+                resume_output,
+            ],
+            cwd=REPO,
+            timeout=60,
+            env=env,
+        )
+        assert result.returncode == 0, result.stderr
+        resume_receipt = json.loads(resume_output.read_text())
+        assert resume_receipt == {
+            "owner_id": "synthetic-owner",
+            "previous_owner_version": 8,
+            "owner_version": 9,
+            "monthly_limit_microusd": 100000,
+            "resumed": True,
+        }
+        import psycopg
+
+        with psycopg.connect(env["VKA_DATABASE_URL"]) as conn:
+            assert conn.execute(
+                "SELECT version,frozen,monthly_limit_microusd "
+                "FROM vka_billing.accounts WHERE owner_id='synthetic-owner'"
+            ).fetchone() == (9, False, 100000)
+            assert conn.execute(
+                "SELECT version,active FROM vka_billing.grants "
+                "WHERE owner_id='synthetic-owner' AND topic_id='synthetic-topic'"
+            ).fetchone() == (12, False)
+
+    first_run_id = _run_migrated_target(
+        area,
+        second,
+        current_receipt_sha,
+        label="migrated-first-run",
+        while_ready=resume_synthetic_account_while_running,
+    )
+    first_run, _ = local_run_state.read_run(second, first_run_id)
+    assert first_run["state"] == "stopped"
+    assert all(process["state"] == "stopped" for process in first_run["processes"].values())
+    started, current_receipt_sha = read_receipt(second)
+    assert started["service_started_at"] is not None
+
+    second_run_id = _run_migrated_target(
+        area, second, current_receipt_sha, label="migrated-second-run"
+    )
+    second_run, _ = local_run_state.read_run(second, second_run_id)
+    assert second_run["state"] == "stopped"
+    assert all(process["state"] == "stopped" for process in second_run["processes"].values())
+    restarted, restarted_sha = read_receipt(second)
+    assert restarted_sha == current_receipt_sha
+    assert restarted["service_started_at"] == started["service_started_at"]
+    assert not _any_pg_running(area["base"])
+
 
 def test_sql006_commit_interruption_recovers_fail_closed(prepared_migration):
     from vka_core.migration_receipt import read_receipt
@@ -576,6 +663,137 @@ def test_cleanup_preserves_roots_when_postgres_status_is_unknown(monkeypatch, tm
     assert base.is_dir()
     assert marker.is_file()
     assert (target / "pgdata").is_dir()
+
+
+@pytest.mark.parametrize(
+    ("shutdown", "diagnostic"),
+    [
+        ("clean", None),
+        ("timeout", "timed out"),
+        ("identity_mismatch", "api PID exit unverified (mismatch)"),
+        ("group_residue", "Process group 4243 remains"),
+        ("socket_residue", "cache.sock"),
+        ("missing_run", "Expected exactly one new service run"),
+    ],
+)
+def test_migrated_run_cleans_up_after_injected_failure_without_using_proxy(
+    monkeypatch, tmp_path, shutdown, diagnostic
+):
+    from vka_core import local_process_probe, local_run_state
+
+    root = tmp_path / "target-run"
+    old_run = root / "runs/old-run"
+    old_run.mkdir(parents=True)
+    run_dir = root / "runs/new-run"
+    marker = tmp_path / "DEV042_E2E_ROOTS"
+    marker.touch()
+    port = _available_tcp_port()
+    _write_private_json(root / "local.json", {"api_port": port})
+    (root / "api-token").write_text("synthetic-token\n")
+    redis_socket = root / "redis/cache.sock"
+    if shutdown == "socket_residue":
+        redis_socket.parent.mkdir()
+        redis_socket.symlink_to(root / "absent")
+
+    launcher = Mock(spec=subprocess.Popen)
+    launcher.pid = 4242
+    launcher.poll.return_value = None
+    launcher.wait.return_value = 0
+    if shutdown == "timeout":
+        launcher.wait.side_effect = subprocess.TimeoutExpired("synthetic run", 90)
+
+    def launch(*args, **kwargs):
+        assert kwargs["start_new_session"] is True
+        if shutdown != "missing_run":
+            run_dir.mkdir()
+            _write_private_json(
+                run_dir / "service-endpoints.json",
+                {
+                    "root": str(root),
+                    "run_id": run_dir.name,
+                    "api_host": "127.0.0.1",
+                    "api_port": port,
+                    "pgdata": str(root / "pgdata"),
+                    "pg_socket": str(root / "socket/.s.PGSQL.5432"),
+                    "redis_socket": str(redis_socket),
+                },
+            )
+        return launcher
+
+    def read_run(run_root, run_id):
+        launcher.wait.assert_called_once_with(timeout=90)
+        assert (run_root, run_id) == (root, run_dir.name)
+        return {
+            "state": "stopped",
+            "endpoint_context_sha256": _sha256(run_dir / "service-endpoints.json"),
+            "processes": {"api": {"pid": 4243, "pgid": 4243}},
+        }, None
+
+    monkeypatch.setattr(subprocess, "Popen", launch)
+    monkeypatch.setattr(local_run_state, "read_run", read_run)
+    identity_status = Mock(return_value="mismatch" if shutdown == "identity_mismatch" else "absent")
+    monkeypatch.setattr(local_process_probe, "identity_status", identity_status)
+    group_exists = Mock(side_effect=lambda pgid: shutdown == "group_residue" and pgid == 4243)
+    monkeypatch.setattr(local_process_probe, "process_group_exists", group_exists)
+    census = Mock(return_value=[])
+    monkeypatch.setattr(local_process_probe, "processes_for_run", census)
+    pg_status = Mock(return_value=SimpleNamespace(returncode=3))
+    monkeypatch.setattr(sys.modules[__name__], "_run", pg_status)
+
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {"http": "http://127.0.0.1:1"})
+    monkeypatch.setattr(urllib.request, "proxy_bypass", lambda host: False)
+    requests = []
+
+    def http_open(self, request):
+        assert request.host == f"127.0.0.1:{port}"
+        assert not request.has_proxy()
+        auth = request.get_header("Authorization")
+        requests.append((request.selector, auth))
+        code = 401 if request.selector == "/v1/topics" and auth is None else 200
+        response = urllib.response.addinfourl(io.BytesIO(), {}, request.full_url, code=code)
+        response.msg = ""
+        return response
+
+    monkeypatch.setattr(urllib.request.HTTPHandler, "http_open", http_open)
+
+    def fail_while_ready(ready_root):
+        assert ready_root == root
+        raise RuntimeError("injected after readiness and authentication")
+
+    area = {"base": tmp_path, "pg_bin": tmp_path, "service_shutdown": {}}
+    with pytest.raises(RuntimeError, match="injected after readiness") as injected:
+        _run_migrated_target(area, root, "0" * 64, label="injected", while_ready=fail_while_ready)
+
+    assert requests == [
+        ("/health/ready", None),
+        ("/v1/topics", None),
+        ("/v1/topics", "Bearer synthetic-token"),
+    ]
+    launcher.send_signal.assert_called_once_with(signal.SIGTERM)
+    launcher.wait.assert_called_once_with(timeout=90)
+    launcher.kill.assert_not_called()
+    assert area["service_shutdown"] == {root: diagnostic is None}
+    stop_root = Mock()
+    remove_area = Mock()
+    monkeypatch.setattr(sys.modules[__name__], "_stop_owned_root", stop_root)
+    monkeypatch.setattr(sys.modules[__name__], "_cleanup_owned_e2e_area", remove_area)
+    if diagnostic is None:
+        identity_status.assert_called_once_with({"pid": 4243, "pgid": 4243})
+        assert [args.args for args in group_exists.call_args_list] == [(4242,), (4243,)]
+        census.assert_called_once_with(run_dir, run_dir.name)
+        pg_status.assert_called_once_with(
+            [tmp_path / "pg_ctl", "-D", root / "pgdata", "status"], cwd=REPO, timeout=10
+        )
+        _teardown_owned_e2e_area(tmp_path, marker, old_run, tmp_path, area["service_shutdown"])
+        stop_root.assert_called_once_with(old_run, tmp_path)
+        remove_area.assert_called_once_with(tmp_path, marker)
+    else:
+        assert any(diagnostic in note for note in injected.value.__notes__)
+        with pytest.raises(pytest.fail.Exception, match="service shutdown is unverified"):
+            _teardown_owned_e2e_area(tmp_path, marker, old_run, tmp_path, area["service_shutdown"])
+        stop_root.assert_not_called()
+        remove_area.assert_not_called()
+        assert marker.is_file() and old_run.is_dir()
 
 
 def test_backup_binding_rejects_writer_that_commits_before_lock(prepared_migration):
@@ -1485,11 +1703,11 @@ def _clean_env():
     return {"PATH": "/opt/homebrew/bin:/usr/bin:/bin", "LC_ALL": "C", "LANG": "C", "TZ": "UTC"}
 
 
-def _run(argv, *, cwd, timeout=120):
+def _run(argv, *, cwd, timeout=120, env=None):
     return subprocess.run(
         [str(item) for item in argv],
         cwd=cwd,
-        env=_clean_env(),
+        env=env or _clean_env(),
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -1497,6 +1715,162 @@ def _run(argv, *, cwd, timeout=120):
         timeout=timeout,
         check=False,
     )
+
+
+class _RejectRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _run_migrated_target(area, root, receipt_sha256, *, label, while_ready=None):
+    config = json.loads((root / "local.json").read_text())
+    api_port = config["api_port"]
+    endpoint = f"http://127.0.0.1:{api_port}"
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _RejectRedirects())
+    token = (root / "api-token").read_text().strip()
+    runs = root / "runs"
+    before = {path.name for path in runs.iterdir() if path.is_dir()}
+    log_path = area["base"] / f"{label}.log"
+    with log_path.open("wb") as log:
+        area["service_shutdown"][root] = False
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                str(CLI_ENTRY),
+                "run",
+                "--root",
+                str(root),
+                "--migration-receipt-sha256",
+                receipt_sha256,
+            ],
+            cwd=REPO,
+            env=_clean_env(),
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        try:
+            deadline = time.monotonic() + 90
+            while time.monotonic() < deadline:
+                if process.poll() is not None:
+                    pytest.fail(
+                        f"migrated run exited early ({process.returncode}): "
+                        f"{log_path.read_text(errors='replace')}"
+                    )
+                try:
+                    with opener.open(endpoint + "/health/ready", timeout=1) as response:
+                        if response.status == 200:
+                            break
+                except urllib.error.HTTPError as exc:
+                    exc.close()
+                except OSError:
+                    pass
+                time.sleep(0.2)
+            else:
+                pytest.fail(
+                    f"migrated run did not become ready: {log_path.read_text(errors='replace')}"
+                )
+
+            unauthenticated = urllib.request.Request(endpoint + "/v1/topics")
+            try:
+                with opener.open(unauthenticated, timeout=3):
+                    pytest.fail("migrated API accepted an unauthenticated topic request")
+            except urllib.error.HTTPError as exc:
+                with exc:
+                    assert exc.code == 401
+            authenticated = urllib.request.Request(
+                endpoint + "/v1/topics", headers={"Authorization": f"Bearer {token}"}
+            )
+            with opener.open(authenticated, timeout=3) as response:
+                assert response.status == 200
+
+            if while_ready is not None:
+                while_ready(root)
+        finally:
+            test_error = sys.exc_info()[1]
+            try:
+                if process.poll() is None:
+                    process.send_signal(signal.SIGTERM)
+                returncode = process.wait(timeout=90)
+                run_id, state = _verify_migrated_run_exit(
+                    root, before, api_port, area["pg_bin"], process.pid
+                )
+            except Exception as exc:
+                message = f"Unverified migrated run shutdown for {root}. See {log_path}."
+                if test_error is None:
+                    raise AssertionError(message) from exc
+                test_error.add_note(f"{message} {exc}")
+            else:
+                area["service_shutdown"][root] = True
+
+    assert returncode == 0, log_path.read_text(errors="replace")
+    assert state == "stopped"
+    return run_id
+
+
+def _verify_migrated_run_exit(root, before, api_port, pg_bin, launcher_pid):
+    from vka_core import local_process_probe, local_run_state
+
+    runs = root / "runs"
+    after = {path.name for path in runs.iterdir() if path.is_dir()}
+    created = after - before
+    assert len(created) == 1, f"Expected exactly one new service run, found {sorted(created)}"
+    run_id = created.pop()
+    run_dir = runs / run_id
+    manifest, _ = local_run_state.read_run(root, run_id)
+    assert manifest["state"] in {"stopped", "failed"}, manifest["state"]
+
+    pgdata = root / "pgdata"
+    pg_socket = root / "socket/.s.PGSQL.5432"
+    redis_socket = root / "redis/cache.sock"
+    context_raw = (run_dir / "service-endpoints.json").read_bytes()
+    assert hashlib.sha256(context_raw).hexdigest() == manifest.get("endpoint_context_sha256")
+    context = json.loads(context_raw)
+    expected = {
+        "root": str(root),
+        "run_id": run_id,
+        "api_host": "127.0.0.1",
+        "api_port": api_port,
+        "pgdata": str(pgdata),
+        "pg_socket": str(pg_socket),
+        "redis_socket": str(redis_socket),
+    }
+    assert {key: context.get(key) for key in expected} == expected, "Run endpoints changed"
+
+    groups = {launcher_pid}  # The direct child was launched in a new session.
+    for role, record in manifest["processes"].items():
+        if record["pid"] is not None:
+            observed = local_process_probe.identity_status(record)
+            assert observed == "absent", f"{role} PID exit unverified ({observed})"
+        if record["pgid"] is not None:
+            groups.add(record["pgid"])
+    for pgid in sorted(groups):
+        assert not local_process_probe.process_group_exists(pgid), f"Process group {pgid} remains"
+    assert not local_process_probe.processes_for_run(run_dir, run_id), "Run process residue"
+
+    status = _run([pg_bin / "pg_ctl", "-D", pgdata, "status"], cwd=REPO, timeout=10)
+    assert status.returncode == 3, f"PostgreSQL shutdown unverified ({status.returncode})"
+    for path in (
+        pgdata / "postmaster.pid",
+        pg_socket,
+        pg_socket.with_name(pg_socket.name + ".lock"),
+        redis_socket,
+    ):
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            continue
+        raise AssertionError(f"Service endpoint or PID file remains at {path}")
+
+    address = ("127.0.0.1", api_port)
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind(address)
+    with socket.socket() as probe:
+        probe.settimeout(0.25)
+        assert probe.connect_ex(address) == errno.ECONNREFUSED, "API listener not proven absent"
+    return run_id, manifest["state"]
 
 
 def _cli(*args):
@@ -1525,6 +1899,18 @@ def _stderr_json(stderr):
         if line.startswith("{"):
             return json.loads(line)
     raise AssertionError("migration CLI returned no JSON error response")
+
+
+def _teardown_owned_e2e_area(base, marker, source, pg_bin, service_shutdown):
+    unverified = [str(root) for root, verified in service_shutdown.items() if not verified]
+    if unverified:
+        pytest.fail(f"Preserving {base} because service shutdown is unverified for {unverified}")
+    if source.exists():
+        _stop_owned_root(source, pg_bin)
+    for target in base.glob("target-*"):
+        if target not in service_shutdown:
+            _stop_owned_root(target, pg_bin)
+    _cleanup_owned_e2e_area(base, marker)
 
 
 def _stop_owned_root(root, pg_bin):

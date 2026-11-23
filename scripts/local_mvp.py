@@ -91,6 +91,10 @@ class LocalError(RuntimeError):
     """Only static, safe error codes cross the CLI boundary."""
 
 
+class MigrationDeadlineExceeded(BaseException):
+    """Cancellation must cross adapters that translate ordinary data errors."""
+
+
 def fail(code):
     raise LocalError(code)
 
@@ -569,7 +573,7 @@ def defer_signals():
         if signum not in pending:
             pending.append(signum)
 
-    for signum in (signal.SIGINT, signal.SIGTERM):
+    for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGALRM):
         previous[signum] = signal.signal(signum, remember)
     try:
         yield
@@ -596,7 +600,9 @@ def _postmaster_pid(root):
 
 
 @contextmanager
-def database(c, *, verify=True, on_started=None, on_stopping=None, on_stopped=None):
+def database(
+    c, *, verify=True, on_started=None, on_stopping=None, on_stopped=None, migration_owner=None
+):
     root = Path(c["root"])
     private(root / "pgdata", directory=True)
     private(root / "socket", directory=True)
@@ -636,13 +642,20 @@ def database(c, *, verify=True, on_started=None, on_stopping=None, on_stopped=No
         if identity != [c["system_id"]]:
             fail("database_identity_mismatch")
     started = False
+    owned_entry = None
     attempted = False
     preserve = False
     try:
         attempted = True
         with defer_signals():
+            if migration_owner is not None:
+                ownership, spec = migration_owner
+                owned_entry = _prepare_migration_postgres(ownership, spec)
             pg(c, "-l", str(root / "postgres.log"), "-w", "start")
             started = True
+            if owned_entry is not None:
+                owned_entry["started"] = True
+                _record_migration_postgres(owned_entry)
         with connect(root) as conn:
             actual = str(
                 conn.execute("SELECT system_identifier FROM pg_control_system()").fetchone()[0]
@@ -656,7 +669,12 @@ def database(c, *, verify=True, on_started=None, on_stopping=None, on_stopped=No
         preserve = str(exc) == "shutdown_incomplete_preserve_dependencies"
         raise
     finally:
-        if not preserve and (started or (attempted and (root / "pgdata/postmaster.pid").exists())):
+        if migration_owner is not None:
+            if owned_entry is not None:
+                _cleanup_migration_postgres([owned_entry])
+        elif not preserve and (
+            started or (attempted and (root / "pgdata/postmaster.pid").exists())
+        ):
             pending_error = sys.exc_info()[1]
             stopping_error = None
             if on_stopping is not None:
@@ -854,16 +872,24 @@ def _source_validate_postgres(spec, pg_config):
 
 
 @contextmanager
-def source_database(spec, pg_config, *, migration_snapshot=False, stop_while_locked=False):
+def source_database(
+    spec, pg_config, *, migration_snapshot=False, stop_while_locked=False, migration_owner=None
+):
     """Start only profile-validated PostgreSQL through the PG-only handoff."""
     root = Path(spec["root"])
     _source_validate_postgres(spec, pg_config)
     attempted = started = stopped_while_locked = False
+    owned_entry = None
     try:
         attempted = True
         with defer_signals():
+            if migration_owner is not None:
+                owned_entry = _prepare_migration_postgres(migration_owner, spec)
             _source_command(spec, "-l", str(root / "postgres.log"), "-w", "start")
             started = True
+            if owned_entry is not None:
+                owned_entry["started"] = True
+                _record_migration_postgres(owned_entry)
         conn = _source_connect(spec, migration_snapshot=migration_snapshot)
         try:
             yield conn
@@ -872,14 +898,20 @@ def source_database(spec, pg_config, *, migration_snapshot=False, stop_while_loc
                 # Fast shutdown terminates any writer that connected after the
                 # final client check but is waiting behind those locks.
                 with defer_signals():
-                    _source_command(spec, "-m", "fast", "-w", "stop", timeout=90)
+                    if owned_entry is not None:
+                        _cleanup_migration_postgres([owned_entry])
+                    else:
+                        _source_command(spec, "-m", "fast", "-w", "stop", timeout=90)
                 stopped_while_locked = True
         finally:
             # Closing without commit rolls back the snapshot/lock transaction.
             # In stop_while_locked mode the backend was terminated first.
             conn.close()
     finally:
-        if started or (attempted and (Path(spec["pgdata"]) / "postmaster.pid").exists()):
+        if migration_owner is not None:
+            if owned_entry is not None:
+                _cleanup_migration_postgres([owned_entry])
+        elif started or (attempted and (Path(spec["pgdata"]) / "postmaster.pid").exists()):
             if not stopped_while_locked:
                 with defer_signals():
                     _source_command(spec, "-m", "fast", "-w", "stop", timeout=90)
@@ -1944,7 +1976,8 @@ def create_root(root, c, *, reserved=False, migration_state_sha256=None):
         if not _valid_sha256(migration_state_sha256):
             fail("migration_receipt_invalid")
         c[MIGRATION_CONFIG_KEY] = migration_state_sha256
-    write_new(root / "local.json", c)
+    with defer_signals():
+        write_new(root / "local.json", c)
     write_new(root / "text-model.json", {"model_id": None, "api_key": None})
     token = secrets.token_urlsafe(32)
     fd = os.open(root / "api-token", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -2285,17 +2318,7 @@ def _prior_run_endpoint_config(root, run_id, current_config, manifest):
     expected = _service_endpoint_context(
         root, run_id, historical, manifest["review_only"]
     )
-    # The local config hash can legitimately differ after a run; the run's
-    # signed-by-digest endpoint record remains authoritative for its port.
-    expected.pop("local_config_sha256")
-    observed = dict(context)
-    config_digest = observed.pop("local_config_sha256", None)
-    if type(config_digest) is not str or not re.fullmatch(r"[0-9a-f]{64}", config_digest):
-        fail("run_endpoint_context_mismatch")
-    if observed.keys() != expected.keys() or any(
-        type(observed[key]) is not type(value) or observed[key] != value
-        for key, value in expected.items()
-    ):
+    if not _endpoint_context_matches(context, expected, current_config):
         fail("run_endpoint_context_mismatch")
     return historical
 
@@ -3023,15 +3046,20 @@ def _service_endpoint_context(root, run_id, c, review_only):
     ):
         info = private(path, directory=True).stat()
         directories[label] = {"device": info.st_dev, "inode": info.st_ino}
-    config_sha = hashlib.sha256(read_private(root / "local.json")).hexdigest()
+    config_raw = read_private(root / "local.json")
+    config_sha = hashlib.sha256(config_raw).hexdigest()
+    identity_config = parse_json(config_raw)
+    identity_config.pop(MIGRATION_CONFIG_KEY, None)
+    identity_sha = hashlib.sha256(_private_json_bytes(identity_config)).hexdigest()
     return {
-        "format": 1,
+        "format": 2,
         "root": str(root),
         "root_device": root_info.st_dev,
         "root_inode": root_info.st_ino,
         "run_id": run_id,
         "review_only": review_only,
         "local_config_sha256": config_sha,
+        "local_config_identity_sha256": identity_sha,
         "system_id": c["system_id"],
         "api_host": "127.0.0.1",
         "api_port": c["api_port"],
@@ -3047,6 +3075,29 @@ def _service_endpoint_context(root, run_id, c, review_only):
         "redis_dir_inode": directories["redis_dir"]["inode"],
         "redis_socket": str(root / "redis/cache.sock"),
     }
+
+
+def _endpoint_context_matches(context, expected, current_config):
+    """Only a bound migration receipt digest may change after a recorded run."""
+    observed, expected = dict(context), dict(expected)
+    if type(observed.get("format")) is int and observed["format"] == 1:
+        expected["format"] = 1
+        expected.pop("local_config_identity_sha256")
+    elif (
+        type(observed.get("format")) is int
+        and observed["format"] == 2
+        and MIGRATION_CONFIG_KEY in current_config
+    ):
+        digest = observed.get("local_config_sha256")
+        if not _valid_sha256(digest):
+            return False
+        # The normalized digest still binds pg_bin, artifacts and every other
+        # config field. Only the receipt CAS hash is excluded from it.
+        expected["local_config_sha256"] = digest
+    return observed.keys() == expected.keys() and all(
+        type(observed[key]) is type(value) and observed[key] == value
+        for key, value in expected.items()
+    )
 
 
 _RECONCILE_RECEIPT_KEYS = {
@@ -3083,6 +3134,7 @@ def _reconcile_receipt_is_valid(
     has_block,
     roles,
     review_only,
+    prior_receipt=None,
 ):
     if type(value) is not dict:
         return False
@@ -3176,8 +3228,44 @@ def _reconcile_receipt_is_valid(
                 return False
         elif status == "never_launched":
             record = run_manifest["processes"].get(role)
+            replayed = value["run_state_before"] == "reconciled_failed"
+            prior = (
+                prior_receipt.get("scan", {}).get("processes", {}).get(role)
+                if type(prior_receipt) is dict
+                else None
+            )
             if (
-                value["run_state_before"] not in ("failed", "manual_recovery_required")
+                not (
+                    value["run_state_before"] in ("failed", "manual_recovery_required")
+                    or replayed
+                    and type(prior) is dict
+                    and prior.get("pid") is None
+                    and prior.get("status") == status
+                )
+                or run_manifest["startup_gate"] != "held"
+                or record is None
+                or record["state"] != "prepared"
+                or record["pid"] is not None
+                or pid is not None
+            ):
+                return False
+        elif status == "launch_unverified":
+            record = run_manifest["processes"].get(role)
+            replayed = value["run_state_before"] == "reconciled_failed"
+            prior = (
+                prior_receipt.get("scan", {}).get("processes", {}).get(role)
+                if type(prior_receipt) is dict
+                else None
+            )
+            if (
+                role != "postgres"
+                or not (
+                    value["run_state_before"] in ("failed", "manual_recovery_required")
+                    or replayed
+                    and type(prior) is dict
+                    and prior.get("pid") is None
+                    and prior.get("status") == status
+                )
                 or run_manifest["startup_gate"] != "held"
                 or record is None
                 or record["state"] != "prepared"
@@ -3283,17 +3371,15 @@ def run_reconcile(args):
         except (LocalError, OSError):
             fail("run_reconcile_endpoint_context_invalid")
         root_info = root.stat()
-        expected_context = _service_endpoint_context(
-            root, run_id, c, manifest["review_only"]
-        )
-        if (
-            type(context) is not dict
-            or context.keys() != expected_context.keys()
-            or any(
-                type(context[key]) is not type(value) or context[key] != value
-                for key, value in expected_context.items()
+        if type(context) is not dict:
+            fail("run_reconcile_endpoint_context_mismatch")
+        try:
+            expected_context = _service_endpoint_context(
+                root, run_id, c, manifest["review_only"]
             )
-        ):
+        except LocalError:
+            fail("run_reconcile_endpoint_context_mismatch")
+        if not _endpoint_context_matches(context, expected_context, c):
             fail("run_reconcile_endpoint_context_mismatch")
         context_sha = hashlib.sha256(context_raw).hexdigest()
 
@@ -3311,69 +3397,7 @@ def run_reconcile(args):
         }
         if manifest.get("endpoint_context_sha256") != context_sha:
             fail("run_reconcile_endpoint_context_unbound")
-        seen_groups = set()
-        for role in local_run_state.ROLES:
-            record = manifest["processes"][role]
-            if role not in required_roles:
-                if record["state"] != "prepared" or record["pid"] is not None:
-                    fail("run_reconcile_disabled_service_changed")
-                observed["processes"][role] = {"pid": None, "status": "disabled_review_only"}
-                continue
-            if record["pid"] is None:
-                never_launched = (
-                    state in ("failed", "manual_recovery_required")
-                    and manifest["startup_gate"] == "held"
-                    and record["state"] == "prepared"
-                )
-                if not never_launched:
-                    fail("run_reconcile_process_identity_missing")
-                observed["processes"][role] = {"pid": None, "status": "never_launched"}
-                continue
-            if record["state"] == "prepared":
-                fail("run_reconcile_process_identity_missing")
-            try:
-                status = local_process_probe.identity_status(record)
-            except local_process_probe.ProcessProbeError:
-                fail("run_reconcile_process_probe_failed")
-            if status != "absent":
-                fail("run_reconcile_process_residue")
-            observed["processes"][role] = {"pid": record["pid"], "status": status}
-            pgid = record["pgid"]
-            if pgid is not None:
-                if pgid in seen_groups:
-                    continue
-                seen_groups.add(pgid)
-                try:
-                    members = local_process_probe.process_group_members(pgid)
-                    group_exists = local_process_probe.process_group_exists(pgid)
-                except local_process_probe.ProcessProbeError:
-                    fail("run_reconcile_group_probe_failed")
-                if members or group_exists:
-                    fail("run_reconcile_process_group_residue")
-                observed["groups"][str(pgid)] = {"members": members, "exists": group_exists}
-
-        try:
-            unregistered_pids = local_process_probe.processes_for_run(run_dir, run_id)
-        except local_process_probe.ProcessProbeError:
-            fail("run_reconcile_process_census_failed")
-        if unregistered_pids:
-            fail("run_reconcile_unregistered_process_residue")
-        observed["unregistered_run_directory_pids"] = unregistered_pids
-
-        try:
-            pg_control = run_command(
-                [binary(c, "pg_controldata"), "-D", str(root / "pgdata")], timeout=10
-            )
-        except LocalError:
-            fail("run_reconcile_postgres_identity_probe_failed")
-        system_ids = [
-            line.split(":", 1)[1].strip()
-            for line in pg_control.decode("utf-8", errors="replace").splitlines()
-            if line.startswith("Database system identifier:")
-        ]
-        if system_ids != [context["system_id"]]:
-            fail("run_reconcile_postgres_identity_mismatch")
-
+        original_receipt = None
         if state == "reconciled_failed":
             recovery = manifest["reconciliation"]
             original_receipt_path = run_dir / "reconcile-receipt.json"
@@ -3420,6 +3444,98 @@ def run_reconcile(args):
                 or original_receipt.get("endpoint_context_sha256") != context_sha
             ):
                 fail("run_reconcile_original_receipt_invalid")
+        # A previous version may have durably published a receipt before the
+        # manifest/block CAS. Validate it first, then preserve its PG label when
+        # reconstructing the fresh scan; every OS/endpoint probe still runs.
+        interrupted_receipt = None
+        if receipt_path.exists() or receipt_path.is_symlink():
+            candidate = read_json(receipt_path)
+            if not _reconcile_receipt_is_valid(
+                candidate,
+                root=root,
+                root_info=root_info,
+                run_id=run_id,
+                run_manifest=manifest,
+                confirm_run_id=confirm,
+                endpoint_context_sha256=context_sha,
+                has_block=block_present,
+                roles=local_run_state.ROLES,
+                review_only=manifest["review_only"],
+                prior_receipt=original_receipt,
+            ):
+                fail("run_reconcile_receipt_conflict")
+            interrupted_receipt = candidate
+        seen_groups = set()
+        for role in local_run_state.ROLES:
+            record = manifest["processes"][role]
+            if role not in required_roles:
+                if record["state"] != "prepared" or record["pid"] is not None:
+                    fail("run_reconcile_disabled_service_changed")
+                observed["processes"][role] = {"pid": None, "status": "disabled_review_only"}
+                continue
+            if record["pid"] is None:
+                if manifest["startup_gate"] != "held" or record["state"] != "prepared":
+                    fail("run_reconcile_process_identity_missing")
+                if state == "reconciled_failed":
+                    previous = original_receipt["scan"]["processes"][role]
+                    if previous["pid"] is not None or previous["status"] not in (
+                        "never_launched",
+                        "launch_unverified",
+                    ):
+                        fail("run_reconcile_process_identity_missing")
+                    status = previous["status"]
+                elif state in ("failed", "manual_recovery_required"):
+                    status = "launch_unverified" if role == "postgres" else "never_launched"
+                    if role == "postgres" and interrupted_receipt is not None:
+                        status = interrupted_receipt["scan"]["processes"][role]["status"]
+                else:
+                    fail("run_reconcile_process_identity_missing")
+                observed["processes"][role] = {"pid": None, "status": status}
+                continue
+            if record["state"] == "prepared":
+                fail("run_reconcile_process_identity_missing")
+            try:
+                status = local_process_probe.identity_status(record)
+            except local_process_probe.ProcessProbeError:
+                fail("run_reconcile_process_probe_failed")
+            if status != "absent":
+                fail("run_reconcile_process_residue")
+            observed["processes"][role] = {"pid": record["pid"], "status": status}
+            pgid = record["pgid"]
+            if pgid is not None:
+                if pgid in seen_groups:
+                    continue
+                seen_groups.add(pgid)
+                try:
+                    members = local_process_probe.process_group_members(pgid)
+                    group_exists = local_process_probe.process_group_exists(pgid)
+                except local_process_probe.ProcessProbeError:
+                    fail("run_reconcile_group_probe_failed")
+                if members or group_exists:
+                    fail("run_reconcile_process_group_residue")
+                observed["groups"][str(pgid)] = {"members": members, "exists": group_exists}
+
+        try:
+            unregistered_pids = local_process_probe.processes_for_run(run_dir, run_id)
+        except local_process_probe.ProcessProbeError:
+            fail("run_reconcile_process_census_failed")
+        if unregistered_pids:
+            fail("run_reconcile_unregistered_process_residue")
+        observed["unregistered_run_directory_pids"] = unregistered_pids
+
+        try:
+            pg_control = run_command(
+                [binary(c, "pg_controldata"), "-D", str(root / "pgdata")], timeout=10
+            )
+        except LocalError:
+            fail("run_reconcile_postgres_identity_probe_failed")
+        system_ids = [
+            line.split(":", 1)[1].strip()
+            for line in pg_control.decode("utf-8", errors="replace").splitlines()
+            if line.startswith("Database system identifier:")
+        ]
+        if system_ids != [context["system_id"]]:
+            fail("run_reconcile_postgres_identity_mismatch")
 
         try:
             pg_status = subprocess.run(
@@ -3574,6 +3690,7 @@ def run_reconcile(args):
                     has_block=block_present,
                     roles=local_run_state.ROLES,
                     review_only=manifest["review_only"],
+                    prior_receipt=original_receipt,
                 ):
                     fail("run_reconcile_receipt_conflict")
                 exact_binding = (
@@ -4625,8 +4742,11 @@ def _closed_migration_connections(source_root, target_root, source_spec, identit
 
 
 @contextmanager
-def _migration_postgres_servers(source_spec, source_config, target_spec, target_config):
+def _migration_postgres_servers(
+    source_spec, source_config, target_spec, target_config, ownership=None
+):
     """Start only the two identity-checked PostgreSQL clusters and always stop them."""
+    ownership = [] if ownership is None else ownership
     source_root, target_root = Path(source_spec["root"]), Path(target_config["root"])
     _source_validate_postgres(source_spec, source_config["pg_config"])
     _source_validate_postgres(target_spec, target_config["pg_config"])
@@ -4636,13 +4756,16 @@ def _migration_postgres_servers(source_spec, source_config, target_spec, target_
     assert_source_runtime_stopped(
         target_spec, target_config["api_port"], target_config["redis_bin"]
     )
-    source_started = target_started = False
     try:
         with defer_signals():
+            source_entry = _prepare_migration_postgres(ownership, source_spec)
             _source_command(source_spec, "-l", str(source_root / "postgres.log"), "-w", "start")
-            source_started = True
+            source_entry["started"] = True
+            _record_migration_postgres(source_entry)
+            target_entry = _prepare_migration_postgres(ownership, target_spec)
             pg(target_config, "-l", str(target_root / "postgres.log"), "-w", "start")
-            target_started = True
+            target_entry["started"] = True
+            _record_migration_postgres(target_entry)
         for root, expected_system_id in (
             (source_root, source_spec["system_id"]),
             (target_root, target_config["system_id"]),
@@ -4658,32 +4781,71 @@ def _migration_postgres_servers(source_spec, source_config, target_spec, target_
                 fail("migration_database_identity_mismatch")
         yield
     finally:
+        _cleanup_migration_postgres(ownership)
+
+
+def _prepare_migration_postgres(ownership, spec):
+    entry = {"spec": dict(spec), "started": False, "identity": None}
+    ownership.append(entry)
+    return entry
+
+
+def _record_migration_postgres(entry):
+    """Only a successful start may acquire process-specific stop authority."""
+    from vka_core import local_process_probe
+
+    if entry["started"] is not True:
+        fail("migration_postgres_identity_unverified")
+    spec = entry["spec"]
+
+    if not (Path(spec["pgdata"]) / "postmaster.pid").exists():
+        fail("migration_postgres_identity_unverified")
+    try:
+        record = local_process_probe.identity(_postmaster_pid(Path(spec["root"])))
+        argv = local_process_probe.process_argv(record["pid"])
+        if (
+            Path(record["exe_path"]).resolve() != Path(_source_binary(spec, "postgres")).resolve()
+            or argv[1:3] != ["-D", spec["pgdata"]]
+        ):
+            fail("migration_postgres_identity_unverified")
+        _source_system_id(spec)
+    except local_process_probe.ProcessProbeError:
+        fail("migration_postgres_identity_unverified")
+    entry["identity"] = record
+
+
+def _cleanup_migration_postgres(ownership):
+    """Finish this invocation's owned pair before delivering cancellation."""
+    from vka_core import local_process_probe
+
+    with defer_signals():
         stop_failed = False
-        if target_started or (Path(target_spec["pgdata"]) / "postmaster.pid").exists():
+        for entry in reversed(ownership):
+            spec, record = entry["spec"], entry["identity"]
+            if record is None:
+                # Failed start or failed identity capture gives no stop right.
+                # Keep this attempted root in the final checks below.
+                continue
             try:
-                with defer_signals():
-                    pg(target_config, "-m", "fast", "-w", "stop")
+                status = local_process_probe.identity_status(record)
+                if status == "match":
+                    if _postmaster_pid(Path(spec["root"])) != record["pid"]:
+                        fail("migration_postgres_identity_unverified")
+                    _stop_migration_postgres(spec, expected_identity=record)
+                elif status != "absent":
+                    fail("migration_postgres_identity_unverified")
             except Exception:
                 stop_failed = True
-        if source_started or (Path(source_spec["pgdata"]) / "postmaster.pid").exists():
+        for entry in ownership:
+            spec = entry["spec"]
             try:
-                with defer_signals():
-                    _source_command(source_spec, "-m", "fast", "-w", "stop", timeout=90)
+                _source_status_stopped(spec)
+                _source_socket_clean(spec)
+                _source_system_id(spec)
+                if (Path(spec["pgdata"]) / "postmaster.pid").exists():
+                    stop_failed = True
             except Exception:
                 stop_failed = True
-        try:
-            _source_status_stopped(source_spec)
-            _source_status_stopped(target_spec)
-            _source_socket_clean(source_spec)
-            _source_socket_clean(target_spec)
-            _source_system_id(source_spec)
-            _source_system_id(target_spec)
-            if (Path(source_spec["pgdata"]) / "postmaster.pid").exists() or (
-                Path(target_spec["pgdata"]) / "postmaster.pid"
-            ).exists():
-                stop_failed = True
-        except Exception:
-            stop_failed = True
         if stop_failed:
             fail("migration_postgres_stop_unverified")
 
@@ -4695,7 +4857,7 @@ def _migration_wall_deadline(seconds=1800):
     previous = signal.getsignal(signal.SIGALRM)
 
     def expired(_signum, _frame):
-        fail("migration_deadline_exceeded")
+        raise MigrationDeadlineExceeded("migration_deadline_exceeded")
 
     signal.signal(signal.SIGALRM, expired)
     signal.setitimer(signal.ITIMER_REAL, seconds)
@@ -4704,6 +4866,17 @@ def _migration_wall_deadline(seconds=1800):
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, previous)
+
+
+@contextmanager
+def _migration_root_reservation(root):
+    """Keep the total deadline pending until the reserved root has an identity."""
+    previous_mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM})
+    try:
+        root.mkdir(mode=0o700)
+        yield root.stat()
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
 
 
 def _held_migration_target_config(root, receipt, receipt_sha256):
@@ -4795,7 +4968,56 @@ def _assert_uninitialized_migration_target(root, receipt):
         fail("migration_target_reservation_changed")
 
 
-def _migration_pg_control(spec, *args, timeout=90):
+def _assert_migration_postgres_identity(spec, expected_identity):
+    from vka_core import local_process_probe
+
+    try:
+        if (
+            local_process_probe.identity_status(expected_identity) != "match"
+            or _postmaster_pid(Path(spec["root"])) != expected_identity["pid"]
+        ):
+            fail("migration_postgres_identity_unverified")
+    except local_process_probe.ProcessProbeError:
+        fail("migration_postgres_identity_unverified")
+
+
+def _migration_pg_control(spec, *args, timeout=90, expected_identity=None):
+    if expected_identity is not None:
+        from vka_core import local_process_probe
+
+        if args != ("-m", "fast", "-w", "stop"):
+            fail("migration_owned_control_invalid")
+        _assert_migration_postgres_identity(spec, expected_identity)
+        # Fast shutdown is SIGINT to the owned postmaster. Do not let pg_ctl
+        # rediscover a different PID from a replaced data directory's PID file.
+        try:
+            os.kill(expected_identity["pid"], signal.SIGINT)
+        except ProcessLookupError:
+            pass
+        except OSError:
+            fail("migration_postgres_stop_unverified")
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                os.kill(expected_identity["pid"], 0)
+            except ProcessLookupError:
+                return b""
+            except OSError:
+                fail("migration_postgres_stop_unverified")
+            try:
+                snapshot = local_process_probe.process_snapshot(expected_identity["pid"])
+            except local_process_probe.ProcessProbeError:
+                snapshot = None  # Exit can make argv/executable temporarily unreadable.
+            if snapshot is not None and any(
+                snapshot[key] != expected_identity[key]
+                for key in ("os_start_ns", "exe_path", "exe_sha256")
+            ):
+                fail("migration_postgres_stop_unverified")
+            # PostgreSQL may change its process title during fast shutdown.
+            # Only ESRCH proves exit; a transient unreadable title is not failure.
+            if time.monotonic() >= deadline:
+                fail("migration_postgres_stop_unverified")
+            time.sleep(0.05)
     return run_command(
         [_source_binary(spec, "pg_ctl"), "-D", spec["pgdata"], *args], timeout=timeout
     )
@@ -4843,8 +5065,10 @@ def _migration_pg_running(spec):
             timeout=10,
             check=False,
         )
-        owner, command = process.stdout.decode("utf-8", errors="strict").strip().split(None, 1)
-        argv = shlex.split(command)
+        from vka_core import local_process_probe
+
+        owner, _command = process.stdout.decode("utf-8", errors="strict").strip().split(None, 1)
+        argv = local_process_probe.process_argv(pid)
     except Exception:
         fail("migration_postgres_identity_unverified")
     expected_binary = Path(_source_binary(spec, "postgres")).resolve()
@@ -4855,18 +5079,21 @@ def _migration_pg_running(spec):
         or owner != str(os.getuid())
         or not argv
         or Path(argv[0]).resolve() != expected_binary
-        or spec["pgdata"] not in argv
+        or argv[1:3] != ["-D", spec["pgdata"]]
     ):
         fail("migration_postgres_identity_unverified")
     _source_system_id(spec)
     return True
 
 
-def _stop_migration_postgres(spec):
+def _stop_migration_postgres(spec, *, expected_identity=None):
     if not _migration_pg_running(spec):
         return
     with defer_signals():
-        _migration_pg_control(spec, "-m", "fast", "-w", "stop", timeout=90)
+        _migration_pg_control(
+            spec, "-m", "fast", "-w", "stop", timeout=90,
+            expected_identity=expected_identity,
+        )
     _source_status_stopped(spec)
     if (Path(spec["pgdata"]) / "postmaster.pid").exists():
         fail("migration_postgres_stop_unverified")
@@ -5193,6 +5420,7 @@ def migrate_sql006(args):
     if source_root == target_root:
         fail("migration_root_identity_conflict")
     started_at = time.monotonic()
+    ownership = []
     receipt_sha256 = initial_sha256
 
     with locked_roots(source_root, target_root):
@@ -5257,7 +5485,7 @@ def migrate_sql006(args):
             target_config = parse_json(read_private(target_root / "local.json"))
             with _migration_wall_deadline(1800):
                 with _migration_postgres_servers(
-                    source_spec, source_config, target_spec, target_config
+                    source_spec, source_config, target_spec, target_config, ownership
                 ):
                     with _closed_migration_connections(
                         source_root, target_root, source_spec, admission
@@ -5369,6 +5597,12 @@ def migrate_sql006(args):
             if not all(checks.values()):
                 fail("migration_postcheck_mismatch")
         except BaseException as exc:
+            if isinstance(exc, MigrationDeadlineExceeded):
+                try:
+                    _cleanup_migration_postgres(ownership)
+                except BaseException as cleanup_error:
+                    _mark_migration_failed(target_root, None, cleanup_error)
+                    raise
             _mark_migration_failed(target_root, None, exc)
             raise
 
@@ -5404,7 +5638,11 @@ def _mark_migration_failed(root, expected_sha256, exc):
                 root, current, digest, {current_config_digest, digest}
             )
             return
-        reason = str(exc) if isinstance(exc, LocalError) else "migration_restore_failed"
+        reason = (
+            str(exc)
+            if isinstance(exc, (LocalError, MigrationDeadlineExceeded))
+            else "migration_restore_failed"
+        )
         if re.fullmatch(r"[a-z][a-z0-9_]{0,63}", reason) is None:
             reason = "migration_restore_failed"
         failed = dict(
@@ -6787,6 +7025,12 @@ def _remove_empty_migration_reservation(root, expected_identity):
 
 
 def migrate_restore(args):
+    """Restore a verified backup under one total 30-minute wall-clock budget."""
+    with _migration_wall_deadline(1800):
+        return _migrate_restore_with_deadline(args)
+
+
+def _migrate_restore_with_deadline(args):
     """Restore a verified 0.37 backup into a new, held migration root."""
     from vka_core.migration_binding import build_privacy_manifests, build_source_removals
     from vka_core.migration_receipt import new_receipt, write_receipt
@@ -6824,13 +7068,14 @@ def migrate_restore(args):
     target_config = _migration_target_config(args, manifest)
     target_config["prerequisites"] = artifact_state(target_config)
 
+    ownership = []
     reserved_identity = None
     receipt = None
     receipt_sha256 = None
     try:
         with defer_signals():
-            root.mkdir(mode=0o700)
-            reserved_identity = root.stat()
+            with _migration_root_reservation(root) as reserved_identity:
+                pass
         with locked_roots(source, root):
             _assert_migration_admission_clear(source)
             root_identity, source_config_sha256, source_config, source_spec, source_identity = (
@@ -6886,7 +7131,8 @@ def migrate_restore(args):
                     else hashlib.sha256(b"vka-backup-cleanup-not-required-v1").hexdigest()
                 ),
             )
-            receipt_sha256 = write_receipt(root, receipt, create=True)
+            with defer_signals():
+                receipt_sha256 = write_receipt(root, receipt, create=True)
             try:
                 target_config = create_root(
                     root,
@@ -6894,17 +7140,26 @@ def migrate_restore(args):
                     reserved=True,
                     migration_state_sha256=receipt_sha256,
                 )
+                target_spec = {
+                    "root": str(root), "pgdata": str(root / "pgdata"),
+                    "socket_dir": str(root / "socket"), "pg_bin": target_config["pg_bin"],
+                }
+                target_spec["system_id"] = _read_source_system_id(target_spec)
                 copied_dump = root / "restore-input.dump"
                 _copy_migration_dump(args.dump, copied_dump, inputs["dump_digest"])
-                with database(target_config, verify=False) as target_system_id:
+                with database(
+                    target_config, verify=False,
+                    migration_owner=(ownership, target_spec),
+                ) as target_system_id:
                     receipt = dict(receipt, target_system_id=target_system_id)
-                    receipt_sha256 = _write_migration_receipt_and_config(
-                        root, receipt, receipt_sha256
-                    )
-                    target_config.update(
-                        system_id=target_system_id,
-                        **{MIGRATION_CONFIG_KEY: receipt_sha256},
-                    )
+                    with defer_signals():
+                        receipt_sha256 = _write_migration_receipt_and_config(
+                            root, receipt, receipt_sha256
+                        )
+                        target_config.update(
+                            system_id=target_system_id,
+                            **{MIGRATION_CONFIG_KEY: receipt_sha256},
+                        )
                     env = dict(
                         clean_env(),
                         PGHOST=str(root / "socket"),
@@ -6930,6 +7185,7 @@ def migrate_restore(args):
                         source_spec,
                         source_config["pg_config"],
                         migration_snapshot=True,
+                        migration_owner=ownership,
                     ) as source_conn:
                         _source_preflight_snapshot(source_conn, source_spec["system_id"])
                         instance_id, purge_records = _source_privacy_records(source_conn)
@@ -7051,10 +7307,11 @@ def migrate_restore(args):
                         target_inventory_sha256=comparison_report["target_inventory_hmac_sha256"],
                         comparison_report_sha256=comparison_sha256,
                     )
-                    receipt_sha256 = _write_migration_receipt_and_config(
-                        root, receipt, receipt_sha256
-                    )
-                    target_config[MIGRATION_CONFIG_KEY] = receipt_sha256
+                    with defer_signals():
+                        receipt_sha256 = _write_migration_receipt_and_config(
+                            root, receipt, receipt_sha256
+                        )
+                        target_config[MIGRATION_CONFIG_KEY] = receipt_sha256
                     if not snapshot_matches:
                         fail("migration_pre_restore_snapshot_mismatch")
                     if row_comparison is None or row_comparison["status"] != "match":
@@ -7075,11 +7332,24 @@ def migrate_restore(args):
                     target_config.update(ready=True, restore_hold=True)
                     update_config(root, target_config)
                     receipt = dict(receipt, phase="restored")
-                    receipt_sha256 = _write_migration_receipt_and_config(
-                        root, receipt, receipt_sha256
-                    )
-                    target_config[MIGRATION_CONFIG_KEY] = receipt_sha256
+                    with defer_signals():
+                        receipt_sha256 = _write_migration_receipt_and_config(
+                            root, receipt, receipt_sha256
+                        )
+                        target_config[MIGRATION_CONFIG_KEY] = receipt_sha256
+                # Commit success only after database() has completed its stop.
+                # A pending alarm is delivered while failure bookkeeping still
+                # owns the current receipt SHA; no timer survives into result
+                # construction or the caller's return-value handoff.
+                with defer_signals():
+                    signal.setitimer(signal.ITIMER_REAL, 0)
             except BaseException as exc:
+                if isinstance(exc, MigrationDeadlineExceeded):
+                    try:
+                        _cleanup_migration_postgres(ownership)
+                    except BaseException as cleanup_error:
+                        _mark_migration_failed(root, receipt_sha256, cleanup_error)
+                        raise
                 _mark_migration_failed(root, receipt_sha256, exc)
                 raise
     except BaseException as exc:
@@ -7500,7 +7770,7 @@ def main(argv=None):
             }[args.command](args)
         print(json.dumps(result, ensure_ascii=False), flush=True)
         return 0
-    except LocalError as exc:
+    except (LocalError, MigrationDeadlineExceeded) as exc:
         print(json.dumps({"status": "failed", "code": str(exc)}), file=sys.stderr)
     except (Exception, KeyboardInterrupt):
         # Exceptions may contain DSNs, credentials or input JSON. Keep output static.

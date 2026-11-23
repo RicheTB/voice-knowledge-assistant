@@ -321,6 +321,7 @@ def _manual_reconcile_root(
     register_roles=None,
     startup_failure=False,
     startup_interruption=False,
+    migration_receipt=False,
 ):
     from vka_core import local_run_state
 
@@ -331,7 +332,13 @@ def _manual_reconcile_root(
     (root / "redis").mkdir(mode=0o700)
     (root / "runs").mkdir(mode=0o700)
     run_id = "run-reconcile-1"
-    local.write_new(root / "local.json", {"synthetic": True})
+    local.write_new(
+        root / "local.json",
+        {
+            "synthetic": True,
+            **({local.MIGRATION_CONFIG_KEY: "a" * 64} if migration_receipt else {}),
+        },
+    )
     endpoint_context = local._service_endpoint_context(
         root, run_id, {"system_id": "12345", "api_port": 39123}, review_only
     )
@@ -703,8 +710,9 @@ def test_run_reconcile_replays_durable_receipt_after_manifest_write_interruption
 
 
 @pytest.mark.parametrize("review_only", [True, False])
+@pytest.mark.parametrize("legacy_receipt", [True, False])
 def test_run_reconcile_replays_held_gate_never_launched_receipt_after_interruption(
-    tmp_path, monkeypatch, review_only
+    tmp_path, monkeypatch, review_only, legacy_receipt
 ):
     from types import SimpleNamespace
 
@@ -736,16 +744,88 @@ def test_run_reconcile_replays_held_gate_never_launched_receipt_after_interrupti
     assert local_run_state.read_run(root, run_id)[1] == digest
     receipt = json.loads(args.output.read_text())
     assert receipt["run_state_before"] == "manual_recovery_required"
+    assert receipt["scan"]["processes"]["postgres"] == {
+        "pid": None,
+        "status": "launch_unverified",
+    }
     assert all(
-        process["status"] == "never_launched"
-        for process in receipt["scan"]["processes"].values()
-        if process["pid"] is None and process["status"] != "disabled_review_only"
+        receipt["scan"]["processes"][role] == {"pid": None, "status": "never_launched"}
+        for role in ("redis", "api")
     )
+    if not review_only:
+        assert all(
+            receipt["scan"]["processes"][role] == {"pid": None, "status": "never_launched"}
+            for role in ("imports", "sources")
+        )
 
+    if legacy_receipt:
+        # Reconstruct the prior HEAD's on-disk representation, including the
+        # successor manifest digest. Its PostgreSQL status was never_launched.
+        receipt["scan"]["processes"]["postgres"]["status"] = "never_launched"
+        scan_sha = hashlib.sha256(json.dumps(
+            receipt["scan"], sort_keys=True, ensure_ascii=False, separators=(",", ":")
+        ).encode()).hexdigest()
+        receipt["scan_sha256"] = scan_sha
+        old_manifest, _ = local_run_state.read_run(root, run_id)
+        evidence = {key: True for key in local_run_state._RECOVERY_FLAGS}
+        evidence.update(
+            scan_run_id=run_id, scan_manifest_sha256=digest,
+            unregistered_child_scan_sha256=scan_sha,
+        )
+        successor = local_run_state.transition_manifest(
+            old_manifest, "reconciled_failed", confirm_run_id=run_id,
+            evidence=evidence, expected_sha256=digest,
+        )
+        receipt["reconciled_manifest_sha256"] = hashlib.sha256(
+            json.dumps(
+                successor, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+            ).encode()
+        ).hexdigest()
+        args.output.write_bytes(local._private_json_bytes(receipt))
     monkeypatch.setattr(local_run_state, "reconcile_run", original)
     result = local.run_reconcile(args)
     assert result["status"] == "reconciled_failed"
-    assert local_run_state.read_run(root, run_id)[0]["state"] == "reconciled_failed"
+    reconciled_manifest, reconciled_sha = local_run_state.read_run(root, run_id)
+    assert reconciled_manifest["state"] == "reconciled_failed"
+
+    def report_stale_endpoint(*_args, **_kwargs):
+        raise local.LocalError("api_port_busy_after_stop")
+
+    monkeypatch.setattr(local, "_service_run_exit_evidence", report_stale_endpoint)
+    with pytest.raises(local.LocalError, match="run_restart_blocked"):
+        local._assert_prior_service_runs_clean(root, {"api_port": 39123})
+    block, _ = local_run_state.read_recovery_block(root, run_id)
+    assert block["state"] == "blocked"
+
+    block_receipt_path = run_dir / "reconcile-receipt-block-1.json"
+    block_args = SimpleNamespace(
+        root=root,
+        run_id=run_id,
+        expected_manifest_sha256=reconciled_sha,
+        confirm_run_id=run_id,
+        output=block_receipt_path,
+    )
+    monkeypatch.setattr(
+        local_run_state,
+        "reconcile_run",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            local_run_state.RunStateError("simulated block-clear interruption")
+        ),
+    )
+    with pytest.raises(local.LocalError, match="run_reconcile_state_write_failed"):
+        local.run_reconcile(block_args)
+    assert local_run_state.read_recovery_block(root, run_id)[0]["state"] == "blocked"
+    assert json.loads(block_receipt_path.read_text())["run_state_before"] == "reconciled_failed"
+
+    monkeypatch.setattr(local_run_state, "reconcile_run", original)
+    retry = local.run_reconcile(block_args)
+    assert retry["status"] == "recovery_block_cleared"
+    block_receipt = json.loads(block_receipt_path.read_text())
+    assert block_receipt["scan"]["processes"]["postgres"] == {
+        "pid": None,
+        "status": "never_launched" if legacy_receipt else "launch_unverified",
+    }
+    assert local_run_state.read_recovery_block(root, run_id)[0]["state"] == "cleared"
 
 
 def test_run_reconcile_retry_syncs_receipt_directory_after_fsync_failure(tmp_path, monkeypatch):
@@ -849,7 +929,7 @@ def test_run_reconcile_accepts_unregistered_workers_only_behind_held_gate(
     )
 
 
-def test_run_reconcile_recovers_failed_startup_with_proven_never_launched_roles(
+def test_run_reconcile_recovers_failed_startup_with_unverified_postgres_launch(
     tmp_path, monkeypatch
 ):
     from types import SimpleNamespace
@@ -877,15 +957,19 @@ def test_run_reconcile_recovers_failed_startup_with_proven_never_launched_roles(
     receipt = json.loads(args.output.read_text())
     assert result["status"] == "recovery_block_cleared"
     assert manifest["state"] == "failed"
+    assert receipt["scan"]["processes"]["postgres"] == {
+        "pid": None,
+        "status": "launch_unverified",
+    }
     assert all(
-        receipt["scan"]["processes"][role]["status"] == "never_launched"
-        for role in ("postgres", "redis", "api")
+        receipt["scan"]["processes"][role] == {"pid": None, "status": "never_launched"}
+        for role in ("redis", "api")
     )
     assert block["state"] == "cleared"
 
 
 @pytest.mark.parametrize("review_only", [True, False])
-def test_run_reconcile_recovers_orphaned_startup_with_proven_never_launched_roles(
+def test_run_reconcile_recovers_orphaned_startup_with_unverified_postgres_launch(
     tmp_path, monkeypatch, review_only
 ):
     from types import SimpleNamespace
@@ -912,9 +996,15 @@ def test_run_reconcile_recovers_orphaned_startup_with_proven_never_launched_role
     assert result["status"] == "reconciled_failed"
     assert manifest["state"] == "reconciled_failed"
     expected_roles = ("postgres", "redis", "api") if review_only else local_run_state.ROLES
+    assert receipt["scan"]["processes"]["postgres"] == {
+        "pid": None,
+        "status": "launch_unverified",
+    }
     assert all(
-        receipt["scan"]["processes"][role]["status"] == "never_launched"
+        receipt["scan"]["processes"][role]
+        == {"pid": None, "status": "never_launched"}
         for role in expected_roles
+        if role != "postgres"
     )
 
 
@@ -1025,6 +1115,126 @@ def test_run_reconcile_binds_postgres_and_api_to_persisted_endpoint_context(
             )
         )
     assert local_run_state.read_run(root, run_id)[1] == digest
+
+
+def test_run_reconcile_rejects_postgres_system_id_mismatch(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    root, run_id, digest = _manual_reconcile_root(tmp_path)
+    _patch_reconcile_os_probes(monkeypatch)
+    monkeypatch.setattr(
+        local,
+        "config",
+        lambda selected: {
+            "root": str(selected),
+            "api_port": 39123,
+            "system_id": "54321",
+        },
+    )
+    with pytest.raises(local.LocalError, match="run_reconcile_endpoint_context_mismatch"):
+        local.run_reconcile(
+            SimpleNamespace(
+                root=root,
+                run_id=run_id,
+                expected_manifest_sha256=digest,
+                confirm_run_id=run_id,
+                output=root / "runs" / run_id / "reconcile-receipt.json",
+            )
+        )
+
+
+def test_run_reconcile_accepts_activated_root_config_sha_change(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from vka_core import local_run_state
+
+    root, run_id, digest = _manual_reconcile_root(tmp_path, migration_receipt=True)
+    config_path = root / "local.json"
+    updated_config = {"synthetic": True, local.MIGRATION_CONFIG_KEY: "f" * 64}
+    config_path.write_bytes(local._private_json_bytes(updated_config))
+    config_path.chmod(0o600)
+    _patch_reconcile_os_probes(monkeypatch)
+    monkeypatch.setattr(local, "config", lambda selected: {
+        "root": str(selected), "api_port": 39123, "system_id": "12345",
+        local.MIGRATION_CONFIG_KEY: "f" * 64,
+    })
+
+    result = local.run_reconcile(
+        SimpleNamespace(
+            root=root,
+            run_id=run_id,
+            expected_manifest_sha256=digest,
+            confirm_run_id=run_id,
+            output=root / "runs" / run_id / "reconcile-receipt.json",
+        )
+    )
+
+    assert result["status"] == "reconciled_failed"
+    receipt = json.loads((root / "runs" / run_id / "reconcile-receipt.json").read_text())
+    assert receipt["endpoint_context_sha256"] == local_run_state.read_run(root, run_id)[0][
+        "endpoint_context_sha256"
+    ]
+    assert local_run_state.read_run(root, run_id)[0]["state"] == "reconciled_failed"
+
+
+def test_migration_wall_deadline_installs_one_total_timer():
+    import time
+
+    with pytest.raises(local.MigrationDeadlineExceeded, match="migration_deadline_exceeded"):
+        with local._migration_wall_deadline(1):
+            time.sleep(0.6)
+            time.sleep(0.6)
+
+
+@pytest.mark.parametrize("migration_root", [False, True])
+def test_endpoint_config_drift_cannot_change_pg_binary(tmp_path, monkeypatch, migration_root):
+    from types import SimpleNamespace
+
+    root, run_id, digest = _manual_reconcile_root(
+        tmp_path, migration_receipt=migration_root
+    )
+    _patch_reconcile_os_probes(monkeypatch)
+    path = root / "local.json"
+    changed = json.loads(path.read_text())
+    changed["pg_bin"] = "/different-postgres"
+    path.write_bytes(local._private_json_bytes(changed))
+    current = {"root": str(root), "api_port": 39123, "system_id": "12345", **changed}
+    monkeypatch.setattr(local, "config", lambda _root: current)
+    monkeypatch.setattr(local, "binary", lambda *_args: pytest.fail("must reject before probe"))
+    with pytest.raises(local.LocalError, match="run_reconcile_endpoint_context_mismatch"):
+        local.run_reconcile(SimpleNamespace(
+            root=root, run_id=run_id, expected_manifest_sha256=digest,
+            confirm_run_id=run_id, output=root / "runs" / run_id / "reconcile-receipt.json",
+        ))
+    from vka_core import local_run_state
+
+    manifest, _ = local_run_state.read_run(root, run_id)
+    with pytest.raises(local.LocalError, match="run_endpoint_context_mismatch"):
+        local._prior_run_endpoint_config(root, run_id, current, manifest)
+
+
+def test_migration_deadline_after_root_reservation_removes_owned_empty_root(
+    tmp_path, monkeypatch
+):
+    root = tmp_path / "reserved-target"
+
+    def signal_pending_alarm(how, _mask):
+        if how == local.signal.SIG_BLOCK:
+            return set()
+        raise local.LocalError("migration_deadline_exceeded")
+
+    monkeypatch.setattr(local.signal, "pthread_sigmask", signal_pending_alarm)
+    reserved_identity = None
+    with pytest.raises(local.LocalError, match="migration_deadline_exceeded"):
+        try:
+            with local._migration_root_reservation(root) as reserved_identity:
+                pass
+        except local.LocalError:
+            local._remove_empty_migration_reservation(root, reserved_identity)
+            raise
+
+    assert reserved_identity is not None
+    assert not root.exists()
 
 
 def test_run_reconcile_rejects_replaced_context_even_when_current_config_matches(
@@ -2350,7 +2560,8 @@ def test_recovery_guard_blocks_business_writes_before_app(method, path, allowed)
     assert bool(calls) is allowed
 
 
-def test_partial_start_error_reaps_owned_pidfile_before_releasing_stack(root, monkeypatch):
+@pytest.mark.parametrize("fault", ["command_failed", "deadline_before_pidfile"])
+def test_partial_start_error_reaps_owned_pidfile_before_releasing_stack(root, monkeypatch, fault):
     """Regression for the start-before-flag window; deterministic fault, not an OS signal test."""
     (root / "pgdata").mkdir(mode=0o700)
     (root / "socket").mkdir(mode=0o700)
@@ -2388,15 +2599,25 @@ def test_partial_start_error_reaps_owned_pidfile_before_releasing_stack(root, mo
     def pg(config, *args):
         commands.append(args[-1])
         if args[-1] == "start":
+            if fault == "deadline_before_pidfile":
+                # pg_ctl has forked, but its postmaster has not written a PID
+                # file and the database context has not registered ownership.
+                handler = local.signal.getsignal(local.signal.SIGALRM)
+                handler(local.signal.SIGALRM, None)
             (root / "pgdata/postmaster.pid").write_text("synthetic owned startup marker")
-            raise local.LocalError("owned_command_failed")
+            if fault == "command_failed":
+                raise local.LocalError("owned_command_failed")
+            return
         assert args[-1] == "stop"
         (root / "pgdata/postmaster.pid").unlink()
 
     monkeypatch.setattr(local, "pg", pg)
-    with pytest.raises(local.LocalError, match="owned_command_failed"):
-        with local.database(c):
-            pytest.fail("partially failed start was accepted")
+    exception = (local.LocalError if fault == "command_failed" else local.MigrationDeadlineExceeded)
+    reason = "owned_command_failed" if fault == "command_failed" else "migration_deadline_exceeded"
+    with local._migration_wall_deadline(30):
+        with pytest.raises(exception, match=reason):
+            with local.database(c):
+                pytest.fail("partially failed start was accepted")
     assert commands == ["start", "stop"]
     assert not (root / "pgdata/postmaster.pid").exists()
 
@@ -2406,7 +2627,7 @@ def test_cancellation_delivery_waits_until_owned_lifecycle_section_finishes(monk
     import signal
 
     observed, handlers = [], {}
-    for value in (signal.SIGINT, signal.SIGTERM):
+    for value in (signal.SIGINT, signal.SIGTERM, signal.SIGALRM):
         handlers[value] = lambda signum, frame: observed.append(signum)
 
     def install(signum, callback):

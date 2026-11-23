@@ -284,17 +284,9 @@ def test_inspect_source_refuses_output_inside_source_root(tmp_path):
     ["python -I -B -m vka_api.main", "python -I -B -m vka_worker.main --sources"],
 )
 def test_source_runtime_probe_rejects_live_api_or_worker(monkeypatch, tmp_path, command):
-    class ProbeSocket:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-        def bind(self, address):
-            pass
-
-    monkeypatch.setattr(local.socket, "socket", ProbeSocket)
+    # This case tests the process census; TCP listener semantics have their
+    # own real-socket tests and must not be coupled to an incomplete socket fake.
+    monkeypatch.setattr(local, "_bind_local_tcp_port", lambda _address: None)
     monkeypatch.setattr(local, "_source_socket_clean", lambda spec: None)
     monkeypatch.setattr(
         local.subprocess,
@@ -310,17 +302,9 @@ def test_source_runtime_probe_rejects_live_api_or_worker(monkeypatch, tmp_path, 
 
 
 def test_source_runtime_probe_refuses_unparseable_owned_process_list(monkeypatch, tmp_path):
-    class ProbeSocket:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-        def bind(self, address):
-            pass
-
-    monkeypatch.setattr(local.socket, "socket", ProbeSocket)
+    # This case tests the process census; TCP listener semantics have their
+    # own real-socket tests and must not be coupled to an incomplete socket fake.
+    monkeypatch.setattr(local, "_bind_local_tcp_port", lambda _address: None)
     monkeypatch.setattr(local, "_source_socket_clean", lambda spec: None)
     malformed = f"{os.getuid()} python -m vka_api.main -c 'unterminated quote\n"
     monkeypatch.setattr(
@@ -345,17 +329,9 @@ def test_source_runtime_probe_refuses_unparseable_owned_process_list(monkeypatch
 def test_source_runtime_probe_ignores_unrelated_unparseable_process(
     monkeypatch, tmp_path, command
 ):
-    class ProbeSocket:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-        def bind(self, address):
-            pass
-
-    monkeypatch.setattr(local.socket, "socket", ProbeSocket)
+    # This case tests the process census; TCP listener semantics have their
+    # own real-socket tests and must not be coupled to an incomplete socket fake.
+    monkeypatch.setattr(local, "_bind_local_tcp_port", lambda _address: None)
     monkeypatch.setattr(local, "_source_socket_clean", lambda spec: None)
     unrelated = f"{os.getuid()} {command}\n"
     monkeypatch.setattr(
@@ -370,17 +346,9 @@ def test_source_runtime_probe_ignores_unrelated_unparseable_process(
 
 
 def test_source_runtime_probe_ignores_service_text_after_script_arguments(monkeypatch, tmp_path):
-    class ProbeSocket:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-        def bind(self, address):
-            pass
-
-    monkeypatch.setattr(local.socket, "socket", ProbeSocket)
+    # This case tests the process census; TCP listener semantics have their
+    # own real-socket tests and must not be coupled to an incomplete socket fake.
+    monkeypatch.setattr(local, "_bind_local_tcp_port", lambda _address: None)
     monkeypatch.setattr(local, "_source_socket_clean", lambda spec: None)
     command = "python worker.py -- -m vka_api.main"
     monkeypatch.setattr(

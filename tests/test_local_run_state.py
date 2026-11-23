@@ -153,6 +153,168 @@ def test_create_uses_private_files_and_records_root_identity(root):
         rs.create_run(root, RUN_ID)
 
 
+def test_create_publishes_only_a_complete_run_directory(root, monkeypatch):
+    endpoint = {"format": 1, "run_id": RUN_ID, "api_port": 54321}
+    original_rename = rs.os.rename
+    published = []
+
+    def inspect_then_rename(source, destination, *, src_dir_fd, dst_dir_fd):
+        assert source.startswith(".pending-run-")
+        assert destination == RUN_ID
+        staging = root / "runs" / source
+        assert set(os.listdir(staging)) == {"service-endpoints.json", "service-run.json"}
+        staged_manifest = json.loads((staging / "service-run.json").read_text())
+        assert staged_manifest["run_id"] == RUN_ID
+        assert staged_manifest["endpoint_context_sha256"] == hashlib.sha256(
+            (staging / "service-endpoints.json").read_bytes()
+        ).hexdigest()
+        assert not (root / "runs" / RUN_ID).exists()
+        published.append(source)
+        return original_rename(
+            source,
+            destination,
+            src_dir_fd=src_dir_fd,
+            dst_dir_fd=dst_dir_fd,
+        )
+
+    monkeypatch.setattr(rs.os, "rename", inspect_then_rename)
+    digest = rs.create_run(root, RUN_ID, endpoint_context=endpoint)
+
+    assert len(published) == 1
+    assert rs.read_run(root, RUN_ID)[1] == digest
+    assert not list((root / "runs").glob(".pending-run-*"))
+
+
+def test_create_cleans_staging_directory_when_manifest_write_is_interrupted(root, monkeypatch):
+    endpoint = {"format": 1, "run_id": RUN_ID, "api_port": 54321}
+
+    def interrupt_manifest_write(*_args, **_kwargs):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(rs, "_write_file", interrupt_manifest_write)
+    with pytest.raises(KeyboardInterrupt):
+        rs.create_run(root, RUN_ID, endpoint_context=endpoint)
+
+    assert not (root / "runs" / RUN_ID).exists()
+    assert not list((root / "runs").glob(".pending-run-*"))
+
+
+def test_invalid_pending_directory_closes_open_descriptor(root, monkeypatch):
+    runs = root / "runs"
+    runs.mkdir(mode=0o700)
+    name = ".pending-run-" + "a" * 32
+    (runs / name).mkdir(mode=0o755)
+    os.chmod(runs / name, 0o755)
+    opened = []
+    original = rs.os.open
+
+    def track(*args, **kwargs):
+        fd = original(*args, **kwargs)
+        if args[0] == name:
+            opened.append(fd)
+        return fd
+
+    runs_fd = os.open(runs, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        monkeypatch.setattr(rs.os, "open", track)
+        with pytest.raises(rs.RunStateError):
+            rs._pending_run_dir(runs_fd, name)
+        assert len(opened) == 1
+        with pytest.raises(OSError):
+            os.fstat(opened[0])
+    finally:
+        os.close(runs_fd)
+
+
+def test_create_removes_private_unpublished_staging_directory_after_crash(root):
+    runs = root / "runs"
+    runs.mkdir(mode=0o700)
+    staging = runs / (".pending-run-" + "a" * 32)
+    staging.mkdir(mode=0o700)
+    partial = staging / "service-run.json"
+    partial.write_bytes(b'{"format":2')
+    partial.chmod(0o600)
+
+    rs.create_run(root, NEXT_ID)
+
+    assert not staging.exists()
+    assert rs.read_run(root, NEXT_ID)[0]["state"] == "prepared"
+
+
+def test_create_cleans_staging_hardlink_left_by_interrupted_publish(root):
+    runs = root / "runs"
+    runs.mkdir(mode=0o700)
+    staging = runs / (".pending-run-" + "c" * 32)
+    staging.mkdir(mode=0o700)
+    temporary = staging / (".state-" + "d" * 32)
+    temporary.write_bytes(b'{"format":2')
+    temporary.chmod(0o600)
+    os.link(temporary, staging / "service-run.json")
+    assert temporary.stat().st_nlink == 2
+
+    rs.create_run(root, NEXT_ID)
+
+    assert not staging.exists()
+    assert rs.read_run(root, NEXT_ID)[0]["state"] == "prepared"
+
+
+def test_create_preserves_staging_hardlink_with_an_external_name(root):
+    runs = root / "runs"
+    runs.mkdir(mode=0o700)
+    staging = runs / (".pending-run-" + "e" * 32)
+    staging.mkdir(mode=0o700)
+    temporary = staging / (".state-" + "f" * 32)
+    temporary.write_bytes(b'{"format":2')
+    temporary.chmod(0o600)
+    os.link(temporary, staging / "service-run.json")
+    outside = root / "outside-link"
+    os.link(temporary, outside)
+
+    with pytest.raises(rs.RunRecoveryRequired, match="run_staging_contents_invalid"):
+        rs.create_run(root, NEXT_ID)
+
+    assert staging.exists()
+    assert outside.exists()
+    assert temporary.stat().st_nlink == 3
+    assert not (runs / NEXT_ID).exists()
+
+
+def test_create_keeps_run_published_if_interrupted_after_atomic_rename(root, monkeypatch):
+    original_rename = rs.os.rename
+
+    def rename_then_interrupt(source, destination, *, src_dir_fd, dst_dir_fd):
+        original_rename(
+            source,
+            destination,
+            src_dir_fd=src_dir_fd,
+            dst_dir_fd=dst_dir_fd,
+        )
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(rs.os, "rename", rename_then_interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        rs.create_run(root, RUN_ID)
+
+    assert rs.read_run(root, RUN_ID)[0]["state"] == "prepared"
+    assert not list((root / "runs").glob(".pending-run-*"))
+
+
+def test_create_refuses_unknown_content_in_unpublished_staging_directory(root):
+    runs = root / "runs"
+    runs.mkdir(mode=0o700)
+    staging = runs / (".pending-run-" + "b" * 32)
+    staging.mkdir(mode=0o700)
+    unknown = staging / "operator-data"
+    unknown.write_text("preserve")
+    unknown.chmod(0o600)
+
+    with pytest.raises(rs.RunRecoveryRequired, match="run_staging_contents_invalid"):
+        rs.create_run(root, NEXT_ID)
+
+    assert unknown.read_text() == "preserve"
+    assert not (runs / NEXT_ID).exists()
+
+
 def test_create_publishes_bound_endpoint_context_before_run_manifest(root):
     endpoint = {"format": 1, "run_id": RUN_ID, "api_port": 54321}
     digest = rs.create_run(root, RUN_ID, endpoint_context=endpoint)
@@ -209,7 +371,8 @@ def test_create_syncs_each_parent_before_publishing_child(root, monkeypatch):
     root_sync = synced_dirs.index(root_inode)
     runs_syncs = [i for i, inode in enumerate(synced_dirs) if inode == runs_inode]
     run_sync = synced_dirs.index(run_inode)
-    assert root_sync < runs_syncs[0] < runs_syncs[-1] < run_sync
+    assert len(runs_syncs) == 3
+    assert root_sync < runs_syncs[0] < runs_syncs[1] < run_sync < runs_syncs[-1]
 
 
 def test_normal_lifecycle_keeps_one_way_start_gate_and_shutdown_order(root):
