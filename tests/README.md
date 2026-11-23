@@ -53,3 +53,6 @@ DEV042 v0.65（2026-11-23）：`_restore_migration_postmaster_opts`在已验证�
 DEV042 v0.66（2026-11-23）：新增`test_migration_opts_write_failure_remains_recoverable`两种注入，分别模拟临时选项写入在原子替换前失败、替换后目录fsync报错；验证finally清理均能从精确runtime/temporary `postmaster.opts`行恢复至5432。7项相关离线测试通过。PG17.11 `spaces`真实迁移用例在cleanup后source与含空格target均执行`pg_ctl restart`并确认5432：1 passed/23 deselected/10.73s。完整24项矩阵未重跑；Halley第二轮返修复审待回。详见`docs/tasks/DEV-042.md`。
 
 DEV042 v0.67（2026-11-23）：Halley只读文档一致性复核P0–P3=0，确认`DEV-042.md`、`OVERNIGHT-MVP.md`、本README和`CHANGELOG.md`已统一记录v0.66、7项离线定向与1项PG17.11 `spaces`回归，且未声称重跑完整24项矩阵。此轮只复核文档，没有代码修改或测试执行；Linux真机和DEV042/MVP整体验收仍开放。
+
+
+DEV042 v0.68（2026-11-23）：`test_serve_sigkill_at_worker_held_gate_registration_reconciles`覆盖sources Worker manifest登记前、登记后但startup gate仍held时的真实`serve()` launcher中断。macOS定向2 passed/130 deselected/5.92s；Ruff与`git diff --check`通过。Mill对最终测试blob只读复核P0–P3=0，未运行测试。测试使用合成子进程；Linux真机、DEV042整票和MVP仍未验收。

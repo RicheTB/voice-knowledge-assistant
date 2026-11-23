@@ -1284,6 +1284,815 @@ def test_run_reconcile_recovers_orphaned_startup_with_unverified_postgres_launch
     )
 
 
+def _serve_until_sources_registration(root_path, window, run_id):
+    from contextlib import contextmanager, nullcontext
+
+    root = Path(root_path)
+    config = local.read_json(root / "local.json")
+    local.config = lambda _root: config
+    local.validate_inputs = lambda _config: None
+    local.artifact_state = lambda _config: config["prerequisites"]
+    local.settings_env = lambda *_args: (local.clean_env(), "synthetic")
+    local.connect = lambda _root: nullcontext(object())
+    local.verify_migrations = lambda _conn: None
+    local.uuid4 = lambda: SimpleNamespace(hex=run_id)
+
+    @contextmanager
+    def database(_config, *, on_started, on_stopping, on_stopped):
+        # Use the launcher PID as the synthetic DB dependency. Its real OS
+        # identity disappears with the launcher, without running a postmaster.
+        on_started(os.getpid())
+        yield
+
+    local.database = database
+    from vka_core import local_service_process
+
+    gated_start = local_service_process.GatedService.start
+
+    def start(command, *, env, cwd, log_fd, run_id, role):
+        if role in ("redis", "api", "sources"):
+            command = [
+                sys.executable,
+                "-I",
+                "-c",
+                "from pathlib import Path; import sys,time; "
+                "Path(sys.argv[1]).touch(); time.sleep(30)",
+                str(root / f"{role}-started"),
+                f"--vka-local-run-id={run_id}",
+                f"--vka-local-role={role}-target",
+            ]
+        service = gated_start(
+            command,
+            env=env,
+            cwd=cwd,
+            log_fd=log_fd,
+            run_id=run_id,
+            role=role,
+        )
+        descriptor = os.open(
+            root / "gated-identities.jsonl",
+            os.O_WRONLY | os.O_CREAT | os.O_APPEND,
+            0o600,
+        )
+        try:
+            os.write(
+                descriptor,
+                (json.dumps({"role": role, "identity": service.identity}) + "\n").encode(),
+            )
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+        return service
+
+    local_service_process.GatedService.start = staticmethod(start)
+    update = local._RunJournal.update
+
+    def checkpoint(journal, state, **changes):
+        if state != "registered" or changes.get("role") != "sources":
+            return update(journal, state, **changes)
+        if window == "after-registration":
+            update(journal, state, **changes)
+        # serve() has returned from the real GatedService.start() here.
+        identity = changes["identity"]
+        print(json.dumps({"run_id": journal.run_id, "identity": identity}), flush=True)
+        sys.stdin.buffer.read(1)
+        raise AssertionError("launcher was not killed at the held registration gate")
+
+    local._RunJournal.update = checkpoint
+    local.serve(SimpleNamespace(root=root, review_only=False))
+
+
+def _enable_isolated_linux_subreaper():
+    if not sys.platform.startswith("linux"):
+        return
+    if not hasattr(os, "pidfd_open"):
+        pytest.skip("Linux handshake ownership test requires pidfd support")
+
+    import ctypes
+
+    # The test runs in its own helper process, so it adopts only processes
+    # created by this scenario and cannot change pytest's process tree.
+    libc = ctypes.CDLL(None, use_errno=True)
+    assert libc.prctl(36, 1, 0, 0, 0) == 0  # PR_SET_CHILD_SUBREAPER
+
+
+def _reap_isolated_linux_children(*, timeout=10):
+    import time
+
+    if not sys.platform.startswith("linux"):
+        return
+
+    children_file = Path(f"/proc/{os.getpid()}/task/{os.getpid()}/children")
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            child_pids = [
+                int(value)
+                for value in children_file.read_text().split()
+            ]
+        except (OSError, ValueError) as exc:
+            raise AssertionError("cannot enumerate isolated test children") from exc
+        if not child_pids:
+            return
+        for pid in child_pids:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        for pid in child_pids:
+            try:
+                os.waitpid(pid, os.WNOHANG)
+            except ChildProcessError:
+                pass
+            except InterruptedError:
+                pass
+        if time.monotonic() >= deadline:
+            raise AssertionError(f"isolated test children remain: {child_pids}")
+        time.sleep(0.01)
+
+
+def _assert_no_isolated_linux_children():
+    if not sys.platform.startswith("linux"):
+        return
+    children_file = Path(f"/proc/{os.getpid()}/task/{os.getpid()}/children")
+    try:
+        child_pids = children_file.read_text().split()
+    except OSError as exc:
+        raise AssertionError("cannot verify isolated test children") from exc
+    assert not child_pids, f"unexpected isolated test children remain: {child_pids}"
+
+
+def _read_line_before_deadline(stream, *, timeout):
+    import select
+    import time
+
+    deadline = time.monotonic() + timeout
+    value = bytearray()
+    while not value.endswith(b"\n"):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise AssertionError("launcher checkpoint read timed out")
+        ready, _, _ = select.select([stream], [], [], remaining)
+        if not ready:
+            raise AssertionError("launcher checkpoint read timed out")
+        byte = os.read(stream.fileno(), 1)
+        if not byte:
+            raise AssertionError("launcher exited before checkpoint line completed")
+        value.extend(byte)
+        if len(value) > 8192:
+            raise AssertionError("launcher checkpoint line exceeded limit")
+    return bytes(value)
+
+
+def _valid_test_process_identity(record, *, supervisor=False):
+    role = record.get("role") if type(record) is dict else None
+    return (
+        type(record) is dict
+        and (role in {"redis", "api", "sources"} if supervisor else role is None)
+        and type(record.get("pid")) is int
+        and record["pid"] > 0
+        and record["pid"] <= 2**31 - 1
+        and type(record.get("pgid")) is int
+        and record["pgid"] > 0
+        and record["pgid"] <= 2**31 - 1
+        and type(record.get("os_start_ns")) is int
+        and record["os_start_ns"] >= 0
+        and type(record.get("exe_path")) is str
+        and bool(record["exe_path"])
+        and type(record.get("exe_sha256")) is str
+        and len(record["exe_sha256"]) == 64
+        and all(char in "0123456789abcdef" for char in record["exe_sha256"])
+        and type(record.get("argv_sha256")) is str
+        and len(record["argv_sha256"]) == 64
+        and all(char in "0123456789abcdef" for char in record["argv_sha256"])
+    )
+
+
+def _cleanup_gated_supervisors(root, run_id, identities):
+    import time
+
+    from vka_core import local_process_probe
+
+    run_dir = root / "runs" / run_id
+    identity_records = list(identities)
+    identity_log = root / "gated-identities.jsonl"
+    launcher_identity_file = root / "launcher-identity.json"
+    identity_log_error = None
+    try:
+        for line in identity_log.read_text().splitlines():
+            try:
+                envelope = json.loads(line)
+                record = envelope["identity"]
+                role = envelope["role"]
+                if role not in {"redis", "api", "sources"}:
+                    raise ValueError("supervisor role is invalid")
+                record = {**record, "role": role}
+                if not _valid_test_process_identity(record, supervisor=True):
+                    raise ValueError("identity record is incomplete")
+                identity_records.append(record)
+            except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+                identity_log_error = exc
+    except FileNotFoundError:
+        pass
+    except (OSError, UnicodeError) as exc:
+        identity_log_error = exc
+    launcher_records = []
+    try:
+        launcher_record = json.loads(launcher_identity_file.read_text())
+        if not _valid_test_process_identity(launcher_record):
+            raise ValueError("launcher identity record is incomplete")
+        launcher_records.append(launcher_record)
+    except FileNotFoundError:
+        pass
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        identity_log_error = exc
+    pids = {
+        record["pid"]
+        for record in identity_records
+        if _valid_test_process_identity(record, supervisor=True)
+    }
+    census_error = None
+    for attempt in range(3):
+        try:
+            all_candidates = set(
+                local_process_probe.processes_for_run(run_dir, run_id)
+            )
+            if run_dir.exists():
+                in_private_directory = set(
+                    local_process_probe.processes_in_directory(run_dir)
+                )
+            else:
+                in_private_directory = set()
+            candidates = all_candidates.intersection(in_private_directory)
+            marker_candidates = all_candidates.difference(in_private_directory)
+            census_error = None
+            break
+        except (OSError, local_process_probe.ProcessProbeError) as exc:
+            census_error = exc
+            if attempt < 2:
+                time.sleep(0.02)
+    if census_error is not None:
+        candidates = set()
+        marker_candidates = set()
+
+    marker = f"--vka-local-run-id={run_id}"
+    groups_to_wait = {
+        record["pgid"]
+        for record in identity_records
+        if _valid_test_process_identity(record, supervisor=True)
+    }
+    groups_to_kill = set()
+    target_records = []
+    for record in identity_records:
+        if not _valid_test_process_identity(record, supervisor=True):
+            continue
+        try:
+            status = local_process_probe.identity_status(record)
+        except local_process_probe.ProcessProbeError:
+            continue
+        if status != "match" or record["pid"] != record["pgid"]:
+            continue
+        if not run_dir.exists() or record["pid"] not in candidates:
+            continue
+        try:
+            argv = local_process_probe.process_argv(record["pid"])
+            process_group = os.getpgid(record["pid"])
+        except (OSError, local_process_probe.ProcessProbeError):
+            continue
+        if (
+            marker in argv
+            and f"--vka-local-role={record['role']}" in argv
+            and process_group == record["pgid"]
+        ):
+            groups_to_kill.add(record["pgid"])
+    for pid in candidates:
+        try:
+            argv = local_process_probe.process_argv(pid)
+            if marker not in argv:
+                continue
+            target_role = next(
+                (
+                    role
+                    for role in ("redis", "api", "sources")
+                    if f"--vka-local-role={role}-target" in argv
+                ),
+                None,
+            )
+            if target_role is not None:
+                target_identity = local_process_probe.identity(pid)
+                if (
+                    _valid_test_process_identity(target_identity)
+                    and f"--vka-local-role={target_role}-target" in argv
+                ):
+                    target_records.append(target_identity)
+                    pids.add(pid)
+            pgid = os.getpgid(pid)
+            if pgid not in groups_to_kill and pid == pgid:
+                role = next(
+                    (
+                        candidate_role
+                        for candidate_role in ("redis", "api", "sources")
+                        if f"--vka-local-role={candidate_role}" in argv
+                    ),
+                    None,
+                )
+                if role is not None:
+                    discovered = local_process_probe.identity(pid)
+                    discovered["role"] = role
+                    if (
+                        _valid_test_process_identity(discovered, supervisor=True)
+                        and local_process_probe.identity_status(discovered) == "match"
+                        and pid in candidates
+                    ):
+                        groups_to_wait.add(pgid)
+                        groups_to_kill.add(pgid)
+            if pgid in groups_to_kill:
+                pids.add(pid)
+                groups_to_wait.add(pgid)
+        except ProcessLookupError:
+            continue
+        except (OSError, local_process_probe.ProcessProbeError) as exc:
+            identity_log_error = exc
+            continue
+    for pid in marker_candidates:
+        try:
+            argv = local_process_probe.process_argv(pid)
+            if marker not in argv:
+                continue
+            if any(
+                f"--vka-local-role={role}" in argv
+                for role in ("redis", "api", "sources")
+            ):
+                continue
+            observed_identity = local_process_probe.identity(pid)
+            if not _valid_test_process_identity(observed_identity):
+                continue
+            if observed_identity["pid"] == observed_identity["pgid"]:
+                continue
+            launcher_records.append(observed_identity)
+        except ProcessLookupError:
+            continue
+        except (OSError, local_process_probe.ProcessProbeError) as exc:
+            identity_log_error = exc
+            continue
+    launcher_records = list(
+        {
+            (record["pid"], record["os_start_ns"]): record
+            for record in launcher_records
+        }.values()
+    )
+    target_records = list(
+        {
+            (record["pid"], record["os_start_ns"]): record
+            for record in target_records
+        }.values()
+    )
+
+    for record in launcher_records:
+        try:
+            argv = local_process_probe.process_argv(record["pid"])
+            status = local_process_probe.identity_status(record)
+        except local_process_probe.ProcessProbeError:
+            continue
+        if status == "match" and marker in argv and not any(
+            f"--vka-local-role={role}" in argv
+            for role in ("redis", "api", "sources")
+        ):
+            try:
+                os.kill(record["pid"], signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except OSError:
+                pass
+    for record in target_records:
+        try:
+            argv = local_process_probe.process_argv(record["pid"])
+            status = local_process_probe.identity_status(record)
+        except local_process_probe.ProcessProbeError:
+            continue
+        if status == "match" and marker in argv and any(
+            f"--vka-local-role={role}-target" in argv
+            for role in ("redis", "api", "sources")
+        ):
+            try:
+                os.kill(record["pid"], signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except OSError:
+                pass
+    for pgid in groups_to_kill:
+        try:
+            os.killpg(pgid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        except OSError:
+            pass
+
+    deadline = time.monotonic() + 10
+    timed_out_groups = []
+    timed_out_single_process_pids = []
+    while True:
+        if sys.platform.startswith("linux"):
+            for pid in tuple(pids):
+                try:
+                    os.waitpid(pid, os.WNOHANG)
+                except ChildProcessError:
+                    pass
+                except InterruptedError:
+                    pass
+        remaining_groups = []
+        for pgid in groups_to_wait:
+            try:
+                if local_process_probe.process_group_members(pgid) or (
+                    local_process_probe.process_group_exists(pgid)
+                ):
+                    remaining_groups.append(pgid)
+            except local_process_probe.ProcessProbeError:
+                remaining_groups.append(pgid)
+        remaining_single_process_pids = []
+        for record in [*launcher_records, *target_records]:
+            try:
+                if local_process_probe.identity_status(record) == "match":
+                    remaining_single_process_pids.append(record["pid"])
+            except local_process_probe.ProcessProbeError:
+                remaining_single_process_pids.append(record["pid"])
+        if not remaining_groups and not remaining_single_process_pids:
+            break
+        if time.monotonic() >= deadline:
+            timed_out_groups = remaining_groups
+            timed_out_single_process_pids = remaining_single_process_pids
+            break
+        time.sleep(0.01)
+    if timed_out_groups or timed_out_single_process_pids:
+        raise AssertionError(
+            "test-owned processes remain: "
+            f"groups={timed_out_groups}, "
+            f"single_process_pids={timed_out_single_process_pids}"
+        )
+    if census_error is not None:
+        raise AssertionError(
+            "cannot confirm cleanup of gated service processes after known-child reaping"
+        ) from census_error
+    if identity_log_error is not None:
+        raise AssertionError("cannot read all gated supervisor identity receipts") from (
+            identity_log_error
+        )
+
+
+def _assert_gated_process_groups_gone(identities, *, timeout=10):
+    import time
+
+    from vka_core import local_process_probe
+
+    expected_groups = {record["pgid"] for record in identities}
+    deadline = time.monotonic() + timeout
+    while True:
+        remaining = []
+        for pgid in expected_groups:
+            if local_process_probe.process_group_members(pgid) or (
+                local_process_probe.process_group_exists(pgid)
+            ):
+                remaining.append(pgid)
+        if not remaining:
+            return
+        if time.monotonic() >= deadline:
+            raise AssertionError(f"gated service process groups remain: {remaining}")
+        time.sleep(0.01)
+
+
+def _kill_launcher_and_wait_for_gated_supervisors(launcher, identities):
+    import select
+    import time
+    from contextlib import ExitStack
+
+    pids = [record["pid"] for record in identities]
+    deadline = time.monotonic() + 10
+    with ExitStack() as stack:
+        if sys.platform == "darwin":
+            watcher = select.kqueue()
+            stack.callback(watcher.close)
+            events = [
+                select.kevent(
+                    pid,
+                    filter=select.KQ_FILTER_PROC,
+                    flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT,
+                    fflags=select.KQ_NOTE_EXIT,
+                )
+                for pid in pids
+            ]
+            watcher.control(events, 0, 0)
+        else:
+            pidfds = {}
+            for pid in pids:
+                pidfd = os.pidfd_open(pid)
+                pidfds[pid] = pidfd
+                stack.callback(os.close, pidfd)
+
+        if launcher.poll() is None:
+            launcher.kill()
+        assert launcher.wait(timeout=10) == -signal.SIGKILL
+        if sys.platform == "darwin":
+            pending = set(pids)
+            while pending:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise AssertionError(
+                        f"gated supervisors did not exit: {sorted(pending)}"
+                    )
+                observed = watcher.control(None, len(pending), remaining)
+                if not observed:
+                    raise AssertionError(
+                        f"gated supervisors did not exit: {sorted(pending)}"
+                    )
+                pending.difference_update(event.ident for event in observed)
+        else:
+            pending = dict(pidfds)
+            while pending:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise AssertionError(
+                        f"gated supervisors did not exit: {sorted(pending)}"
+                    )
+                ready, _, _ = select.select(list(pending.values()), [], [], remaining)
+                if not ready:
+                    raise AssertionError(
+                        f"gated supervisors did not exit: {sorted(pending)}"
+                    )
+                for pid in [pid for pid, fd in pending.items() if fd in ready]:
+                    waited_pid, _ = os.waitpid(pid, 0)
+                    assert waited_pid == pid
+                    del pending[pid]
+        _assert_gated_process_groups_gone(identities)
+
+
+def _run_serve_handshake_reconcile_scenario(root_path, window, run_id):
+    import subprocess
+
+    _enable_isolated_linux_subreaper()
+
+    root = Path(root_path)
+    from vka_core import local_process_probe, local_run_state
+
+    for directory in ("pgdata", "socket", "redis", "runs"):
+        (root / directory).mkdir(mode=0o700)
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        api_port = probe.getsockname()[1]
+    config = {
+        "root": str(root),
+        "restore_hold": False,
+        "api_port": api_port,
+        "system_id": "12345",
+        "prerequisites": {"synthetic": "fixed"},
+        "redis_bin": str(root / "redis-target"),
+        "pg_bin": str(root),
+        "model_root": str(root / "model"),
+        "assets": str(root / "assets.json"),
+    }
+    local.write_new(root / "local.json", config)
+    for name, script in (
+        ("redis-target", ': > "$0.started"'),
+        ("pg_controldata", "printf '%s\\n' 'Database system identifier: 12345'"),
+        ("pg_ctl", "exit 3"),
+    ):
+        (root / name).write_text(f"#!/bin/sh\n{script}\n")
+        (root / name).chmod(0o700)
+
+    markers = [root / f"{role}-started" for role in ("redis", "api", "sources")]
+    launch_code = (
+        "import runpy, sys; "
+        "runpy.run_path(sys.argv[1])['_serve_until_sources_registration'](*sys.argv[2:5])"
+    )
+    log = root / "launcher.log"
+    identities = []
+    launcher = None
+    try:
+        with log.open("wb") as stderr:
+            with subprocess.Popen(
+                [
+                    sys.executable,
+                    "-I",
+                    "-B",
+                    "-c",
+                    launch_code,
+                    __file__,
+                    str(root),
+                    window,
+                    run_id,
+                    f"--vka-local-run-id={run_id}",
+                ],
+                env=local.clean_env(),
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=stderr,
+            ) as launcher:
+                try:
+                    from vka_core import local_process_probe
+
+                    launcher_identity = local_process_probe.identity(launcher.pid)
+                    descriptor = os.open(
+                        root / "launcher-identity.json",
+                        os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                        0o600,
+                    )
+                    try:
+                        payload = json.dumps(launcher_identity).encode()
+                        written = 0
+                        while written < len(payload):
+                            written += os.write(descriptor, payload[written:])
+                        os.fsync(descriptor)
+                    finally:
+                        os.close(descriptor)
+                    checkpoint = _read_line_before_deadline(launcher.stdout, timeout=15)
+                    reached = json.loads(checkpoint)
+                    assert reached["run_id"] == run_id
+                    identity = reached["identity"]
+                    pid = identity["pid"]
+                    manifest_before_kill, _ = local_run_state.read_run(root, run_id)
+                    assert manifest_before_kill["state"] == "starting"
+                    assert manifest_before_kill["startup_gate"] == "held"
+                    identities = [
+                        {
+                            **manifest_before_kill["processes"][role],
+                            "role": role,
+                        }
+                        for role in ("redis", "api")
+                    ]
+                    identities.append({**identity, "role": "sources"})
+                    assert all(
+                        record["state"] == "registered" for record in identities[:-1]
+                    )
+                    assert len({record["pid"] for record in identities}) == 3
+                    assert all(record["pid"] == record["pgid"] for record in identities)
+                    assert all(
+                        local_process_probe.identity_status(record) == "match"
+                        for record in identities
+                    )
+                    assert not any(marker.exists() for marker in markers)
+                    _kill_launcher_and_wait_for_gated_supervisors(launcher, identities)
+                    _assert_no_isolated_linux_children()
+                except BaseException as failure:
+                    if launcher.poll() is None:
+                        try:
+                            launcher.kill()
+                            launcher.wait(timeout=10)
+                        except BaseException as cleanup_error:
+                            failure.add_note(
+                                f"launcher cleanup also failed: {cleanup_error!r}"
+                            )
+                    raise
+
+        # From here to the final assertion, failure cleanup is the only path
+        # allowed to send signals. A passing scenario must prove the manifest,
+        # marker, and reconciliation evidence before any cleanup can run.
+        assert all(not marker.exists() for marker in markers)
+
+        manifest, crashed_sha = local_run_state.read_run(root, run_id)
+        assert manifest["state"] == "starting"
+        assert manifest["startup_gate"] == "held"
+        assert manifest["processes"]["postgres"]["pid"] == launcher.pid
+        assert manifest["processes"]["api"]["state"] == "registered"
+        assert manifest["processes"]["redis"]["state"] == "registered"
+        worker = manifest["processes"]["sources"]
+        if window == "before-registration":
+            assert (worker["state"], worker["pid"], worker["pgid"]) == (
+                "prepared",
+                None,
+                None,
+            )
+            worker_observation = {"pid": None, "status": "never_launched"}
+        else:
+            assert worker == {**identity, "state": "registered", "exit_code": None}
+            worker_observation = {"pid": pid, "status": "absent"}
+        assert manifest["processes"]["imports"]["state"] == "prepared"
+
+        output = root / "runs" / run_id / "reconcile-receipt.json"
+        args = SimpleNamespace(
+            root=root,
+            run_id=run_id,
+            expected_manifest_sha256=crashed_sha,
+            confirm_run_id=run_id,
+            output=output,
+        )
+        original_config = local.config
+        local.config = lambda _root: config
+        try:
+            with pytest.raises(
+                local.LocalError,
+                match="^run_reconcile_requires_manual_recovery$",
+            ):
+                local.run_reconcile(args)
+            assert not output.exists()
+            assert local_run_state.read_run(root, run_id) == (manifest, crashed_sha)
+
+            with local.locked_stack(root), pytest.raises(
+                local.LocalError,
+                match="^run_restart_blocked$",
+            ):
+                local._assert_prior_service_runs_clean(root, config)
+            manual, manual_sha = local_run_state.read_run(root, run_id)
+            assert manual == {**manifest, "state": "manual_recovery_required"}
+            args.expected_manifest_sha256 = manual_sha
+            assert local.run_reconcile(args)["status"] == "reconciled_failed"
+
+            reconciled, reconciled_sha = local_run_state.read_run(root, run_id)
+            receipt = json.loads(output.read_text())
+            assert reconciled["state"] == "reconciled_failed"
+            assert reconciled["startup_gate"] == "held"
+            assert reconciled["processes"] == manifest["processes"]
+            assert receipt["run_manifest_sha256"] == manual_sha
+            assert receipt["reconciled_manifest_sha256"] == reconciled_sha
+            assert receipt["scan"]["processes"]["sources"] == worker_observation
+            assert receipt["scan"]["unregistered_run_directory_pids"] == []
+            assert all(not marker.exists() for marker in markers)
+        finally:
+            local.config = original_config
+    except BaseException as failure:
+        cleanup_errors = []
+        if launcher is not None and launcher.poll() is None:
+            try:
+                launcher.kill()
+                launcher.wait(timeout=10)
+            except BaseException as exc:
+                cleanup_errors.append(exc)
+        try:
+            _cleanup_gated_supervisors(root, run_id, identities)
+        except BaseException as exc:
+            cleanup_errors.append(exc)
+        try:
+            _reap_isolated_linux_children(timeout=10)
+        except BaseException as exc:
+            cleanup_errors.append(exc)
+        for error in cleanup_errors:
+            failure.add_note(f"scenario cleanup also failed: {error!r}")
+        raise
+
+
+@pytest.mark.parametrize("window", ["before-registration", "after-registration"])
+def test_serve_sigkill_at_worker_held_gate_registration_reconciles(root, window):
+    import subprocess
+    import uuid
+
+    if sys.platform.startswith("linux") and not hasattr(os, "pidfd_open"):
+        pytest.skip("Linux handshake ownership test requires pidfd support")
+    run_id = f"run-handshake-{uuid.uuid4().hex}"
+    helper_code = (
+        "import runpy, signal, sys\n"
+        "def _request_cleanup(signum, frame):\n"
+        "    raise TimeoutError('isolated handshake helper deadline exceeded')\n"
+        "signal.signal(signal.SIGTERM, _request_cleanup)\n"
+        "runpy.run_path(sys.argv[1])['_run_serve_handshake_reconcile_scenario'](*sys.argv[2:])\n"
+    )
+    command = [
+        sys.executable,
+        "-I",
+        "-B",
+        "-c",
+        helper_code,
+        __file__,
+        str(root),
+        window,
+        run_id,
+    ]
+    with subprocess.Popen(
+        command,
+        env=local.clean_env(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    ) as helper:
+        try:
+            stdout, stderr = helper.communicate(timeout=30)
+        except subprocess.TimeoutExpired:
+            try:
+                helper.send_signal(signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                stdout, stderr = helper.communicate(timeout=60)
+            except subprocess.TimeoutExpired:
+                try:
+                    helper.kill()
+                except ProcessLookupError:
+                    pass
+                stdout, stderr = helper.communicate()
+                cleanup_error = None
+                try:
+                    _cleanup_gated_supervisors(Path(root), run_id, [])
+                except BaseException as exc:
+                    cleanup_error = repr(exc)
+                raise AssertionError(
+                    "isolated handshake helper exceeded its cleanup deadline; "
+                    f"parent fallback cleanup error={cleanup_error!r}\n"
+                    f"stdout:\n{stdout}\nstderr:\n{stderr}"
+                ) from None
+    result = SimpleNamespace(returncode=helper.returncode, stdout=stdout, stderr=stderr)
+    assert result.returncode == 0, (
+        f"isolated handshake scenario failed ({result.returncode})\n"
+        f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+    )
+
+
 def test_live_stack_lock_prevents_serve_and_reconcile_manifest_mutations(
     tmp_path, monkeypatch
 ):
