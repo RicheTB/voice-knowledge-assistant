@@ -7,6 +7,7 @@ model download or supplier fallback. Run with the project's installed Python.
 import argparse
 import errno
 import fcntl
+import functools
 import hashlib
 import hmac
 import importlib.util
@@ -527,15 +528,19 @@ def binary(c, name):
     return str(path)
 
 
-def dsn(root):
+def dsn(root, *, port=5432):
     return make_conninfo(
-        host=str(root / "socket"), port=5432, user="vka_local", dbname="postgres", connect_timeout=3
+        host=str(root / "socket"),
+        port=port,
+        user="vka_local",
+        dbname="postgres",
+        connect_timeout=3,
     )
 
 
-def connect(root):
+def connect(root, *, port=5432):
     return psycopg.connect(
-        dsn(root),
+        dsn(root, port=port),
         options="-c timezone=UTC -c statement_timeout=300000 "
         "-c lock_timeout=3000 -c extra_float_digits=3",
     )
@@ -651,12 +656,19 @@ def database(
             if migration_owner is not None:
                 ownership, spec = migration_owner
                 owned_entry = _prepare_migration_postgres(ownership, spec)
-            pg(c, "-l", str(root / "postgres.log"), "-w", "start")
+                spec["runtime_port"] = owned_entry["runtime_port"]
+                _launch_migration_postgres(owned_entry)
+            else:
+                pg(c, "-l", str(root / "postgres.log"), "-w", "start")
             started = True
             if owned_entry is not None:
-                owned_entry["started"] = True
-                _record_migration_postgres(owned_entry)
-        with connect(root) as conn:
+                connection = _wait_migration_postgres(
+                    owned_entry,
+                    lambda: connect(root, port=owned_entry["runtime_port"]),
+                )
+            else:
+                connection = connect(root)
+        with connection as conn:
             actual = str(
                 conn.execute("SELECT system_identifier FROM pg_control_system()").fetchone()[0]
             )
@@ -671,7 +683,7 @@ def database(
     finally:
         if migration_owner is not None:
             if owned_entry is not None:
-                _cleanup_migration_postgres([owned_entry])
+                _cleanup_migration_postgres_interrupt_safe([owned_entry])
         elif not preserve and (
             started or (attempted and (root / "pgdata/postmaster.pid").exists())
         ):
@@ -785,7 +797,7 @@ _MIGRATION_CONNECT_OPTIONS = (
 def _source_connect(spec, *, migration_snapshot=False):
     conninfo = make_conninfo(
         host=spec["socket_dir"],
-        port=5432,
+        port=spec.get("runtime_port", 5432),
         user="vka_local",
         dbname="postgres",
         connect_timeout=3,
@@ -799,11 +811,27 @@ def _source_connect(spec, *, migration_snapshot=False):
     return psycopg.connect(conninfo)
 
 
-def migration_connect(root):
+def _migration_child_wait_scope(function):
+    """Keep SIGCHLD waitable through command-level post-cleanup checks."""
+
+    @functools.wraps(function)
+    def wrapped(*args, **kwargs):
+        from vka_core.local_postgres_process import OwnedPostgres
+
+        OwnedPostgres.retain_child_wait_semantics()
+        try:
+            return function(*args, **kwargs)
+        finally:
+            OwnedPostgres.release_child_wait_semantics()
+
+    return wrapped
+
+
+def migration_connect(root, *, port=5432):
     """Connect to one owned PG root with the canonical read-only snapshot GUCs."""
     conninfo = make_conninfo(
         host=str(Path(root) / "socket"),
-        port=5432,
+        port=port,
         user="vka_local",
         dbname="postgres",
         connect_timeout=3,
@@ -885,12 +913,19 @@ def source_database(
         with defer_signals():
             if migration_owner is not None:
                 owned_entry = _prepare_migration_postgres(migration_owner, spec)
-            _source_command(spec, "-l", str(root / "postgres.log"), "-w", "start")
+                _launch_migration_postgres(owned_entry)
+                conn = _wait_migration_postgres(
+                    owned_entry,
+                    lambda: _source_connect(
+                        {**spec, "runtime_port": owned_entry["runtime_port"]},
+                        migration_snapshot=migration_snapshot,
+                    ),
+                )
+            else:
+                _source_command(spec, "-l", str(root / "postgres.log"), "-w", "start")
             started = True
-            if owned_entry is not None:
-                owned_entry["started"] = True
-                _record_migration_postgres(owned_entry)
-        conn = _source_connect(spec, migration_snapshot=migration_snapshot)
+        if migration_owner is None:
+            conn = _source_connect(spec, migration_snapshot=migration_snapshot)
         try:
             yield conn
             if stop_while_locked:
@@ -899,7 +934,7 @@ def source_database(
                 # final client check but is waiting behind those locks.
                 with defer_signals():
                     if owned_entry is not None:
-                        _cleanup_migration_postgres([owned_entry])
+                        _cleanup_migration_postgres_interrupt_safe([owned_entry])
                     else:
                         _source_command(spec, "-m", "fast", "-w", "stop", timeout=90)
                 stopped_while_locked = True
@@ -910,7 +945,7 @@ def source_database(
     finally:
         if migration_owner is not None:
             if owned_entry is not None:
-                _cleanup_migration_postgres([owned_entry])
+                _cleanup_migration_postgres_interrupt_safe([owned_entry])
         elif started or (attempted and (Path(spec["pgdata"]) / "postmaster.pid").exists()):
             if not stopped_while_locked:
                 with defer_signals():
@@ -4645,10 +4680,10 @@ def _migration_receipt_digest(root):
     return read_receipt(root)[1]
 
 
-def _migration_maintenance_dsn(root):
+def _migration_maintenance_dsn(root, *, port=5432):
     return make_conninfo(
         host=str(Path(root) / "socket"),
-        port=5432,
+        port=port,
         user="vka_local",
         dbname="template1",
         passfile="/dev/null",
@@ -4656,12 +4691,12 @@ def _migration_maintenance_dsn(root):
     )
 
 
-def _set_root_database_admission(root, allow_connections):
+def _set_root_database_admission(root, allow_connections, *, port=5432):
     if type(allow_connections) is not bool:
         fail("migration_database_admission_invalid")
     try:
         with psycopg.connect(
-            _migration_maintenance_dsn(root),
+            _migration_maintenance_dsn(root, port=port),
             autocommit=True,
             options="-c search_path=pg_catalog -c statement_timeout=3000 -c lock_timeout=3000",
         ) as conn:
@@ -4678,10 +4713,10 @@ def _set_root_database_admission(root, allow_connections):
         fail("migration_database_admission_change_failed")
 
 
-def _root_database_admission(root):
+def _root_database_admission(root, *, port=5432):
     try:
         with psycopg.connect(
-            _migration_maintenance_dsn(root),
+            _migration_maintenance_dsn(root, port=port),
             autocommit=True,
             options="-c search_path=pg_catalog -c statement_timeout=3000 -c lock_timeout=3000",
         ) as conn:
@@ -4696,20 +4731,27 @@ def _root_database_admission(root):
 
 
 @contextmanager
-def _closed_migration_connections(source_root, target_root, source_spec, identity):
+def _closed_migration_connections(
+    source_root, target_root, source_spec, target_spec, identity
+):
     """Open existing verifier sessions, then keep both application DBs closed."""
     source_conn = target_conn = None
     _transition_migration_admission(source_root, identity, "closed", "opening")
     try:
-        _set_root_database_admission(source_root, True)
-        _set_root_database_admission(target_root, True)
+        source_port = source_spec.get("runtime_port", 5432)
+        target_port = target_spec.get("runtime_port", 5432)
+        _set_root_database_admission(source_root, True, port=source_port)
+        _set_root_database_admission(target_root, True, port=target_port)
         source_conn = _source_connect(source_spec, migration_snapshot=True)
-        target_conn = migration_connect(target_root)
+        target_conn = migration_connect(target_root, port=target_port)
         _transition_migration_admission(source_root, identity, "opening", "closing")
-        _set_root_database_admission(source_root, False)
-        _set_root_database_admission(target_root, False)
-        for root, conn in ((source_root, source_conn), (target_root, target_conn)):
-            if _migration_client_count(conn) != 0 or _root_database_admission(root):
+        _set_root_database_admission(source_root, False, port=source_port)
+        _set_root_database_admission(target_root, False, port=target_port)
+        for root, port, conn in (
+            (source_root, source_port, source_conn),
+            (target_root, target_port, target_conn),
+        ):
+            if _migration_client_count(conn) != 0 or _root_database_admission(root, port=port):
                 fail("migration_database_clients_present")
         _transition_migration_admission(source_root, identity, "closing", "closed")
         source_conn.rollback()
@@ -4722,13 +4764,15 @@ def _closed_migration_connections(source_root, target_root, source_spec, identit
                 _transition_migration_admission(source_root, identity, "opening", "closing")
             marker = _migration_admission_marker(source_root, identity)
             if marker["state"] == "closing":
-                _set_root_database_admission(source_root, False)
-                _set_root_database_admission(target_root, False)
+                _set_root_database_admission(source_root, False, port=source_port)
+                _set_root_database_admission(target_root, False, port=target_port)
                 if source_conn is not None and _migration_client_count(source_conn) != 0:
                     fail("migration_database_clients_present")
                 if target_conn is not None and _migration_client_count(target_conn) != 0:
                     fail("migration_database_clients_present")
-                if _root_database_admission(source_root) or _root_database_admission(target_root):
+                source_open = _root_database_admission(source_root, port=source_port)
+                target_open = _root_database_admission(target_root, port=target_port)
+                if source_open or target_open:
                     fail("migration_database_admission_change_failed")
                 _transition_migration_admission(source_root, identity, "closing", "closed")
         except BaseException:
@@ -4759,49 +4803,298 @@ def _migration_postgres_servers(
     try:
         with defer_signals():
             source_entry = _prepare_migration_postgres(ownership, source_spec)
-            _source_command(source_spec, "-l", str(source_root / "postgres.log"), "-w", "start")
-            source_entry["started"] = True
-            _record_migration_postgres(source_entry)
+            _launch_migration_postgres(source_entry)
+            with _wait_migration_postgres(
+                source_entry,
+                lambda: psycopg.connect(
+                    _migration_maintenance_dsn(
+                        source_root, port=source_entry["runtime_port"]
+                    )
+                ),
+            ):
+                pass
             target_entry = _prepare_migration_postgres(ownership, target_spec)
-            pg(target_config, "-l", str(target_root / "postgres.log"), "-w", "start")
-            target_entry["started"] = True
-            _record_migration_postgres(target_entry)
-        for root, expected_system_id in (
-            (source_root, source_spec["system_id"]),
-            (target_root, target_config["system_id"]),
+            _launch_migration_postgres(target_entry)
+            with _wait_migration_postgres(
+                target_entry,
+                lambda: psycopg.connect(
+                    _migration_maintenance_dsn(
+                        target_root, port=target_entry["runtime_port"]
+                    )
+                ),
+            ):
+                pass
+        for entry, expected_system_id in (
+            (source_entry, source_spec["system_id"]),
+            (target_entry, target_config["system_id"]),
         ):
             with psycopg.connect(
-                _migration_maintenance_dsn(root),
+                _migration_maintenance_dsn(
+                    entry["spec"]["root"], port=entry["runtime_port"]
+                ),
                 options="-c search_path=pg_catalog -c statement_timeout=3000",
             ) as conn:
                 actual = str(
                     conn.execute("SELECT system_identifier FROM pg_control_system()").fetchone()[0]
                 )
-            if actual != expected_system_id or _root_database_admission(root):
+            if actual != expected_system_id or _root_database_admission(
+                entry["spec"]["root"], port=entry["runtime_port"]
+            ):
                 fail("migration_database_identity_mismatch")
-        yield
+        yield source_entry["spec"], target_entry["spec"]
     finally:
-        _cleanup_migration_postgres(ownership)
+        _cleanup_migration_postgres_interrupt_safe(ownership)
+
+
+def _migration_postmaster_opts_line(entry, port, *, escape_shell):
+    spec = entry["spec"]
+    postgres = _source_binary(spec, "postgres")
+    expected_binary = str(Path(postgres).resolve())
+    args = ("-D", str(spec["pgdata"]), "-c", f"port={port}")
+    if any("\n" in value or "\r" in value for value in (expected_binary, *args)):
+        fail("migration_postgres_restart_options_invalid")
+
+    # PostgreSQL 17 writes my_exec_path verbatim, followed by each argv item
+    # in double quotes. shlex.split() cannot recover an executable path with
+    # spaces because that first field is intentionally unquoted.
+    if not escape_shell:
+        return os.fsencode(expected_binary) + b" " + b" ".join(
+            b'"' + os.fsencode(value) + b'"' for value in args
+        ) + b"\n"
+
+    def pg_ctl_shell_escape(value):
+        return (
+            value.replace("\\", "\\\\")
+            .replace('"', '\\"')
+            .replace("$", "\\$")
+            .replace("`", "\\`")
+        )
+
+    return os.fsencode(pg_ctl_shell_escape(expected_binary)) + b" " + b" ".join(
+        b'"' + os.fsencode(pg_ctl_shell_escape(value)) + b'"' for value in args
+    ) + b"\n"
+
+
+def _sanitize_migration_postmaster_opts(entry):
+    """Use an isolated restart port while another PG instance can be substituted."""
+    spec = entry["spec"]
+    options_path = Path(spec["pgdata"]) / "postmaster.opts"
+    raw = read_private(options_path, limit=16 * 1024)
+    expected_original = _migration_postmaster_opts_line(
+        entry, entry["runtime_port"], escape_shell=False
+    )
+    if raw != expected_original:
+        fail("migration_postgres_restart_options_invalid")
+
+    safe_options = _migration_postmaster_opts_line(
+        entry, entry["restart_port"], escape_shell=True
+    )
+    entry["temporary_restart_options"] = safe_options
+    entry["restart_options_sanitized"] = True
+    _write_private_bytes(options_path, safe_options)
+
+
+def _restore_migration_postmaster_opts(entry):
+    """Remove the per-run port after verified shutdown so normal restart works."""
+    if entry.get("started") is not True:
+        return
+    spec = entry["spec"]
+    options_path = Path(spec["pgdata"]) / "postmaster.opts"
+    stable_port = int(_SOURCE_PG_SETTINGS["port"])
+    stable_options = _migration_postmaster_opts_line(
+        entry, stable_port, escape_shell=True
+    )
+    try:
+        raw = read_private(options_path, limit=16 * 1024)
+    except FileNotFoundError:
+        _write_private_bytes(options_path, stable_options)
+        return
+    allowed_options = {
+        _migration_postmaster_opts_line(entry, entry["runtime_port"], escape_shell=False),
+        _migration_postmaster_opts_line(entry, entry["restart_port"], escape_shell=False),
+        stable_options,
+        _migration_postmaster_opts_line(entry, stable_port, escape_shell=False),
+    }
+    temporary_options = entry.get("temporary_restart_options")
+    if isinstance(temporary_options, bytes):
+        allowed_options.add(temporary_options)
+    if raw not in allowed_options:
+        fail("migration_postgres_restart_options_invalid")
+    if raw != stable_options:
+        _write_private_bytes(options_path, stable_options)
+
+
+def _allocate_migration_postgres_port(spec, *, excluded=()):
+    socket_dir = private(Path(spec["socket_dir"]), directory=True)
+    excluded = set(excluded)
+    for _attempt in range(32):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+                probe.bind(("127.0.0.1", 0))
+                port = probe.getsockname()[1]
+        except OSError:
+            fail("migration_postgres_port_unavailable")
+        if port < 1024 or port in excluded:
+            continue
+        if any(
+            path.exists() or path.is_symlink()
+            for path in (
+                socket_dir / f".s.PGSQL.{port}",
+                socket_dir / f".s.PGSQL.{port}.lock",
+            )
+        ):
+            continue
+        return port
+    fail("migration_postgres_port_unavailable")
 
 
 def _prepare_migration_postgres(ownership, spec):
-    entry = {"spec": dict(spec), "started": False, "identity": None}
+    runtime_spec = dict(spec)
+    runtime_spec["runtime_port"] = _allocate_migration_postgres_port(runtime_spec)
+    runtime_spec["restart_port"] = _allocate_migration_postgres_port(
+        runtime_spec, excluded=(runtime_spec["runtime_port"],)
+    )
+    entry = {
+        "spec": runtime_spec,
+        "runtime_port": runtime_spec["runtime_port"],
+        "restart_port": runtime_spec["restart_port"],
+        "started": False,
+        "identity": None,
+        "process": None,
+    }
     ownership.append(entry)
     return entry
 
 
+def _launch_migration_postgres(entry):
+    """Start a foreground PostgreSQL child and register its handle immediately."""
+    from vka_core.local_postgres_process import OwnedPostgres, PostgresProcessError
+
+    spec = entry["spec"]
+    log_path = private(Path(spec["root"]) / "postgres.log")
+    flags = os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_NONBLOCK
+    try:
+        log_fd = os.open(log_path, flags)
+    except OSError:
+        fail("migration_postgres_log_unavailable")
+    try:
+        info = os.fstat(log_fd)
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.getuid()
+            or stat.S_IMODE(info.st_mode) != 0o600
+        ):
+            fail("private_owned_path_required")
+        process = OwnedPostgres.start(
+            [
+                _source_binary(spec, "postgres"),
+                "-D",
+                spec["pgdata"],
+                "-c",
+                f"port={entry['runtime_port']}",
+            ],
+            env=clean_env(),
+            cwd=spec["root"],
+            log_fd=log_fd,
+        )
+        entry["process"] = process
+        entry["started"] = True
+    except PostgresProcessError as exc:
+        fail(str(exc))
+    finally:
+        try:
+            os.close(log_fd)
+        except OSError:
+            pass
+
+
+def _wait_migration_postgres(entry, connect, *, timeout=40):
+    """Wait for the owned PID file and a real SQL connection without reaping."""
+    from vka_core.local_postgres_process import PostgresProcessError
+
+    process = entry["process"]
+    if process is None:
+        fail("migration_postgres_start_failed")
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            if process.exited_unreaped():
+                fail("migration_postgres_start_failed")
+        except PostgresProcessError as exc:
+            fail(str(exc))
+        try:
+            pid = _migration_postmaster_pid(entry)
+        except FileNotFoundError:
+            pid = None
+        if pid is not None:
+            if pid != process.pid:
+                fail("migration_postgres_identity_unverified")
+            if not entry.get("restart_options_sanitized"):
+                _sanitize_migration_postmaster_opts(entry)
+                entry["restart_options_sanitized"] = True
+            if entry["identity"] is None:
+                _record_migration_postgres(entry)
+            try:
+                conn = connect()
+            except psycopg.Error:
+                conn = None
+            if conn is not None:
+                try:
+                    if process.exited_unreaped():
+                        fail("migration_postgres_start_failed")
+                    if _migration_postmaster_pid(entry) != process.pid:
+                        fail("migration_postgres_identity_unverified")
+                    return conn
+                except BaseException:
+                    conn.close()
+                    raise
+        if time.monotonic() >= deadline:
+            fail("migration_postgres_start_timeout")
+        time.sleep(0.1)
+
+
+def _migration_postmaster_pid(entry):
+    """Return the owned PID, waiting through PostgreSQL's short file-write gap."""
+    spec = entry["spec"]
+    raw = read_private(Path(spec["pgdata"]) / "postmaster.pid", 4096)
+    if not raw:
+        return None
+    lines = raw.splitlines(keepends=True)
+    if not lines or not lines[0].endswith(b"\n"):
+        return None
+    try:
+        pid = int(lines[0].rstrip(b"\r\n").decode("ascii"))
+    except (ValueError, UnicodeDecodeError):
+        fail("postgres_pid_invalid")
+    if pid != entry["process"].pid:
+        fail("migration_postgres_identity_unverified")
+    if len(lines) <= 3 or not lines[3].endswith(b"\n"):
+        return None
+    try:
+        port = int(lines[3].rstrip(b"\r\n").decode("ascii"))
+    except (ValueError, UnicodeDecodeError):
+        fail("postgres_pid_invalid")
+    if port != entry["runtime_port"]:
+        fail("migration_postgres_identity_unverified")
+    return pid
+
+
 def _record_migration_postgres(entry):
-    """Only a successful start may acquire process-specific stop authority."""
+    """Capture audit identity after the direct child owns the PG PID file."""
     from vka_core import local_process_probe
 
-    if entry["started"] is not True:
+    process = entry["process"]
+    if entry["started"] is not True or process is None:
         fail("migration_postgres_identity_unverified")
     spec = entry["spec"]
 
     if not (Path(spec["pgdata"]) / "postmaster.pid").exists():
         fail("migration_postgres_identity_unverified")
     try:
-        record = local_process_probe.identity(_postmaster_pid(Path(spec["root"])))
+        pid = _postmaster_pid(Path(spec["root"]))
+        if pid != process.pid:
+            fail("migration_postgres_identity_unverified")
+        record = local_process_probe.identity(pid)
         argv = local_process_probe.process_argv(record["pid"])
         if (
             Path(record["exe_path"]).resolve() != Path(_source_binary(spec, "postgres")).resolve()
@@ -4815,25 +5108,16 @@ def _record_migration_postgres(entry):
 
 
 def _cleanup_migration_postgres(ownership):
-    """Finish this invocation's owned pair before delivering cancellation."""
-    from vka_core import local_process_probe
+    """Signal/reap only retained children, then independently verify clusters."""
 
     with defer_signals():
         stop_failed = False
         for entry in reversed(ownership):
-            spec, record = entry["spec"], entry["identity"]
-            if record is None:
-                # Failed start or failed identity capture gives no stop right.
-                # Keep this attempted root in the final checks below.
+            process = entry["process"]
+            if process is None:
                 continue
             try:
-                status = local_process_probe.identity_status(record)
-                if status == "match":
-                    if _postmaster_pid(Path(spec["root"])) != record["pid"]:
-                        fail("migration_postgres_identity_unverified")
-                    _stop_migration_postgres(spec, expected_identity=record)
-                elif status != "absent":
-                    fail("migration_postgres_identity_unverified")
+                _stop_owned_migration_postgres(entry, timeout=90)
             except Exception:
                 stop_failed = True
         for entry in ownership:
@@ -4848,6 +5132,48 @@ def _cleanup_migration_postgres(ownership):
                 stop_failed = True
         if stop_failed:
             fail("migration_postgres_stop_unverified")
+        for entry in ownership:
+            try:
+                _restore_migration_postmaster_opts(entry)
+            except Exception:
+                stop_failed = True
+        if stop_failed:
+            fail("migration_postgres_stop_unverified")
+    try:
+        from vka_core.local_postgres_process import OwnedPostgres
+
+        OwnedPostgres.restore_child_wait_semantics()
+    except Exception:
+        fail("migration_postgres_stop_unverified")
+
+
+def _cleanup_migration_postgres_interrupt_safe(ownership):
+    """Finish and verify owned-child cleanup before re-delivering cancellation."""
+    try:
+        completed = False
+        with defer_signals():
+            _cleanup_migration_postgres(ownership)
+            completed = True
+    except (KeyboardInterrupt, MigrationDeadlineExceeded) as cancellation:
+        if not locals().get("completed", False):
+            while True:
+                completed = False
+                try:
+                    with defer_signals():
+                        _cleanup_migration_postgres(ownership)
+                        completed = True
+                    break
+                except (KeyboardInterrupt, MigrationDeadlineExceeded):
+                    if completed:
+                        break
+        raise cancellation
+
+
+def _stop_owned_migration_postgres(entry, *, timeout=90):
+    process = entry["process"]
+    if process is None:
+        return None
+    return process.stop(timeout=timeout)
 
 
 @contextmanager
@@ -4968,56 +5294,7 @@ def _assert_uninitialized_migration_target(root, receipt):
         fail("migration_target_reservation_changed")
 
 
-def _assert_migration_postgres_identity(spec, expected_identity):
-    from vka_core import local_process_probe
-
-    try:
-        if (
-            local_process_probe.identity_status(expected_identity) != "match"
-            or _postmaster_pid(Path(spec["root"])) != expected_identity["pid"]
-        ):
-            fail("migration_postgres_identity_unverified")
-    except local_process_probe.ProcessProbeError:
-        fail("migration_postgres_identity_unverified")
-
-
-def _migration_pg_control(spec, *args, timeout=90, expected_identity=None):
-    if expected_identity is not None:
-        from vka_core import local_process_probe
-
-        if args != ("-m", "fast", "-w", "stop"):
-            fail("migration_owned_control_invalid")
-        _assert_migration_postgres_identity(spec, expected_identity)
-        # Fast shutdown is SIGINT to the owned postmaster. Do not let pg_ctl
-        # rediscover a different PID from a replaced data directory's PID file.
-        try:
-            os.kill(expected_identity["pid"], signal.SIGINT)
-        except ProcessLookupError:
-            pass
-        except OSError:
-            fail("migration_postgres_stop_unverified")
-        deadline = time.monotonic() + timeout
-        while True:
-            try:
-                os.kill(expected_identity["pid"], 0)
-            except ProcessLookupError:
-                return b""
-            except OSError:
-                fail("migration_postgres_stop_unverified")
-            try:
-                snapshot = local_process_probe.process_snapshot(expected_identity["pid"])
-            except local_process_probe.ProcessProbeError:
-                snapshot = None  # Exit can make argv/executable temporarily unreadable.
-            if snapshot is not None and any(
-                snapshot[key] != expected_identity[key]
-                for key in ("os_start_ns", "exe_path", "exe_sha256")
-            ):
-                fail("migration_postgres_stop_unverified")
-            # PostgreSQL may change its process title during fast shutdown.
-            # Only ESRCH proves exit; a transient unreadable title is not failure.
-            if time.monotonic() >= deadline:
-                fail("migration_postgres_stop_unverified")
-            time.sleep(0.05)
+def _migration_pg_control(spec, *args, timeout=90):
     return run_command(
         [_source_binary(spec, "pg_ctl"), "-D", spec["pgdata"], *args], timeout=timeout
     )
@@ -5086,14 +5363,11 @@ def _migration_pg_running(spec):
     return True
 
 
-def _stop_migration_postgres(spec, *, expected_identity=None):
+def _stop_migration_postgres(spec):
     if not _migration_pg_running(spec):
         return
     with defer_signals():
-        _migration_pg_control(
-            spec, "-m", "fast", "-w", "stop", timeout=90,
-            expected_identity=expected_identity,
-        )
+        _migration_pg_control(spec, "-m", "fast", "-w", "stop", timeout=90)
     _source_status_stopped(spec)
     if (Path(spec["pgdata"]) / "postmaster.pid").exists():
         fail("migration_postgres_stop_unverified")
@@ -5400,6 +5674,7 @@ def migrate_recover(args):
         }
 
 
+@_migration_child_wait_scope
 def migrate_sql006(args):
     """Apply SQL 006 to a restored held target and bind the exact audit receipt."""
     from vka_core.migration_catalog import migration_catalog_objects
@@ -5486,9 +5761,13 @@ def migrate_sql006(args):
             with _migration_wall_deadline(1800):
                 with _migration_postgres_servers(
                     source_spec, source_config, target_spec, target_config, ownership
-                ):
+                ) as (runtime_source_spec, runtime_target_spec):
                     with _closed_migration_connections(
-                        source_root, target_root, source_spec, admission
+                        source_root,
+                        target_root,
+                        runtime_source_spec,
+                        runtime_target_spec,
+                        admission,
                     ) as (source_conn, target_conn):
                         source_conn.execute(
                             "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
@@ -5597,9 +5876,9 @@ def migrate_sql006(args):
             if not all(checks.values()):
                 fail("migration_postcheck_mismatch")
         except BaseException as exc:
-            if isinstance(exc, MigrationDeadlineExceeded):
+            if ownership:
                 try:
-                    _cleanup_migration_postgres(ownership)
+                    _cleanup_migration_postgres_interrupt_safe(ownership)
                 except BaseException as cleanup_error:
                     _mark_migration_failed(target_root, None, cleanup_error)
                     raise
@@ -7030,6 +7309,7 @@ def migrate_restore(args):
         return _migrate_restore_with_deadline(args)
 
 
+@_migration_child_wait_scope
 def _migrate_restore_with_deadline(args):
     """Restore a verified 0.37 backup into a new, held migration root."""
     from vka_core.migration_binding import build_privacy_manifests, build_source_removals
@@ -7163,7 +7443,7 @@ def _migrate_restore_with_deadline(args):
                     env = dict(
                         clean_env(),
                         PGHOST=str(root / "socket"),
-                        PGPORT="5432",
+                        PGPORT=str(target_spec["runtime_port"]),
                         PGUSER="vka_local",
                         PGDATABASE="postgres",
                         PGCONNECT_TIMEOUT="3",
@@ -7217,7 +7497,9 @@ def _migrate_restore_with_deadline(args):
                             "target_inode": receipt["target_inode"],
                             "target_system_id": receipt["target_system_id"],
                         }
-                        with migration_connect(root) as target_conn:
+                        with migration_connect(
+                            root, port=target_spec["runtime_port"]
+                        ) as target_conn:
                             with _migration_writer_barrier(
                                 source_conn,
                                 target_conn,
@@ -7344,9 +7626,9 @@ def _migrate_restore_with_deadline(args):
                 with defer_signals():
                     signal.setitimer(signal.ITIMER_REAL, 0)
             except BaseException as exc:
-                if isinstance(exc, MigrationDeadlineExceeded):
+                if ownership:
                     try:
-                        _cleanup_migration_postgres(ownership)
+                        _cleanup_migration_postgres_interrupt_safe(ownership)
                     except BaseException as cleanup_error:
                         _mark_migration_failed(root, receipt_sha256, cleanup_error)
                         raise

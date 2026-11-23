@@ -3,11 +3,14 @@
 import errno
 import hashlib
 import importlib.util
+import inspect
 import json
 import os
+import signal
 import socket
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -61,6 +64,275 @@ def test_bind_local_tcp_port_rejects_a_wildcard_listener():
         listener.listen(1)
         with pytest.raises(OSError):
             local._bind_local_tcp_port(("127.0.0.1", listener.getsockname()[1]))
+
+
+def test_migration_ready_wait_tolerates_empty_pidfile_until_sql_is_ready(monkeypatch):
+    process = SimpleNamespace(pid=4321, exited_unreaped=lambda: False)
+    entry = {
+        "process": process,
+        "spec": {"root": "/unused"},
+        "runtime_port": 23456,
+        "identity": None,
+        "restart_options_sanitized": True,
+    }
+    pid_states = iter((None, process.pid, process.pid))
+    observed = []
+    connection = object()
+
+    monkeypatch.setattr(local, "_migration_postmaster_pid", lambda _entry: next(pid_states))
+    monkeypatch.setattr(
+        local, "_record_migration_postgres", lambda _entry: observed.append("record")
+    )
+    monkeypatch.setattr(local.time, "sleep", lambda _seconds: None)
+
+    def connect():
+        observed.append("sql_ready")
+        return connection
+
+    assert local._wait_migration_postgres(entry, connect, timeout=1) is connection
+    assert observed == ["record", "sql_ready"]
+
+
+def test_migration_pidfile_parses_only_complete_ascii_identity_fields(monkeypatch):
+    process = SimpleNamespace(pid=4321)
+    entry = {
+        "process": process,
+        "spec": {"pgdata": "/unused"},
+        "runtime_port": 23456,
+    }
+    monkeypatch.setattr(local, "read_private", lambda *_args: b"43")
+    assert local._migration_postmaster_pid(entry) is None
+
+    monkeypatch.setattr(
+        local,
+        "read_private",
+        lambda *_args: "4321\n/Users/test/知识库\n123\n234".encode(),
+    )
+    assert local._migration_postmaster_pid(entry) is None
+
+    monkeypatch.setattr(
+        local,
+        "read_private",
+        lambda *_args: "4321\n/Users/test/知识库\n123\n23456\n".encode(),
+    )
+    assert local._migration_postmaster_pid(entry) == process.pid
+
+    monkeypatch.setattr(
+        local,
+        "read_private",
+        lambda *_args: "4321\n/Users/test/知识库\n123\n234\n".encode(),
+    )
+    with pytest.raises(local.LocalError, match="^migration_postgres_identity_unverified$"):
+        local._migration_postmaster_pid(entry)
+
+
+def test_migration_postmaster_restart_options_quote_real_pg17_format(monkeypatch, tmp_path):
+    dollar_marker = tmp_path / "dollar-expanded"
+    tick_marker = tmp_path / "backtick-expanded"
+    postgres = str(
+        tmp_path
+        / "pg bin"
+        / f"pg$(touch${{IFS}}{dollar_marker})-`touch${{IFS}}{tick_marker}`"
+        / "postgres"
+    )
+    spec = {"pgdata": "/tmp/迁移 数据/pgdata", "pg_bin": "/private/postgres/bin"}
+    entry = {"spec": spec, "runtime_port": 23456, "restart_port": 23457}
+    original = (
+        f'{Path(postgres).resolve()} "-D" "{spec["pgdata"]}" "-c" "port=23456"\n'
+    ).encode()
+    monkeypatch.setattr(local, "_source_binary", lambda *_args: postgres)
+    monkeypatch.setattr(local, "read_private", lambda *_args, **_kwargs: original)
+    written = []
+    monkeypatch.setattr(
+        local, "_write_private_bytes", lambda path, raw: written.append((path, raw))
+    )
+
+    local._sanitize_migration_postmaster_opts(entry)
+
+    assert len(written) == 1
+    path, options = written[0]
+    assert path == Path(spec["pgdata"]) / "postmaster.opts"
+    assert b"port=23456" not in options
+    assert b'"port=23457"' in options
+
+    # pg_ctl wraps the program field in double quotes before passing it to a
+    # shell; escaped substitutions must remain literal path characters.
+    program_field = options.split(b' "', 1)[0].decode()
+    local.subprocess.run(
+        ["/bin/sh", "-c", f'exec "{program_field}"'],
+        check=False,
+        stdout=local.subprocess.DEVNULL,
+        stderr=local.subprocess.DEVNULL,
+    )
+    assert not dollar_marker.exists()
+    assert not tick_marker.exists()
+
+    monkeypatch.setattr(
+        local, "read_private", lambda *_args, **_kwargs: written[-1][1]
+    )
+    entry["started"] = True
+    entry["restart_options_sanitized"] = True
+    local._restore_migration_postmaster_opts(entry)
+    assert len(written) == 2
+    _, stable_options = written[-1]
+    assert b'"port=5432"' in stable_options
+    assert b'"port=23457"' not in stable_options
+    local._restore_migration_postmaster_opts(entry)
+    assert len(written) == 2
+
+
+def test_restore_migration_postmaster_opts_rejects_unexpected_file(monkeypatch, tmp_path):
+    entry = {
+        "spec": {
+            "pgdata": str(tmp_path / "pgdata"),
+            "pg_bin": "/private/postgres/bin",
+        },
+        "runtime_port": 23456,
+        "restart_port": 23457,
+        "started": True,
+        "restart_options_sanitized": True,
+        "temporary_restart_options": b"expected temporary options\n",
+    }
+    writes = []
+    monkeypatch.setattr(
+        local, "_source_binary", lambda *_args: "/private/postgres/bin/postgres"
+    )
+    monkeypatch.setattr(local, "read_private", lambda *_args, **_kwargs: b"changed\n")
+    monkeypatch.setattr(
+        local, "_write_private_bytes", lambda *_args: writes.append(_args)
+    )
+
+    with pytest.raises(local.LocalError, match="^migration_postgres_restart_options_invalid$"):
+        local._restore_migration_postmaster_opts(entry)
+    assert writes == []
+
+
+def test_restore_migration_postmaster_opts_accepts_pg17_rewritten_line(monkeypatch, tmp_path):
+    entry = {
+        "spec": {
+            "pgdata": str(tmp_path / "pgdata"),
+            "pg_bin": "/private/postgres/bin",
+        },
+        "runtime_port": 23456,
+        "restart_port": 23457,
+        "started": True,
+        "restart_options_sanitized": True,
+        "temporary_restart_options": b"temporary options\n",
+    }
+    monkeypatch.setattr(
+        local, "_source_binary", lambda *_args: "/private/postgres/bin/postgres"
+    )
+    pg17_written = local._migration_postmaster_opts_line(
+        entry, 23457, escape_shell=False
+    )
+    writes = []
+    monkeypatch.setattr(
+        local, "read_private", lambda *_args, **_kwargs: pg17_written
+    )
+    monkeypatch.setattr(
+        local, "_write_private_bytes", lambda _path, data: writes.append(data)
+    )
+
+    local._restore_migration_postmaster_opts(entry)
+
+    assert len(writes) == 1
+    assert b'"port=5432"' in writes[0]
+
+
+@pytest.mark.parametrize("publish_before_error", [False, True])
+def test_migration_opts_write_failure_remains_recoverable(
+    monkeypatch, tmp_path, publish_before_error
+):
+    entry = {
+        "spec": {
+            "pgdata": str(tmp_path / "pgdata"),
+            "pg_bin": "/private/postgres/bin",
+        },
+        "runtime_port": 23456,
+        "restart_port": 23457,
+        "started": True,
+    }
+    monkeypatch.setattr(
+        local, "_source_binary", lambda *_args: "/private/postgres/bin/postgres"
+    )
+    current = {
+        "raw": local._migration_postmaster_opts_line(
+            entry, entry["runtime_port"], escape_shell=False
+        )
+    }
+    writes = []
+    monkeypatch.setattr(
+        local, "read_private", lambda *_args, **_kwargs: current["raw"]
+    )
+
+    def write(_path, raw):
+        writes.append(raw)
+        if len(writes) == 1:
+            if publish_before_error:
+                current["raw"] = raw
+            raise OSError("simulated directory fsync failure")
+        current["raw"] = raw
+
+    monkeypatch.setattr(local, "_write_private_bytes", write)
+    with pytest.raises(OSError, match="simulated directory fsync failure"):
+        local._sanitize_migration_postmaster_opts(entry)
+
+    assert entry["restart_options_sanitized"] is True
+    assert entry["temporary_restart_options"] == writes[0]
+    local._restore_migration_postmaster_opts(entry)
+    assert current["raw"] == local._migration_postmaster_opts_line(
+        entry, 5432, escape_shell=True
+    )
+
+
+@pytest.mark.parametrize("field", ["postgres", "pgdata"])
+def test_migration_postmaster_restart_options_reject_line_breaks(monkeypatch, field):
+    postgres = (
+        "/private/postgres/bin/postgres\n"
+        if field == "postgres"
+        else "/private/postgres/bin/postgres"
+    )
+    pgdata = "/tmp/pgdata\ninvalid" if field == "pgdata" else "/tmp/pgdata"
+    entry = {
+        "spec": {"pgdata": pgdata, "pg_bin": "/private/postgres/bin"},
+        "runtime_port": 23456,
+        "restart_port": 23457,
+    }
+    monkeypatch.setattr(local, "_source_binary", lambda *_args: postgres)
+    monkeypatch.setattr(local, "read_private", lambda *_args, **_kwargs: b"")
+    with pytest.raises(local.LocalError, match="^migration_postgres_restart_options_invalid$"):
+        local._sanitize_migration_postmaster_opts(entry)
+
+
+def test_cleanup_retries_sigterm_at_its_entry_before_signal_deferral(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        local, "_cleanup_migration_postgres", lambda ownership: calls.append(ownership)
+    )
+    lines, first_line = inspect.getsourcelines(local._cleanup_migration_postgres_interrupt_safe)
+    target_line = first_line + next(
+        index for index, line in enumerate(lines) if line.strip() == "completed = False"
+    )
+
+    def inject_at_wrapper_entry(frame, event, _arg):
+        if (
+            event == "line"
+            and frame.f_code is local._cleanup_migration_postgres_interrupt_safe.__code__
+            and frame.f_lineno == target_line
+        ):
+            sys.settrace(None)
+            os.kill(os.getpid(), signal.SIGTERM)
+        return inject_at_wrapper_entry
+
+    ownership = [{"synthetic": "owner"}]
+    with local.cancellation_signals():
+        sys.settrace(inject_at_wrapper_entry)
+        try:
+            with pytest.raises(KeyboardInterrupt):
+                local._cleanup_migration_postgres_interrupt_safe(ownership)
+        finally:
+            sys.settrace(None)
+    assert calls == [ownership]
 
 
 @pytest.mark.parametrize("kind", ["interrupt", "timeout"])
@@ -174,15 +446,19 @@ def test_closed_migration_connections_leave_both_databases_closed(tmp_path, monk
 
     source_conn, target_conn = Connection(), Connection()
     monkeypatch.setattr(
-        local, "_set_root_database_admission", lambda root, value: states.__setitem__(root, value)
+        local,
+        "_set_root_database_admission",
+        lambda root, value, *, port=5432: states.__setitem__(root, value),
     )
-    monkeypatch.setattr(local, "_root_database_admission", lambda root: states[root])
+    monkeypatch.setattr(
+        local, "_root_database_admission", lambda root, *, port=5432: states[root]
+    )
     monkeypatch.setattr(local, "_migration_client_count", lambda _conn: 0)
     monkeypatch.setattr(local, "_source_connect", lambda *_args, **_kwargs: source_conn)
-    monkeypatch.setattr(local, "migration_connect", lambda _root: target_conn)
+    monkeypatch.setattr(local, "migration_connect", lambda _root, *, port=5432: target_conn)
 
     with pytest.raises(RuntimeError, match="probe failure"):
-        with local._closed_migration_connections(source, target, {}, identity):
+        with local._closed_migration_connections(source, target, {}, {}, identity):
             assert states == {source: False, target: False}
             assert local._migration_admission_marker(source, identity)["state"] == "closed"
             raise RuntimeError("probe failure")
@@ -2252,7 +2528,7 @@ def test_migrate_sql006_binds_audit_and_receipt_after_postcheck(
 
     @contextmanager
     def pg_servers(*_args):
-        yield
+        yield source_spec, {"root": str(target)}
 
     @contextmanager
     def held_connections(*_args):

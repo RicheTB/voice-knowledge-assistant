@@ -42,3 +42,14 @@ DEV008（v0.9.0，2026-11-04，Codex）：test_local_http覆盖配置/ASGI认证
 DEV010（v0.11.0，2026-11-04，Codex）：1732离线、158真实PG、4Redis及38步实际HTTP/模型闭环，独立560冻结测试（子集不能累加）。只对scripts/test_redis_cache.py自建socket使用PGTEST_REDIS_SOCKET；根conftest清VKA_，首轮4skip保留。冻结集/完整复现见evals/hybrid-cache-v1，混合质量未放行。
 
 DEV011（v0.12.0，2026-11-05，Codex）：1799离线、164PG（4专用Redis显式skip）、24页面行为、真实浏览器同源闭环。独立55边界与40源码hash、前端逐字节构建、35包资源验证，详见evals/workspace-v1/README.md。scripts/workspace_fixture.py只创建自己的临时PG/API，stdin worker/restart/stop；仅合成TXT和固定本地模型，控制文件含临时token不得提交。390px模拟不等于实体移动端/读屏验收。
+
+
+DEV042 v0.63（2026-11-23）：`tests/test_local_postgres_process.py`覆盖迁移PostgreSQL直接子进程句柄、SIGCHLD恢复及命令级wait作用域、SIGINT-before-wait、超时/异常重试、重复停止和并发串行；`tests/test_local_mvp.py`覆盖READY空/部分/中文路径PID文件、restart端口隔离与cleanup入口SIGTERM。macOS/PG17.11六模块377项离线和完整24项迁移deadline故障矩阵通过；矩阵含READY后同根restart替换及SIGCHLD=SIG_IGN的SQL006成功/最终检查失败路径，queue restart稳定事件ID通过。复现命令与边界见`docs/tasks/DEV-042.md`；本选择集不代表全仓所有旧测试都在本轮重跑。
+
+DEV042 v0.64（2026-11-23）：`test_migration_postmaster_restart_options_quote_real_pg17_format`以PG17未引号程序字段、含空格路径及`$()`/反引号展开标记验证restart选项的解析和转义；CR/LF拒绝边界一并覆盖，共3项离线通过。macOS/PG17.11隔离PG选择`ready_replaced_target or spaces`，2 passed/22 deselected，覆盖真实PG17生成的原始`postmaster.opts`、同根替换及数据目录空格。完整24项矩阵未重跑；Hubble返修复审待回。详见`docs/tasks/DEV-042.md`。
+
+DEV042 v0.65（2026-11-23）：`_restore_migration_postmaster_opts`在已验证所有owned PG停止后，只接受本次安全临时选项、PG17 restart重写的原始行或稳定5432行；拒绝未知文件，不覆盖外部变化，重复清理幂等。5项离线定向通过。PG17.11 `spaces`真实迁移用例在清理后分别对source和含空格target执行保存选项`pg_ctl restart`，确认PID端口5432并再次安全停机：1 passed/23 deselected/10.18s。完整24项矩阵未重跑；Halley返修复审待回。详见`docs/tasks/DEV-042.md`。
+
+DEV042 v0.66（2026-11-23）：新增`test_migration_opts_write_failure_remains_recoverable`两种注入，分别模拟临时选项写入在原子替换前失败、替换后目录fsync报错；验证finally清理均能从精确runtime/temporary `postmaster.opts`行恢复至5432。7项相关离线测试通过。PG17.11 `spaces`真实迁移用例在cleanup后source与含空格target均执行`pg_ctl restart`并确认5432：1 passed/23 deselected/10.73s。完整24项矩阵未重跑；Halley第二轮返修复审待回。详见`docs/tasks/DEV-042.md`。
+
+DEV042 v0.67（2026-11-23）：Halley只读文档一致性复核P0–P3=0，确认`DEV-042.md`、`OVERNIGHT-MVP.md`、本README和`CHANGELOG.md`已统一记录v0.66、7项离线定向与1项PG17.11 `spaces`回归，且未声称重跑完整24项矩阵。此轮只复核文档，没有代码修改或测试执行；Linux真机和DEV042/MVP整体验收仍开放。
