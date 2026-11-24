@@ -8,6 +8,7 @@
 - DEV042 v0.75：两项SQL006成功路径在PG17.11本机复现，确认catalog比较失败只因`attoptions`的`NULL`被COALESCE转换为空数组。移除该COALESCE、保留精确内部键过滤；两个PG集成场景和27项catalog/delta单测通过，Ruff、py_compile、diff检查通过。Linux全矩阵待推送后重跑；PR #42保持Draft，DEV042/MVP未签收。只用隔离合成数据。
 - DEV042 v0.76：Dalton独立复核指出相似键单测只重写了Python过滤逻辑，未执行生产SQL（P2）。提取生产`attoptions`子查询为共享表达式，并新增PG17直接执行回归，覆盖NULL、空数组、内部键和相似属性。两个迁移路径和属性投影共3项PG测试、27项catalog/delta单测以及静态检查通过；Dalton最终只读复审P0–P3=0，Linux矩阵待推送后重跑。
 - DEV042 v0.77：提交`785e552a5a938af328c8376bfbc23ecbb9c69d67`的Ubuntu 24.04 Linux矩阵通过：24 passed/194.26s，workflow精确校验24个唯一用例、0 skipped；同SHA PR run [45302343400](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302343400)成功。Dalton最终复核P0–P3=0，DEV042任务关闭。PR #42仍Draft，FIRST-TRIAL M1–M9与首个可交付MVP验收继续开放；只用合成数据。
+- MVP交付文档v0.78：同步README、FIRST-TRIAL、本机手册与连续计划，区分main 0.38新根限制和Draft PR #42已通过Linux门禁的固定profile显式迁移；M1/M9与用户验收仍开放。仅文档更新，未运行测试。
 
 - DEV043补采后恢复问题草稿：索引完成时可从持久回执把原问题带回聊天输入框并聚焦；完整补采身份校验、拒绝字符警示与历史响应恢复均有回归覆盖。两文件121项定向前端测试及类型检查/生产构建通过，Pascal独立只读复核P0–P3=0；不新增API/schema/模型调用。更新模拟试用手册指引；M3整体尚未签收。任务与回滚边界见[DEV043](docs/tasks/DEV-043.md)。
 

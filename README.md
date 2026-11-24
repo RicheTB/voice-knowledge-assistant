@@ -4,7 +4,7 @@
 
 **当前工程版本 0.38.0（PR41 已合并）。** 问答遇到两份不同来源的说法时，会展示两条原引。现在可以从这份回答读取核对建议，选择“生效日期”或“适用范围”进入手动补采草稿；主题实体关系也持久化在当前索引代次中。[模拟试用步骤](docs/FIRST-TRIAL.md#对照两份预约资料)
 
-0.38.0 本机正式运行器仅支持新建数据根。跨 schema 的旧根迁移和就地回退尚未交付；旧数据根应继续用其原兼容版本运行，见[本机手册](docs/LOCAL-RUNBOOK.md#升级、回退与问题定位)。
+main上的0.38.0本机正式运行器仍只支持新建数据根。Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)已实现固定0.37.0 profile→全新0.38.0数据根的显式迁移，Ubuntu 24项门禁通过；PR尚未签收/合并，当前版本不可据此宣称已发布。该流程不支持自动就地降级，详见[DEV042](docs/tasks/DEV-042.md)与[本机手册](docs/LOCAL-RUNBOOK.md#升级、回退与问题定位)。
 
 **先用模拟资料试用：** 本机依赖已准备好时，双击仓库根目录“打开保留模拟试用.command”，或在仓库根运行：
 
@@ -22,7 +22,7 @@
 |检索、问答与记忆|[混合检索/缓存](apps/api/README.md#混合检索与候选缓存dev010)、[授权对话](docs/authorized-chat.md)、[短追问及有界历史摘录](docs/chat-core.md)；真实回答准确度仍待评测|
 |问题补采|[指定网址与预授权自动补采](docs/automatic-research.md)；真实零候选可安排一轮，完成后手动再问；没有开放搜索或语义多轮研究|
 |移除、清除与恢复核对|[主题隐私规则](docs/topic-privacy.md)及[恢复只读比较](docs/LOCAL-RUNBOOK.md#恢复费用与删除状态的只读核对dev027)；未知费用不清零，投影相同不自动解除恢复hold|
-|工程评测与后续交付|[中文合成评测](evals/synthetic-scenarios-v1/README.md)、[连续交付计划](docs/OVERNIGHT-MVP.md)；真实质量、权威尾账、跨schema升级和用户最终签收单列|
+|工程评测与后续交付|[中文合成评测](evals/synthetic-scenarios-v1/README.md)、[连续交付计划](docs/OVERNIGHT-MVP.md)；DEV042受限迁移已通过Linux门禁但仍在Draft PR，M1/M9整体验收、真实质量、权威尾账和用户最终签收仍单列|
 
 本地正常启动/同版恢复及[显式同schema跨版本新根恢复](docs/LOCAL-RUNBOOK.md)已交付，恢复继续冻结业务，原库/备份保留；[DEV015草稿PR13](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)的异常信号动态签收缺口仍保留，不把正常启停扩大为任意中断恢复保证。
 

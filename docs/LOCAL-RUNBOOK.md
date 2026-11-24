@@ -1,6 +1,6 @@
 # 本机启动、停机与备份恢复
 
-版本v1.5.0；2026-11-23；DEV024当前版本操作手册，DEV029同schema跨版恢复的限定验收证据见[DEV029任务](tasks/DEV-029.md)。0.38.0本机正式运行器只支持新建数据根；既有根跨schema升级/回退尚未交付。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。DEV042已通过隔离PG17普通serve、PG SIGKILL后同根人工恢复与run-reconcile验证，但不代表完整MVP或真实问答质量已验收。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)。
+版本v1.6.0；2026-11-24；DEV024当前版本操作手册，DEV029同schema跨版恢复的限定验收证据见[DEV029任务](tasks/DEV-029.md)，DEV042跨schema流程见[DEV042任务](tasks/DEV-042.md)。main上的0.38.0本机正式运行器仍只支持新建数据根；Draft PR #42的DEV042已完成固定0.37.0 profile→全新0.38.0根的显式迁移工程门禁，Ubuntu矩阵通过，但尚未发布或完成M1/M9最终演练。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。DEV042不能代表完整MVP、自动降级或真实问答质量已验收。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)。
 
 ## 准备固定依赖与私有目录
 
@@ -152,7 +152,9 @@ API端口复用检查先以`SO_REUSEADDR`尝试绑定，再对精确loopback端�
 
 普通restore仍要求同版代码/依赖/Web；FORMAT3不接纳旧草稿FORMAT2，不能手工改数字或hash。保留原Git提交、wheel/lockfile、Web、原工作区和停写备份。SQL结构、外部依赖、Python、模型或快照helper变化需要单独迁移方案，不能使用下面的有限入口。run只读校验迁移，不自动升级；源码回退不自动回退数据库，禁止DROP表/清账本实现“降级”。
 
-**0.38.0关系事实迁移限制：** 新版本机运行器的迁移清单新增 `vka_vector/006_persistent_relations.sql`。在0.38.0下只可对一个全新数据根执行`init`。已有0.37.0或更早根在新版`run`中会因迁移清单不匹配而拒绝启动；`upgrade-restore`也会拒绝迁移hash变化。不得通过修改manifest、删除迁移记录、手动运行局部SQL或源码revert绕过。旧根须保留在其原兼容版本。DEV041把跨schema迁移列为后续M1/M9门禁；当前尚无可把旧根数据安全带到0.38.0并验证回滚的交付流程。
+**main 0.38.0迁移限制：** 新版本机运行器的迁移清单新增 `vka_vector/006_persistent_relations.sql`。main上的0.38.0只接受全新数据根；已有0.37.0或更早根在普通`run`中会因迁移清单不匹配而拒绝启动，`upgrade-restore`也会拒绝迁移hash变化。不得通过修改manifest、删除迁移记录、手动运行局部SQL或源码revert绕过。旧根继续用其原兼容版本。
+
+**DEV042 Draft显式迁移：** PR #42中的代码仅支持严格匹配固定0.37.0 FORMAT3 profile到全新0.38.0目标根，并通过Ubuntu 24项/0 skipped Linux门禁。它不在旧根上原地升级，不提供反向schema降级，也不代表已发布或完成M1/M9产品验收。正式使用前需等待PR及M1/M9整体验收；开发验证仅操作隔离合成根。执行边界、命令契约、回执状态及故障处理见[DEV042任务票](tasks/DEV-042.md)。
 
 ## 版本记录
 
@@ -161,6 +163,7 @@ API端口复用检查先以`SO_REUSEADDR`尝试绑定，再对精确loopback端�
 |v1.3.0|2026-11-20|DEV024本机初始化、运行、停写备份及恢复操作手册。|
 |v1.4.0|2026-11-22|补充真实PG17普通启停证据、启动器强制中断后的manual/run-reconcile流程、format-1恢复限制及固定venv调用方式。|
 |v1.5.0|2026-11-23|记录TIME_WAIT/活动监听端口检查规则与PG自身SIGKILL后的同根系统标识核验、快速停库和SHA绑定run-reconcile步骤。|
+|v1.6.0|2026-11-24|同步main 0.38.0新根限制与Draft PR #42固定profile显式迁移门禁；说明不支持原地降级，M1/M9仍待验。|
 
 ### 同schema版本转移（DEV029）
 
