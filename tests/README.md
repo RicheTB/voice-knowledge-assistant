@@ -81,4 +81,6 @@ DEV042 v0.76（2026-11-24）：Dalton指出相似键单测以Python重写过滤�
 
 DEV042 v0.77（2026-11-24）：提交`785e552`的Ubuntu 24.04 push run [45302336392](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302336392)通过24 passed/194.26s；workflow验证24 unique、0 skipped。同SHA PR run [45302343400](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302343400)成功。Dalton最终复核P0–P3=0，DEV042技术范围完成；首个可交付MVP仍待FIRST-TRIAL M1–M9验收。详见`docs/tasks/DEV-042.md`。
 
+DEV042 v0.78（2026-11-24）：在最新分支提交[df390ee](https://github.com/RicheTB/voice-knowledge-assistant/commit/df390eea70dbf568d2ccf531a41c1d73d4c78a51)上触发的Ubuntu 24.04 run [45312456535](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45312456535)复验24 passed/190.48s，固定allowlist确认24 unique、0 skipped。未在本机重复跑该矩阵；PR #42仍Draft，M1–M9整体验收仍开放。详见`docs/tasks/DEV-042.md`。
+
 MVP文档v0.78（2026-11-24）：同步main与Draft PR #42的旧根迁移状态和M1/M9门槛；只更新说明，无代码改动或新测试。

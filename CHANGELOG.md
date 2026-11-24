@@ -1,6 +1,6 @@
 # 版本记录
 
-## DEV042 开发中（未发布）— 更新至 2026-11-24
+## DEV042 状态与历史记录（技术范围完成，PR #42仍为Draft）— 更新至 2026-11-24
 
 - DEV042 v0.73（Linux catalog差异修复待复验）：第二次Ubuntu run [45294531377](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45294531377) 为11 passed、13 failed/182.06s；271列差异均定位到`attoptions`。PostgreSQL 17将不可由DDL设置的内部`pg_attver`放在该字段；快照只剔除该键，保留用户属性选项、FDW选项及独立逐行校验。CI诊断收敛为字段计数，不再生成包含列身份/hash的文件。15项catalog单测、Ruff、py_compile、harness compile和diff检查通过；Linux精确24项矩阵待新提交Actions复验。PR #42仍Draft，DEV042/MVP未签收。详见[DEV042](docs/tasks/DEV-042.md)。
 
@@ -13,7 +13,7 @@
 - DEV043补采后恢复问题草稿：索引完成时可从持久回执把原问题带回聊天输入框并聚焦；完整补采身份校验、拒绝字符警示与历史响应恢复均有回归覆盖。两文件121项定向前端测试及类型检查/生产构建通过，Pascal独立只读复核P0–P3=0；不新增API/schema/模型调用。更新模拟试用手册指引；M3整体尚未签收。任务与回滚边界见[DEV043](docs/tasks/DEV-043.md)。
 - DEV044修复DEV043真实模拟流程中的集成缺口：历史响应因索引变化返回409后，旧回答/引用仍失效，但原response绑定的补采回执可继续只读查看并恢复问题草稿；刷新历史前禁止发送，不自动POST。前端新增回归16项通过、生产构建通过，并完成一次合成浏览器端到端验证；1次模拟网页fixture请求、0次模型调用、0费用。任务与回滚边界见[DEV044](docs/tasks/DEV-044.md)。M1–M9与MVP用户签收继续开放。
 
-- DEV042当前为未发布WIP：owned migration PostgreSQL使用直接子进程句柄、runtime/restart端口隔离、逐字节PID字段解析及命令级SIGCHLD wait作用域。Hubble对v0.63终审P0=0/P1=0/P2=2/P3=1，路径问题已返修；Halley对v0.64复审P0=0/P1=0/P2=1/P3=1，指出清理后临时restart_port遗留。v0.65恢复稳定5432重启行；Halley后续发现原子替换后fsync报错会漏登记恢复状态，v0.66登记原子写恢复意图并覆盖PG17 `postmaster.opts`写失败安全重试。v0.68新增`serve()` startup gate held期间sources Worker登记前/后的SIGKILL恢复用例，macOS定向2项通过；Mill对最终测试增量只读复核P0–P3=0。7项离线定向和1项真实PG17.11迁移后source/target分别restart到5432通过；v4.52历史“Ruff”已改为“Ruff lint”。Halley对文档更新作只读复核P0–P3=0，上一快照的v0.65/5项差异已关闭；未重跑完整24项矩阵。Linux真机未验证，未合并main或签收DEV042/MVP。详细实现、测试回执和平台限制见[DEV042任务票](docs/tasks/DEV-042.md)。
+- DEV042状态：技术范围已完成。最新分支提交[df390ee](https://github.com/RicheTB/voice-knowledge-assistant/commit/df390eea70dbf568d2ccf531a41c1d73d4c78a51)触发Ubuntu 24.04 run [45312456535](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45312456535)，24 passed/190.48s，固定allowlist核验24 unique、0 skipped；此前run [45302336392](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302336392)同样通过。Dalton最终只读复核P0–P3=0。PR #42仍Draft；FIRST-TRIAL M1–M9与MVP整体验收继续开放。历史实现、故障修复和限定证据见[DEV042任务票](docs/tasks/DEV-042.md)。
 - DEV042 v0.71（状态同步）：v0.70实现与文档已推送至`codex/dev042-safe-cross-schema-migration`，提交[`20c47fc52b257f8c3bd4d6a79b833d932e94e4b9`](https://github.com/RicheTB/voice-knowledge-assistant/commit/20c47fc52b257f8c3bd4d6a79b833d932e94e4b9)。Hilbert对v0.70文档复核P0–P3=0；v0.71最终文档复核P0–P3=0；上一轮提出的CHANGELOG摘要P3（缺少16项/150.73秒）已补齐。当前可用GitHub接口未提供该提交的Actions运行结果；Linux门禁保持未核实，不声明通过。DEV042未合并/签收，MVP继续开放。详见[DEV042](docs/tasks/DEV-042.md)。
 - DEV042 v0.72（Linux差异诊断进行中）：Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42) 首次Ubuntu 24.04 run [45292007439](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45292007439) 安装依赖与锁定环境通过，但24项矩阵为11 passed、13 failed（192.72s）。失败集中在预恢复快照`columns`节比较（两侧各271行，inventory一致）。测试CLI现仅为失败诊断保存schema/table/column标识、字段标签与字段SHA，不保存原始默认表达式或字段值；跨平台差异根因未确认，Linux门禁保持失败，DEV042/MVP不签收。详见[DEV042](docs/tasks/DEV-042.md)。
 - DEV042 v0.70补齐Linux能力的PG队列测试运行器与Ubuntu 24.04迁移矩阵workflow；在macOS/PG17.11完成16项受影响回归，并重跑完整24项矩阵（150.73秒通过）；workflow同款JUnit规则确认24个唯一case、0 skipped。运行器以标记的私有根界定清理，失败/中断保留现场，安全收尾pytest进程组。Hilbert对v0.70文档末次复核P0–P3=0，v0.71最终文档复核P0–P3=0；代码已推送，Linux Actions运行结果待核验。完整回执及平台边界见[DEV042](docs/tasks/DEV-042.md)。DEV042和MVP仍开放、WIP未合并。

@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v4.70.0；2026-11-24（Asia/Shanghai）。DEV042 v0.77代码提交与Linux门禁已完成：Ubuntu run 45302336392为24 passed/194.26s，固定allowlist确认24 unique/0 skipped；同SHA PR run 45302343400成功，Dalton最终复核P0–P3=0。文档状态提交f60be27仅记录DEV042完成。DEV044完成历史响应409后只读补采回执与问题草稿恢复的16项前端回归及合成浏览器流程，0真实模型调用/0费用。MVP仍未完成，PR #42保持Draft；下一步继续FIRST-TRIAL未覆盖的M1–M9模拟数据工程验收，不重复已通过的选择测试；用户签收、真实质量及权威费用/删除尾账单列。
+版本v4.71.0；2026-11-24（Asia/Shanghai）。DEV042技术范围已完成；最新分支提交[df390ee](https://github.com/RicheTB/voice-knowledge-assistant/commit/df390eea70dbf568d2ccf531a41c1d73d4c78a51)的Ubuntu run [45312456535](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45312456535)复验24 passed/190.48s，24 unique/0 skipped；原提交run 45302336392和同SHA PR run 45302343400也通过，Dalton最终复核P0–P3=0。DEV044已完成历史响应409后的补采回执与草稿恢复（16项定向前端回归、模拟浏览器1次fixture请求、0模型调用/0费用）。PR #42保持Draft，MVP仍未完成；下一步继续FIRST-TRIAL未覆盖的M1–M9模拟数据工程验收，不重跑已通过选择项；用户签收、真实质量及权威费用/删除尾账单列。
 
 ## 当前阶段与后续顺序
 
@@ -178,3 +178,4 @@ flowchart LR
 |v4.68.0|2026-11-24|Codex + Dalton（DEV042最终只读复核）|提交`785e552`的Ubuntu 24.04 push run 45302336392通过24项/194.26秒并由工作流核验24 unique/0 skipped；同SHA PR run 45302343400成功。Dalton P0–P3=0；DEV042已完成。PR #42仍Draft，M1–M9首个可交付MVP验收继续开放。|
 |v4.69.0|2026-11-24|Codex|更新DEV042 Linux门禁完成后的阶段顺序；下一关是复用既有证据、只补未覆盖的FIRST-TRIAL M1–M9合成流程，保留用户签收、真实质量和权威尾账门槛。|
 |v4.70.0|2026-11-24|Codex|记录DEV044的历史响应失效后补采回执恢复修复、16项前端回归与零模型调用模拟流程；M1–M9未覆盖项继续推进|
+|v4.71.0|2026-11-24|Codex|同步DEV042当前分支Ubuntu 24项矩阵复验及DEV044 Draft PR证据；保持M1–M9用户验收、真实质量和完整尾账为开放门槛|
