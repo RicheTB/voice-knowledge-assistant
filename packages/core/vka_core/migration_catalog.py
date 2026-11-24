@@ -40,6 +40,15 @@ _SECTIONS = (
 _MAX_SECTION_ROWS = 10_000
 _MAX_PROJECTION_BYTES = 64 * 1024**2
 _MAX_ROW_BYTES = 64 * 1024**2
+_ATTRIBUTE_OPTIONS_EXPRESSION = """(
+                   SELECT pg_catalog.array_agg(
+                       attribute_option.value ORDER BY attribute_option.ordinality
+                   )
+                   FROM pg_catalog.unnest(a.attoptions) WITH ORDINALITY
+                        AS attribute_option(value, ordinality)
+                   WHERE pg_catalog.split_part(attribute_option.value, '=', 1)
+                         <> 'pg_attver'
+               )"""
 
 
 def _word_at(text: str, index: int, word: str) -> bool:
@@ -251,14 +260,7 @@ _QUERIES: dict[str, str] = {
                pg_catalog.pg_get_expr(d.adbin,d.adrelid,false),
                cn.nspname,coll.collname,a.attstorage,a.attcompression,a.attstattarget,
                -- pg_attver is PostgreSQL-internal version metadata, not portable DDL.
-               COALESCE((
-                   SELECT pg_catalog.array_agg(
-                       attribute_option.value ORDER BY attribute_option.ordinality
-                   )
-                   FROM pg_catalog.unnest(a.attoptions) WITH ORDINALITY
-                        AS attribute_option(value, ordinality)
-                   WHERE attribute_option.value NOT LIKE 'pg_attver=%'
-               ), ARRAY[]::pg_catalog.text[]),
+               {_ATTRIBUTE_OPTIONS_EXPRESSION},
                a.attfdwoptions
         FROM pg_catalog.pg_attribute AS a
         JOIN pg_catalog.pg_class AS c ON c.oid=a.attrelid

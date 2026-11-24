@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v4.64.0；2026-11-24（Asia/Shanghai）。首个可交付MVP仍未完成。Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42) 的Ubuntu run [45294531377](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45294531377) 为11 passed、13 failed/182.06s；字段计数将271列差异定位到`attoptions`。PostgreSQL 17将不可由DDL设置的内部`pg_attver`存于该字段；快照现仅排除此内部键，保留用户属性选项、FDW选项和逐行校验。修复后的完整Linux矩阵待推送触发；macOS/PG17.11的旧24项通过不能替代Linux门禁。PR #42保持Draft，DEV042/M1–M9/MVP不签收；仅使用合成数据，无真实模型、供应商或主题资料调用。
+版本v4.67.0；2026-11-24（Asia/Shanghai）。首个可交付MVP仍未完成。Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42) 的Ubuntu run [45294531377](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45294531377)为11 passed、13 failed/182.06s，定位271列差异到`attoptions`。v0.74精确过滤`pg_attver`键后触发run [45297495703](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45297495703)，24项为22 passed/2 failed/224.45s；本机PG17.11复现确认13个新增列仅因`NULL`被查询改为`[]`而不匹配。v0.75保留NULL投影；Dalton发现的P2测试覆盖缺口已由v0.76直接执行生产SQL修复，最终只读复审P0–P3=0。三个PG17.11场景、27项单测和静态检查通过；修复未推送，新的Ubuntu 24项矩阵待跑。PR #42保持Draft，DEV042/M1–M9/MVP不签收；仅使用合成数据，无真实模型、供应商或主题资料调用。
 
 ## 当前阶段与后续顺序
 
@@ -29,8 +29,8 @@
 |DEV040 分歧证据定向补采|从当前两条分歧引文生成两项可选核对问题，复核后转手动补采草稿|本机固定规则覆盖生效日期与适用范围，用户填写网址后确认。开放语义规划、多轮研究待开发|
 |DEV043 补采后恢复原问题草稿|索引完成后从持久回执恢复问题到聊天框；只填草稿、由用户检查并手动发送|两文件121项定向前端测试、类型检查、生产构建通过；Pascal只读复核P0–P3=0；当前WIP未合并|
 |DEV041 持久关系事实|关系事实随PG索引代次存储；实体查询不扫描64片段；对失效来源做当前版本过滤|546定向Python、2隔离PG、27前端用例与静态独立复核通过。0.38.0本机运行器限定新数据根，旧根跨schema迁移/回退仍是M1/M9阻塞项|
-|当前 DEV042 v0.73（Linux差异已定位，修复待复验）|迁移catalog仅忽略PostgreSQL内部`pg_attver`属性版本；保留其他column options、FDW options和逐行精确比较；CI诊断只输出允许的字段计数|Ubuntu run [45294531377](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45294531377)：11 passed/13 failed/182.06s；271行均差于`attoptions`。PostgreSQL官方文档确认该字段可含不可由DDL设置的`pg_attver`内部项。静态/合成定向修复检查通过；Linux 24项矩阵待新提交触发。PR #42保持Draft，DEV042/MVP未签收。|
-|DEV042收口门禁|Linux第二次运行仍失败；`attoptions`内部`pg_attver`为根因判断，v0.73已修复待验证|推送修复，精确24项/0 skipped Linux矩阵通过；再执行任务票终审，之后进入FIRST-TRIAL实际M1–M9，不预填用户结果|
+|当前 DEV042 v0.76（生产SQL投影回归已补，本机PG通过，Linux待验证）|catalog仅按选项键精确剔除内部`pg_attver`；无属性继续投影为NULL；保留相似用户键、FDW选项及逐行比较|run [45297495703](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45297495703)旧提交为22 passed/2 failed。Dalton的P2指出测试未直接执行生产SQL；现将同一子查询用于生产与PG17回归，覆盖NULL、空数组、内部键、相似键。三个PG17.11场景和27项catalog/delta单测通过；Ruff、py_compile、diff检查通过。代码未推送，PR #42保持Draft，DEV042/MVP未签收。|
+|DEV042收口门禁|v0.76生产SQL回归和最终独立复审已通过；Linux全矩阵待重新运行|提交并推送后验证精确24项/0 skipped Linux矩阵；再做任务票终审，之后进入FIRST-TRIAL实际M1–M9，不预填用户结果|
 |下一关：用户试用|按FIRST-TRIAL操作M1–M9，提交实际发现后按影响修复|不预填用户结果、不以持续重复测试替代使用；真实模型配置/外发数值授权与质量另行进入|
 |最终 M1–M9|新安装启动→建主题→采集→问答/追问→补采→纠错/删除→重启/恢复|全部需求矩阵有证据、无阻塞缺陷；真实模型质量与用户最终验收单列，未满足不标整体done|
 
@@ -171,3 +171,7 @@ flowchart LR
 |v4.61.0|2026-11-24|Codex + Hilbert（Linux workflow/PGDG最终只读复核待回）|DEV042测试运行器以安全标记根界定清理并处理pytest进程组；macOS/PG17.11的16项受影响回归与完整24项矩阵（150.73秒）通过，JUnit核验24唯一case/0 skipped。新增Ubuntu 24.04 Linux Actions workflow及避免覆盖apt源的PGDG安装逻辑；DEV042/MVP未签收。|
 |v4.62.0|2026-11-24|Codex（状态与文档同步）+ Hilbert（v0.70与v0.71文档终检均P0–P3=0；v0.71修复CHANGELOG摘要P3）|确认DEV042 v0.70已推送至功能分支提交`20c47fc52b257f8c3bd4d6a79b833d932e94e4b9`；现有GitHub接口未提供Actions运行记录，Linux结果保持未核验，不宣称通过。DEV042/MVP仍未签收。|
 |v4.63.0|2026-11-24|Codex（Linux run复核及失败诊断补强）|PR #42首轮Ubuntu 24.04矩阵11 passed/13 failed/192.72s；PG/pgvector/Redis与锁定环境安装通过。失败为预恢复catalog columns差异（271行，两侧inventory一致）；测试harness新增仅身份/字段标签/SHA的失败诊断，不输出原始字段值。根因待下次Linux run确认；DEV042/MVP保持开放。|
+|v4.64.0|2026-11-24|Codex（Linux catalog根因修复）|Ubuntu run [45294531377](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45294531377)失败于11 passed/13 failed；安全诊断将271列差异定位到`attoptions`。引入仅排除内部`pg_attver`的catalog归一化，保留其它属性、FDW选项和行校验。DEV042/MVP未签收。|
+|v4.65.0|2026-11-24|Codex + Jason（P1只读复核）|将`pg_attver`过滤从LIKE模式改为精确选项键比较，并增加相似用户键回归；16项catalog单测通过。Ubuntu run [45297495703](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45297495703)结束于22 passed/2 failed/224.45s；两项SQL006成功路径后置catalog检查失败。根因与返修见后续版本。|
+|v4.66.0|2026-11-24|Codex（DEV042 v0.75修复与验证；Dalton只读复核发现P2）|run #7两个SQL006后置catalog失败在macOS/PG17.11复现为`attoptions` NULL/空数组表示差异。查询移除COALESCE，保留精确`pg_attver`键过滤；两个故障路径与27项catalog/delta单测通过。Dalton发现测试未执行生产SQL，返修见v4.67。|
+|v4.67.0|2026-11-24|Codex（DEV042 v0.76测试覆盖修复）+ Dalton（最终只读复核P0–P3=0）|提取列catalog生产属性过滤SQL为共享表达式，并用PG17直接执行生产SQL，覆盖NULL、空数组、内部键、相似键和普通属性。PG17.11三个场景、27项catalog/delta测试、Ruff、py_compile和diff检查通过；独立复审关闭P2覆盖缺口。新Ubuntu 24项矩阵待推送后执行；DEV042/MVP保持开放。|

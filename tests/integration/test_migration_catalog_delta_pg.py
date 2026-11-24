@@ -4,6 +4,7 @@ import hashlib
 from importlib.resources import files
 
 import psycopg
+from vka_core import migration_catalog
 from vka_core.migration_catalog import migration_catalog_objects
 from vka_core.migration_catalog_delta import (
     SQL_006_SHA256,
@@ -101,3 +102,28 @@ def test_sql006_matches_pinned_postgresql17_catalog_delta(pg_dsn):
     assert reproduced == fixture
     assert report["status"] == "match"
     assert report["migration_sha256"] == digest
+
+
+def test_attribute_options_projection_filters_exact_key_and_preserves_null(pg_dsn):
+    query = (
+        f"SELECT {migration_catalog._ATTRIBUTE_OPTIONS_EXPRESSION} "
+        "FROM (VALUES (%s::pg_catalog.text[])) AS a(attoptions)"
+    )
+    cases = (
+        (None, None),
+        ([], None),
+        (["pg_attver=internal"], None),
+        (
+            [
+                "pg_attver=internal",
+                "pgXattver=custom",
+                "pg_attver_custom=custom",
+                "n_distinct=-1",
+            ],
+            ["pgXattver=custom", "pg_attver_custom=custom", "n_distinct=-1"],
+        ),
+    )
+    with psycopg.connect(pg_dsn) as conn:
+        for options, expected in cases:
+            actual = conn.execute(query, (options,)).fetchone()[0]
+            assert actual == expected

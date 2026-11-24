@@ -212,11 +212,17 @@ def test_query_contract_is_select_only_and_contains_no_temp_ddl_or_snapshot_impo
     assert "s.seqtypid::regtype::text" in sequences_query
 
     columns_query = migration_catalog._QUERIES["columns"]
+    assert migration_catalog._ATTRIBUTE_OPTIONS_EXPRESSION in columns_query
     assert "pg_catalog.unnest(a.attoptions) WITH ORDINALITY" in columns_query
-    assert "attribute_option.value NOT LIKE 'pg_attver=%'" in columns_query
-    assert "ARRAY[]::pg_catalog.text[]" in columns_query
+    assert (
+        "pg_catalog.split_part(attribute_option.value, '=', 1)"
+        "\n                         <> 'pg_attver'"
+        in columns_query
+    )
+    assert "NOT LIKE" not in columns_query
+    assert "COALESCE((\n                   SELECT pg_catalog.array_agg(" not in columns_query
+    assert "ARRAY[]::pg_catalog.text[]" not in columns_query
     assert "a.attfdwoptions" in columns_query
-
     extensions_query = migration_catalog._QUERIES["extensions"]
     assert "ARRAY(" in extensions_query
     assert "format('%I.%I',cn.nspname,c.relname)" in extensions_query
@@ -254,6 +260,14 @@ def test_query_contract_is_select_only_and_contains_no_temp_ddl_or_snapshot_impo
     assert "enumsortorder::pg_catalog.text" in migration_catalog._QUERIES["type_labels"]
     assert "t.tgattr::pg_catalog.int2[]" in migration_catalog._QUERIES["internal_triggers"]
     assert "t.tgattr::pg_catalog.smallint[]" not in migration_catalog._QUERIES["internal_triggers"]
+
+
+def test_attribute_options_projection_is_reusable_sql():
+    expression = migration_catalog._ATTRIBUTE_OPTIONS_EXPRESSION
+
+    assert expression.startswith("(") and expression.endswith(")")
+    assert "pg_catalog.split_part(attribute_option.value, '=', 1)" in expression
+    assert "<> 'pg_attver'" in expression
 
 
 @pytest.mark.parametrize(
