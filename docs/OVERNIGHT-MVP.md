@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v4.62.0；2026-11-24（Asia/Shanghai）。首个可交付MVP仍未完成。DEV042 v0.70在macOS/PG17.11完整24项deadline矩阵150.73秒通过，JUnit精确核验24个唯一case、无skip；新增Ubuntu 24.04 Linux workflow及PGDG源保护。v0.70代码与记录已推送至功能分支提交[`20c47fc`](https://github.com/RicheTB/voice-knowledge-assistant/commit/20c47fc52b257f8c3bd4d6a79b833d932e94e4b9)，但当前GitHub连接器没有返回该提交的Actions运行记录，Linux结果仍待核验。Ruff、compileall、YAML解析、workflow shell `bash -n`和diff检查为已记录的本地验证；Hilbert对v0.70文档末次复核P0–P3=0，v0.71最终文档复核P0–P3=0；前一轮提出的CHANGELOG摘要P3已补齐。DEV042未合并/签收；M1–M9用户验收和真实模型质量仍保留。仅使用合成数据，无新增供应商或外站业务调用。
+版本v4.63.0；2026-11-24（Asia/Shanghai）。首个可交付MVP仍未完成。Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42) 的首轮Ubuntu 24.04 Actions run [45292007439](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45292007439) 完成环境安装，但24项Linux矩阵11 passed、13 failed（192.72s）；失败集中于预恢复catalog `columns`快照比较，两侧各271行且inventory一致。新增仅在失败时输出字段标签和SHA的私有测试诊断，不输出列默认值或字段原文；根因仍待下一轮Linux run确认。macOS/PG17.11完整24项矩阵仍为150.73秒通过，不能替代Linux门禁。DEV042/MVP不签收；门禁修复后再进入FIRST-TRIAL实际M1–M9。仅使用合成数据，无真实模型/供应商/主题资料调用。
 
 ## 当前阶段与后续顺序
 
@@ -29,8 +29,8 @@
 |DEV040 分歧证据定向补采|从当前两条分歧引文生成两项可选核对问题，复核后转手动补采草稿|本机固定规则覆盖生效日期与适用范围，用户填写网址后确认。开放语义规划、多轮研究待开发|
 |DEV043 补采后恢复原问题草稿|索引完成后从持久回执恢复问题到聊天框；只填草稿、由用户检查并手动发送|两文件121项定向前端测试、类型检查、生产构建通过；Pascal只读复核P0–P3=0；当前WIP未合并|
 |DEV041 持久关系事实|关系事实随PG索引代次存储；实体查询不扫描64片段；对失效来源做当前版本过滤|546定向Python、2隔离PG、27前端用例与静态独立复核通过。0.38.0本机运行器限定新数据根，旧根跨schema迁移/回退仍是M1/M9阻塞项|
-|当前 DEV042 v0.71（文档/状态同步；代码仍为v0.70）|迁移PG直属子进程监督、runtime/restart端口隔离、PG17路径转义、cleanup后稳定重启端口恢复；测试运行器进程组与标记临时根清理保护|macOS/PG17.11完整24项矩阵150.73秒通过，JUnit exact allowlist 24唯一case/0 skipped；runner单节点smoke 1项、清理最终报告/错误处理及外层PG安全停机信号handoff回归16项、timeout/SIGTERM进程组及原信号mask继承smoke通过。代码已推送至GitHub提交[`20c47fc`](https://github.com/RicheTB/voice-knowledge-assistant/commit/20c47fc52b257f8c3bd4d6a79b833d932e94e4b9)；Actions运行结果待核验，Hilbert对v0.70文档复核P0–P3=0，v0.71最终文档复核P0–P3=0；前一轮提出的CHANGELOG摘要P3已补齐。DEV042和MVP均未签收。|
-|DEV042收口门禁|代码与工作流已推送；Linux Actions结果及整票验收仍待核验|分别记录macOS与Linux证据，不以本机矩阵替代Linux验收或整票签收；完成DEV042门禁后进入FIRST-TRIAL实际操作M1–M9，不预填用户结果|
+|当前 DEV042 v0.72（Linux首轮发现快照差异，诊断进行中）|迁移PG直属子进程监督、runtime/restart端口隔离、PG17路径转义、测试运行器进程组/安全清理；追加失败时字段级脱敏诊断|macOS/PG17.11完整24项矩阵150.73秒通过。Ubuntu 24.04首次run [45292007439](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45292007439)：环境安装通过，24项11 passed/13 failed/192.72s；失败集中于`columns` catalog预恢复快照比较，source/target各271行、inventory一致。首个诊断补丁待推送并重跑Linux；PR #42保持Draft，DEV042/MVP未签收。|
+|DEV042收口门禁|Linux首次运行已执行但失败；代码与诊断补丁待推送/复跑|确认字段差异根因、修复并再次通过精确24项/0 skipped Linux矩阵；再执行任务票终审，之后进入FIRST-TRIAL实际M1–M9，不预填用户结果|
 |下一关：用户试用|按FIRST-TRIAL操作M1–M9，提交实际发现后按影响修复|不预填用户结果、不以持续重复测试替代使用；真实模型配置/外发数值授权与质量另行进入|
 |最终 M1–M9|新安装启动→建主题→采集→问答/追问→补采→纠错/删除→重启/恢复|全部需求矩阵有证据、无阻塞缺陷；真实模型质量与用户最终验收单列，未满足不标整体done|
 
@@ -170,3 +170,4 @@ flowchart LR
 
 |v4.61.0|2026-11-24|Codex + Hilbert（Linux workflow/PGDG最终只读复核待回）|DEV042测试运行器以安全标记根界定清理并处理pytest进程组；macOS/PG17.11的16项受影响回归与完整24项矩阵（150.73秒）通过，JUnit核验24唯一case/0 skipped。新增Ubuntu 24.04 Linux Actions workflow及避免覆盖apt源的PGDG安装逻辑；DEV042/MVP未签收。|
 |v4.62.0|2026-11-24|Codex（状态与文档同步）+ Hilbert（v0.70与v0.71文档终检均P0–P3=0；v0.71修复CHANGELOG摘要P3）|确认DEV042 v0.70已推送至功能分支提交`20c47fc52b257f8c3bd4d6a79b833d932e94e4b9`；现有GitHub接口未提供Actions运行记录，Linux结果保持未核验，不宣称通过。DEV042/MVP仍未签收。|
+|v4.63.0|2026-11-24|Codex（Linux run复核及失败诊断补强）|PR #42首轮Ubuntu 24.04矩阵11 passed/13 failed/192.72s；PG/pgvector/Redis与锁定环境安装通过。失败为预恢复catalog columns差异（271行，两侧inventory一致）；测试harness新增仅身份/字段标签/SHA的失败诊断，不输出原始字段值。根因待下次Linux run确认；DEV042/MVP保持开放。|
