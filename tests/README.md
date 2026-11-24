@@ -76,3 +76,5 @@ DEV042 v0.74（2026-11-24）：Jason独立复核指出`LIKE 'pg_attver=%'`会将
 DEV042 v0.75（2026-11-24）：本机PostgreSQL 17.11重现run #7两失败；13个SQL006新增列的`attoptions`均因COALESCE将NULL转换为空数组而与固定fixture不符。移除该COALESCE，保留NULL语义和精确内部键过滤。`scripts/test_pg_queue.py --pytest-k 'sql006_sigchld_ignore_success or spaces'`：2 passed/560 deselected/15.62s；catalog与delta单测27 passed；相关Ruff、py_compile、`git diff --check`通过。Linux完整矩阵待推送后重跑。仅合成数据。详见`docs/tasks/DEV-042.md`。
 
 DEV042 v0.76（2026-11-24）：Dalton指出相似键单测以Python重写过滤逻辑，没有执行生产SQL（P2）。将`attoptions`生产子查询抽成共用表达式，并在PG17集成测试中直接运行该表达式；验证NULL、空数组、`pg_attver`、相似键和普通选项。两个迁移失败路径及SQL投影回归3 passed/560 deselected/15.64s；catalog与delta离线27 passed，Ruff、py_compile、`git diff --check`通过。Dalton最终只读复审P0–P3=0；Linux矩阵待推送后重跑。详见`docs/tasks/DEV-042.md`。
+
+DEV042 v0.77（2026-11-24）：提交`785e552`的Ubuntu 24.04 push run [45302336392](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302336392)通过24 passed/194.26s；workflow验证24 unique、0 skipped。同SHA PR run [45302343400](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302343400)成功。Dalton最终复核P0–P3=0，DEV042技术范围完成；首个可交付MVP仍待FIRST-TRIAL M1–M9验收。详见`docs/tasks/DEV-042.md`。

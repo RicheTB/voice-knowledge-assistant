@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v4.67.0；2026-11-24（Asia/Shanghai）。首个可交付MVP仍未完成。Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42) 的Ubuntu run [45294531377](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45294531377)为11 passed、13 failed/182.06s，定位271列差异到`attoptions`。v0.74精确过滤`pg_attver`键后触发run [45297495703](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45297495703)，24项为22 passed/2 failed/224.45s；本机PG17.11复现确认13个新增列仅因`NULL`被查询改为`[]`而不匹配。v0.75保留NULL投影；Dalton发现的P2测试覆盖缺口已由v0.76直接执行生产SQL修复，最终只读复审P0–P3=0。三个PG17.11场景、27项单测和静态检查通过；修复未推送，新的Ubuntu 24项矩阵待跑。PR #42保持Draft，DEV042/M1–M9/MVP不签收；仅使用合成数据，无真实模型、供应商或主题资料调用。
+版本v4.68.0；2026-11-24（Asia/Shanghai）。DEV042代码提交[785e552](https://github.com/RicheTB/voice-knowledge-assistant/commit/785e552a5a938af328c8376bfbc23ecbb9c69d67)的Ubuntu 24.04 push run [45302336392](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302336392)通过：24 passed/194.26s，workflow核验24个唯一case、0 skipped；同SHA PR run [45302343400](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302343400)也成功。Dalton最终只读复核P0–P3=0；DEV042已完成。PR #42仍Draft，FIRST-TRIAL M1–M9工程验收及首个可交付MVP未签收。只用隔离合成数据，没有真实模型、供应商或主题资料调用。
 
 ## 当前阶段与后续顺序
 
@@ -29,9 +29,8 @@
 |DEV040 分歧证据定向补采|从当前两条分歧引文生成两项可选核对问题，复核后转手动补采草稿|本机固定规则覆盖生效日期与适用范围，用户填写网址后确认。开放语义规划、多轮研究待开发|
 |DEV043 补采后恢复原问题草稿|索引完成后从持久回执恢复问题到聊天框；只填草稿、由用户检查并手动发送|两文件121项定向前端测试、类型检查、生产构建通过；Pascal只读复核P0–P3=0；当前WIP未合并|
 |DEV041 持久关系事实|关系事实随PG索引代次存储；实体查询不扫描64片段；对失效来源做当前版本过滤|546定向Python、2隔离PG、27前端用例与静态独立复核通过。0.38.0本机运行器限定新数据根，旧根跨schema迁移/回退仍是M1/M9阻塞项|
-|当前 DEV042 v0.76（生产SQL投影回归已补，本机PG通过，Linux待验证）|catalog仅按选项键精确剔除内部`pg_attver`；无属性继续投影为NULL；保留相似用户键、FDW选项及逐行比较|run [45297495703](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45297495703)旧提交为22 passed/2 failed。Dalton的P2指出测试未直接执行生产SQL；现将同一子查询用于生产与PG17回归，覆盖NULL、空数组、内部键、相似键。三个PG17.11场景和27项catalog/delta单测通过；Ruff、py_compile、diff检查通过。代码未推送，PR #42保持Draft，DEV042/MVP未签收。|
-|DEV042收口门禁|v0.76生产SQL回归和最终独立复审已通过；Linux全矩阵待重新运行|提交并推送后验证精确24项/0 skipped Linux矩阵；再做任务票终审，之后进入FIRST-TRIAL实际M1–M9，不预填用户结果|
-|下一关：用户试用|按FIRST-TRIAL操作M1–M9，提交实际发现后按影响修复|不预填用户结果、不以持续重复测试替代使用；真实模型配置/外发数值授权与质量另行进入|
+|已完成 DEV042 v0.77|仅过滤PostgreSQL内部`pg_attver`键并保留`attoptions=NULL`；PG回归直接执行生产SQL|Ubuntu run [45302336392](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302336392)：24 passed/194.26s，24 unique/0 skipped；同SHA PR run [45302343400](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302343400)成功。Dalton最终复核P0–P3=0；DEV042代码与Linux门禁完成，PR #42仍Draft。|
+|下一关：FIRST-TRIAL工程验收|按模拟数据执行M1–M9，逐项对照既有通过证据，只补未覆盖项并记录实际结果|不预填用户验收、不重复已通过验证；跨schema迁移交付演练、删除/费用完整尾账、恢复hold、真实模型质量仍按清单作为独立门槛|
 |最终 M1–M9|新安装启动→建主题→采集→问答/追问→补采→纠错/删除→重启/恢复|全部需求矩阵有证据、无阻塞缺陷；真实模型质量与用户最终验收单列，未满足不标整体done|
 
 ```mermaid
@@ -175,3 +174,4 @@ flowchart LR
 |v4.65.0|2026-11-24|Codex + Jason（P1只读复核）|将`pg_attver`过滤从LIKE模式改为精确选项键比较，并增加相似用户键回归；16项catalog单测通过。Ubuntu run [45297495703](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45297495703)结束于22 passed/2 failed/224.45s；两项SQL006成功路径后置catalog检查失败。根因与返修见后续版本。|
 |v4.66.0|2026-11-24|Codex（DEV042 v0.75修复与验证；Dalton只读复核发现P2）|run #7两个SQL006后置catalog失败在macOS/PG17.11复现为`attoptions` NULL/空数组表示差异。查询移除COALESCE，保留精确`pg_attver`键过滤；两个故障路径与27项catalog/delta单测通过。Dalton发现测试未执行生产SQL，返修见v4.67。|
 |v4.67.0|2026-11-24|Codex（DEV042 v0.76测试覆盖修复）+ Dalton（最终只读复核P0–P3=0）|提取列catalog生产属性过滤SQL为共享表达式，并用PG17直接执行生产SQL，覆盖NULL、空数组、内部键、相似键和普通属性。PG17.11三个场景、27项catalog/delta测试、Ruff、py_compile和diff检查通过；独立复审关闭P2覆盖缺口。新Ubuntu 24项矩阵待推送后执行；DEV042/MVP保持开放。|
+|v4.68.0|2026-11-24|Codex + Dalton（DEV042最终只读复核）|提交`785e552`的Ubuntu 24.04 push run 45302336392通过24项/194.26秒并由工作流核验24 unique/0 skipped；同SHA PR run 45302343400成功。Dalton P0–P3=0；DEV042已完成。PR #42仍Draft，M1–M9首个可交付MVP验收继续开放。|
