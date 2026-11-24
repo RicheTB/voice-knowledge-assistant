@@ -211,6 +211,12 @@ def test_query_contract_is_select_only_and_contains_no_temp_ddl_or_snapshot_impo
     sequences_query = migration_catalog._QUERIES["sequences"]
     assert "s.seqtypid::regtype::text" in sequences_query
 
+    columns_query = migration_catalog._QUERIES["columns"]
+    assert "pg_catalog.unnest(a.attoptions) WITH ORDINALITY" in columns_query
+    assert "attribute_option.value NOT LIKE 'pg_attver=%'" in columns_query
+    assert "ARRAY[]::pg_catalog.text[]" in columns_query
+    assert "a.attfdwoptions" in columns_query
+
     extensions_query = migration_catalog._QUERIES["extensions"]
     assert "ARRAY(" in extensions_query
     assert "format('%I.%I',cn.nspname,c.relname)" in extensions_query

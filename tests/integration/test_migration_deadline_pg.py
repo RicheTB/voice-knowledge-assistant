@@ -424,7 +424,9 @@ raise SystemExit(result)
               else "migration_postgres_stop_unverified" if boundary in unowned_cases
               else "local_operation_failed" if "cleanup_sigterm_entry" in boundary
               else "migration_deadline_exceeded")
-    assert _stderr_json(result.stderr)["code"] == reason, evidence.read_text()
+    assert _stderr_json(result.stderr)["code"] == reason, (
+        f"{result.stderr}\ndeadline events: {evidence.read_text()}"
+    )
     expected_events = (["create_root", "copy_dump", "budget_once"]
                        if boundary == "total_budget" else [boundary])
     if boundary == "cleanup_failure_before_unlock":

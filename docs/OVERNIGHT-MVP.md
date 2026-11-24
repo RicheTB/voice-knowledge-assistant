@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v4.63.0；2026-11-24（Asia/Shanghai）。首个可交付MVP仍未完成。Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42) 的首轮Ubuntu 24.04 Actions run [45292007439](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45292007439) 完成环境安装，但24项Linux矩阵11 passed、13 failed（192.72s）；失败集中于预恢复catalog `columns`快照比较，两侧各271行且inventory一致。新增仅在失败时输出字段标签和SHA的私有测试诊断，不输出列默认值或字段原文；根因仍待下一轮Linux run确认。macOS/PG17.11完整24项矩阵仍为150.73秒通过，不能替代Linux门禁。DEV042/MVP不签收；门禁修复后再进入FIRST-TRIAL实际M1–M9。仅使用合成数据，无真实模型/供应商/主题资料调用。
+版本v4.64.0；2026-11-24（Asia/Shanghai）。首个可交付MVP仍未完成。Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42) 的Ubuntu run [45294531377](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45294531377) 为11 passed、13 failed/182.06s；字段计数将271列差异定位到`attoptions`。PostgreSQL 17将不可由DDL设置的内部`pg_attver`存于该字段；快照现仅排除此内部键，保留用户属性选项、FDW选项和逐行校验。修复后的完整Linux矩阵待推送触发；macOS/PG17.11的旧24项通过不能替代Linux门禁。PR #42保持Draft，DEV042/M1–M9/MVP不签收；仅使用合成数据，无真实模型、供应商或主题资料调用。
 
 ## 当前阶段与后续顺序
 
@@ -29,8 +29,8 @@
 |DEV040 分歧证据定向补采|从当前两条分歧引文生成两项可选核对问题，复核后转手动补采草稿|本机固定规则覆盖生效日期与适用范围，用户填写网址后确认。开放语义规划、多轮研究待开发|
 |DEV043 补采后恢复原问题草稿|索引完成后从持久回执恢复问题到聊天框；只填草稿、由用户检查并手动发送|两文件121项定向前端测试、类型检查、生产构建通过；Pascal只读复核P0–P3=0；当前WIP未合并|
 |DEV041 持久关系事实|关系事实随PG索引代次存储；实体查询不扫描64片段；对失效来源做当前版本过滤|546定向Python、2隔离PG、27前端用例与静态独立复核通过。0.38.0本机运行器限定新数据根，旧根跨schema迁移/回退仍是M1/M9阻塞项|
-|当前 DEV042 v0.72（Linux首轮发现快照差异，诊断进行中）|迁移PG直属子进程监督、runtime/restart端口隔离、PG17路径转义、测试运行器进程组/安全清理；追加失败时字段级脱敏诊断|macOS/PG17.11完整24项矩阵150.73秒通过。Ubuntu 24.04首次run [45292007439](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45292007439)：环境安装通过，24项11 passed/13 failed/192.72s；失败集中于`columns` catalog预恢复快照比较，source/target各271行、inventory一致。首个诊断补丁待推送并重跑Linux；PR #42保持Draft，DEV042/MVP未签收。|
-|DEV042收口门禁|Linux首次运行已执行但失败；代码与诊断补丁待推送/复跑|确认字段差异根因、修复并再次通过精确24项/0 skipped Linux矩阵；再执行任务票终审，之后进入FIRST-TRIAL实际M1–M9，不预填用户结果|
+|当前 DEV042 v0.73（Linux差异已定位，修复待复验）|迁移catalog仅忽略PostgreSQL内部`pg_attver`属性版本；保留其他column options、FDW options和逐行精确比较；CI诊断只输出允许的字段计数|Ubuntu run [45294531377](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45294531377)：11 passed/13 failed/182.06s；271行均差于`attoptions`。PostgreSQL官方文档确认该字段可含不可由DDL设置的`pg_attver`内部项。静态/合成定向修复检查通过；Linux 24项矩阵待新提交触发。PR #42保持Draft，DEV042/MVP未签收。|
+|DEV042收口门禁|Linux第二次运行仍失败；`attoptions`内部`pg_attver`为根因判断，v0.73已修复待验证|推送修复，精确24项/0 skipped Linux矩阵通过；再执行任务票终审，之后进入FIRST-TRIAL实际M1–M9，不预填用户结果|
 |下一关：用户试用|按FIRST-TRIAL操作M1–M9，提交实际发现后按影响修复|不预填用户结果、不以持续重复测试替代使用；真实模型配置/外发数值授权与质量另行进入|
 |最终 M1–M9|新安装启动→建主题→采集→问答/追问→补采→纠错/删除→重启/恢复|全部需求矩阵有证据、无阻塞缺陷；真实模型质量与用户最终验收单列，未满足不标整体done|
 
