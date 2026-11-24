@@ -144,6 +144,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   const [planReading, setPlanReading] = useState(false);
   const busy = actionBusy || planReading;
   const [response, setResponse] = useState<ChatResponse | null>(null);
+  const [staleResearchResponseId, setStaleResearchResponseId] = useState<string | null>(null);
   const current = useRef<ChatResponse | null>(null);
   const [error, setError] = useState('');
   const [streamStatus, setStreamStatus] = useState('');
@@ -156,6 +157,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   function receive(value: ChatResponse, responseKey?: string) {
     if (!isChatResponse(value) || value.topic_id !== topicId || value.conversation_id !== conversation.conversation_id) throw new ApiError(502, 'invalid_response');
     if (responseKey !== undefined && responseKey !== originalKey.current) throw new DOMException('Response key superseded', 'AbortError');
+    setStaleResearchResponseId(null);
     current.current = value; setResponse(value);
     if (responseKey !== undefined) linkedResponse.current = { key: responseKey, responseId: value.response_id };
     const association = linkedResponse.current;
@@ -211,6 +213,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   }, []);
   async function send(event: FormEvent) {
     event.preventDefault(); if (locked || posting || busy || (response && running(response)) || !canSend || !historyReady || !validText(question)) return;
+    setStaleResearchResponseId(null);
     control.cancel(); stream.cancel(); clear(); setError(''); setStreamStatus('尚无已保存输出。模型完成全文验证并持久化后才会交付；中止等待不等于取消。');
     const original = crypto.randomUUID(); beginPendingKey(original); setPosting(true);
     try {
@@ -219,14 +222,25 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
       void loadHistory();
     } catch (cause) { if (!aborted(cause)) { failure(cause); setPosting(false); setStreamStatus('提交结果待核对，请使用原 key 查询；404 也不证明未提交。不会自动重发。'); } }
   }
-  async function lookup(id?: string) {
+  async function lookup(id?: string, fromHistory = false) {
+    setStaleResearchResponseId(null);
     const recoveryKey = id ? undefined : key.trim();
     if (recoveryKey !== undefined) beginPendingKey(recoveryKey);
     control.cancel(); stream.cancel(); sending.cancel(); setPosting(false); setBusy(true); setError(''); clear();
     try {
       const result = await control.get<{ response: ChatResponse }>(id ? responsePath(id) : `${path}/responses/by-key?key=${encodeURIComponent(recoveryKey!)}`);
       receive(result.response, recoveryKey); setStreamStatus(running(result.response) ? '响应仍在运行，尚无已保存输出。可取消或读取持久快照。' : '已按当前资料与授权重新核验响应。');
-    } catch (cause) { failure(cause); if (!aborted(cause) && !(cause instanceof ApiError && cause.status === 409)) setStreamStatus('查询未确认提交结果，保留原 key，稍后显式再查；不自动重新 POST。'); }
+    } catch (cause) {
+      if (!aborted(cause) && fromHistory && id && cause instanceof ApiError && cause.status === 409) {
+        clearInvalidatedAnswer();
+        setError('');
+        setStaleResearchResponseId(id);
+        setStreamStatus('原回答与引用已因资料、记忆或授权变化而失效，不再展示；仍可只读核验这条回答的补采回执。恢复问题后请刷新历史，再检查并手动发送。');
+      } else {
+        failure(cause);
+        if (!aborted(cause) && !(cause instanceof ApiError && cause.status === 409)) setStreamStatus('查询未确认提交结果，保留原 key，稍后显式再查；不自动重新 POST。');
+      }
+    }
     finally { setBusy(false); }
   }
   async function cancel() {
@@ -268,7 +282,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
     {error && <Notice error>{error}</Notice>}
     <details className="chat-history"><summary>会话历史（审计记录，引用未作当前核验）</summary>
       {historyBusy && <p>正在读取历史…</p>}{historyReady && history.length === 0 && <p>还没有历史消息。</p>}
-      <ol>{history.map(message => <li key={message.seq}><strong>{message.role === 'user' ? '你' : '助手'} · #{message.seq}</strong><p className="evidence-text">{message.text}</p><button disabled={busy} onClick={() => void lookup(message.response_id)}>核验响应 {message.response_id}</button></li>)}</ol>
+      <ol>{history.map(message => <li key={message.seq}><strong>{message.role === 'user' ? '你' : '助手'} · #{message.seq}</strong><p className="evidence-text">{message.text}</p><button disabled={busy} onClick={() => void lookup(message.response_id, true)}>核验响应 {message.response_id}</button></li>)}</ol>
       {historyReady && after !== null && <button disabled={historyBusy} onClick={() => void loadHistory(after)}>加载更多历史</button>}
     </details>
     <form onSubmit={send}><label htmlFor="chat-question">你的问题</label><textarea ref={questionInput} id="chat-question" value={question} onChange={event => { const value = event.target.value; setQuestion(value); if (questionRestoreWarning) setQuestionRestoreWarning(validText(value) ? '' : '原问题含聊天输入不接受的字符。已保留原文，请编辑后再手动发送。'); }} maxLength={2000} disabled={locked || posting || busy} placeholder="基于当前主题资料提问…" /><p className="field-help">问题最多 2000 字；可用中文、换行和制表，不接受隐形控制字符。</p>{questionRestoreWarning && <Notice>{questionRestoreWarning}</Notice>}
@@ -287,6 +301,9 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
           clearInvalidatedAnswer();
           setError(errorMessage(cause));
         }} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} />}
+    </div>}
+    {staleResearchResponseId && !response && <div className="chat-response"><p className="field-help">原回答已因资料、记忆或授权变化而失效；此处不显示旧正文或引用，只查询与其绑定的补采回执。</p>
+      <ResearchOutcome api={api} topicId={topicId} responseId={staleResearchResponseId} onOpenPolicy={onOpenResearch} onIndexed={onIndexed} onRestoreQuestion={restoreQuestion} restoreDisabled={locked || posting || busy} />
     </div>}
   </div>;
 }

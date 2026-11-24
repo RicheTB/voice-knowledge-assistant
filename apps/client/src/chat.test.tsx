@@ -80,6 +80,61 @@ test('completed automatic collection restores the saved question from history as
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
 });
 
+test('stale historical answer keeps its supplement receipt available without showing old evidence or sending a new question', async () => {
+  const originalQuestion = '查阅资料要收费吗？';
+  const sourceId = `web-${'c'.repeat(64)}`;
+  const researchRun = {
+    run_id: 'a2345678-1234-4234-8234-123456789012',
+    response_id: answer.response_id,
+    policy_revision: 1,
+    decision: 'queued',
+    reason: null,
+    created_at: '2026-11-23T00:00:00Z',
+    collection: {
+      task_id: 'b2345678-1234-4234-8234-123456789012',
+      state: 'succeeded', phase: 'complete', request_count: 1, error_code: null,
+      source_ids: [sourceId],
+      index: {
+        ...job,
+        task_id: 'c2345678-1234-4234-8234-123456789012',
+        state: 'succeeded', result_generation_id: 'd2345678-1234-4234-8234-123456789012',
+        result_index_revision: 2, result_current: true,
+        inputs: [{ ...job.inputs[0], source_id: sourceId }],
+      },
+      supplement: { question: originalQuestion, gap_kind: 'missing_evidence', request_limit: 1, run_seconds: 30 },
+    },
+  };
+  const fetcher = chatFetch((path) => {
+    if (path.includes('/history')) return response({ conversation, messages: [
+      { seq: 1, role: 'user', text: originalQuestion, response_id: answer.response_id },
+      { seq: 2, role: 'assistant', text: answer.result!.answer, response_id: answer.response_id },
+    ], next_after: null });
+    if (path === responsePath) return response({ error: { code: 'snapshot_changed' } }, 409);
+    if (path.endsWith('/research')) return response({ run: researchRun });
+  });
+
+  await workspace();
+  fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  await screen.findByText(originalQuestion);
+  fireEvent.click(screen.getByText('会话历史（审计记录，引用未作当前核验）'));
+  fireEvent.click((await screen.findAllByRole('button', { name: `核验响应 ${answer.response_id}` }))[1]);
+
+  fireEvent.click(await screen.findByRole('button', { name: '带入原问题（不发送）' }));
+  const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  expect(input.value).toBe(originalQuestion);
+  expect(document.activeElement).toBe(input);
+  expect(screen.queryByRole('region', { name: '回答与证据' })).toBe(null);
+  expect(screen.getByText(/原回答与引用已因资料、记忆或授权变化而失效/)).toBeTruthy();
+  expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true);
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新历史' }));
+  await screen.findByText(originalQuestion);
+  await waitFor(() => expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(false));
+  expect(input.value).toBe(originalQuestion);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
 test('legacy completed collection preserves its exact question and keeps the warning until the draft is valid', async () => {
   const originalQuestion = '中\u200b文问题';
   const legacyAnswer = { ...answer, question: originalQuestion };
