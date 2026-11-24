@@ -12,6 +12,7 @@
 
 - DEV043补采后恢复问题草稿：索引完成时可从持久回执把原问题带回聊天输入框并聚焦；完整补采身份校验、拒绝字符警示与历史响应恢复均有回归覆盖。两文件121项定向前端测试及类型检查/生产构建通过，Pascal独立只读复核P0–P3=0；不新增API/schema/模型调用。更新模拟试用手册指引；M3整体尚未签收。任务与回滚边界见[DEV043](docs/tasks/DEV-043.md)。
 - DEV044修复DEV043真实模拟流程中的集成缺口：历史响应因索引变化返回409后，旧回答/引用仍失效，但原response绑定的补采回执可继续只读查看并恢复问题草稿；刷新历史前禁止发送，不自动POST。前端新增回归16项通过、生产构建通过，并完成一次合成浏览器端到端验证；1次模拟网页fixture请求、0次模型调用、0费用。任务与回滚边界见[DEV044](docs/tasks/DEV-044.md)。M1–M9与MVP用户签收继续开放。
+- DEV045修复历史核验期间旧 SSE/GET 的迟到 `finally` 提前释放新请求忙碌锁的问题。忙碌状态绑定到 `Requests.revision`，新增一条延迟历史核验回归（1 passed、16项按名称跳过），类型检查与生产构建通过；Gibbs最终复核P0–P3=0。详见[DEV045](docs/tasks/DEV-045.md)。
 
 - DEV042状态：技术范围已完成。最新分支提交[df390ee](https://github.com/RicheTB/voice-knowledge-assistant/commit/df390eea70dbf568d2ccf531a41c1d73d4c78a51)触发Ubuntu 24.04 run [45312456535](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45312456535)，24 passed/190.48s，固定allowlist核验24 unique、0 skipped；此前run [45302336392](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302336392)同样通过。Dalton最终只读复核P0–P3=0。PR #42仍Draft；FIRST-TRIAL M1–M9与MVP整体验收继续开放。历史实现、故障修复和限定证据见[DEV042任务票](docs/tasks/DEV-042.md)。
 - DEV042 v0.71（状态同步）：v0.70实现与文档已推送至`codex/dev042-safe-cross-schema-migration`，提交[`20c47fc52b257f8c3bd4d6a79b833d932e94e4b9`](https://github.com/RicheTB/voice-knowledge-assistant/commit/20c47fc52b257f8c3bd4d6a79b833d932e94e4b9)。Hilbert对v0.70文档复核P0–P3=0；v0.71最终文档复核P0–P3=0；上一轮提出的CHANGELOG摘要P3（缺少16项/150.73秒）已补齐。当前可用GitHub接口未提供该提交的Actions运行结果；Linux门禁保持未核实，不声明通过。DEV042未合并/签收，MVP继续开放。详见[DEV042](docs/tasks/DEV-042.md)。

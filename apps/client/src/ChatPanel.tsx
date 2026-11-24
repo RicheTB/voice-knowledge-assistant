@@ -194,12 +194,13 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   async function loadHistory(cursor?: number) {
     if (cursor !== undefined && (!historyReady || historyBusy || cursor !== after)) return;
     historyRequests.cancel(); setHistoryBusy(true); setError('');
+    const requestRevision = historyRequests.revision;
     if (cursor === undefined) { setHistory([]); setAfter(null); setHistoryReady(false); }
     try {
       const result = conversationHistory(await historyRequests.get<unknown>(`${path}/history${cursor === undefined ? '' : `?after=${cursor}`}`), topicId, conversation.conversation_id, cursor);
       setHistory(previous => cursor === undefined ? result.messages : [...previous.filter(item => !result.messages.some(next => next.seq === item.seq)), ...result.messages]); setAfter(result.next_after); setHistoryReady(true);
     } catch (cause) { if (!aborted(cause)) setHistoryReady(false); failure(cause); }
-    finally { setHistoryBusy(false); }
+    finally { if (requestRevision === historyRequests.revision) setHistoryBusy(false); }
   }
   useEffect(() => {
     void loadHistory();
@@ -227,6 +228,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
     const recoveryKey = id ? undefined : key.trim();
     if (recoveryKey !== undefined) beginPendingKey(recoveryKey);
     control.cancel(); stream.cancel(); sending.cancel(); setPosting(false); setBusy(true); setError(''); clear();
+    const requestRevision = control.revision;
     try {
       const result = await control.get<{ response: ChatResponse }>(id ? responsePath(id) : `${path}/responses/by-key?key=${encodeURIComponent(recoveryKey!)}`);
       receive(result.response, recoveryKey); setStreamStatus(running(result.response) ? '响应仍在运行，尚无已保存输出。可取消或读取持久快照。' : '已按当前资料与授权重新核验响应。');
@@ -241,20 +243,23 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
         if (!aborted(cause) && !(cause instanceof ApiError && cause.status === 409)) setStreamStatus('查询未确认提交结果，保留原 key，稍后显式再查；不自动重新 POST。');
       }
     }
-    finally { setBusy(false); }
+    // A superseded request must not unlock controls owned by the newer request.
+    finally { if (requestRevision === control.revision) setBusy(false); }
   }
   async function cancel() {
     const value = current.current; if (!value || !running(value)) return;
     control.cancel(); stream.cancel(); sending.cancel(); setPosting(false); setBusy(true); setError('');
+    const requestRevision = control.revision;
     try {
       const result = await control.get<{ response: ChatResponse }>(`${responsePath(value.response_id)}/cancel`, {});
       receive(result.response); setStreamStatus('已收到取消回执。已派发调用仍可能收费，请到费用列表核对。');
     } catch (cause) { failure(cause); if (!aborted(cause)) setStreamStatus('取消结果未知，请查询响应状态，不自动重发取消。'); }
-    finally { setBusy(false); }
+    finally { if (requestRevision === control.revision) setBusy(false); }
   }
   async function reconnect() {
     const value = current.current; if (!value) return;
     stream.cancel(); control.cancel(); setBusy(true); setError(''); clear(); setStreamStatus('正在重取持久快照并核对当前资料…');
+    const requestRevision = stream.revision;
     try {
       const snapshot = await stream.get<StreamSnapshot>(`${responsePath(value.response_id)}/snapshot`);
       let cursor = position(value.response_id, snapshot.cursor, snapshot.batch_seq, snapshot.text);
@@ -275,7 +280,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
         // Preserve the identifier for an explicit recovery after stream transport errors.
         current.current = { ...value, result: null }; setResponse({ ...value, result: null });
       }
-    } finally { setBusy(false); }
+    } finally { if (requestRevision === stream.revision) setBusy(false); }
   }
   return <div className="chat-conversation"><div className="section-heading"><h3>{conversation.title}</h3><button disabled={historyBusy} onClick={() => void loadHistory()}>刷新历史</button></div>
     <p className="field-help mono break-word">会话 {conversation.conversation_id}</p>

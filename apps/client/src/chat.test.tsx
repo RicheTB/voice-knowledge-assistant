@@ -135,6 +135,47 @@ test('stale historical answer keeps its supplement receipt available without sho
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
 });
 
+test('a cancelled reconnect cannot unlock controls while a historical response lookup is still pending', async () => {
+  const responseA = '52345678-1234-4234-8234-123456789013';
+  const responseB = '62345678-1234-4234-8234-123456789014';
+  const pendingA = deferred<Response>();
+  let eventsAborted = false;
+  const fetcher = chatFetch((path, init) => {
+    if (path.includes('/history')) return response({ conversation, messages: [
+      { seq: 1, role: 'assistant', text: '过期答案 A', response_id: responseA },
+      { seq: 2, role: 'assistant', text: '过期答案 B', response_id: responseB },
+    ], next_after: null });
+    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: inProgress });
+    if (path === `${responsePath}/snapshot`) return response({ response: inProgress, text: '', batch_seq: 0, cursor: `${answer.response_id}:1:0` });
+    if (path.includes('/events?after=')) return new Promise((_resolve, reject) => {
+      init.signal?.addEventListener('abort', () => { eventsAborted = true; reject(new DOMException('aborted', 'AbortError')); }, { once: true });
+    });
+    if (path === `/v1/topics/topic-a/responses/${responseA}`) return pendingA.promise;
+    if (path === `/v1/topics/topic-a/responses/${responseB}`) return response({ error: { code: 'snapshot_changed' } }, 409);
+    if (path.endsWith('/research')) return response({ run: null });
+  });
+
+  await workspace();
+  fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  fireEvent.click(screen.getByText('会话历史（审计记录，引用未作当前核验）'));
+  await screen.findByRole('button', { name: `核验响应 ${responseA}` });
+
+  ask();
+  fireEvent.click(await screen.findByRole('button', { name: '重连 / 重取快照' }));
+  await screen.findByText(/已连接持久事件/);
+  await waitFor(() => expect(fetcher.mock.calls.some(([path]) => String(path).includes('/events?after='))).toBe(true));
+
+  fireEvent.click(screen.getByRole('button', { name: `核验响应 ${responseA}` }));
+  await waitFor(() => expect(fetcher.mock.calls.some(([path]) => path === `/v1/topics/topic-a/responses/${responseA}`)).toBe(true));
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+  expect(eventsAborted).toBe(true);
+  expect((screen.getByRole('button', { name: `核验响应 ${responseB}` }) as HTMLButtonElement).disabled).toBe(true);
+
+  await act(async () => pendingA.resolve(response({ error: { code: 'snapshot_changed' } }, 409)));
+  await screen.findByText(/原回答与引用已因资料、记忆或授权变化而失效/);
+});
+
 test('legacy completed collection preserves its exact question and keeps the warning until the draft is valid', async () => {
   const originalQuestion = '中\u200b文问题';
   const legacyAnswer = { ...answer, question: originalQuestion };
