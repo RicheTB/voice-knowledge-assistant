@@ -1,7 +1,12 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import { answer, ask, chatFetch, config, conversation, conversationPath, inProgress, openChat, responsePath, workspace } from './chat-test-utils';
 import { deferred, job, response } from './test-utils';
+
+const sendButton = () => screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement;
+const sendBlocked = () => sendButton().disabled || sendButton().getAttribute('aria-disabled') === 'true';
+const sendAvailable = () => !sendBlocked();
 
 test('Chinese chat persists one POST, displays current citations as text and clears on 409', async () => {
   const html = '<img src=x onerror=alert(1)> 合成答案';
@@ -19,6 +24,33 @@ test('Chinese chat persists one POST, displays current citations as text and cle
   stale = true; fireEvent.click(screen.getByRole('button', { name: '核验当前响应' }));
   await screen.findByText(/当前资料、记忆或授权已变化/);
   expect(screen.queryByText(html)).toBe(null); expect(screen.queryByText('引用 1 · 合成资料')).toBe(null);
+});
+
+test('chat keeps keyboard controls focused while sending and announces the saved result', async () => {
+  const user = userEvent.setup();
+  const pending = deferred<Response>();
+  const fetcher = chatFetch((path, init) => path === `${conversationPath}/responses` && init.method === 'POST' ? pending.promise : undefined);
+  await openChat();
+  const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  fireEvent.change(input, { target: { value: '中文问题' } });
+  input.focus();
+  await user.tab();
+  const submit = screen.getByRole('button', { name: '发送问题' });
+  expect(document.activeElement).toBe(submit);
+  await user.keyboard('{Enter}');
+  expect(submit.getAttribute('aria-disabled')).toBe('true');
+  expect(input.disabled).toBe(false);
+  expect(input.readOnly).toBe(true);
+  expect(document.activeElement).toBe(submit);
+  await user.keyboard(' ');
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/responses') && init.method === 'POST')).toHaveLength(1);
+  await act(async () => pending.resolve(response({ response: answer })));
+  await screen.findByRole('region', { name: '回答与证据' });
+  expect(submit.getAttribute('aria-disabled')).toBe('false');
+  expect(document.activeElement).toBe(submit);
+  expect(await screen.findByText('响应已持久保存；引用仅在此次查询时点有效。')).toBeTruthy();
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByLabelText('原响应恢复 key'));
 });
 
 test('completed automatic collection restores the saved question from history as an editable draft without another POST', async () => {
@@ -126,11 +158,11 @@ test('stale historical answer keeps its supplement receipt available without sho
   expect(document.activeElement).toBe(input);
   expect(screen.queryByRole('region', { name: '回答与证据' })).toBe(null);
   expect(screen.getByText(/原回答与引用已因资料、记忆或授权变化而失效/)).toBeTruthy();
-  expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(sendBlocked()).toBe(true);
 
   fireEvent.click(screen.getByRole('button', { name: '刷新历史' }));
   await screen.findByText(originalQuestion);
-  await waitFor(() => expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(false));
+  await waitFor(() => expect(sendAvailable()).toBe(true));
   expect(input.value).toBe(originalQuestion);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
 });
@@ -248,7 +280,7 @@ test('unknown response keeps original key through 404 and tab changes, without r
   expect(original).toMatch(/^[a-f\d-]{36}$/);
   fireEvent.click(screen.getByRole('button', { name: '按原 key 查询响应' }));
   await screen.findByText(/查询未确认提交结果/);
-  expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(sendBlocked()).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
   await screen.findByRole('heading', { name: '模型、授权与费用' });
   fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
@@ -295,7 +327,7 @@ test('topic change and logout abort pending chat and ignore private late replies
 test('not configured models keep history usable and prevent sending with no mock answer', async () => {
   const fetcher = chatFetch(path => path === '/v1/chat/config' ? response({ ...config, configured: false, model_id: null, profile: null }) : undefined);
   await openChat(); fireEvent.change(screen.getByLabelText('你的问题'), { target: { value: '中文问题' } });
-  expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(sendBlocked()).toBe(true);
   expect(fetcher.mock.calls.some(([, init]) => init.method === 'POST')).toBe(false);
   expect(screen.queryByText(answer.result!.answer)).toBe(null);
 });
@@ -317,7 +349,7 @@ test('unregistered chat router 404 has a final disabled notice and can be refres
 test('malformed successful receipt remains unknown instead of crashing or exposing object fields', async () => {
   const fetcher = chatFetch((path, init) => path === `${conversationPath}/responses` && init.method === 'POST' ? response({ response: { ...answer, result: { ...answer.result, citations: [{ quote: { private_payload: 'SECRET_RECEIPT_SENTINEL' } }] } } }) : undefined);
   await openChat(); ask(); await screen.findByText(/提交结果待核对/);
-  expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(sendBlocked()).toBe(true);
   expect(document.body.textContent).not.toContain('SECRET_RECEIPT_SENTINEL');
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
 });
@@ -346,7 +378,7 @@ test('reading an older historical answer cannot unlock a different unknown submi
   historyLoaded = true; fireEvent.click(screen.getByRole('button', { name: '刷新历史' }));
   fireEvent.click(await screen.findByRole('button', { name: `核验响应 ${answer.response_id}`, hidden: true }));
   await screen.findByText(answer.result!.answer);
-  expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(sendBlocked()).toBe(true);
   expect((screen.getByLabelText('原响应恢复 key') as HTMLInputElement).readOnly).toBe(true);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
 });
@@ -369,22 +401,22 @@ test('R1: previously linked success must not unlock a newer unknown operation vi
   const sendButton = () => screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement;
   const keyInput = () => screen.getByLabelText('原响应恢复 key') as HTMLInputElement;
   await openChat(); ask(); await screen.findByRole('region', { name: '回答与证据' });
-  await waitFor(() => expect(sendButton().disabled).toBe(false));
+  await waitFor(() => expect(sendAvailable()).toBe(true));
   const firstKey = keyInput().value;
   fireEvent.change(screen.getByLabelText('你的问题'), { target: { value: recovered.question } }); fireEvent.click(sendButton());
   await screen.findByText(/提交结果待核对/);
   const pendingKey = keyInput().value;
-  expect(pendingKey).not.toBe(firstKey); expect(sendButton().disabled).toBe(true);
+  expect(pendingKey).not.toBe(firstKey); expect(sendBlocked()).toBe(true);
   fireEvent.click(await screen.findByRole('button', { name: `核验响应 ${answer.response_id}`, hidden: true }));
   await screen.findByRole('region', { name: '回答与证据' });
-  const wronglyUnlocked = !sendButton().disabled;
-  // Exercise the consequential third click even when disabled; no provider is involved.
+  const wronglyUnlocked = sendAvailable();
+  // Exercise the consequential third click while aria-disabled; no provider is involved.
   await act(async () => { fireEvent.click(sendButton()); });
   expect(wronglyUnlocked, 'reading the old success must preserve the newer pending-operation lock').toBe(false);
   expect(posts()).toHaveLength(2);
   expect(new Set(posts().map(([, init]) => JSON.parse(String(init.body)).key)).size).toBe(2);
   expect(keyInput().value).toBe(pendingKey); expect(keyInput().readOnly).toBe(true);
-  expect((screen.getByLabelText('你的问题') as HTMLTextAreaElement).disabled).toBe(true);
+  expect((screen.getByLabelText('你的问题') as HTMLTextAreaElement).readOnly).toBe(true);
   // Submitting the form via keyboard/programmatically must also retain the lock.
   fireEvent.submit(screen.getByLabelText('你的问题').closest('form')!);
   expect(posts()).toHaveLength(2);
@@ -394,18 +426,18 @@ test('R1: previously linked success must not unlock a newer unknown operation vi
   fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
   await screen.findByText('首个回答历史审计');
   expect(keyInput().value).toBe(pendingKey); expect(keyInput().readOnly).toBe(true);
-  expect((screen.getByLabelText('你的问题') as HTMLTextAreaElement).disabled).toBe(true);
+  expect((screen.getByLabelText('你的问题') as HTMLTextAreaElement).readOnly).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: `核验响应 ${answer.response_id}`, hidden: true }));
   await screen.findByRole('region', { name: '回答与证据' });
   expect(keyInput().value).toBe(pendingKey); expect(keyInput().readOnly).toBe(true);
-  expect(sendButton().disabled).toBe(true);
+  expect(sendBlocked()).toBe(true);
   fireEvent.click(sendButton()); fireEvent.submit(screen.getByLabelText('你的问题').closest('form')!);
   expect(posts()).toHaveLength(2);
   // Only the actual B-key lookup may resolve the B pending marker.
   fireEvent.click(screen.getByRole('button', { name: '按原 key 查询响应' }));
   await screen.findByText(recovered.result.answer);
   expect(keyInput().value).toBe(pendingKey); expect(keyInput().readOnly).toBe(false);
-  expect((screen.getByLabelText('你的问题') as HTMLTextAreaElement).disabled).toBe(false);
+  expect((screen.getByLabelText('你的问题') as HTMLTextAreaElement).readOnly).toBe(false);
   fireEvent.change(screen.getByLabelText('你的问题'), { target: { value: '查明 B 后才允许的新问题' } });
   expect(sendButton().disabled).toBe(false); expect(posts()).toHaveLength(2);
 });
@@ -419,7 +451,7 @@ test('switching recovery key after A success clears its association and 404 keep
     if (path.includes('/responses/by-key')) return response({ error: { code: 'not_found' } }, 404);
   });
   await openChat(); ask(); await screen.findByRole('region', { name: '回答与证据' });
-  await waitFor(() => expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(false));
+  await waitFor(() => expect(sendAvailable()).toBe(true));
   const nextKey = 'explicit-manual-recovery-B';
   fireEvent.change(screen.getByLabelText('原响应恢复 key'), { target: { value: nextKey } });
   fireEvent.click(screen.getByRole('button', { name: '按原 key 查询响应' }));
@@ -428,7 +460,7 @@ test('switching recovery key after A success clears its association and 404 keep
   await screen.findByRole('region', { name: '回答与证据' });
   const key = screen.getByLabelText('原响应恢复 key') as HTMLInputElement;
   expect(key.value).toBe(nextKey); expect(key.readOnly).toBe(true);
-  expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(sendBlocked()).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: '发送问题' }));
   fireEvent.submit(screen.getByLabelText('你的问题').closest('form')!);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);

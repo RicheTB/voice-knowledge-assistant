@@ -23,19 +23,20 @@ function SearchPanelContent({ api, topicId }: { api: Api; topicId: string }) {
   const [resolving, setResolving] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [announcement, setAnnouncement] = useState('');
   const normalized = query.replace(/\r\n?/g, '\n').trim().normalize('NFC');
   const valid = Array.from(normalized).length >= 1 && Array.from(normalized).length <= 256 && new TextEncoder().encode(query).length <= 4096 && !/[\0\p{Cs}]/u.test(normalized) && Number.isInteger(Number(k)) && Number(k) >= 1 && Number(k) <= 10;
   function invalidate() {
-    requests.cancel(); setResult(null); setResolved(null); setRelations(null); setRelating(false); setSearching(false); setResolving(''); setError(''); setMessage('');
+    requests.cancel(); setResult(null); setResolved(null); setRelations(null); setRelating(false); setSearching(false); setResolving(''); setError(''); setMessage(''); setAnnouncement('');
   }
   async function search(event: FormEvent) {
     event.preventDefault(); if (!valid || searching) return;
-    invalidate(); setSearching(true);
+    invalidate(); setAnnouncement('正在检索候选证据。'); setSearching(true);
     try {
       const response = await requests.get<SearchResult>(`${topicPath(topicId)}/search`, { query: normalized, k: Number(k) });
       if (!validSearch(response)) throw new ApiError(502, 'invalid_response');
-      setResult(response); setSearching(false);
-    } catch (cause) { if (!aborted(cause)) { setSearching(false); setError(errorMessage(cause)); } }
+      setResult(response); setAnnouncement(`${response.evidence.length} 条候选证据。`); setSearching(false);
+    } catch (cause) { if (!aborted(cause)) { setSearching(false); setError(errorMessage(cause)); setAnnouncement('检索失败。'); } }
   }
   async function resolve(evidence: Evidence) {
     if (!result) return;
@@ -83,7 +84,8 @@ function SearchPanelContent({ api, topicId }: { api: Api; topicId: string }) {
   }
   return <section className="panel search-panel" aria-labelledby="search-title"><div className="section-heading"><div><p className="eyebrow">03 / EVIDENCE</p><h2 id="search-title">从原文寻找证据</h2></div><span className="pill">候选检索</span></div>
     <p className="muted">检索只返回资料片段。相关分数不是可回答概率，也不代表事实已经核验。</p>
-    <form onSubmit={search}><label htmlFor="query">检索内容</label><textarea id="query" rows={3} value={query} onChange={event => { invalidate(); setQuery(event.target.value); }} placeholder="输入要查找的概念、问题或关键词…" aria-describedby="query-help" /><div className="search-controls"><div><label htmlFor="candidate-count">候选数量</label><input id="candidate-count" type="number" min={1} max={10} step={1} value={k} onChange={event => { invalidate(); setK(event.target.value); }} /></div><button className="button-primary" disabled={!valid || searching}>{searching ? '本机检索中…' : '检索候选'} <span aria-hidden="true">↗</span></button></div><p id="query-help" className="field-help">归一化后 1–256 字；本机模型冷加载可能需要数十秒。修改查询即清空上一轮证据。</p></form>
+    <form onSubmit={search}><label htmlFor="query">检索内容</label><textarea id="query" rows={3} value={query} onChange={event => { invalidate(); setQuery(event.target.value); }} placeholder="输入要查找的概念、问题或关键词…" aria-describedby="query-help" /><div className="search-controls"><div><label htmlFor="candidate-count">候选数量</label><input id="candidate-count" type="number" min={1} max={10} step={1} value={k} onChange={event => { invalidate(); setK(event.target.value); }} /></div><button className="button-primary" disabled={!valid} aria-disabled={searching} aria-busy={searching}>{searching ? '本机检索中…' : '检索候选'} <span aria-hidden="true">↗</span></button></div><p id="query-help" className="field-help">归一化后 1–256 字；本机模型冷加载可能需要数十秒。修改查询即清空上一轮证据。</p></form>
+    <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>
     {relating && <Notice>正在核验当前候选的关系声明…</Notice>}{searching && <Notice>正在检索本机索引，请稍候。没有自动重试。</Notice>}{resolving && <Notice>正在按当前资料快照重新核验证据…</Notice>}{error && <Notice error>{error}</Notice>}{message && <Notice>{message}</Notice>}
     {!result && !searching && !error && !message && <Empty><span className="empty-symbol" aria-hidden="true">⌕</span><strong>证据，从你的资料开始</strong><span>先导入 TXT 并等待任务成功，再输入检索内容。</span></Empty>}
     {result && <div className="search-results"><div className="result-heading"><h3>{result.evidence.length} 条候选证据</h3><span className="pill">{result.retrieval_mode}</span></div><details className="snapshot"><summary>检索快照 · 数据 {result.snapshot.data_revision} / 索引 {result.snapshot.index_revision}</summary><dl><dt>类型</dt><dd>evidence_candidates</dd><dt>Generation</dt><dd>{result.snapshot.generation_id}</dd><dt>Profile</dt><dd>{result.snapshot.profile_id}</dd></dl></details>

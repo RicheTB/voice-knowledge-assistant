@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import { Api } from './api';
 import { SearchPanel } from './SearchPanel';
@@ -18,6 +19,34 @@ test('query edit discards a delayed search result even if fetch ignores abort', 
   await act(async () => old.resolve(response(searchResult)));
   expect(screen.queryByText('合成原文')).toBe(null);
   expect((screen.getByLabelText('检索内容') as HTMLTextAreaElement).value).toBe('新查询');
+});
+test('search keeps keyboard focus while pending and announces the completed result count', async () => {
+  const user = userEvent.setup();
+  const pending = deferred<Response>();
+  const fetcher = installFetch(path => path.endsWith('/search') ? pending.promise : undefined);
+  mount();
+  const query = screen.getByLabelText('检索内容');
+  await user.tab();
+  expect(document.activeElement).toBe(query);
+  await user.type(query, '研究问题');
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByLabelText('候选数量'));
+  await user.tab();
+  const submit = screen.getByRole('button', { name: /检索候选/ });
+  expect(document.activeElement).toBe(submit);
+  const status = screen.getByRole('status');
+  expect(status.textContent).toBe('');
+  await user.keyboard('{Enter}');
+  expect(submit.getAttribute('aria-disabled')).toBe('true');
+  expect(document.activeElement).toBe(submit);
+  await user.keyboard(' ');
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/search'))).toHaveLength(1);
+  await act(async () => pending.resolve(response(searchResult)));
+  expect(status.textContent).toContain('1 条候选证据');
+  expect(submit.getAttribute('aria-disabled')).toBe('false');
+  expect(document.activeElement).toBe(submit);
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByText(/检索快照/));
 });
 test.each(['conflict', 'missing'])('%s resolve clears every stale candidate and selected body', async mode => {
   const fetcher = installFetch(path => {
