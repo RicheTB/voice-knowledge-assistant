@@ -83,6 +83,7 @@ DEV046 v0.10（2026-11-25）：Codex复核发现并补齐pending数据漂移拒�
 DEV046 v0.11（2026-11-25）：audit-v2报告marker摘要必须与durable intent相同，audit-v1/v2均需与当前已验证marker相同；两条篡改负例均拒绝且receipt SHA不变。PG17端到端1 passed/37.28s，3项定向单测、Ruff、py_compile和diff检查通过；Kepler最终复核待回，DEV046/M1–M9仍开放。详见`docs/tasks/DEV-046.md`。
 DEV046 v0.12（2026-11-25）：恢复前marker漂移拒绝且receipt、两侧配置、账务投影和目标准入不变；audit-v2 intent-only篡改负例拒绝。5项迁移单测、PG17端到端1 passed/37.94s、前端70项与production build通过。普通启动使用schema-only检查，避免扫描/排序/哈希全部聊天历史；最终独立复核待回。详见`docs/tasks/DEV-046.md`。
 DEV046 v0.13（2026-11-25）：PG17迁移CLI端到端1 passed/43.20s，覆盖旧receipt-v2/report-v1 effect后崩溃恢复、marker漂移及activation report篡改在journal消费前无副作用；旧无报告根恢复2 passed/31.10s，覆盖仍运行PG首个CLI接管、报告先写、step后标记及准入保留；迁移单测54 passed。Ruff/py_compile/diff检查通过。Aquinas的3 P1/1 P2已返修，Socrates因usage limit未返回独立复核结论。详见`docs/tasks/DEV-046.md`。
+DEV046 v0.14（2026-11-25）：提交`a160a72`的Ubuntu 24.04 PostgreSQL 17 migration matrix workflow run [45550772648](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45550772648)通过固定24-case矩阵及完整性校验。独立终审仍未完成。详见`docs/tasks/DEV-046.md`。
 
 DEV042 v0.82（2026-11-25）：同DEV046 v0.9修复，PG17迁移CLI端到端1 passed/35.68s，3项定向单测及静态检查通过。
 
@@ -90,6 +91,7 @@ DEV042 v0.83（2026-11-25）：补pending数据漂移拒绝及activated旧audit-
 DEV042 v0.84（2026-11-25）：audit-v2 marker摘要绑定durable intent，audit-v1/v2绑定当前marker；篡改负例拒绝且receipt SHA不变。PG17端到端1 passed/37.28s，3项定向单测和静态检查通过；PR #42仍Draft，M1–M9/MVP未签收。详见`docs/tasks/DEV-042.md`。
 DEV042 v0.85（2026-11-25）：补pending恢复前marker门禁、intent独立负例、schema-only启动验证和Web partial正文契约；PG17端到端1 passed/37.94s、5项单测、前端70项/build通过。最终复核待回，PR #42仍Draft，M1–M9/MVP未签收。详见`docs/tasks/DEV-042.md`。
 DEV042 v0.86（2026-11-25）：同步旧receipt恢复和journal门禁返修；PG17端到端1 passed/43.20s，旧无报告兼容恢复2 passed/31.10s，54项迁移单测及静态检查通过。最终独立复核未完成，MVP仍开放。详见`docs/tasks/DEV-042.md`。
+DEV042 v0.87（2026-11-25）：提交`a160a72`的Ubuntu 24.04 run [45550772648](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45550772648)固定24-case migration matrix和完整性验证通过；M1–M9/MVP仍开放。详见`docs/tasks/DEV-042.md`。
 
 DEV042 v0.69（2026-11-24）：迁移PG启动前快照`postmaster.opts`原始字节/缺失状态并写入本次restart-port哨兵；READY只接受owned PG写回的当前runtime-port行；spawn失败恢复原文件或原缺失状态。恢复写已发布后若目录fsync失败，pending保留，重试重新写入/同步；原文件缺失时重试目录fsync。`tests/test_local_mvp.py`受影响选择8 passed/130 deselected；`tests/test_local_postgres_process.py -k spawn_failure` 2 passed/12 deselected；PG17.11隔离`test_migration_deadline_pg.py -k spaces` 1 passed/23 deselected/10.77s。Ruff lint、compileall、`git diff --check`通过；完整24项矩阵未重跑，Linux真机未验证。Bernoulli最终只读代码复核P0–P3=0，未编辑/未运行测试。历史v0.63的24项矩阵由未提交工作树执行，精确tree SHA未留存；`eeff64f`仅锚定v0.59，不能归作v0.63测试源码。详见`docs/tasks/DEV-042.md`。
 

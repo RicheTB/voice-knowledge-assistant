@@ -1,6 +1,6 @@
 # 用模拟资料试一遍
 
-版本v1.26.0；2026-11-25；DEV030保留模拟工作区的开发和签收见[任务票](tasks/DEV-030.md)，DEV043/044/045/046相关交付路径见[DEV043](tasks/DEV-043.md)、[DEV044](tasks/DEV-044.md)、[DEV045](tasks/DEV-045.md)和[DEV046](tasks/DEV-046.md)，DEV042固定profile迁移门禁已通过但仍属Draft PR；本手册记录模拟试用步骤，不代替M1–M9整体验收。
+版本v1.27.0；2026-11-25；DEV030保留模拟工作区的开发和签收见[任务票](tasks/DEV-030.md)，DEV043/044/045/046相关交付路径见[DEV043](tasks/DEV-043.md)、[DEV044](tasks/DEV-044.md)、[DEV045](tasks/DEV-045.md)和[DEV046](tasks/DEV-046.md)，DEV042固定profile迁移门禁已通过但仍属Draft PR；本手册记录模拟试用步骤，不代替M1–M9整体验收。
 
 ## 启动
 
@@ -160,3 +160,4 @@ cd /Users/zyb/Desktop/mcp/voice-knowledge-assistant
 |v1.24.0|2026-11-25|Codex|记录迁移报告marker摘要绑定修复及两条PG17篡改负例；不预填M4或M1–M9用户验收|
 |v1.25.0|2026-11-25|Codex + Arendt|记录恢复前marker无副作用门禁、schema-only启动及Web partial校验修复；不预填M4或M1–M9验收|
 |v1.26.0|2026-11-25|Codex|同步receipt-v2崩溃恢复、报告SHA绑定和旧无报告根PG接管的PG17工程证据；不预填M4或M1–M9验收|
+|v1.27.0|2026-11-25|Codex|记录DEV046提交`a160a72`的Ubuntu 24.04 Actions固定24-case迁移矩阵通过；独立终审及M1–M9验收仍开放|

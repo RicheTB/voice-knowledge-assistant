@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v4.81.0；2026-11-25（Asia/Shanghai）。DEV042原技术范围和固定Ubuntu Linux门禁已完成；迁移兼容性由DEV046跟踪，PR #42仍Draft。Aquinas发现的旧receipt effect后硬退出、无报告迁移摘要顺序、开放准入保留和activation report SHA/journal顺序问题均已修复。PG17迁移CLI端到端1 passed/43.20s、旧无报告恢复2 passed/31.10s、54项迁移单测及静态检查通过。Socrates复核因usage limit未返回，独立终审仍未完成；未重跑此前未变的partial/API/UI/数据库/CI证据。MVP仍未完成；FIRST-TRIAL M1–M9、真实模型质量和权威费用/删除尾账仍开放。
+版本v4.82.0；2026-11-25（Asia/Shanghai）。DEV042原技术范围和固定Ubuntu Linux门禁已完成；迁移兼容性由DEV046跟踪，PR #42仍Draft。Aquinas发现的旧receipt effect后硬退出、无报告迁移摘要顺序、开放准入保留和activation report SHA/journal顺序问题均已修复。PG17迁移CLI端到端1 passed/43.20s、旧无报告恢复2 passed/31.10s、54项迁移单测及静态检查通过；提交`a160a72`的Ubuntu 24.04固定24-case矩阵通过。Socrates复核因usage limit未返回，独立终审仍未完成；未重跑此前未变的partial/API/UI/数据库证据。MVP仍未完成；FIRST-TRIAL M1–M9、真实模型质量和权威费用/删除尾账仍开放。
 
 ## 当前阶段与后续顺序
 
@@ -191,3 +191,4 @@ flowchart LR
 |v4.79.0|2026-11-25|Codex · gpt-6-luna · session `01a0c21b-9bf6-70d3-9896-385321ddb39e` + Kepler只读复核 agent `01a20e4a-2477-7313-973b-a8dbf951de49`|修复chat audit marker摘要未与intent/当前marker绑定问题；两条篡改负例拒绝且receipt SHA不变。PG17端到端1 passed/37.28s、3项单测及静态检查通过；Kepler最终复核待回，PR #42仍Draft，DEV046/M1–M9开放|
 |v4.80.0|2026-11-25|Codex · gpt-6-luna · session `01a0c21b-9bf6-70d3-9896-385321ddb39e` + Noether只读复核 `01a20ef8-a331-7913-bd43-13282e5e08a9` + Arendt Web实现 `01a20efc-06b1-7560-a275-08f1336ef9ad`|修复pending恢复前marker副作用、intent-only独立负例、单测fixture、普通启动聊天历史重哈希及Web partial正文校验。PG17端到端1 passed/37.94s、5项迁移单测、前端70项/build和静态检查通过；Noether的1 P1/3 P2/1 P3已返修，下一轮只读复核待回，PR #42仍Draft/MVP开放|
 |v4.81.0|2026-11-25|Codex · gpt-6-luna · session `01a0c21b-9bf6-70d3-9896-385321ddb39e` + Aquinas只读复核 `01a20f1a-bbd0-7831-80d2-def881b2c1c8`；Socrates `01a20f2b-4538-7f00-9cba-6afd1cd340aa`派发后因usage limit无回执|修复旧receipt-v2硬退出后的PG接管、无chat报告时report-before-step顺序与准入保留、消费receipt journal前校验绑定activation report SHA。PG17端到端1 passed/43.20s、旧无报告恢复2 passed/31.10s、54项迁移单测与静态检查通过；PR #42保持Draft，MVP开放|
+|v4.82.0|2026-11-25|Codex|同步DEV046提交`a160a72`的Ubuntu 24.04 Actions固定24-case迁移矩阵通过证据；独立终审、FIRST-TRIAL M1–M9与MVP验收仍开放|

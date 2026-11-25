@@ -12,6 +12,7 @@
 - DEV046 v0.11.0：修复audit-v2 marker摘要未与durable intent逐值比对、audit-v1未与当前已验证marker比对的问题；两条篡改负例均拒绝且receipt SHA不变。PG17端到端1 passed/37.28s，3项定向单测和Ruff、py_compile、diff检查通过；Kepler最终复核待回，DEV046/M1–M9仍开放。
 - DEV046 v0.12.0：pending恢复前验证现场marker，确保漂移时receipt、配置、账务投影和目标准入不变；加入独立intent摘要负例，修复漏键单测fixture；普通本机启动改为schema-only验证，Web partial正文校验与服务端一致。PG17端到端1 passed/37.94s、5项单测、前端70项与production build通过；最终独立复核待回。
 - DEV046 v0.13.0：修复旧receipt-v2/report-v1在source/target hold效果写入后崩溃的续行缺口、journal消费前marker检查、重复`migrate-chat`误关闭开放准入，以及activation report SHA与receipt绑定检查遗漏。无报告旧根先持久化报告再标记step/绑定receipt，硬退出后首个公开CLI可接管仍运行的PG并保留开放准入。PG17.11迁移CLI端到端1 passed/43.20s、旧无报告恢复2 passed/31.10s、54项迁移单测、Ruff/py_compile/diff检查通过。Aquinas的3 P1/1 P2已修；Socrates因usage limit未返回结论，不能记为独立复核通过。PR #42继续Draft，M1–M9/MVP未签收。
+- DEV046 v0.14.0：提交`a160a72`触发Ubuntu 24.04 Actions run [45550772648](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45550772648)，固定24-case迁移矩阵及完整性检查通过；DEV046独立终审和M1–M9仍开放。
 
 ## DEV042 状态与历史记录（历史技术范围完成，PR #42仍为Draft）— 更新至 2026-11-25
 
@@ -30,6 +31,7 @@
 - DEV042 v0.84.0：audit-v2 marker摘要与durable intent绑定，audit-v1/v2均校验当前已验证marker；篡改报告被拒且receipt SHA不变。PG17端到端1 passed/37.28s，3项定向单测和静态检查通过；Kepler最终复核待回，PR/MVP仍未签收。
 - DEV042 v0.85.0：补pending恢复前marker门禁、intent绑定独立负例、schema-only本机启动检查及Web partial正文契约；PG17端到端1 passed/37.94s、5项单测、前端70项/build通过。Noether列出的阻断项已返修，最终只读复核待回，PR/MVP仍未签收。
 - DEV042 v0.86.0：同步旧receipt崩溃续行、activation report SHA/journal顺序、旧无报告目标PG接管及开放准入保留修复。PG17隔离迁移用例1 passed/43.20s、兼容恢复2 passed/31.10s、54项迁移单测和静态检查通过；最终独立复核未完成，PR #42仍Draft，M1–M9/MVP未签收。
+- DEV042 v0.87.0：确认DEV046兼容性提交`a160a72`的Ubuntu 24.04 run [45550772648](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45550772648)固定24-case migration matrix和完整性验证通过；不改变DEV042历史范围状态，PR/MVP仍未签收。
 
 - DEV043补采后恢复问题草稿：索引完成时可从持久回执把原问题带回聊天输入框并聚焦；完整补采身份校验、拒绝字符警示与历史响应恢复均有回归覆盖。两文件121项定向前端测试及类型检查/生产构建通过，Pascal独立只读复核P0–P3=0；不新增API/schema/模型调用。更新模拟试用手册指引；M3整体尚未签收。任务与回滚边界见[DEV043](docs/tasks/DEV-043.md)。
 - DEV044修复DEV043真实模拟流程中的集成缺口：历史响应因索引变化返回409后，旧回答/引用仍失效，但原response绑定的补采回执可继续只读查看并恢复问题草稿；刷新历史前禁止发送，不自动POST。前端新增回归16项通过、生产构建通过，并完成一次合成浏览器端到端验证；1次模拟网页fixture请求、0次模型调用、0费用。任务与回滚边界见[DEV044](docs/tasks/DEV-044.md)。M1–M9与MVP用户签收继续开放。
