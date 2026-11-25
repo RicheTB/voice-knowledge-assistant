@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Api, ApiError, Requests, aborted, errorMessage } from './api';
-import { parseTargets, trimSupplementQuestion } from './source-contracts';
+import { canonicalSupplementUrl, parseSupplementUrls, parseTargets, trimSupplementQuestion } from './source-contracts';
 import { Notice } from './ui';
 
 type Target = { source_id: string; url: string };
 type Candidate = Target & { title: string; excerpt: string };
-type Props = { api: Api; disabled: boolean; urls: string; onAdd: (candidate: Target) => void };
+type Props = { api: Api; disabled: boolean; urls: string; mode?: 'sources' | 'supplement'; onAdd: (candidate: Target) => void };
 
 function hasFields(value: unknown, fields: string[]): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -32,17 +32,27 @@ function readCandidates(value: unknown, query: string): Candidate[] {
 }
 
 // Use the same check when rendering the button and when applying it to the latest draft.
+export function appendTrialSupplementUrl(current: string, value: string): string | null {
+  const urls = current.trim() ? parseSupplementUrls(current) : [];
+  const candidate = canonicalSupplementUrl(value);
+  if (!urls || urls.length >= 5 || !candidate || urls.includes(candidate)) return null;
+  const prefix = current.trimEnd();
+  const next = prefix ? prefix + '\n' + candidate : candidate;
+  return next.length <= 11000 && parseSupplementUrls(next) ? next : null;
+}
+
 export function appendTrialTarget(current: string, candidate: Target): string | null {
   const targets = current.trim() ? parseTargets(current) : [];
   if (!targets || targets.length >= 5) return null;
   const urls = new Set(targets.map(target => new URL(target.url).href));
   if (urls.size !== targets.length || urls.has(candidate.url) || targets.some(target => target.source_id === candidate.source_id)) return null;
   const line = `${candidate.source_id} ${candidate.url}`;
-  const next = current ? `${current}${current.endsWith('\n') ? '' : '\n'}${line}` : line;
+  const prefix = current.trimEnd();
+  const next = prefix ? prefix + '\n' + line : line;
   return next.length <= 11000 && parseTargets(next) ? next : null;
 }
 
-export function TrialDiscovery({ api, disabled, urls, onAdd }: Props) {
+export function TrialDiscovery({ api, disabled, urls, mode = 'sources', onAdd }: Props) {
   const requests = useMemo(() => new Requests(api), [api]);
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<Candidate[] | null>(null);
@@ -62,6 +72,9 @@ export function TrialDiscovery({ api, disabled, urls, onAdd }: Props) {
 
   const trimmed = trimSupplementQuestion(query);
   const valid = !!trimmed && Array.from(trimmed).length <= 120 && !/[\p{Cc}\p{Cs}]/u.test(query);
+  const append = (candidate: Target) => mode === 'supplement'
+    ? appendTrialSupplementUrl(urls, candidate.url)
+    : appendTrialTarget(urls, candidate);
 
   async function preview() {
     if (disabled || !valid || inFlight.current) return;
@@ -81,7 +94,7 @@ export function TrialDiscovery({ api, disabled, urls, onAdd }: Props) {
   }
   return <div className="trial-discovery">
     <h3>模拟目录候选预览</h3>
-    <p className="field-help">输入“费用”“开放”或“借阅”搜索本机示例。选中的网址会加入采集草稿。</p>
+    <p className="field-help">输入“费用”“开放”或“借阅”搜索本机示例。选中的网址会加入{mode === 'supplement' ? '补采' : '采集'}草稿。</p>
     <label htmlFor="trial-discovery-query">模拟目录查询</label>
     <input id="trial-discovery-query" value={query} disabled={disabled} onKeyDown={event => {
       if (event.key === 'Enter') {
@@ -94,11 +107,11 @@ export function TrialDiscovery({ api, disabled, urls, onAdd }: Props) {
     {error && <Notice error>{error}</Notice>}
     {items && (items.length ? <ul>{items.map(item => <li key={item.source_id}>
       <strong>{item.title}</strong><p>{item.excerpt}</p><p>{item.url} · {item.source_id}</p>
-      <button type="button" disabled={disabled || loading || appendTrialTarget(urls, item) === null} onClick={() => onAdd(item)}>
-        添加到网址草稿 · {item.title}
+      <button type="button" disabled={disabled || loading || append(item) === null} onClick={() => onAdd(item)}>
+        添加到{mode === 'supplement' ? '补采' : '网址'}草稿 · {item.title}
       </button>
     </li>)}</ul> : <p>没有匹配的模拟候选。</p>)}
-    {items?.length && items.every(item => appendTrialTarget(urls, item) === null)
+    {items?.length && items.every(item => append(item) === null)
       ? <Notice>草稿已有该候选、格式有误或已满。请核对上方的网址。</Notice> : null}
   </div>;
 }

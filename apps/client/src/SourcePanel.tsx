@@ -7,7 +7,7 @@ import { cancelledResponse, collectionTerminal, envelope, fileMedia, gapKinds, i
 import type { CollectionJob, CollectionPolicy, Provenance, Supplement } from './source-contracts';
 import { Notice } from './ui';
 import { prepareSourceUpload, UploadReadError } from './upload-file';
-import { appendTrialTarget, TrialDiscovery } from './TrialDiscovery';
+import { appendTrialSupplementUrl, appendTrialTarget, TrialDiscovery } from './TrialDiscovery';
 
 type Props = { api: Api; topicId: string; onFactsChanged: () => void; policyRefreshVersion?: number; initialKind?: 'supplement' | 'urls'; initialQuestion?: string; initialGapKind?: Supplement['gap_kind']; initialUrls?: string; onInitialCollectionSubmitted?: () => void; onOpenChat?: () => void };
 export function SourcePanel(props: Props) {
@@ -217,9 +217,14 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
   function pausePolling() { stopPoll.current(); setWatch(null); }
 
   const targets = parseTargets(urls);
+  const trialDiscoveryEnabled = !!document.querySelector('.vka-trial-banner[data-vka-discovery="trial_catalog_v1"]');
   function addTrialCandidate(candidate: { source_id: string; url: string }) {
     if (inFlight.current || pendingRef.current || api.collectionKeys.has(topicId)) return;
     setUrls(current => appendTrialTarget(current, candidate) ?? current);
+  }
+  function addTrialSupplementCandidate(candidate: { source_id: string; url: string }) {
+    if (inFlight.current || pendingRef.current || api.collectionKeys.has(topicId)) return;
+    setSupplementUrls(current => appendTrialSupplementUrl(current, candidate.url) ?? current);
   }
   const supplementTargets = parseSupplementUrls(supplementUrls);
   const networkLive = !!policy && !policyBusy && !policyLocked && policy.mode === 'progressive' && policy.network_authorized && !!policy.expires_at && Date.parse(policy.expires_at) > Date.now();
@@ -337,7 +342,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
         <label htmlFor="collection-source-id">文件来源 ID</label><input id="collection-source-id" value={sourceId} maxLength={128} autoCapitalize="off" spellCheck={false} onChange={event => setSourceId(event.target.value)} placeholder="my-source-01" />
       </> : kind === 'urls' ? <><label htmlFor="collection-urls">指定网址（每行：来源 ID 空格 HTTPS URL，{initialCollectionPending ? '首次最多 3 行' : '1–5 行'}）</label><textarea id="collection-urls" value={urls} maxLength={11000} onChange={event => setUrls(event.target.value)} placeholder="guide-01 https://docs.example.org/guide" />
         <p className="field-help">网址保持为你填写的目标，不追加搜索参数。仅支持公开静态网页和文件，不登录、不读取浏览器 cookie。每次请求与每次重定向都重新核对精确主机及有效期限。</p>{urls && !targets && <Notice error>每行须有一个有效且不重复的来源 ID 和 HTTPS 网址，共 1–5 行。</Notice>}{initialCollectionPending && targets && targets.length > 3 && <Notice error>首次浅采集最多指定 3 个网址；更多资料请在首轮之后另行提交。</Notice>}{targets && !allowedTargets && targets.length <= 3 && <Notice>请先明确授权全部目标主机，并核对到期时间。</Notice>}
-        {document.querySelector('.vka-trial-banner[data-vka-discovery="trial_catalog_v1"]') && <TrialDiscovery api={api} disabled={busy || !!pendingKey} urls={urls} onAdd={addTrialCandidate} />}
+        {trialDiscoveryEnabled && <TrialDiscovery api={api} disabled={busy || !!pendingKey} urls={urls} onAdd={addTrialCandidate} />}
       </> : <>
         <label htmlFor="supplement-question">待补充证据的问题</label><textarea id="supplement-question" value={question} onChange={event => setQuestion(event.target.value)} placeholder="例如：这项政策在 2026 年的适用范围是什么？" />
         <p className="field-help">去除首尾空格后 1–2000 个 Unicode 字符 / 最多 8192 UTF-8 字节，不含控制字符（包括换行和制表）。问题仅在本机保存，不拼入网址或发给搜索服务。</p>
@@ -345,7 +350,8 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
         <label htmlFor="supplement-gap">你认为的资料缺口</label><select id="supplement-gap" value={gapKind} onChange={event => setGapKind(event.target.value as Supplement['gap_kind'] | '')}><option value="">请选择缺口类型</option>{Object.entries(gapKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
         <p className="field-help">缺口类型是你的说明，系统尚未验证这个判断。</p>
         <label htmlFor="supplement-urls">补采网址（每行一个 HTTPS URL，1–5 个）</label><textarea id="supplement-urls" value={supplementUrls} maxLength={11000} onChange={event => setSupplementUrls(event.target.value)} placeholder="https://docs.example.org/policy" />
-        <p className="field-help">仅访问你指定的公开静态网页或文件，不自动发现网址、不登录。无需填写来源 ID；系统按规范网址识别来源，同一网址继续更新同一来源。</p>
+        <p className="field-help">仅访问你指定的公开静态网页或文件，不登录。{trialDiscoveryEnabled ? '模拟目录只提供本机候选预览，不会自动提交；' : '不会自动发现网址；'}无需填写来源 ID；系统按规范网址识别来源，同一网址继续更新同一来源。</p>
+        {trialDiscoveryEnabled && <TrialDiscovery api={api} disabled={busy || !!pendingKey} mode="supplement" urls={supplementUrls} onAdd={addTrialSupplementCandidate} />}
         {supplementUrls && !supplementTargets && <Notice error>请填写 1–5 个不同的有效 HTTPS 网址；规范化后也不能重复。</Notice>}
         {supplementTargets && !allowedSupplementTargets && <Notice>请核对现有网页采集授权：所有目标须匹配精确主机且在有效期内；子域和重定向主机也须授权。不会为每个问题重复授权或自动扩大范围。</Notice>}
         <label htmlFor="supplement-limit">本轮网页请求上限（1–20，至少为网址数）</label><input id="supplement-limit" inputMode="numeric" value={requestLimit} maxLength={2} onChange={event => setRequestLimit(event.target.value)} placeholder="例如 3" />
