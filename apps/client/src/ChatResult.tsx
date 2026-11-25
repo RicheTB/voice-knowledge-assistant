@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { Api, ApiError } from './api';
-import { ConflictSupplementPlan } from './ConflictSupplementPlan';
+import { SupplementPlan } from './SupplementPlan';
 import type { ChatResponse, EvidenceAssessment } from './chat-contracts';
 const assessmentLabels: Record<EvidenceAssessment['outcome'], string> = {
   no_candidates: '未返回片段',
@@ -9,7 +9,7 @@ const assessmentLabels: Record<EvidenceAssessment['outcome'], string> = {
   citations_validated: '引用位置已核验',
   possible_conflict: '两份资料可能存在分歧',
 };
-export function ChatResult({ api, response, onOpenMaterials, onOpenSupplement, onInvalidated, onPlanReading }: { onPlanReading?: (reading: boolean) => void; onInvalidated?: (cause: ApiError) => void; api?: Api; response: ChatResponse; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence') => void }) {
+export function ChatResult({ api, response, onOpenMaterials, onOpenSupplement, onInvalidated, onPlanReading }: { onPlanReading?: (reading: boolean) => void; onInvalidated?: (cause: ApiError) => void; api?: Api; response: ChatResponse; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void }) {
   const limitsId = useId();
   const result = response.result;
   if (!result) return null;
@@ -25,7 +25,7 @@ export function ChatResult({ api, response, onOpenMaterials, onOpenSupplement, o
       {onOpenSupplement && <button type="button" onClick={() => onOpenSupplement(response.question)}>为此问题补采指定网址</button>}
       <p className="field-help">此入口只切换视图；补资料、检索和再次提问均需你明确操作。</p>
     </div>}
-    {result.status === 'conflicting_evidence' && api && onOpenSupplement && <ConflictSupplementPlan api={api} response={response} onInvalidated={onInvalidated} onReadingChange={onPlanReading} onSelect={question => onOpenSupplement(question, 'conflicting_evidence')} />}
+    {(result.status === 'conflicting_evidence' || result.status === 'partially_answered') && api && onOpenSupplement && <SupplementPlan api={api} response={response} onInvalidated={onInvalidated} onReadingChange={onPlanReading} onSelect={(question, gap) => onOpenSupplement(question, gap)} />}
     {result.context_limited && <p className="notice" role="status">上下文已受限：仅采用服务端选定的有限历史与资料，请核对答案覆盖范围。</p>}
     <p className="field-help">模型 {result.model_id ?? '未记录模型'} · 上下文版本 {result.context_revision}。引用只在本次核验时点有效；资料或记忆变化后请重新核验。</p>
     <p className="field-help">真实 usage：输入 {result.usage?.input_tokens ?? '未知'} / 输出 {result.usage?.output_tokens ?? '未知'} token。费用上界估算与占额见“模型与授权”，未知 usage 不作为零。</p>

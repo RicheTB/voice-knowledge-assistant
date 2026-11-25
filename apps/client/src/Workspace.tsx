@@ -34,7 +34,7 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
   const [privacyLocked, setPrivacyLocked] = useState(() => privacySession(api).attempts.has(topic.topic_id));
   const [view, setView] = useState(privacyLocked ? 'privacy' : 'materials');
   const [supplementQuestion, setSupplementQuestion] = useState('');
-  const [supplementGap, setSupplementGap] = useState<'conflicting_evidence' | undefined>();
+  const [supplementGap, setSupplementGap] = useState<'conflicting_evidence' | 'missing_evidence' | undefined>();
   const [chatRecovery, setChatRecovery] = useState<ChatRecovery>({});
   function clearContent() {
     requests.cancel(); setSources([]); setSourceLoading(true); setSourceError(''); setHasMore(false);

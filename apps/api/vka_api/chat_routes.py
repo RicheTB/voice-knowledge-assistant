@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from vka_core.chat_contracts import AnswerError
 from vka_core.chat_store import ChatError, _identifier, _uuid
 from vka_core.provider_profiles import provider_profile, verify_policy_profile
-from vka_core.supplement_plan import conflict_steps
+from vka_core.supplement_plan import conflict_steps, missing_evidence_steps
 from vka_core.vector_store import TopicPurged
 
 from vka_api import chat_models as m
@@ -265,14 +265,15 @@ async def supplement_plan(request: Request, topic_id: str, response_id: str):
     response = m.Response.model_validate(snapshot["response"])
     if response.topic_id != topic_id or response.response_id != str(_uuid(response_id)):
         raise RequestError(500, "operation_failed")
-    if (
-        response.state != "succeeded"
-        or response.result is None
-        or response.result.status != "conflicting_evidence"
-    ):
+    if response.state != "succeeded" or response.result is None:
         raise RequestError(409, "plan_unavailable")
-    first, second = response.result.citations
-    steps = conflict_steps(response.question, first.source_id, second.source_id)
+    if response.result.status == "conflicting_evidence":
+        first, second = response.result.citations
+        steps = conflict_steps(response.question, first.source_id, second.source_id)
+    elif response.result.status == "partially_answered":
+        steps = missing_evidence_steps(response.result.unanswered_questions or [])
+    else:
+        raise RequestError(409, "plan_unavailable")
     return reply(m.SupplementPlan, {"response": response, "steps": steps})
 
 

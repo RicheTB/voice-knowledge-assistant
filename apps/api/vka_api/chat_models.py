@@ -143,13 +143,13 @@ class Response(_StrictModel):
 
 
 class PlanStep(_StrictModel):
-    kind: Literal["effective_date", "applicability"]
+    kind: Literal["effective_date", "applicability", "missing_evidence"]
     question: str
 
 
 class SupplementPlan(_StrictModel):
     response: Response
-    steps: list[PlanStep] = Field(min_length=2, max_length=2)
+    steps: list[PlanStep] = Field(min_length=1, max_length=5)
 
 
 class Snapshot(_StrictModel):

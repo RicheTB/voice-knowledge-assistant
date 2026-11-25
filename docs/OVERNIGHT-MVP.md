@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v4.83.0；2026-11-25（Asia/Shanghai）。DEV042原技术范围和固定Ubuntu Linux门禁已完成；DEV046迁移恢复兼容性返修已通过Maxwell独立只读复核（P0–P3=0），PR #42仍Draft。receipt格式4新增独立legacy chat证明摘要；迁移接管与context teardown均用PG smart shutdown阻止新连接、等待现有客户端，旧mode-000 socket目录先恢复再检查PG状态。PG17重点组合4 passed/99.75s，扩展连接竞态回归1 passed/8.50s，迁移单测195 passed，Ruff/py_compile/diff检查通过；测试harness已改为等待CLI显式serving信号与HTTP readiness。旧CLI只支持receipt formats 1–3，不能在format 4写入后直接回退。MVP仍未完成；M1–M9、真实模型质量、费用/删除尾账与用户签收仍开放。
+版本v4.84.0；2026-11-25（Asia/Shanghai）。DEV042原技术范围和固定Ubuntu Linux门禁已完成；DEV046迁移恢复兼容性返修已通过Maxwell独立只读复核（P0–P3=0），PR #42仍Draft。DEV047新增部分回答缺答项到手动补采草稿的逐字交接，API/Web各1项定向回归、类型检查和生产构建通过；无模型/网络调用。receipt格式4新增独立legacy chat证明摘要；迁移接管与context teardown均用PG smart shutdown阻止新连接、等待现有客户端，旧mode-000 socket目录先恢复再检查PG状态。PG17重点组合4 passed/99.75s，扩展连接竞态回归1 passed/8.50s，迁移单测195 passed，Ruff/py_compile/diff检查通过；测试harness已改为等待CLI显式serving信号与HTTP readiness。旧CLI只支持receipt formats 1–3，不能在format 4写入后直接回退。MVP仍未完成；M1–M9、真实模型质量、费用/删除尾账与用户签收仍开放。
 
 ## 当前阶段与后续顺序
 
@@ -31,6 +31,7 @@
 |DEV044 历史响应补采回执恢复|索引变化后历史响应严格409；仍按原response绑定只读读补采回执，恢复草稿不发送，刷新历史后再由用户手动发送|`chat.test.tsx`16项通过、生产构建通过；合成浏览器流程通过，实际fixture请求1、真实模型调用0、费用0。Kant只读复核边界|
 |DEV045 历史核验并发锁|旧 SSE/GET 被替换后不能通过迟到`finally`清除新操作的忙碌锁|新定向回归1项、类型检查/生产构建通过；Gibbs最终复核P0–P3=0|
 |DEV046 部分可答与缺证问题|仅回答有引用支持的部分；将锁定原问题中逐字可定位的缺证子问题明确列出|Maxwell对迁移恢复兼容性差异独立只读复核P0–P3=0；迁移重点PG17组合4 passed/99.75s，扩展smart-shutdown入口/teardown竞态回归1 passed/8.50s，195项迁移单测和静态检查通过。旧mode-000目录恢复由单测模拟，并非真实残余pid文件集成用例。DEV046与M4整体仍开放：真实模型部分拆问质量、用户体验及M1–M9未验；旧CLI只支持receipt formats 1–3，格式4写入后不可直接用旧CLI回滚|
+|DEV047 部分回答缺答项计划|把已校验`unanswered_questions`逐条提供给用户选择，只预填普通手动补采草稿|API/Web新增定向回归各1项、客户端类型检查和生产构建通过；不改写缺答、不查找网址、不触发模型/队列/网络；M3/M4整体仍开放|
 |DEV041 持久关系事实|关系事实随PG索引代次存储；实体查询不扫描64片段；对失效来源做当前版本过滤|546定向Python、2隔离PG、27前端用例与静态独立复核通过。旧根跨schema迁移已由DEV042完成固定profile显式新根流程；M1/M9产品验收仍开放；自动降级不在R-071当前范围|
 |已完成 DEV042 v0.77|仅过滤PostgreSQL内部`pg_attver`键并保留`attoptions=NULL`；PG回归直接执行生产SQL|Ubuntu run [45302336392](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302336392)：24 passed/194.26s，24 unique/0 skipped；同SHA PR run [45302343400](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302343400)成功。Dalton最终复核P0–P3=0；DEV042代码与Linux门禁完成，PR #42仍Draft。|
 |下一关：FIRST-TRIAL剩余验收|按模拟数据继续补未覆盖的M1–M9工程路径，并由用户填写首次验收记录|DEV042固定profile迁移与F2 serve/run-reconcile工程门禁已有隔离PG17/Linux证据；不预填用户验收、不重复已通过验证。权威费用/删除尾账及RPO/保留确认、真实模型质量仍是独立门槛|
@@ -193,3 +194,4 @@ flowchart LR
 |v4.81.0|2026-11-25|Codex · gpt-6-luna · session `01a0c21b-9bf6-70d3-9896-385321ddb39e` + Aquinas只读复核 `01a20f1a-bbd0-7831-80d2-def881b2c1c8`；Socrates `01a20f2b-4538-7f00-9cba-6afd1cd340aa`派发后因usage limit无回执|修复旧receipt-v2硬退出后的PG接管、无chat报告时report-before-step顺序与准入保留、消费receipt journal前校验绑定activation report SHA。PG17端到端1 passed/43.20s、旧无报告恢复2 passed/31.10s、54项迁移单测与静态检查通过；PR #42保持Draft，MVP开放|
 |v4.82.0|2026-11-25|Codex|同步DEV046提交`a160a72`的Ubuntu 24.04 Actions固定24-case迁移矩阵通过证据；独立终审、FIRST-TRIAL M1–M9与MVP验收仍开放|
 |v4.83.0|2026-11-25|Codex + Maxwell|收口DEV046迁移恢复兼容性复核：receipt格式4证明摘要、入口/teardown smart shutdown、PG17连接竞态与195项单测；Maxwell P0–P3=0。M1–M9、真实模型质量、权威费用/删除尾账和用户验收保持开放|
+|v4.84.0|2026-11-25|Codex|实现DEV047部分回答缺答项计划预览与手动草稿交接；API/Web定向回归和生产构建通过，无外部调用；MVP验收门槛不变|

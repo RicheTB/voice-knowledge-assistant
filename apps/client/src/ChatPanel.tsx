@@ -12,7 +12,7 @@ import { deletedReceipt, removalSession } from './removal-contracts';
 import type { ConversationRemoval } from './removal-contracts';
 import { conversationCreated, conversationHistory, conversationPage } from './conversation-contracts';
 
-export function ChatPanel({ api, topicId, recovery, remember, forgetConversation, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; forgetConversation?: (id: string) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence') => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
+export function ChatPanel({ api, topicId, recovery, remember, forgetConversation, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; forgetConversation?: (id: string) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
   const requests = useRequests(api);
   const configuration = useRequests(api);
   const removalRequests = useRequests(api);
@@ -123,7 +123,7 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
   </section>;
 }
 
-function ChatConversation({ api, topicId, conversation, canSend, recovery, remember, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; conversation: Conversation; canSend: boolean; recovery?: { key: string; pending: boolean }; remember: (key: string, pending: boolean) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence') => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
+function ChatConversation({ api, topicId, conversation, canSend, recovery, remember, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; conversation: Conversation; canSend: boolean; recovery?: { key: string; pending: boolean }; remember: (key: string, pending: boolean) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
   const historyRequests = useRequests(api);
   const control = useRequests(api);
   const sending = useRequests(api);

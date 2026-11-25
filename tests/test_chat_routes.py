@@ -288,6 +288,57 @@ def test_supplement_plan_builds_two_usable_drafts_from_one_current_read(api):
     assert not repo.mock_calls and not app.state.chat_service.mock_calls
 
 
+def test_supplement_plan_carries_partial_answer_gaps_verbatim(api):
+    from vka_core.source_jobs import supplement_spec
+
+    app, client, repo = api
+    question = "青岚资料室在哪里？周日几点开放？"
+    missing = "周日几点开放？"
+    quote = "青岚资料室位于南门。"
+    response = {
+        "response_id": CID,
+        "conversation_id": CID,
+        "topic_id": "topic",
+        "question": question,
+        "state": "succeeded",
+        "error_code": None,
+        "created_at": "2026-11-06T00:00:00Z",
+        "updated_at": "2026-11-06T00:00:01Z",
+        "result": {
+            "status": "partially_answered",
+            "answer": "青岚资料室位于南门。",
+            "citations": [{
+                "chunk_id": "a" * 64,
+                "version_sha256": "b" * 64,
+                "source_id": "opening-hours",
+                "quote": quote,
+                "start": 0,
+                "end": len(quote),
+            }],
+            "unanswered_questions": [missing],
+            "snapshot": {"generation_id": CID, "index_revision": 1, "data_revision": 3},
+            "context_revision": 2,
+            "context_limited": False,
+            "usage": {"input_tokens": 10, "output_tokens": 8},
+            "model_id": "synthetic",
+            "evidence_assessment": {"outcome": "citations_validated", "provided_count": 1},
+        },
+    }
+    app.state.chat_streams.snapshot.return_value = {"response": response}
+    got = client.get(BASE + f"/responses/{CID}/supplement-plan")
+    assert got.status_code == 200 and got.headers["cache-control"] == "no-store"
+    assert got.json()["steps"] == [{"kind": "missing_evidence", "question": missing}]
+    _, spec = supplement_spec(
+        ["https://example.org/hours"], question=missing, gap_kind="missing_evidence",
+        request_limit=1, run_seconds=30,
+    )
+    assert spec["question"] == missing
+    app.state.chat_streams.snapshot.assert_called_once_with(
+        app.state.settings.api_owner_id, "topic", CID
+    )
+    assert not repo.mock_calls and not app.state.chat_service.mock_calls
+
+
 @pytest.mark.parametrize("question", ["问" * 2000, "甲\n乙", "乙\u007f甲"])
 def test_supplement_plan_keeps_both_source_ids_when_original_will_not_fit(question):
     from vka_core.source_jobs import supplement_question

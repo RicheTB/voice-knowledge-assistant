@@ -4,7 +4,7 @@
 
 聊天结果支持 `conflicting_evidence`，对应 `possible_conflict` 分类。DEV046在Draft PR #42增加`partially_answered`和仅在该状态出现的缺证子问题列表；服务端将缺证项绑定到锁定原问题并要求有效assessment、完整引用和当前snapshot。旧根迁移将SQL006行/目录审计与003聊天schema升级拆开：`migrate-sql006`后必须显式运行receipt绑定的`migrate-chat`，激活报告需绑定并重新核对chat ledger、触发器函数和数据保全证明。普通0.38本机根另提供`migrate-chat-local`：先inspect，再用root路径和baseline ledger hash确认；执行前要求服务停止、无额外PG客户端，并持久化迁移前数据摘要。当前包版本仍为0.38.0，DEV046未合并发布。合成契约验证不代表真实模型部分回答质量通过。完整契约和迁移回退要求见[问答核心](../../docs/chat-core.md)及[DEV046任务票](../../docs/tasks/DEV-046.md)。
 
-读取 `GET /v1/topics/{topic_id}/responses/{response_id}/supplement-plan` 可预览分歧回答的两项核对建议。接口返回当前答复和建议列表，沿用快照与授权检查。[请求及错误码](../../docs/automatic-research.md#从分歧答复定向核对)
+读取 `GET /v1/topics/{topic_id}/responses/{response_id}/supplement-plan` 可预览分歧回答的两项核对建议，或逐字恢复部分回答中的缺答子问题。接口返回当前答复和建议列表，沿用快照与授权检查；选择后只进入用户可编辑的手动补采草稿。[请求及错误码](../../docs/automatic-research.md#从分歧答复定向核对)
 
 ## 当前候选原文的关系视图
 
