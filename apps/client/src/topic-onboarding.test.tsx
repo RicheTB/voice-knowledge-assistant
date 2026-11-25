@@ -95,6 +95,8 @@ test('trial catalog fills the first-collection draft, resets consent, and never 
   fireEvent.click(await screen.findByRole('button', { name: '添加到首次浅采集草稿 · 开放时间' }));
   expect((screen.getByLabelText('首次浅采集网址（可选；每行：来源 ID 空格 HTTPS URL，最多 3 行）') as HTMLTextAreaElement).value)
     .toBe('trial-hours https://example.org/hours');
+  expect(screen.getByRole('button', { name: '已在草稿中 · 开放时间' })).toBeTruthy();
+  expect(screen.getByText(/请重新确认授权并由你显式创建主题/)).toBeTruthy();
   expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST').map(([path]) => path)).toEqual(['/v1/trial/discovery-preview']);
   fireEvent.click(screen.getByRole('checkbox'));
@@ -106,6 +108,27 @@ test('trial catalog fills the first-collection draft, resets consent, and never 
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(2);
   expect(appendTrialTarget('a https://example.org/hours\nb https://example.org/fees\nc https://example.org/rules',
     { source_id: 'trial-new', url: 'https://example.org/new' }, 3)).toBeNull();
+  banner.remove();
+});
+
+test('over-limit initial draft explains repair instead of inviting topic creation', async () => {
+  const banner = document.createElement('div'); banner.className = 'vka-trial-banner'; banner.dataset.vkaDiscovery = 'trial_catalog_v1'; document.body.append(banner);
+  const item = { source_id: 'trial-hours', title: '开放时间', url: 'https://example.org/hours', excerpt: '合成开放时间' };
+  mount(path => path === '/v1/trial/discovery-preview' ? response({ provider: 'trial_catalog_v1', query: '开放', candidates: [item] }) : undefined);
+  await screen.findByRole('button', { name: /主题甲/ });
+  fireEvent.click(screen.getByRole('button', { name: /创建主题/ }));
+  fireEvent.change(screen.getByLabelText('主题名称'), { target: { value: '超限草稿' } });
+  fireEvent.change(screen.getByLabelText('资料采集模式'), { target: { value: 'progressive' } });
+  fireEvent.change(screen.getByLabelText(/允许连接的精确主机/), { target: { value: 'example.org' } });
+  fireEvent.change(screen.getByLabelText(/授权有效秒数/), { target: { value: '600' } });
+  fireEvent.change(screen.getByLabelText(/首次浅采集网址/), { target: { value: [
+    'one https://example.org/one', 'two https://example.org/two', 'three https://example.org/three', 'four https://example.org/four',
+  ].join('\n') } });
+  fireEvent.change(screen.getByLabelText('模拟目录查询'), { target: { value: '开放' } });
+  fireEvent.click(screen.getByRole('button', { name: '预览模拟候选' }));
+  await screen.findByRole('button', { name: /无法加入草稿.*开放时间/ });
+  expect(screen.getByText(/当前首次浅采集草稿格式无效或已超过上限/)).toBeTruthy();
+  expect(screen.queryByText(/重新确认授权并由你显式创建主题；/)).toBeNull();
   banner.remove();
 });
 

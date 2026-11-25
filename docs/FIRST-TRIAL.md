@@ -1,6 +1,6 @@
 # 用模拟资料试一遍
 
-版本v1.39.0；2026-11-26；DEV030保留模拟工作区的开发和签收见[任务票](tasks/DEV-030.md)，DEV043–049相关交付路径见[DEV043](tasks/DEV-043.md)、[DEV044](tasks/DEV-044.md)、[DEV045](tasks/DEV-045.md)、[DEV046](tasks/DEV-046.md)、[DEV047](tasks/DEV-047.md)、[DEV048](tasks/DEV-048.md)、[DEV049](tasks/DEV-049.md)，M8键盘路径见[DEV050](tasks/DEV-050.md)，问题补采模拟候选见[DEV051](tasks/DEV-051.md)，渐进主题首轮概览见[DEV052](tasks/DEV-052.md)；DEV052已完成工程切片和独立终审，但不代表R-008/M3或M1–M9整体验收；DEV042固定profile迁移门禁已通过但仍属Draft PR；本手册记录模拟试用步骤，不代替M1–M9整体验收。
+版本v1.40.0；2026-11-26；DEV030保留模拟工作区的开发和签收见[任务票](tasks/DEV-030.md)，DEV043–049相关交付路径见[DEV043](tasks/DEV-043.md)、[DEV044](tasks/DEV-044.md)、[DEV045](tasks/DEV-045.md)、[DEV046](tasks/DEV-046.md)、[DEV047](tasks/DEV-047.md)、[DEV048](tasks/DEV-048.md)、[DEV049](tasks/DEV-049.md)，M8键盘路径见[DEV050](tasks/DEV-050.md)，问题补采模拟候选见[DEV051](tasks/DEV-051.md)，渐进主题首轮概览见[DEV052](tasks/DEV-052.md)；DEV052工程切片与最终UX复核已完成，不代表R-008/M3或M1–M9整体验收；DEV042固定profile迁移门禁已通过但仍属Draft PR；本手册记录模拟试用步骤，不代替M1–M9整体验收。
 
 ## 启动
 
@@ -187,3 +187,4 @@ M8键盘检查：用 Tab 到“跳至工作区”并按 Enter，焦点应落在�
 |v1.37.0|2026-11-26|Codex + Pauli（范围建议）+ Erdos（终审）|加入问题补采模拟目录操作；候选只进URL草稿，提交仍受授权和额度门禁；定向18项、构建通过，Erdos确认返修后P0–P3=0；M3/M1–M9用户签收仍开放|
 |v1.38.0|2026-11-26|Codex|加入DEV052渐进主题首轮概览合成流程：最多3个候选、用户重确认并显式采集，索引完成后才预填问题，用户显式发送前零响应POST；模拟答案只引当前证据。3项定向UI与2项Python回归、生产构建通过；独立复核和M3/M1–M9用户签收仍开放|
 |v1.39.0|2026-11-26|Codex + Chandrasekhar|记录DEV052终审P0–P3=0、最终UI10项/69筛除与Python2项/48筛除、TypeScript/Vite构建及diff通过并已推送Draft PR #42；Node版本差异、mock历史限制、R-008/M3及M1–M9开放状态保留|
+|v1.40.0|2026-11-26|Codex + Nash|记录DEV052候选状态/授权提示/超限与等价URL返修；两个受影响UI测试文件32/32、构建/diff通过，Nash最终复核P0–P3=0；本机临时PG+MockTransport浏览器完成合成概览和持久历史读回，无真实外发；R-008/M3及M1–M9仍开放|

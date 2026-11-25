@@ -33,6 +33,15 @@ test('模拟查询独立，选择只追加草稿且不自动采集', async () =>
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
   fireEvent.click(screen.getByRole('button', { name: '本地文件' })); expect(screen.queryByLabelText('模拟目录查询')).toBeNull();
 });
+test('候选状态使用与追加一致的规范化网址判断', async () => {
+  await mount(path => path === '/v1/trial/discovery-preview' ? response(reply()) : undefined);
+  const draft = screen.getByLabelText(/指定网址（每行/) as HTMLTextAreaElement;
+  fireEvent.change(draft, { target: { value: 'trial-hours https://EXAMPLE.ORG/hours' } });
+  query(); preview();
+  const existing = await screen.findByRole('button', { name: '已在草稿中 · 开放时间' });
+  expect((existing as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.queryByRole('button', { name: '无法加入草稿（重复、格式无效或已达上限） · 开放时间' })).toBeNull();
+});
 test('正式界面不显示预览', async () => { await mount(undefined, false); expect(screen.queryByLabelText('模拟目录查询')).toBeNull(); });
 test('问题补采从模拟目录追加纯网址并保留问题与缺口；选择不提交', async () => {
   const { fetcher } = await mount(path => path === '/v1/trial/discovery-preview' ? response(reply('开放', [item])) : undefined, true, 'supplement');
@@ -43,10 +52,25 @@ test('问题补采从模拟目录追加纯网址并保留问题与缺口；选�
   expect(draft.value).toBe('https://example.org/rules\n' + item.url);
   expect((screen.getByLabelText('待补充证据的问题') as HTMLTextAreaElement).value).toBe('这项规则周日开放吗？');
   expect((screen.getByLabelText('你认为的资料缺口') as HTMLSelectElement).value).toBe('missing_evidence');
+  expect(screen.getByText(/请检查候选状态，再由你显式提交/)).toBeTruthy();
+  expect(screen.queryByText(/重新确认授权/)).toBeNull();
   fireEvent.change(screen.getByLabelText('本轮网页请求上限（1–20，至少为网址数）'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('本轮总耗时上限（30–600 秒）'), { target: { value: '30' } });
   expect((screen.getByRole('button', { name: '提交本轮问题补采' }) as HTMLButtonElement).disabled).toBe(true);
   expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/supplements'))).toHaveLength(0);
+});
+test('多候选部分成功时逐条显示草稿状态和容量限制', async () => {
+  const fees = { source_id: 'trial-fees', title: '费用说明', url: 'https://example.org/fees', excerpt: '模拟费用' };
+  const { fetcher } = await mount(path => path === '/v1/trial/discovery-preview' ? response(reply('开放', [item, fees])) : undefined);
+  const draft = screen.getByLabelText(/指定网址（每行/) as HTMLTextAreaElement;
+  const fullExceptOne = Array.from({ length: 4 }, (_, index) => `source-${index} https://example.org/page-${index}`).join('\n');
+  fireEvent.change(draft, { target: { value: fullExceptOne } });
+  query('开放'); preview();
+  fireEvent.click(await screen.findByRole('button', { name: '添加到网址草稿 · 开放时间' }));
+  expect(draft.value.split('\n')).toHaveLength(5);
+  expect(screen.getByRole('button', { name: '已在草稿中 · 开放时间' }).getAttribute('disabled')).not.toBeNull();
+  expect(screen.getByRole('button', { name: '无法加入草稿（重复、格式无效或已达上限） · 费用说明' }).getAttribute('disabled')).not.toBeNull();
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
 });
 test('问题补采拒绝重复候选和超出五网址的草稿且保留原文', async () => {
   await mount(path => path === '/v1/trial/discovery-preview' ? response(reply('开放', [item])) : undefined, true, 'supplement');

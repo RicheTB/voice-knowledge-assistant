@@ -73,9 +73,15 @@ export function TrialDiscovery({ api, disabled, urls, mode = 'sources', maxSourc
 
   const trimmed = trimSupplementQuestion(query);
   const valid = !!trimmed && Array.from(trimmed).length <= 120 && !/[\p{Cc}\p{Cs}]/u.test(query);
+  const initialTargets = urls.trim() ? parseTargets(urls) : [];
+  const initialDraftWithinLimit = mode !== 'initial' || !!initialTargets && initialTargets.length <= maxSources;
   const append = (candidate: Target) => mode === 'supplement'
     ? appendTrialSupplementUrl(urls, candidate.url)
     : appendTrialTarget(urls, candidate, maxSources);
+  const alreadyInDraft = (candidate: Target) => mode === 'supplement'
+    ? (urls.trim() ? parseSupplementUrls(urls) : [])?.includes(canonicalSupplementUrl(candidate.url) ?? '') ?? false
+    : (urls.trim() ? parseTargets(urls) : [])?.some(target => target.source_id === candidate.source_id
+      && new URL(target.url).href === new URL(candidate.url).href) ?? false;
 
   async function preview() {
     if (disabled || !valid || inFlight.current) return;
@@ -95,7 +101,11 @@ export function TrialDiscovery({ api, disabled, urls, mode = 'sources', maxSourc
   }
   return <div className="trial-discovery">
     <h3>模拟目录候选预览</h3>
-    <p className="field-help">输入“费用”“开放”或“借阅”搜索本机示例。候选只会加入草稿；选择后需要重新确认授权并由你显式提交。</p>
+    <p className="field-help">输入“费用”“开放”或“借阅”搜索本机示例。候选只会加入草稿；{mode === 'initial'
+      ? initialDraftWithinLimit
+        ? '在上方字段有效后，请重新确认授权并由你显式创建主题；之后仍需单独启动采集。'
+        : '当前首次浅采集草稿格式无效或已超过上限，请修正后再重新确认授权并创建主题。'
+      : '请检查候选状态，再由你显式提交。'}</p>
     <label htmlFor={`trial-discovery-query-${queryId}`}>模拟目录查询</label>
     <input id={`trial-discovery-query-${queryId}`} value={query} disabled={disabled} onKeyDown={event => {
       if (event.key === 'Enter') {
@@ -106,13 +116,17 @@ export function TrialDiscovery({ api, disabled, urls, mode = 'sources', maxSourc
     {query && !valid && <Notice error>请输入 1–120 个字符，并移除控制字符。</Notice>}
     <button type="button" disabled={disabled || loading || !valid} onClick={() => void preview()}>{loading ? '正在预览…' : '预览模拟候选'}</button>
     {error && <Notice error>{error}</Notice>}
-    {items && (items.length ? <ul>{items.map(item => <li key={item.source_id}>
-      <strong>{item.title}</strong><p>{item.excerpt}</p><p>{item.url} · {item.source_id}</p>
-      <button type="button" disabled={disabled || loading || append(item) === null} onClick={() => onAdd(item)}>
-        添加到{mode === 'supplement' ? '补采' : mode === 'initial' ? '首次浅采集' : '网址'}草稿 · {item.title}
-      </button>
-    </li>)}</ul> : <p>没有匹配的模拟候选。</p>)}
-    {items?.length && items.every(item => append(item) === null)
-      ? <Notice>草稿已有该候选、格式有误或已满。请核对上方的网址。</Notice> : null}
+    {items && (items.length ? <ul>{items.map(item => {
+      const inDraft = alreadyInDraft(item);
+      const canAppend = !inDraft && append(item) !== null;
+      return <li key={item.source_id}>
+        <strong>{item.title}</strong><p>{item.excerpt}</p><p>{item.url} · {item.source_id}</p>
+        <button type="button" disabled={disabled || loading || !canAppend} onClick={() => onAdd(item)}>
+          {inDraft ? '已在草稿中' : canAppend
+            ? `添加到${mode === 'supplement' ? '补采' : mode === 'initial' ? '首次浅采集' : '网址'}草稿`
+            : '无法加入草稿（重复、格式无效或已达上限）'} · {item.title}
+        </button>
+      </li>;
+    })}</ul> : <p>没有匹配的模拟候选。</p>)}
   </div>;
 }
