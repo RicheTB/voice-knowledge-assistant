@@ -3600,6 +3600,7 @@ def test_migrate_sql006_binds_audit_and_receipt_after_postcheck(
     persisted_config = json.loads((target / "local.json").read_text())
     assert persisted_config[local.MIGRATION_CONFIG_KEY] == final_sha256
     assert report["status"] == ("verified" if expected_phase == "verified" else "mismatch")
+    assert "chat_migrations" not in report["migration"]
     assert report["database_admission"]["marker_state"] == "closed"
 
 

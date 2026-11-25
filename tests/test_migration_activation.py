@@ -160,7 +160,7 @@ def test_activation_report_visible_billing_is_checked_against_live_projection(
         "privacy_projection_sha256": "2" * 64,
     }
     report = {
-        "format": "vka-migration-activation-report-v1",
+        "format": "vka-migration-activation-report-v2",
         "status": "ready",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "verified_receipt_sha256": "3" * 64,
@@ -183,6 +183,7 @@ def test_activation_report_visible_billing_is_checked_against_live_projection(
                 "audit_report_sha256",
             )
         },
+        "chat_migration_report_sha256": "7" * 64,
         "source_admission_marker_sha256": "4" * 64,
         "database_admission": {"source": "closed", "target": "closed"},
         "billing_projection_sha256": local._migration_billing_projection_sha256(
@@ -209,6 +210,16 @@ def test_activation_report_visible_billing_is_checked_against_live_projection(
     local._assert_activation_report_matches(receipt, report, report_sha256, source, target)
     local._assert_activation_report_billing(report, billing_projection)
 
+    legacy_report = dict(report, format="vka-migration-activation-report-v1")
+    legacy_report.pop("chat_migration_report_sha256")
+    local._assert_activation_report_matches(
+        receipt,
+        legacy_report,
+        local._migration_json_sha256(legacy_report),
+        source,
+        target,
+    )
+
     changed_visible_data = json.loads(json.dumps(report))
     changed_visible_data["billing_projection"]["grants"][0]["spec"]["provider"] = "other"
     changed_visible_sha = local._migration_json_sha256(changed_visible_data)
@@ -228,6 +239,281 @@ def test_activation_report_visible_billing_is_checked_against_live_projection(
             source,
             target,
         )
+
+
+def test_chat_migration_intent_pins_the_original_ledger_and_data_projection(tmp_path):
+    target, source = tmp_path / "target", tmp_path / "source"
+    target.mkdir(mode=0o700)
+    source.mkdir(mode=0o700)
+    target.chmod(0o700)
+    source.chmod(0o700)
+    target_stat, source_stat = target.stat(), source.stat()
+    receipt = {
+        "source_root": str(source),
+        "source_device": source_stat.st_dev,
+        "source_inode": source_stat.st_ino,
+        "source_system_id": "7412345678901234567",
+        "source_config_sha256": "9" * 64,
+        "target_root": str(target),
+        "target_device": target_stat.st_dev,
+        "target_inode": target_stat.st_ino,
+        "target_system_id": "8412345678901234567",
+        "profile_sha256": "a" * 64,
+        "audit_report_sha256": "b" * 64,
+    }
+    from vka_core.schema_upgrade import load_source_profile
+
+    baseline = load_source_profile()["migrations"]["vka_chat"]
+    tables = {
+        name: {"rows": 0, "sha256": hashlib.sha256(b"").hexdigest()}
+        for name in local._CHAT_MIGRATION_TABLES
+    }
+    projection = {"tables": tables, "sha256": local._migration_json_sha256(tables)}
+    intent = local._chat_migration_intent(
+        receipt, "c" * 64, "d" * 64, baseline, projection
+    )
+    raw = local._migration_canonical_bytes(intent)
+    local._write_private_bytes(local._chat_migration_intent_path(target), raw, create=True)
+
+    verified, digest = local._verify_chat_migration_intent(target, receipt, "c" * 64)
+
+    assert digest == hashlib.sha256(raw).hexdigest()
+    assert verified["baseline_ledger"] == baseline
+    assert verified["baseline_data_projection"] == projection
+
+    changed = dict(intent, baseline_ledger_sha256="e" * 64)
+    local._write_private_bytes(
+        local._chat_migration_intent_path(target),
+        local._migration_canonical_bytes(changed),
+    )
+    with pytest.raises(local.LocalError, match="migration_chat_intent_invalid"):
+        local._verify_chat_migration_intent(target, receipt, "c" * 64)
+
+
+def test_chat_migration_report_rejects_nonmatching_preservation_projections():
+    before = {"tables": {"messages": {"rows": 1, "sha256": "a" * 64}}}
+    after = {"tables": {"messages": {"rows": 2, "sha256": "b" * 64}}}
+
+    local._assert_chat_migration_preservation(before, before, "migration_chat_report_invalid")
+    with pytest.raises(local.LocalError, match="migration_chat_report_invalid"):
+        local._assert_chat_migration_preservation(before, after, "migration_chat_report_invalid")
+
+
+def test_database_admission_restores_before_intent_but_stays_closed_after_intent(
+    tmp_path, monkeypatch
+):
+    root = tmp_path / "root"
+    root.mkdir(mode=0o700)
+    admission = {"allowed": True}
+
+    class Result:
+        def fetchone(self):
+            return ("8412345678901234567",)
+
+    class Maintenance:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def execute(self, *_args):
+            return Result()
+
+    class Connection:
+        def rollback(self):
+            pass
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(local.psycopg, "connect", lambda *_args, **_kwargs: Maintenance())
+    monkeypatch.setattr(local, "_migration_maintenance_dsn", lambda *_args, **_kwargs: "synthetic")
+    monkeypatch.setattr(local, "_migration_pg_running", lambda _spec: False)
+    monkeypatch.setattr(local, "_migration_pg_control", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(local, "_source_status_stopped", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(local, "_source_socket_clean", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(local, "_source_system_id", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(local, "_source_validate_postgres", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(local, "assert_source_runtime_stopped", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(local, "migration_connect", lambda *_args, **_kwargs: Connection())
+    monkeypatch.setattr(
+        local,
+        "_root_database_admission",
+        lambda *_args, **_kwargs: admission["allowed"],
+    )
+    monkeypatch.setattr(
+        local,
+        "_set_root_database_admission",
+        lambda _root, value, **_kwargs: admission.update(allowed=value),
+    )
+    monkeypatch.setattr(local, "_source_database_client_count", lambda _conn: 1)
+    config = {
+        "pg_bin": "/synthetic/bin",
+        "pg_config": {},
+        "api_port": 18433,
+        "redis_bin": "/synthetic/bin",
+    }
+    no_intent = {"preserve_closed_on_error": False}
+    with pytest.raises(local.LocalError, match="^migration_database_clients_present$"):
+        with local._migration_root_database(
+            root,
+            config,
+            "8412345678901234567",
+            final_admission=False,
+            close_admission=True,
+            admission_state=no_intent,
+        ):
+            pytest.fail("a live application connection should abort migration")
+    assert admission["allowed"] is True
+
+    monkeypatch.setattr(local, "_source_database_client_count", lambda _conn: 0)
+    durable_intent = {"preserve_closed_on_error": True}
+    with pytest.raises(RuntimeError, match="synthetic interruption"):
+        with local._migration_root_database(
+            root,
+            config,
+            "8412345678901234567",
+            final_admission=False,
+            close_admission=True,
+            admission_state=durable_intent,
+        ):
+            raise RuntimeError("synthetic interruption")
+    assert admission["allowed"] is False
+
+
+def test_activated_chat_migration_allows_new_rows_but_pins_schema():
+    expected = {
+        "manifest": {1: "a" * 64},
+        "ledger": {1: "a" * 64},
+        "function_source_sha256": "b" * 64,
+        "trigger": {"insert": {"definition": "stable"}},
+        "data_projection": {"tables": {"messages": {"rows": 0}}, "sha256": "c" * 64},
+    }
+    live_after_chat = {
+        **expected,
+        "data_projection": {"tables": {"messages": {"rows": 1}}, "sha256": "d" * 64},
+    }
+
+    local._assert_chat_migration_state_compatible(
+        live_after_chat, expected, require_data_match=False
+    )
+    with pytest.raises(local.LocalError, match="migration_chat_state_changed"):
+        local._assert_chat_migration_state_compatible(
+            live_after_chat, expected, require_data_match=True
+        )
+
+    schema_drift = {**live_after_chat, "function_source_sha256": "e" * 64}
+    with pytest.raises(local.LocalError, match="migration_chat_state_changed"):
+        local._assert_chat_migration_state_compatible(
+            schema_drift, expected, require_data_match=False
+        )
+
+
+def test_activation_rejects_legacy_chat_proof_until_it_is_receipt_bound(monkeypatch):
+    legacy_report = {
+        "format": "vka-migration-activation-report-v1",
+        "source_admission_marker_sha256": "d" * 64,
+    }
+    with pytest.raises(local.LocalError, match="migration_chat_report_required"):
+        local._activation_chat_migration_report(
+            "/synthetic/target", {"format": 1, "phase": "verified"}, legacy_report
+        )
+    with pytest.raises(local.LocalError, match="migration_chat_upgrade_required"):
+        local._activation_chat_migration_report(
+            "/synthetic/target", {"format": 2, "phase": "activation_pending"}, legacy_report
+        )
+
+    expected_chat_report = {"migration_state": {"manifest": {1: "a" * 64}}}
+    monkeypatch.setattr(
+        local,
+        "_verify_bound_legacy_chat_migration_report",
+        lambda *_args: (expected_chat_report, "f" * 64, "e" * 64),
+    )
+    assert local._activation_chat_migration_report(
+        "/synthetic/target", {"format": 3, "phase": "activation_pending"}, legacy_report
+    ) == expected_chat_report
+
+
+def test_activation_chat_report_v2_digest_is_checked(monkeypatch):
+    chat_report = {"migration_state": {"manifest": {1: "a" * 64}}}
+
+    def verify_chat_report(*args):
+        assert args[3] == "d" * 64
+        return chat_report, "f" * 64
+
+    monkeypatch.setattr(
+        local,
+        "_verify_chat_migration_report",
+        verify_chat_report,
+    )
+    activation_report = {
+        "format": "vka-migration-activation-report-v2",
+        "verified_receipt_sha256": "e" * 64,
+        "source_admission_marker_sha256": "d" * 64,
+        "chat_migration_report_sha256": "f" * 64,
+    }
+    assert local._activation_chat_migration_report(
+        "/synthetic/target", {"format": 2, "phase": "verified"}, activation_report
+    ) == chat_report
+    activation_report["chat_migration_report_sha256"] = "0" * 64
+    with pytest.raises(local.LocalError, match="migration_activation_report_mismatch"):
+        local._activation_chat_migration_report(
+            "/synthetic/target", {"format": 2, "phase": "verified"}, activation_report
+        )
+
+
+def test_local_chat_migration_startup_checks_schema_without_hashing_history(
+    monkeypatch, tmp_path
+):
+    report_state = {
+        "manifest": {},
+        "ledger": {},
+        "function_source_sha256": "a" * 64,
+        "trigger": {},
+    }
+    monkeypatch.setattr(local, "_read_optional_private", lambda *_args, **_kwargs: b"present")
+    monkeypatch.setattr(
+        local,
+        "_verify_local_chat_migration_intent",
+        lambda *_args: ({"intent": "verified"}, "b" * 64),
+    )
+    monkeypatch.setattr(
+        local,
+        "_verify_local_chat_migration_report",
+        lambda *_args: ({"migration_state": report_state}, "c" * 64, {"intent": "verified"}),
+    )
+
+    class Database:
+        def __enter__(self):
+            return object(), False
+
+        def __exit__(self, *_args):
+            return False
+
+    monkeypatch.setattr(local, "_migration_root_database", lambda *_args, **_kwargs: Database())
+    monkeypatch.setattr(
+        local,
+        "verify_migrations",
+        lambda _conn, *, exclude_schemas: assert_excluded_chat(exclude_schemas),
+    )
+    projection_modes = []
+
+    def schema_state(_conn, *, include_data_projection=True):
+        projection_modes.append(include_data_projection)
+        return dict(report_state)
+
+    monkeypatch.setattr(local, "_chat_migration_state", schema_state)
+
+    local._assert_local_chat_migration_ready(
+        tmp_path, {"system_id": "8412345678901234567"}
+    )
+
+    assert projection_modes == [False]
+
+
+def assert_excluded_chat(exclude_schemas):
+    assert exclude_schemas == {"vka_chat"}
 
 
 def test_activation_config_fingerprint_ignores_receipt_digest_only():

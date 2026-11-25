@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v4.72.0；2026-11-24（Asia/Shanghai）。DEV042技术范围已完成；分支提交[df390ee](https://github.com/RicheTB/voice-knowledge-assistant/commit/df390eea70dbf568d2ccf531a41c1d73d4c78a51)的Ubuntu run [45312456535](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45312456535)复验24 passed/190.48s，24 unique/0 skipped；PR #42保持Draft。DEV044完成历史响应409后的补采回执与草稿恢复；DEV045修复并发核验中旧请求提前解锁的新竞态，新增1项定向回归、生产构建通过，Gibbs最终复核P0–P3=0。MVP仍未完成；FIRST-TRIAL M1–M9用户记录、真实模型质量和权威费用/删除尾账仍分列。
+版本v4.81.0；2026-11-25（Asia/Shanghai）。DEV042原技术范围和固定Ubuntu Linux门禁已完成；迁移兼容性由DEV046跟踪，PR #42仍Draft。Aquinas发现的旧receipt effect后硬退出、无报告迁移摘要顺序、开放准入保留和activation report SHA/journal顺序问题均已修复。PG17迁移CLI端到端1 passed/43.20s、旧无报告恢复2 passed/31.10s、54项迁移单测及静态检查通过。Socrates复核因usage limit未返回，独立终审仍未完成；未重跑此前未变的partial/API/UI/数据库/CI证据。MVP仍未完成；FIRST-TRIAL M1–M9、真实模型质量和权威费用/删除尾账仍开放。
 
 ## 当前阶段与后续顺序
 
@@ -30,6 +30,7 @@
 |DEV043 补采后恢复原问题草稿|索引完成后从持久回执恢复问题到聊天框；只填草稿、由用户检查并手动发送|两文件121项定向前端测试、类型检查、生产构建通过；Pascal只读复核P0–P3=0；已纳入Draft PR #42，未合并|
 |DEV044 历史响应补采回执恢复|索引变化后历史响应严格409；仍按原response绑定只读读补采回执，恢复草稿不发送，刷新历史后再由用户手动发送|`chat.test.tsx`16项通过、生产构建通过；合成浏览器流程通过，实际fixture请求1、真实模型调用0、费用0。Kant只读复核边界|
 |DEV045 历史核验并发锁|旧 SSE/GET 被替换后不能通过迟到`finally`清除新操作的忙碌锁|新定向回归1项、类型检查/生产构建通过；Gibbs最终复核P0–P3=0|
+|DEV046 部分可答与缺证问题|仅回答有引用支持的部分；将锁定原问题中逐字可定位的缺证子问题明确列出|三审代码返修完成，待最终独立只读确认：激活/root guard最新36项通过；普通根inspect/显式确认002→003及保留历史事件、幂等重放，PG17 1 passed；既有tuple-row旧002升级PG17 1 passed；另有之前的receipt绑定迁移/激活/恢复PG端到端与SQL006保全PG证据。客户端partial契约58 passed。没有重跑未受影响的大套件；真实模型部分拆问质量仍未验|
 |DEV041 持久关系事实|关系事实随PG索引代次存储；实体查询不扫描64片段；对失效来源做当前版本过滤|546定向Python、2隔离PG、27前端用例与静态独立复核通过。旧根跨schema迁移已由DEV042完成固定profile显式新根流程；M1/M9产品验收仍开放；自动降级不在R-071当前范围|
 |已完成 DEV042 v0.77|仅过滤PostgreSQL内部`pg_attver`键并保留`attoptions=NULL`；PG回归直接执行生产SQL|Ubuntu run [45302336392](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302336392)：24 passed/194.26s，24 unique/0 skipped；同SHA PR run [45302343400](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302343400)成功。Dalton最终复核P0–P3=0；DEV042代码与Linux门禁完成，PR #42仍Draft。|
 |下一关：FIRST-TRIAL剩余验收|按模拟数据继续补未覆盖的M1–M9工程路径，并由用户填写首次验收记录|DEV042固定profile迁移与F2 serve/run-reconcile工程门禁已有隔离PG17/Linux证据；不预填用户验收、不重复已通过验证。权威费用/删除尾账及RPO/保留确认、真实模型质量仍是独立门槛|
@@ -51,7 +52,7 @@ flowchart LR
 |M1 本机安装与配置|DEV024运行工具、全新Python环境wheel安装/初始化、锁定依赖；DEV028模拟准备检查；0.38.0支持新数据根；DEV042 E及F2 run生命周期实现|0.37.0→0.38.0隔离迁移、激活/中止、F2有序启停与run-reconcile已有PG17/Linux工程证据；M1产品流程和用户验收仍待完成；系统依赖需预先准备|
 |M2 来源与溯源|DEV014网页/URL/文本PDF/上传|最终操作脚本与隐私清除范围；不加入视频|
 |M3 渐进采集|DEV019指定URL有限补采/无新文本停止、DEV040分歧核对建议与手动草稿|DEV023已有预授权URL自动编排和总预占；开放搜索适配/语义质量与真实供应商仍未配置|
-|M4 中文证据回答|DEV016固定语料/检索/SDK替身、DEV018拒答分类、DEV039两来源分歧|真实生成、冲突识别、过时与部分可答质量；DEV016 原错误位置反例由 DEV038 限定关闭，一般语义质量仍待评测|
+|M4 中文证据回答|DEV016固定语料/检索/SDK替身、DEV018拒答分类、DEV039两来源分歧、DEV046部分可答契约|DEV046还验证缺证项绑定锁定问题、有效assessment/current snapshot、旧根迁移与旧API wire shape兼容；只证实结构契约和合成证据，真实生成、拆问、冲突识别、过时识别与忠实度仍待评测。DEV016原错误位置反例由DEV038限定关闭|
 |M5 多轮记忆|DEV017指代、DEV020最近6轮+较早最多12轮摘录、显式偏好|完整流程跨会话/纠错/删除；有限摘录不等于无限历史语义召回|
 |M6 持久交付|DEV012/013完整文本/事件、断线恢复、unknown费用不重发；DEV030合成资料正常重开已测|DEV024正常启停/同版恢复已测；不伪造被拒信号探针通过，异常现场不自动续用|
 |M7 安全与删除|本机鉴权/授权、SSRF与输入限制、版本栅栏|DEV024恢复保留unknown并重放删除已测；DEV027可核对有界投影差异；参考尾账是否权威/完整和解除hold仍需明确|
@@ -181,3 +182,12 @@ flowchart LR
 |v4.70.0|2026-11-24|Codex|记录DEV044的历史响应失效后补采回执恢复修复、16项前端回归与零模型调用模拟流程；M1–M9未覆盖项继续推进|
 |v4.71.0|2026-11-24|Codex|同步DEV042当前分支Ubuntu 24项矩阵复验及DEV044 Draft PR证据；保持M1–M9用户验收、真实质量和完整尾账为开放门槛|
 |v4.72.0|2026-11-24|Codex + Gibbs|记录DEV045历史核验并发锁修复；校正M1/M9 F2工程门禁已过与产品验收仍开放的区别|
+|v4.73.0|2026-11-24|Codex|记录DEV046部分可答工程范围、PG事件触发器迁移及已完成的定向证据；独立复核与M1–M9验收仍开放|
+|v4.74.0|2026-11-24|Codex|记录DEV046返修Turing首轮发现；focused Python 231项、UI 56项、PG选择8项通过，build/Ruff/diff检查通过；第二轮复核、真实模型质量与M1–M9验收仍开放|
+|v4.75.0|2026-11-24|Codex + Lagrange + Helmholtz + Russell|返修Turing二审：SQL006审计与chat 003迁移证明分离；旧verified回执可保持恢复/中止，激活要求receipt绑定聊天证明并重验ledger、函数和行哈希。172项迁移/激活单测、旧002升级、迁移CLI端到端、SQL006行保全PG测试通过；partial引用/前端snapshot和文档边界修复。第三轮只读复核与完整MVP验收仍开放|
+|v4.76.0|2026-11-24|Codex|更新DEV046任务票至v0.4并校正交付状态；同步第二轮返修证据和第三轮复核进行中，下一阶段仍是按M1–M9顺序处理未通过工程项，不重复已通过测试|
+|v4.77.0|2026-11-24|Codex + Bohr + Dewey + Feynman + Huygens|修复DEV046第三轮迁移与契约问题；新增普通根显式chat升级命令，隔离PG17升级/幂等与旧002 tuple-row用例各1 passed，最新迁移activation/root guard 36 passed，客户端partial契约58 passed；准确区分历史测试和本轮未重跑范围。最终独立只读复核、真实模型质量及M1–M9验收仍开放|
+|v4.78.0|2026-11-25|Codex · gpt-6-luna · session `01a0c21b-9bf6-70d3-9896-385321ddb39e` + Kepler只读复核 agent `01a20e4a-2477-7313-973b-a8dbf951de49`|修复旧activated receipt-v2/audit-v2在报告后正常聊天写入时续行绑定的覆盖缺口；补pending且`target_restore_hold_cleared=false`漂移拒绝负例，确认失败不变更receipt SHA。PG17端到端1 passed/37.04s，3项定向单测与静态检查通过；Kepler最终复核待回，DEV046/M1–M9及整体MVP仍开放|
+|v4.79.0|2026-11-25|Codex · gpt-6-luna · session `01a0c21b-9bf6-70d3-9896-385321ddb39e` + Kepler只读复核 agent `01a20e4a-2477-7313-973b-a8dbf951de49`|修复chat audit marker摘要未与intent/当前marker绑定问题；两条篡改负例拒绝且receipt SHA不变。PG17端到端1 passed/37.28s、3项单测及静态检查通过；Kepler最终复核待回，PR #42仍Draft，DEV046/M1–M9开放|
+|v4.80.0|2026-11-25|Codex · gpt-6-luna · session `01a0c21b-9bf6-70d3-9896-385321ddb39e` + Noether只读复核 `01a20ef8-a331-7913-bd43-13282e5e08a9` + Arendt Web实现 `01a20efc-06b1-7560-a275-08f1336ef9ad`|修复pending恢复前marker副作用、intent-only独立负例、单测fixture、普通启动聊天历史重哈希及Web partial正文校验。PG17端到端1 passed/37.94s、5项迁移单测、前端70项/build和静态检查通过；Noether的1 P1/3 P2/1 P3已返修，下一轮只读复核待回，PR #42仍Draft/MVP开放|
+|v4.81.0|2026-11-25|Codex · gpt-6-luna · session `01a0c21b-9bf6-70d3-9896-385321ddb39e` + Aquinas只读复核 `01a20f1a-bbd0-7831-80d2-def881b2c1c8`；Socrates `01a20f2b-4538-7f00-9cba-6afd1cd340aa`派发后因usage limit无回执|修复旧receipt-v2硬退出后的PG接管、无chat报告时report-before-step顺序与准入保留、消费receipt journal前校验绑定activation report SHA。PG17端到端1 passed/43.20s、旧无报告恢复2 passed/31.10s、54项迁移单测与静态检查通过；PR #42保持Draft，MVP开放|

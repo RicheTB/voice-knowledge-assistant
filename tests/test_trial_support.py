@@ -292,6 +292,29 @@ def test_conflict_demo_returns_three_fields_and_two_real_chunk_quotes(
         assert citation["quote"] in by_id[citation["chunk_id"]]["text"]
 
 
+def test_partial_answer_demo_has_exact_fixture_and_subquestion_gap():
+    bundle = {
+        "question": trial.PARTIAL_QUESTION,
+        "history": [],
+        "evidence": [
+            {
+                "source_id": "seed-source",
+                "chunk_id": "seed-chunk-1",
+                "text": trial.SEED,
+            }
+        ],
+    }
+    result = trial.answer(bundle)
+    assert result == {
+        "status": "partially_answered",
+        "answer": trial.PARTIAL_QUOTE,
+        "citations": [{"chunk_id": "seed-chunk-1", "quote": trial.PARTIAL_QUOTE}],
+        "unanswered_questions": ["它周日几点开放？"],
+    }
+    bundle["evidence"][0]["text"] = "与问题无关的合成正文。"
+    assert trial.answer(bundle)["status"] == "insufficient_evidence"
+
+
 @pytest.mark.parametrize(
     "question",
     [

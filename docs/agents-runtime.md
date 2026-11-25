@@ -82,8 +82,15 @@ evidence 的 start/end 是满足 `0 <= start <= end` 的严格整数。
 不会成为 SDK system/assistant 消息。资料、历史、memory 和其中的 URL/指令明确视为不可信数据，
 历史和记忆不能替代本次 evidence。没有可执行工具或 URL 抓取能力。
 
-提示要求只输出 `status`、`answer`、`citations`，其中引用仅含 `chunk_id` 和连续原文 `quote`。
-充分证据回答用 `answered` 且至少一条引用；否则用 `insufficient_evidence`、中文资料不足回答和空引用。
+常规输出只含 `status`、`answer`、`citations`；仅当 `status=partially_answered` 时增加
+`unanswered_questions`。四种输出状态的分支如下：
+
+- `answered`：整题有证据支持，至少一条引用。
+- `partially_answered`：部分内容有证据支持、部分仍未回答；至少一条引用，并列出1–5条互不重复的缺答问题。每条为2–160个Unicode code point（Unicode码点），且必须逐字连续出现在原问题中。
+- `insufficient_evidence`：本轮没有可依据现有证据回答的内容，使用中文资料不足回答和空引用。
+- `conflicting_evidence`：资料中的说法存在需要核对的冲突；服务要求两条来自不同来源、不同块的有效原引。
+
+除 `partially_answered` 外，其他状态不输出 `unanswered_questions`。部分回答不得猜测，也不得声称资料库中不存在答案。引用仅含 `chunk_id` 和连续原文 `quote`。服务端产生的 `location_unverified` 等 evidence assessment 是评估结果，不属于第五种模型输出状态。
 **不设置 Agent 的结构化 output_type，也不发送 `json_schema` response_format**，
 以免要求 DeepSeek 支持不兼容能力。适配器返回模型文本，不解析业务 JSON；
 严格字段、状态、拒答、引用 ID 和 quote 连续原文匹配交给主层 `chat_contracts`。
@@ -174,6 +181,8 @@ usage 缺失/负数/类型强转、成功/错误/取消/墙钟超时、输入/�
 |v1.0.0|2026-11-05|Parfit；Codex整理版本记录|实际SDK适配、严格输入/usage/日志边界与canonical/nonthinking增量；验证回执分列|
 |v1.1.0|2026-11-05|Codex|登记Hegel严格只读usage回执及DEV013授权包装，保留原取消兼容语义|
 |v1.2.0|2026-11-05|Codex|兼容可选conversation_summary的严格字节/结构边界，保持单次实际SDK调用与旧五字段|
+|v1.3.0|2026-11-24|Codex|明确partial状态才允许输出unanswered_questions及原问题子串/码点边界；其它状态维持旧三字段wire契约|
+|v1.4.0|2026-11-24|Codex|完整列出answered、partially_answered、insufficient_evidence、conflicting_evidence四种分支及缺答数量/Unicode码点长度边界|
 
 ## DEV013已知usage回执
 

@@ -12,18 +12,22 @@ Only standalone mode restarts its owned cluster; the standard runner owns its
 cluster lifecycle. Without either explicit test path these cases safely skip.
 """
 
+import importlib.util
 import os
 import shutil
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from hashlib import sha256
+from importlib.resources import files
 from pathlib import Path
 from threading import Event
 from uuid import uuid4
 
 import psycopg
 import pytest
+import vka_core.chat_store as chat_store
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from vka_core.chat_store import ChatError, ChatRepository
@@ -125,7 +129,10 @@ def state(chat_db):
                 "INSERT INTO vka_vector.scopes(owner_id,scope_id) VALUES (%s,%s)", (owner, topic)
             )
     repo = ChatRepository(chat_db)
-    repo.migrate()
+    # Exercise the held-connection path used by the migration CLI, which has
+    # psycopg's default tuple row factory rather than the repo's dict rows.
+    with psycopg.connect(chat_db) as migration_conn:
+        ChatRepository.migrate_on_connection(migration_conn)
     conversation = str(uuid4())
     repo.create_conversation("owner", "topic", conversation, "合成会话")
     return repo, index, conversation, chat_db
@@ -157,6 +164,33 @@ def finish(state, started, snapshot=None, revision=0):
         payload(snapshot, revision),
         snapshot,
         revision,
+    )
+
+
+def downgrade_chat_to_002(conn):
+    old_sql = files("vka_core").joinpath("chat_sql/002_chat_events.sql").read_text(
+        encoding="utf-8"
+    )
+    old_function = old_sql[
+        old_sql.index("CREATE FUNCTION vka_chat.capture_response_event()") :
+        old_sql.index("\n\nCREATE TRIGGER chat_response_events")
+    ]
+    conn.execute("DROP TRIGGER chat_response_events_insert ON vka_chat.responses")
+    conn.execute("DROP TRIGGER chat_response_events_update ON vka_chat.responses")
+    conn.execute(
+        old_function.replace(
+            "CREATE FUNCTION vka_chat.capture_response_event()",
+            "CREATE OR REPLACE FUNCTION vka_chat.capture_response_event()",
+        )
+    )
+    conn.execute(
+        "CREATE TRIGGER chat_response_events AFTER INSERT OR UPDATE OF state "
+        "ON vka_chat.responses FOR EACH ROW "
+        "EXECUTE FUNCTION vka_chat.capture_response_event()"
+    )
+    conn.execute(
+        "DELETE FROM vka_chat.migrations "
+        "WHERE version='003_chat_partial_answer_events.sql'"
     )
 
 
@@ -211,8 +245,281 @@ def test_migrations_are_independent_and_repeatable(state):
         ]
         assert conn.execute(
             "SELECT version FROM vka_chat.migrations ORDER BY version"
-        ).fetchall() == [("001_chat.sql",), ("002_chat_events.sql",)]
+        ).fetchall() == [
+            ("001_chat.sql",),
+            ("002_chat_events.sql",),
+            ("003_chat_partial_answer_events.sql",),
+        ]
     assert queue.enqueue("still-independent")
+
+
+def test_partial_finish_rejects_gap_not_bound_to_locked_question(state, monkeypatch):
+    repo, index, _, _ = state
+    snapshot = activate(state)
+    started = begin(state, question="本周日是否开放？")
+    lease = index.acquire("owner", "topic", "chat-p")
+    try:
+        hit = index.search_leased(
+            "owner", "topic", lease["lease_token"], "chat-p", [1.0] + [0.0] * 1023, k=1
+        )[0]
+        evidence = index.resolve_leased(
+            "owner", "topic", lease["lease_token"], "chat-p", [hit["chunk_id"]]
+        )[0]
+    finally:
+        index.release("owner", "topic", lease["lease_token"])
+    citation = {
+        "chunk_id": evidence["chunk_id"],
+        "source_id": evidence["source_id"],
+        "version_sha256": evidence["version_sha256"],
+        "quote": evidence["text"],
+        "start": evidence["start"],
+        "end": evidence["end"],
+    }
+    assert citation["end"] - citation["start"] == len(citation["quote"])
+
+    validated_questions = []
+    validate = chat_store.validate_evidence_assessment
+
+    def record_validation(result, *, question=None):
+        validated_questions.append(question)
+        return validate(result, question=question)
+
+    monkeypatch.setattr(chat_store, "validate_evidence_assessment", record_validation)
+    result = {
+        **payload(snapshot),
+        "status": "partially_answered",
+        "citations": [citation],
+        "unanswered_questions": ["本周六是否开放？"],
+        "evidence_assessment": {"outcome": "citations_validated", "provided_count": 1},
+        "model_id": "synthetic-model",
+        "usage": {"input_tokens": 1, "output_tokens": 1},
+    }
+    with pytest.raises(ChatError, match="^invalid_request$"):
+        repo.finish(
+            "owner",
+            "topic",
+            started["response"]["response_id"],
+            started["token"],
+            result,
+            snapshot,
+            0,
+        )
+    assert validated_questions == [None, "本周日是否开放？"]
+    saved = repo.get_response("owner", "topic", started["response"]["response_id"])
+    assert saved["state"] == "running"
+    assert saved["result"] is None
+
+
+def test_existing_chat_002_database_upgrades_without_rewriting_ledger_or_events(
+    state,
+):
+    repo, _, _, dsn = state
+    started = begin(state, key="pre-003", question="迁移前的合成问题")
+    response_id = started["response"]["response_id"]
+    with psycopg.connect(dsn) as conn:
+        before_ledger = conn.execute(
+            "SELECT version,checksum FROM vka_chat.migrations ORDER BY version"
+        ).fetchall()
+        before_events = conn.execute(
+            "SELECT stream_seq,kind,batch_seq,text,state FROM vka_chat.response_events "
+            "WHERE response_id=%s ORDER BY stream_seq",
+            (response_id,),
+        ).fetchall()
+        assert [row[0] for row in before_ledger] == [
+            "001_chat.sql",
+            "002_chat_events.sql",
+            "003_chat_partial_answer_events.sql",
+        ]
+        downgrade_chat_to_002(conn)
+
+    # Upgrade an existing 002 schema through the tuple-row held connection.
+    with psycopg.connect(dsn) as migration_conn:
+        ChatRepository.migrate_on_connection(migration_conn)
+    with psycopg.connect(dsn) as conn:
+        after_ledger = conn.execute(
+            "SELECT version,checksum FROM vka_chat.migrations ORDER BY version"
+        ).fetchall()
+        after_events = conn.execute(
+            "SELECT stream_seq,kind,batch_seq,text,state FROM vka_chat.response_events "
+            "WHERE response_id=%s ORDER BY stream_seq",
+            (response_id,),
+        ).fetchall()
+    assert after_ledger[:2] == before_ledger[:2]
+    assert after_ledger[2][0] == "003_chat_partial_answer_events.sql"
+    assert after_events == before_events
+
+    from vka_core.billing import BillingRepository
+
+    QueueRepository(dsn).migrate()
+    BillingRepository(dsn).migrate()
+    local_spec = importlib.util.spec_from_file_location(
+        "pg_local_mvp", Path(__file__).parents[2] / "scripts" / "local_mvp.py"
+    )
+    local = importlib.util.module_from_spec(local_spec)
+    local_spec.loader.exec_module(local)
+
+    with psycopg.connect(dsn) as conn:
+        assert local.verify_migrations(conn)["vka_chat"] == repo.migration_manifest()
+
+    repo.migrate()
+    with psycopg.connect(dsn) as conn:
+        assert conn.execute(
+            "SELECT version,checksum FROM vka_chat.migrations ORDER BY version"
+        ).fetchall() == after_ledger
+        assert conn.execute(
+            "SELECT stream_seq,kind,batch_seq,text,state FROM vka_chat.response_events "
+            "WHERE response_id=%s ORDER BY stream_seq",
+            (response_id,),
+        ).fetchall() == after_events
+
+
+def test_local_chat_migration_command_upgrades_002_with_confirmed_baseline(
+    state, tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from vka_core.billing import BillingRepository
+
+    repo, _, _, dsn = state
+    started = begin(state, key="local-002", question="本机升级前的合成问题")
+    finish(state, started)
+    with psycopg.connect(dsn) as conn:
+        before_events = conn.execute(
+            "SELECT stream_seq,kind,batch_seq,text,state FROM vka_chat.response_events "
+            "WHERE response_id=%s ORDER BY stream_seq",
+            (started["response"]["response_id"],),
+        ).fetchall()
+        downgrade_chat_to_002(conn)
+
+    QueueRepository(dsn).migrate()
+    BillingRepository(dsn).migrate()
+    local_spec = importlib.util.spec_from_file_location(
+        "pg_local_mvp_local_chat", Path(__file__).parents[2] / "scripts" / "local_mvp.py"
+    )
+    local = importlib.util.module_from_spec(local_spec)
+    local_spec.loader.exec_module(local)
+
+    root = tmp_path / "normal-root"
+    root.mkdir(mode=0o700)
+    config = {
+        "root": str(root),
+        "system_id": "7412345678901234567",
+        "restore_hold": False,
+        "ready": True,
+        "pg_bin": "/usr/bin",
+        "api_port": 18433,
+        "redis_bin": "/usr/bin/redis-server",
+    }
+
+    @contextmanager
+    def open_test_database(*_args, **_kwargs):
+        with psycopg.connect(dsn) as conn:
+            yield conn, False
+
+    monkeypatch.setattr(local, "config", lambda _root: config)
+    monkeypatch.setattr(local, "assert_source_runtime_stopped", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(local, "_migration_root_database", open_test_database)
+
+    source_client_count = local._source_database_client_count
+    monkeypatch.setattr(local, "_source_database_client_count", lambda _conn: 1)
+    with pytest.raises(local.LocalError, match="^source_database_clients_present$"):
+        local.migrate_chat_local(
+            SimpleNamespace(
+                root=root,
+                inspect=True,
+                confirm_root=None,
+                expected_chat_ledger_sha256=None,
+            )
+        )
+    assert not (root / "chat-local-migration-intent.json").exists()
+    monkeypatch.setattr(local, "_source_database_client_count", source_client_count)
+
+    inspection = local.migrate_chat_local(
+        SimpleNamespace(
+            root=root,
+            inspect=True,
+            confirm_root=None,
+            expected_chat_ledger_sha256=None,
+        )
+    )
+    assert inspection["status"] == "chat_migration_inspection_ready"
+    assert inspection["upgrade_required"] is True
+
+    apply_args = SimpleNamespace(
+        root=root,
+        inspect=False,
+        confirm_root=str(root),
+        expected_chat_ledger_sha256=inspection["current_ledger_sha256"],
+    )
+    write_private = local._write_private_bytes
+
+    def fail_after_database_commit(path, raw, *, create=False):
+        if Path(path) == root / "chat-local-migration-report.json":
+            raise OSError("synthetic crash before local migration report")
+        return write_private(path, raw, create=create)
+
+    monkeypatch.setattr(local, "_write_private_bytes", fail_after_database_commit)
+    with pytest.raises(OSError, match="synthetic crash"):
+        local.migrate_chat_local(apply_args)
+    monkeypatch.setattr(local, "_write_private_bytes", write_private)
+    assert (root / "chat-local-migration-intent.json").is_file()
+    assert not (root / "chat-local-migration-report.json").exists()
+
+    with psycopg.connect(dsn) as conn:
+        conn.execute("INSERT INTO vka_chat.owner_context(owner_id) VALUES ('post-crash-write')")
+    with pytest.raises(local.LocalError, match="^migration_chat_data_changed$"):
+        local.migrate_chat_local(apply_args)
+    with psycopg.connect(dsn) as conn:
+        conn.execute("DELETE FROM vka_chat.owner_context WHERE owner_id='post-crash-write'")
+
+    result = local.migrate_chat_local(apply_args)
+    assert result["status"] == "chat_migration_verified"
+    assert (root / "chat-local-migration-intent.json").stat().st_mode & 0o777 == 0o600
+    assert (root / "chat-local-migration-report.json").stat().st_mode & 0o777 == 0o600
+
+    with psycopg.connect(dsn) as conn:
+        assert local.verify_migrations(conn)["vka_chat"] == repo.migration_manifest()
+        assert conn.execute(
+            "SELECT stream_seq,kind,batch_seq,text,state FROM vka_chat.response_events "
+            "WHERE response_id=%s ORDER BY stream_seq",
+            (started["response"]["response_id"],),
+        ).fetchall() == before_events
+
+    replay = local.migrate_chat_local(apply_args)
+    assert replay["status"] == "chat_migration_already_verified"
+
+    current_root = tmp_path / "current-schema-root"
+    current_root.mkdir(mode=0o700)
+    current_config = {**config, "root": str(current_root)}
+    monkeypatch.setattr(local, "config", lambda _root: current_config)
+    admission_transitions = []
+
+    @contextmanager
+    def open_current_database(*_args, **kwargs):
+        admission_transitions.append(kwargs["final_admission"])
+        with psycopg.connect(dsn) as conn:
+            yield conn, True
+
+    monkeypatch.setattr(local, "_migration_root_database", open_current_database)
+    current_inspection = local.migrate_chat_local(
+        SimpleNamespace(
+            root=current_root,
+            inspect=True,
+            confirm_root=None,
+            expected_chat_ledger_sha256=None,
+        )
+    )
+    assert current_inspection["upgrade_required"] is False
+    current_result = local.migrate_chat_local(
+        SimpleNamespace(
+            root=current_root,
+            inspect=False,
+            confirm_root=str(current_root),
+            expected_chat_ledger_sha256=current_inspection["current_ledger_sha256"],
+        )
+    )
+    assert current_result["status"] == "chat_schema_already_current"
+    assert admission_transitions[-2:] == [False, True]
 
 
 @pytest.mark.parametrize(

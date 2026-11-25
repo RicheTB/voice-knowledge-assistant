@@ -1,6 +1,6 @@
 # 持久对话、记忆与证据问答核心
 
-版本v1.7.0，2026-11-06，Codex。DEV012提供内部核心与本机管理CLI；网页接线、授权与费用账本已在DEV013签收发布，运行说明见authorized-chat.md。当前长对话摘录验收读docs/tasks/DEV-020.md；原核心历史证据见DEV012。
+版本v1.12.0，2026-11-24，Codex。DEV012提供内部核心与本机管理CLI；网页接线、授权与费用账本已在DEV013签收发布，运行说明见authorized-chat.md。DEV046补充partial assessment/snapshot与原问题绑定、旧根003迁移及读取兼容要求；本次将SQL006行数据审计与003聊天迁移证明拆开，并让激活报告绑定聊天迁移回执哈希。普通本机根增加显式、带确认和持久迁移基线的002→003升级命令。另明确history审计文本与当前响应、快照、SSE重放的校验边界，以及003回滚条件。具体回执见[DEV046](tasks/DEV-046.md)。当前长对话摘录验收读docs/tasks/DEV-020.md；原核心历史证据见DEV012。
 
 ## 数据与运行路径
 
@@ -38,21 +38,25 @@ context.summary包含kind=extractive-v1、owner/topic/conversation、context_rev
 | model_abstained | 1–5片段、模型返回insufficient_evidence、无引用 | 模型未能依据片段作答；拒答是否正确仍需质量评测 |
 | location_unverified | 1–5片段，新回答的位置陈述缺少完整引文支持 | 保存固定拒答、已用模型与用量。可核对来源或限定具体时期后再问 |
 | possible_conflict | 2–5 个提供片段、conflicting_evidence、两条不同来源的有效原引 | 回答区保留两种说法，供用户核对日期、对象和适用范围 |
-| citations_validated | 1–5片段、answered、合法原文引用 | 引用的原文位置与来源版本已核验，不保证断言被引用支持 |
+| citations_validated | 1–5片段、answered或partially_answered、合法原文引用 | 引用的原文位置与来源版本已核验，不保证断言被引用支持 |
 
-对于同一问题中难以确定优先级的两种说法，Conversation 可以返回 `conflicting_evidence`。服务要求恰有两条来自不同来源、不同块的原引，按本次快照核验版本及字符区间。规范化后相同的引文会被拒绝。服务仅用核对提示、来源 ID 和引文组装存档正文。历史、快照和 SSE 交付同一份文字，结构化结果还保留模型、用量及可定位的引用。更新索引后，回放沿用资料版本检查。只有零候选路径能触发自动补采。
+对于同一问题中难以确定优先级的两种说法，Conversation 可以返回 `conflicting_evidence`。服务要求恰有两条来自不同来源、不同块的原引，按本次快照核验版本及字符区间。规范化后相同的引文会被拒绝。服务仅用核对提示、来源 ID 和引文组装存档正文。history接口读取持久化的对话文本，作为历史审计记录；它不表示这些文本在读取时再次通过了当前资料版本校验。当前响应、重连snapshot与SSE重放分别按各自接口契约重新校验，不能将三者的保证概括为history的保证。结构化结果还保留模型、用量及可定位的引用。只有零候选路径能触发自动补采。
+
+DEV046的四种模型输出状态为：`answered`表示整题有证据支持并至少有一条引用；`partially_answered`表示部分内容可答、部分不可答，需至少一条引用并提供`unanswered_questions`；`insufficient_evidence`表示本轮不能依据证据回答，引用为空；`conflicting_evidence`表示资料存在需要用户核对的冲突，服务要求两条来自不同来源、不同块的有效原引。只有`partially_answered`可以带`unanswered_questions`：必须是1–5条互不重复的字符串，每条为2–160个Unicode code point（Unicode码点），且逐字连续出现在原问题中。位置未核验等`evidence_assessment`属于服务端评估结果，不是第五种模型输出状态。
+
+部分回答还必须有有效证据评估和非空索引快照。持久化前按锁定响应绑定原问题；当前响应、snapshot与SSE重放分别按各自契约重新校验，不以history中的持久审计文本代替当前证据验证。位置陈述仍走现有严格检查；不支持时保守降级为`insufficient_evidence`并清除缺答列表。存档assistant正文在回答后附加“本次未能回答”及缺答项。新增`003_chat_partial_answer_events.sql`只更新事件触发器，不改表结构或重写001/002。旧DEV042迁移流程中，`migrate-sql006`只审计其SQL006目录与行数据；随后必须显式运行`migrate-chat`。该命令绑定当前verified migration receipt，校验003账本、触发器函数与迁移前后聊天数据哈希，并写入`migration-chat-audit.json`；激活报告绑定该证明并在激活时重验。旧SQL006审计回执仍可用于恢复/中止，但没有聊天迁移证明时禁止激活。离线Python/UI与私有PG17定向回归通过，但只证明合成契约，不证明真实模型能正确拆分子问题、识别过时资料或保证答案语义忠实；语义质量仍待真实评测。
 
 分歧标签表示模型提请核对。两个不同月份的公告可能同时有效，真实识别率和来源优先级仍需另行评测。若回滚，先停止生成新状态，保持已有 `conflicting_evidence / possible_conflict` 结果可读，再安排读端降级。[DEV039](tasks/DEV-039.md)
 
 DEV038 仅在新模型结果通过原始引用校验后检查“位于、坐落于、坐落在、地处”。包含这些词的句子须与已提供片段中的独立原句逐字一致，每句由同一条有效引文覆盖。陈述句可省略句末“。”。问句、否定、条件和归属参与比较。服务按来源ID与版本拼接从开头可见的连续片段，不跨缺口；引号、括号内的句末符不切断外层归属。缺上文、片段截断或正确信息被改写时也可能保守拒答。原文自身的准确性、其他措辞及跨句推理仍待语义评测。
 
-历史保存或回放沿用原分类。回滚时应先保留对 location_unverified 的读取支持，再撤生成检查；旧版本的严格枚举可能无法解码新版已保存结果。费用按正常模型回执结算。该结果不触发基于零候选的自动补采。
+history保留当时持久化的分类与文本，供审计读取；这不代表旧结果在读取时重新核验。当前响应、snapshot与SSE重放按各自契约校验。回滚时应先保留对 `location_unverified` 的读取支持，再撤生成检查；旧版本的严格枚举可能无法解码新版已保存结果。费用按正常模型回执结算。该结果不触发基于零候选的自动补采。
 
 原模型输出仍严格为status/answer/citations。合法拒答在模型schema及usage验证后改为服务端固定提示，再一次性持久化结果、assistant正文与文本事件；原模型拒答正文不会作为事实交付。计费仍按原调用真实usage处理，不能把拒答当免费。非法引用或供应商错误仍走失败路径，不改成“证据不足”。零候选不创建模型operation、不需要外发授权；其检索本身仍执行既有本机资源限制。
 
-旧结果字段缺省或null表示“当时未记录分类”；不猜测、不回填历史。当前响应、snapshot和事件交付保持context/snapshot/授权重验，新增元数据不绕过失效检查。Web提供缩小问题、明确对象和时间范围、进入当前主题资料页的显式入口；用户补资料并完成索引后自行发起新问题。按钮不会创建采集、外呼或重发；自动问题驱动补采另票实现。
+旧结果字段缺省或null表示“当时未记录分类”；不猜测、不回填历史。history返回已持久化审计文本；当前响应、snapshot与SSE事件重放分别执行各自契约要求的context、snapshot、授权及结果绑定校验，新增元数据不绕过失效检查。Web提供缩小问题、明确对象和时间范围、进入当前主题资料页的显式入口；用户补资料并完成索引后自行发起新问题。按钮不会创建采集、外呼或重发；自动问题驱动补采另票实现。
 
-无DB迁移；新API兼容旧JSON，旧0.15.x严格API不识别新增字段。因此回退不能只切旧API：先关闭聊天，保留数据；要继续读取须保留本票兼容读取层并独立验证。Web构建与Python包同步部署，禁止清库或删元数据来伪造回退。
+DEV018/038当时没有DB迁移；其新增结果字段可省略以读取旧JSON，但旧0.15.x严格API不识别后续保存的新状态。因此回退不能只切旧API：先关闭聊天并保留数据；要继续读取须保留兼容读取层并独立验证。DEV046另新增只替换事件触发器的003前向迁移。回滚不得删除`003_chat_partial_answer_events.sql`对应的migration ledger，也不得伪造回到001/002状态。旧构建只有在仍识别003且能读取已保存结果时才可用于回退；否则必须恢复到已验证的pre-003备份，再使用与该备份匹配的兼容构建。若已有`partially_answered`结果，读取路径还须识别该状态。Web构建与Python包同步部署；禁止删除迁移记录、清库或删元数据来伪造回退。
 
 ## 本机管理CLI
 
@@ -72,11 +76,25 @@ vka-chat recover --owner-id local --output /private/tmp/recover-new.json
 
 title.json恰为`{"title":"本次对话"}`；memory.json恰为`{"key":"style","value":"简洁中文","expected_version":0}`。省略memory命令的topic-id代表显式操作跨主题profile；更新使用已读版本。memory-delete输入只含key/expected_version。history最多50条并返回next_after；list最多50会话。取消/get通过response-id，删除会话通过conversation-id。CLI没有模型调用命令。
 
+### 普通本机根的显式chat升级（DEV046）
+
+本命令只升级已初始化、正常运行配置的本机根中`vka_chat`的固定002 ledger到当前003；不是整库或跨schema升级。API、Worker、Redis应停止，且PostgreSQL不能有其他客户端连接。命令核验其他已管理schema的迁移版本，并在chat数据投影期间锁定chat表；发现额外客户端、账本漂移或数据变化即拒绝。
+
+先检查当前账本，再用检查返回的baseline hash和同一绝对root显式确认：
+
+```sh
+.venv/bin/python scripts/local_mvp.py migrate-chat-local --root /ABSOLUTE/ROOT --inspect
+.venv/bin/python scripts/local_mvp.py migrate-chat-local --root /ABSOLUTE/ROOT \\
+  --confirm-root /ABSOLUTE/ROOT --expected-chat-ledger-sha256 HASH_FROM_INSPECT
+```
+
+执行前会将私有、原子写入并fsync的迁移意图保存到root，固定迁移前账本与行数据摘要；003提交后再写验证报告。进程中断后重跑须仍匹配这份原始意图，不能把迁移后数据重新采样成baseline。文件名为`chat-local-migration-intent.json`和`chat-local-migration-report.json`；不得手工编辑或删除来绕过校验。该操作不自动执行，也不提供回退到002；回退仍按下方003兼容/备份规则处理。
+
 退出0表示回执已写；2表示输入/配置/操作失败（DB提交结果可能未知）；3表示写入已提交但回执失败。收到2/3先读取当前状态，不盲改key或expected_version。与真实收费有关的unknown结算由DEV013账本负责；取消不等于供应商未收费。
 
 ## 启用与回退
 
-现有HTTP/Web行为不自动启用chat，也不会读取模型凭据或运行SDK。适配器细节及实际版本见[agents-runtime.md](agents-runtime.md)。关闭chat配置入口即可回到原workspace，保留chat表/历史，不DROP、不清库。
+现有HTTP/Web行为不自动启用chat，也不会读取模型凭据或运行SDK。适配器细节及实际版本见[agents-runtime.md](agents-runtime.md)。关闭chat配置入口可停止使用chat，保留chat表/历史，不DROP、不清库；这不回滚数据库迁移。若回滚到不识别003的旧构建，必须恢复已验证的pre-003备份，不能删除003 ledger。
 
 ## 版本记录
 
@@ -105,3 +123,8 @@ uv build --offline
 
 包校验脚本从uv.lock导出无开发依赖集合，在新临时环境离线安装已构建0.13.0 wheel，核对源码/SQL资源，执行9个CLI help、离线Worker及API启停。需要已有uv依赖缓存和本机loopback权限；不启动聊天API或供应商请求。
 |v1.7.0|2026-11-06|Codex|两来源原引、保存和回放契约、回滚顺序|
+|v1.8.0|2026-11-24|Codex|增加部分可答契约与缺证子问题校验；追加003事件正文兼容迁移，保持历史、快照和SSE同文并记录其真实质量边界|
+|v1.9.0|2026-11-24|Codex|补充首轮独立复核后的部分结果再验证、问题绑定、旧根迁移与wire兼容约束；第二轮复核待完成|
+|v1.10.0|2026-11-24|Codex|明确history仅为持久审计文本、当前响应/snapshot/SSE各自校验，统一四种输出状态及缺答边界，并补齐003迁移回滚条件|
+|v1.11.0|2026-11-24|Codex|将chat 003从SQL006审计中拆分为receipt绑定的显式迁移证明；激活需核验ledger、触发器函数和聊天数据保全哈希|
+|v1.12.0|2026-11-24|Codex|增加普通本机根的显式002→003升级流程，要求服务停止、无额外DB客户端、baseline确认与fsync迁移意图；验证报告及重试边界写入任务票|

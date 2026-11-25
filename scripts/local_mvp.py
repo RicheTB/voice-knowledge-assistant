@@ -24,6 +24,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Mapping
 from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -454,7 +455,7 @@ def _validate_migration_root(root, c):
         source_config = parse_json(source_config_raw)
         source_held_config_sha256 = hashlib.sha256(source_config_raw).hexdigest()
         activation_report = None
-        if receipt["phase"] == "activated" and receipt["format"] == 2:
+        if receipt["phase"] == "activated" and receipt["format"] in {2, 3}:
             activation_report, activation_report_sha256 = _read_migration_activation_report(root)
             _assert_activation_report_matches(
                 receipt,
@@ -463,6 +464,23 @@ def _validate_migration_root(root, c):
                 source_root,
                 root,
             )
+            if activation_report["format"] == "vka-migration-activation-report-v2":
+                if receipt["format"] == 3:
+                    fail("migration_activation_report_mismatch")
+                _chat_report, chat_report_sha256 = _verify_chat_migration_report(
+                    root,
+                    receipt,
+                    activation_report["verified_receipt_sha256"],
+                    activation_report["source_admission_marker_sha256"],
+                )
+                if chat_report_sha256 != activation_report["chat_migration_report_sha256"]:
+                    fail("migration_activation_report_mismatch")
+            elif receipt["format"] == 3:
+                _verify_bound_legacy_chat_migration_report(
+                    root, receipt, activation_report["source_admission_marker_sha256"]
+                )
+            else:
+                fail("migration_chat_upgrade_required")
             if activation_report_sha256 != receipt["activation_report_sha256"]:
                 fail("migration_activation_report_mismatch")
     except Exception:
@@ -957,13 +975,14 @@ def source_database(
             _source_system_id(spec)
 
 
-def assert_source_runtime_stopped(spec, api_port, redis_bin=None):
+def assert_source_runtime_stopped(spec, api_port, redis_bin=None, *, allow_postgres=False):
     """Check the old API endpoint and Redis socket before briefly opening PG."""
     try:
         _bind_local_tcp_port(("127.0.0.1", api_port))
     except OSError:
         fail("source_runtime_not_stopped")
-    _source_socket_clean(spec)
+    if not allow_postgres:
+        _source_socket_clean(spec)
     redis_socket = Path(spec["root"]) / "redis/cache.sock"
     if redis_socket.exists() or redis_socket.is_symlink():
         fail("source_runtime_not_stopped")
@@ -1765,9 +1784,11 @@ def inspect_source_bind_backup(args):
     return {"status": report["status"], "report": str(output)}
 
 
-def verify_migrations(conn):
+def verify_migrations(conn, *, exclude_schemas=()):
     result = {}
     for schema, folder in MIGRATIONS.items():
+        if schema in exclude_schemas:
+            continue
         expected = {
             p.name: hashlib.sha256(p.read_bytes()).hexdigest()
             for p in files("vka_core").joinpath(folder).iterdir()
@@ -2439,6 +2460,7 @@ def serve(args):
             _assert_prior_service_runs_clean(root, c)
             # Detect an occupied endpoint before starting the owned dependencies.
             _bind_local_tcp_port(("127.0.0.1", c["api_port"]))
+            _assert_local_chat_migration_ready(root, c)
             if not args.review_only:
                 c = _record_migration_service_started(root, c)
             from vka_core import local_process_probe, local_run_state
@@ -6103,6 +6125,1362 @@ def _verify_migration_audit_report(root, receipt):
     return report
 
 
+_CHAT_MIGRATION_TABLES = (
+    "conversations",
+    "memory_heads",
+    "memory_versions",
+    "messages",
+    "owner_context",
+    "responses",
+    "response_events",
+)
+
+
+def _chat_migration_report_path(root):
+    return Path(root) / "migration-chat-audit.json"
+
+
+def _chat_migration_intent_path(root):
+    return Path(root) / "migration-chat-intent.json"
+
+
+def _chat_migration_function_source():
+    migration = files("vka_core").joinpath(
+        "chat_sql/003_chat_partial_answer_events.sql"
+    ).read_text(encoding="utf-8")
+    marker = "AS $$"
+    start = migration.find(marker)
+    end = migration.rfind("$$;")
+    if start < 0 or end <= start + len(marker):
+        fail("migration_chat_contract_invalid")
+    return migration[start + len(marker) : end]
+
+
+def _chat_data_projection(conn):
+    """Hash every preexisting chat row without copying user text into the receipt."""
+    tables = {}
+    for name in _CHAT_MIGRATION_TABLES:
+        digest = hashlib.sha256()
+        count = 0
+        with conn.cursor(name="chat_migration_" + uuid4().hex) as cursor:
+            cursor.execute(
+                sql.SQL(
+                    "SELECT row_to_json(row_value)::text AS row_json "
+                    "FROM vka_chat.{} AS row_value "
+                    "ORDER BY row_to_json(row_value)::text"
+                ).format(sql.Identifier(name))
+            )
+            for row in cursor:
+                value = row["row_json"] if isinstance(row, Mapping) else row[0]
+                encoded = value.encode("utf-8")
+                digest.update(len(encoded).to_bytes(8, "big"))
+                digest.update(encoded)
+                count += 1
+        tables[name] = {"rows": count, "sha256": digest.hexdigest()}
+    return {"tables": tables, "sha256": _migration_json_sha256(tables)}
+
+
+def _chat_migration_state(conn, *, include_data_projection=True):
+    from vka_core.chat_store import ChatRepository
+
+    manifest = ChatRepository.migration_manifest()
+    ledger_rows = conn.execute(
+        "SELECT version,checksum FROM vka_chat.migrations ORDER BY version"
+    ).fetchall()
+    ledger = {
+        (row["version"] if isinstance(row, Mapping) else row[0]): (
+            row["checksum"] if isinstance(row, Mapping) else row[1]
+        )
+        for row in ledger_rows
+    }
+    if ledger != manifest:
+        fail("migration_chat_ledger_mismatch")
+
+    trigger_rows = conn.execute(
+        "SELECT t.tgname,p.prosrc,l.lanname,p.prorettype::regtype::text,t.tgenabled,t.tgtype,"
+        "t.tgattr::text,pg_catalog.pg_get_triggerdef(t.oid,true),"
+        "(SELECT a.attnum FROM pg_catalog.pg_attribute AS a "
+        "WHERE a.attrelid=t.tgrelid AND a.attname='state' AND NOT a.attisdropped) "
+        "FROM pg_catalog.pg_trigger AS t "
+        "JOIN pg_catalog.pg_class AS r ON r.oid=t.tgrelid "
+        "JOIN pg_catalog.pg_namespace AS n ON n.oid=r.relnamespace "
+        "JOIN pg_catalog.pg_proc AS p ON p.oid=t.tgfoid "
+        "JOIN pg_catalog.pg_language AS l ON l.oid=p.prolang "
+        "WHERE n.nspname='vka_chat' AND r.relname='responses' "
+        "AND t.tgname IN ('chat_response_events_insert','chat_response_events_update') "
+        "AND NOT t.tgisinternal ORDER BY t.tgname"
+    ).fetchall()
+    if len(trigger_rows) != 2:
+        fail("migration_chat_trigger_mismatch")
+    expected_source = _chat_migration_function_source()
+    triggers = {}
+    for row in trigger_rows:
+        (
+            name,
+            actual_source,
+            language,
+            return_type,
+            enabled,
+            events,
+            columns,
+            definition,
+            state_attnum,
+        ) = (
+            (
+                row["tgname"],
+                row["prosrc"],
+                row["lanname"],
+                row["prorettype"],
+                row["tgenabled"],
+                row["tgtype"],
+                row["tgattr"],
+                row["pg_get_triggerdef"],
+                row["attnum"],
+            )
+            if isinstance(row, Mapping)
+            else row
+        )
+        expected = {
+            "chat_response_events_insert": (
+                5,
+                "",
+                "CREATE TRIGGER chat_response_events_insert AFTER INSERT ON "
+                "vka_chat.responses FOR EACH ROW EXECUTE FUNCTION "
+                "vka_chat.capture_response_event()",
+                [],
+            ),
+            "chat_response_events_update": (
+                17,
+                str(state_attnum),
+                "CREATE TRIGGER chat_response_events_update AFTER UPDATE OF state ON "
+                "vka_chat.responses FOR EACH ROW WHEN (old.state IS DISTINCT FROM "
+                "new.state) EXECUTE FUNCTION vka_chat.capture_response_event()",
+                ["state"],
+            ),
+        }.get(name)
+        if (
+            expected is None
+            or actual_source != expected_source
+            or language != "plpgsql"
+            or return_type != "trigger"
+            or enabled != "O"
+            or (events, columns, definition) != expected[:3]
+        ):
+            fail("migration_chat_trigger_mismatch")
+        triggers[name.removeprefix("chat_response_events_")] = {
+            "enabled": "O",
+            "events": events,
+            "language": "plpgsql",
+            "return_type": "trigger",
+            "columns": expected[3],
+            "definition": definition,
+        }
+    state = {
+        "manifest": manifest,
+        "ledger": ledger,
+        "function_source_sha256": hashlib.sha256(expected_source.encode("utf-8")).hexdigest(),
+        "trigger": triggers,
+    }
+    if include_data_projection:
+        state["data_projection"] = _chat_data_projection(conn)
+    return state
+
+
+def _chat_migration_schema_projection(value):
+    if type(value) is not dict:
+        fail("migration_chat_report_invalid")
+    return {
+        key: value[key]
+        for key in ("manifest", "ledger", "function_source_sha256", "trigger")
+        if key in value
+    }
+
+
+def _assert_chat_migration_state_compatible(current, expected, *, require_data_match):
+    """Always pin the migrated schema; pin pre-migration rows only before activation."""
+    if _chat_migration_schema_projection(current) != _chat_migration_schema_projection(
+        expected
+    ):
+        fail("migration_chat_state_changed")
+    if require_data_match and current != expected:
+        fail("migration_chat_state_changed")
+
+
+def _assert_chat_migration_preservation(before, after, code):
+    if before != after:
+        fail(code)
+
+
+def _assert_local_chat_migration_ready(root, config_value):
+    """Block ordinary startup until an interrupted local chat migration is reported."""
+    if MIGRATION_CONFIG_KEY in config_value:
+        return
+    intent_raw = _read_optional_private(
+        _local_chat_migration_intent_path(root), limit=16 * 1024**2
+    )
+    report_raw = _read_optional_private(
+        _local_chat_migration_report_path(root), limit=16 * 1024**2
+    )
+    if intent_raw is None and report_raw is None:
+        return
+    if intent_raw is None or report_raw is None:
+        fail("migration_chat_report_required")
+    intent, _ = _verify_local_chat_migration_intent(root, config_value)
+    report, _, report_intent = _verify_local_chat_migration_report(root, config_value)
+    if intent != report_intent:
+        fail("migration_chat_report_invalid")
+    with _migration_root_database(
+        root,
+        config_value,
+        config_value["system_id"],
+        final_admission=True,
+    ) as (conn, _initial_admission):
+        verify_migrations(conn, exclude_schemas={"vka_chat"})
+        current = _chat_migration_state(conn, include_data_projection=False)
+        if _chat_migration_schema_projection(current) != _chat_migration_schema_projection(
+            report["migration_state"]
+        ):
+            fail("migration_chat_state_changed")
+
+
+def _validate_chat_migration_state(value):
+    from vka_core.chat_store import ChatRepository
+
+    tables = value.get("data_projection") if type(value) is dict else None
+    expected_source = _chat_migration_function_source()
+    if (
+        type(value) is not dict
+        or set(value)
+        != {"manifest", "ledger", "function_source_sha256", "trigger", "data_projection"}
+        or value.get("manifest") != ChatRepository.migration_manifest()
+        or value.get("ledger") != value.get("manifest")
+        or value.get("function_source_sha256")
+        != hashlib.sha256(expected_source.encode("utf-8")).hexdigest()
+        or value.get("trigger")
+        != {
+            "insert": {
+                "enabled": "O",
+                "events": 5,
+                "language": "plpgsql",
+                "return_type": "trigger",
+                "columns": [],
+                "definition": "CREATE TRIGGER chat_response_events_insert AFTER INSERT "
+                "ON vka_chat.responses FOR EACH ROW EXECUTE FUNCTION "
+                "vka_chat.capture_response_event()",
+            },
+            "update": {
+                "enabled": "O",
+                "events": 17,
+                "language": "plpgsql",
+                "return_type": "trigger",
+                "columns": ["state"],
+                "definition": "CREATE TRIGGER chat_response_events_update AFTER UPDATE OF "
+                "state ON vka_chat.responses FOR EACH ROW WHEN (old.state IS DISTINCT FROM "
+                "new.state) EXECUTE FUNCTION vka_chat.capture_response_event()",
+            },
+        }
+        or type(tables) is not dict
+        or set(tables) != {"tables", "sha256"}
+        or type(tables.get("tables")) is not dict
+        or set(tables["tables"]) != set(_CHAT_MIGRATION_TABLES)
+        or not _valid_sha256(tables.get("sha256"))
+        or tables.get("sha256") != _migration_json_sha256(tables["tables"])
+    ):
+        fail("migration_chat_report_invalid")
+    for entry in tables["tables"].values():
+        if (
+            type(entry) is not dict
+            or set(entry) != {"rows", "sha256"}
+            or type(entry.get("rows")) is not int
+            or entry["rows"] < 0
+            or not _valid_sha256(entry.get("sha256"))
+        ):
+            fail("migration_chat_report_invalid")
+
+
+def _chat_migration_intent(receipt, receipt_sha256, marker_sha256, baseline_ledger, data):
+    return {
+        "format": "vka-chat-migration-intent-v1",
+        "status": "prepared",
+        "prepared_at": datetime.now(timezone.utc).isoformat(),
+        "verified_receipt_sha256": receipt_sha256,
+        "source_root": receipt["source_root"],
+        "source_device": receipt["source_device"],
+        "source_inode": receipt["source_inode"],
+        "source_system_id": receipt["source_system_id"],
+        "source_config_sha256": receipt["source_config_sha256"],
+        "target_root": receipt["target_root"],
+        "target_device": receipt["target_device"],
+        "target_inode": receipt["target_inode"],
+        "target_system_id": receipt["target_system_id"],
+        "profile_sha256": receipt["profile_sha256"],
+        "sql006_audit_sha256": receipt["audit_report_sha256"],
+        "source_admission_marker_sha256": marker_sha256,
+        "baseline_ledger": baseline_ledger,
+        "baseline_ledger_sha256": _migration_json_sha256(baseline_ledger),
+        "baseline_data_projection": data,
+    }
+
+
+def _verify_chat_migration_intent(root, receipt, receipt_sha256):
+    path = _chat_migration_intent_path(root)
+    raw = read_private(path, limit=16 * 1024**2)
+    intent = parse_json(raw)
+    required = {
+        "format",
+        "status",
+        "prepared_at",
+        "verified_receipt_sha256",
+        "source_root",
+        "source_device",
+        "source_inode",
+        "source_system_id",
+        "source_config_sha256",
+        "target_root",
+        "target_device",
+        "target_inode",
+        "target_system_id",
+        "profile_sha256",
+        "sql006_audit_sha256",
+        "source_admission_marker_sha256",
+        "baseline_ledger",
+        "baseline_ledger_sha256",
+        "baseline_data_projection",
+    }
+    from vka_core.schema_upgrade import load_source_profile
+
+    baseline = load_source_profile()["migrations"]["vka_chat"]
+    projection = intent.get("baseline_data_projection") if type(intent) is dict else None
+    if (
+        type(intent) is not dict
+        or set(intent) != required
+        or _migration_canonical_bytes(intent) != raw
+        or intent.get("format") != "vka-chat-migration-intent-v1"
+        or intent.get("status") != "prepared"
+        or type(intent.get("prepared_at")) is not str
+        or not _valid_sha256(intent.get("verified_receipt_sha256"))
+        or intent.get("verified_receipt_sha256") != receipt_sha256
+        or any(
+            intent.get(key) != receipt.get(key)
+            for key in (
+                "source_root",
+                "source_device",
+                "source_inode",
+                "source_system_id",
+                "source_config_sha256",
+                "target_root",
+                "target_device",
+                "target_inode",
+                "target_system_id",
+                "profile_sha256",
+            )
+        )
+        or intent.get("sql006_audit_sha256") != receipt["audit_report_sha256"]
+        or not _valid_sha256(intent.get("source_admission_marker_sha256"))
+        or intent.get("baseline_ledger") != baseline
+        or intent.get("baseline_ledger_sha256") != _migration_json_sha256(baseline)
+        or type(projection) is not dict
+        or set(projection) != {"tables", "sha256"}
+        or type(projection.get("tables")) is not dict
+        or set(projection["tables"]) != set(_CHAT_MIGRATION_TABLES)
+        or not _valid_sha256(projection.get("sha256"))
+        or projection.get("sha256") != _migration_json_sha256(projection["tables"])
+    ):
+        fail("migration_chat_intent_invalid")
+    _parse_aware_timestamp(intent["prepared_at"], "migration_chat_intent_invalid")
+    for item in projection["tables"].values():
+        if (
+            type(item) is not dict
+            or set(item) != {"rows", "sha256"}
+            or type(item.get("rows")) is not int
+            or item["rows"] < 0
+            or not _valid_sha256(item.get("sha256"))
+        ):
+            fail("migration_chat_intent_invalid")
+    return intent, hashlib.sha256(raw).hexdigest()
+
+
+def _verify_chat_migration_report(root, receipt, receipt_sha256, expected_marker_sha256):
+    path = _chat_migration_report_path(root)
+    raw = read_private(path, limit=16 * 1024**2)
+    report = parse_json(raw)
+    from vka_core.schema_upgrade import load_source_profile
+
+    profile = load_source_profile()
+    required_v1 = {
+        "format",
+        "status",
+        "generated_at",
+        "verified_receipt_sha256",
+        "source_root",
+        "source_device",
+        "source_inode",
+        "source_system_id",
+        "source_config_sha256",
+        "target_root",
+        "target_device",
+        "target_inode",
+        "target_system_id",
+        "profile_sha256",
+        "sql006_audit_sha256",
+        "source_admission_marker_sha256",
+        "baseline_ledger",
+        "baseline_ledger_sha256",
+        "migration_state",
+        "preservation",
+    }
+    required_v2 = required_v1 | {"baseline_intent_sha256"}
+    if (
+        type(report) is not dict
+        or _migration_canonical_bytes(report) != raw
+        or (
+            report.get("format") == "vka-chat-migration-audit-v1"
+            and set(report) != required_v1
+        )
+        or (
+            report.get("format") == "vka-chat-migration-audit-v2"
+            and set(report) != required_v2
+        )
+        or report.get("format") not in {
+            "vka-chat-migration-audit-v1",
+            "vka-chat-migration-audit-v2",
+        }
+        or report.get("status") != "verified"
+        or report.get("verified_receipt_sha256") != receipt_sha256
+        or report.get("source_root") != receipt["source_root"]
+        or report.get("source_device") != receipt["source_device"]
+        or report.get("source_inode") != receipt["source_inode"]
+        or report.get("source_system_id") != receipt["source_system_id"]
+        or report.get("source_config_sha256") != receipt["source_config_sha256"]
+        or report.get("target_root") != receipt["target_root"]
+        or report.get("target_device") != receipt["target_device"]
+        or report.get("target_inode") != receipt["target_inode"]
+        or report.get("target_system_id") != receipt["target_system_id"]
+        or report.get("profile_sha256") != receipt["profile_sha256"]
+        or report.get("sql006_audit_sha256") != receipt["audit_report_sha256"]
+        or not _valid_sha256(report.get("source_admission_marker_sha256"))
+        or not _valid_sha256(expected_marker_sha256)
+        or report.get("source_admission_marker_sha256") != expected_marker_sha256
+        or report.get("baseline_ledger")
+        not in (
+            profile["migrations"]["vka_chat"],
+            report.get("migration_state", {}).get("manifest"),
+        )
+        or not _valid_sha256(report.get("baseline_ledger_sha256"))
+        or report.get("baseline_ledger_sha256")
+        != _migration_json_sha256(report["baseline_ledger"])
+    ):
+        fail("migration_chat_report_invalid")
+    _validate_chat_migration_state(report.get("migration_state"))
+    after = report["migration_state"]["data_projection"]
+    if report["format"] == "vka-chat-migration-audit-v1":
+        # Backward-compatible validation for already-written reports. New runs
+        # bind a durable pre-migration intent so a retry cannot recapture data.
+        before = after
+    else:
+        intent, intent_sha256 = _verify_chat_migration_intent(root, receipt, receipt_sha256)
+        if (
+            report.get("baseline_intent_sha256") != intent_sha256
+            or report.get("baseline_ledger") != intent["baseline_ledger"]
+            or report.get("source_admission_marker_sha256")
+            != intent["source_admission_marker_sha256"]
+        ):
+            fail("migration_chat_report_invalid")
+        before = intent["baseline_data_projection"]
+    if report.get("preservation") != {
+        "before": before,
+        "after": after,
+        "status": "match",
+    }:
+        fail("migration_chat_report_invalid")
+    _assert_chat_migration_preservation(before, after, "migration_chat_report_invalid")
+    return report, hashlib.sha256(raw).hexdigest()
+
+
+def _verify_bound_legacy_chat_migration_report(root, receipt, expected_marker_sha256):
+    """Verify a late 002→003 proof anchored by a format-3 activation receipt."""
+    if (
+        receipt.get("format") != 3
+        or not _valid_sha256(receipt.get("legacy_chat_migration_report_sha256"))
+    ):
+        fail("migration_chat_upgrade_required")
+    raw = read_private(_chat_migration_report_path(root), limit=16 * 1024**2)
+    value = parse_json(raw)
+    receipt_sha256 = value.get("verified_receipt_sha256") if type(value) is dict else None
+    if (
+        type(value) is not dict
+        or value.get("format") not in {
+            "vka-chat-migration-audit-v1",
+            "vka-chat-migration-audit-v2",
+        }
+        or not _valid_sha256(receipt_sha256)
+    ):
+        fail("migration_chat_report_invalid")
+    report, report_sha256 = _verify_chat_migration_report(
+        root, receipt, receipt_sha256, expected_marker_sha256
+    )
+    if report_sha256 != receipt["legacy_chat_migration_report_sha256"]:
+        fail("migration_chat_report_invalid")
+    return report, report_sha256, receipt_sha256
+
+
+def _bind_legacy_chat_migration_report(root, receipt, digest, report_sha256):
+    if receipt["format"] == 3:
+        if receipt["legacy_chat_migration_report_sha256"] != report_sha256:
+            fail("migration_chat_report_invalid")
+        return receipt, digest
+    if receipt["format"] != 2 or receipt["phase"] not in {
+        "activation_pending",
+        "activated",
+    }:
+        fail("migration_phase_rejected")
+    updated = dict(
+        receipt,
+        format=3,
+        legacy_chat_migration_report_sha256=report_sha256,
+    )
+    new_digest = _write_migration_receipt_and_config(root, updated, digest)
+    return updated, new_digest
+
+
+def _activation_chat_migration_report(root, receipt, activation_report):
+    """Resolve the chat proof required by the activation report/receipt generation."""
+    if activation_report["format"] == "vka-migration-activation-report-v2":
+        chat_report, report_sha256 = _verify_chat_migration_report(
+            root,
+            receipt,
+            activation_report["verified_receipt_sha256"],
+            activation_report["source_admission_marker_sha256"],
+        )
+        if report_sha256 != activation_report["chat_migration_report_sha256"]:
+            fail("migration_activation_report_mismatch")
+        return chat_report
+    if receipt["phase"] == "verified":
+        fail("migration_chat_report_required")
+    if receipt["format"] == 3:
+        chat_report, _report_sha256, _verified_receipt_sha256 = (
+            _verify_bound_legacy_chat_migration_report(
+                root, receipt, activation_report["source_admission_marker_sha256"]
+            )
+        )
+        return chat_report
+    fail("migration_chat_upgrade_required")
+
+
+def _verify_activation_source_marker(source_root, target_root, receipt, report):
+    """Verify the live closed source marker before any activation side effect."""
+    identity = _migration_admission_identity_from_receipt(receipt)
+    marker = _migration_admission_marker(source_root, identity)
+    marker_sha256 = sha_file(source_root / "migration-admission.json", 16 * 1024)[
+        "sha256"
+    ]
+    audit = _verify_migration_audit_report(target_root, receipt)
+    if marker["state"] != "closed" or marker_sha256 != report[
+        "source_admission_marker_sha256"
+    ]:
+        fail("migration_admission_recovery_required")
+    if audit["database_admission"]["marker_sha256"] != marker_sha256:
+        fail("migration_audit_report_invalid")
+    return marker_sha256
+
+
+def _verify_source_marker_before_receipt_recovery(
+    source_root, target_root, receipt
+):
+    """Check the persisted source marker before consuming a receipt-update journal."""
+    if receipt["phase"] in {"activation_pending", "activated"}:
+        report, report_sha256 = _read_migration_activation_report(target_root)
+        _assert_activation_report_matches(
+            receipt, report, report_sha256, source_root, target_root
+        )
+        if report_sha256 != receipt["activation_report_sha256"]:
+            fail("migration_activation_report_mismatch")
+        return _verify_activation_source_marker(
+            source_root, target_root, receipt, report
+        )
+
+    identity = _migration_admission_identity_from_receipt(receipt)
+    marker = _migration_admission_marker(source_root, identity)
+    marker_sha256 = sha_file(
+        source_root / "migration-admission.json", 16 * 1024
+    )["sha256"]
+    audit = _verify_migration_audit_report(target_root, receipt)
+    if (
+        marker["state"] != "closed"
+        or audit["database_admission"]["marker_sha256"] != marker_sha256
+    ):
+        fail("migration_admission_recovery_required")
+    return marker_sha256
+
+
+def migrate_chat(args):
+    """Apply chat SQL or safely repair a v1 activation report's legacy target."""
+    from vka_core.chat_store import ChatRepository
+    from vka_core.migration_receipt import assert_root_identity, read_receipt
+    from vka_core.schema_upgrade import load_source_profile
+
+    target_root = absolute(args.root)
+    receipt, initial_digest = read_receipt(target_root)
+    if (
+        not _valid_sha256(args.expected_receipt_sha256)
+        or args.expected_receipt_sha256 != initial_digest
+    ):
+        fail("migration_receipt_stale_write")
+    source_root = absolute(Path(receipt["source_root"]))
+    with locked_roots(source_root, target_root):
+        receipt, digest = read_receipt(target_root)
+        if digest != initial_digest:
+            fail("migration_receipt_stale_write")
+        assert_root_identity(receipt, "source", source_root)
+        assert_root_identity(receipt, "target", target_root)
+        _verify_source_marker_before_receipt_recovery(
+            source_root, target_root, receipt
+        )
+        receipt, digest = _resolve_migration_receipt_update(target_root)
+        legacy_phase = receipt["phase"] in {"activation_pending", "activated"}
+        if digest != initial_digest or receipt["phase"] not in {
+            "verified",
+            "activation_pending",
+            "activated",
+        }:
+            fail("migration_phase_rejected")
+        _assert_migration_receipt_update_clear(target_root)
+        assert_root_identity(receipt, "source", source_root)
+        assert_root_identity(receipt, "target", target_root)
+        if receipt["manual_recovery_required"] or (
+            not legacy_phase and any(receipt["activation_steps"].values())
+        ):
+            fail("migration_phase_rejected")
+        if legacy_phase:
+            if receipt["format"] not in {2, 3}:
+                fail("migration_phase_rejected")
+            activation_report, activation_report_sha256 = _read_migration_activation_report(
+                target_root
+            )
+            _assert_activation_report_matches(
+                receipt,
+                activation_report,
+                activation_report_sha256,
+                source_root,
+                target_root,
+            )
+            if (
+                activation_report["format"] != "vka-migration-activation-report-v1"
+                or activation_report_sha256 != receipt["activation_report_sha256"]
+            ):
+                fail("migration_chat_upgrade_required")
+            source_raw, source_config = _activation_source_config(target_root, receipt)
+            source_sha256 = hashlib.sha256(source_raw).hexdigest()
+            if receipt["phase"] == "activated" or receipt["activation_steps"][
+                "source_restore_hold_set"
+            ]:
+                if (
+                    source_sha256 != receipt["source_held_config_sha256"]
+                    or source_config.get("restore_hold") is not True
+                ):
+                    fail("migration_activation_source_changed")
+            elif source_sha256 != receipt["source_config_sha256"]:
+                if not _verify_pending_source_hold_write(
+                    source_root, receipt, source_raw, source_config
+                ):
+                    fail("migration_activation_source_changed")
+            target_config = _activation_target_config(target_root, receipt, digest)
+        else:
+            source_raw = read_private(source_root / "local.json")
+            source_config = parse_json(source_raw)
+            target_config = _migration_recovery_target_config(target_root, receipt)
+            if (
+                hashlib.sha256(source_raw).hexdigest() != receipt["source_config_sha256"]
+                or source_config.get("restore_hold") is not False
+                or target_config.get("restore_hold") is not True
+            ):
+                fail("migration_activation_source_changed")
+        identity = _migration_admission_identity_from_receipt(receipt)
+        marker = _migration_admission_marker(source_root, identity)
+        if marker["state"] != "closed":
+            fail("migration_admission_recovery_required")
+        marker_digest = sha_file(source_root / "migration-admission.json", 16 * 1024)["sha256"]
+        audit = _verify_migration_audit_report(target_root, receipt)
+        if audit["database_admission"]["marker_sha256"] != marker_digest:
+            fail("migration_audit_report_invalid")
+        source_spec = {
+            "root": str(source_root),
+            "pgdata": str(source_root / "pgdata"),
+            "socket_dir": str(source_root / "socket"),
+            "pg_bin": source_config["pg_bin"],
+            "system_id": receipt["source_system_id"],
+        }
+        _source_status_stopped(source_spec)
+        _source_socket_clean(source_spec)
+        _source_system_id(source_spec)
+
+        target_spec = {
+            "root": str(target_root),
+            "pgdata": str(target_root / "pgdata"),
+            "socket_dir": str(target_root / "socket"),
+            "pg_bin": target_config["pg_bin"],
+            "system_id": receipt["target_system_id"],
+        }
+        intent_path = _chat_migration_intent_path(target_root)
+        report_path = _chat_migration_report_path(target_root)
+        existing_intent_raw = _read_optional_private(intent_path, limit=16 * 1024**2)
+        existing_report_raw = _read_optional_private(report_path, limit=16 * 1024**2)
+        target_hold_clear_pending = (
+            legacy_phase
+            and _pending_target_hold_clear_write(receipt, target_config)
+        )
+        target_should_be_open = legacy_phase and (
+            receipt["phase"] == "activated"
+            or receipt["activation_steps"]["target_restore_hold_cleared"]
+            or target_hold_clear_pending
+        )
+
+        if legacy_phase and receipt["format"] == 3:
+            (
+                report,
+                report_sha256,
+                verified_receipt_sha256,
+            ) = _verify_bound_legacy_chat_migration_report(
+                target_root, receipt, marker_digest
+            )
+            assert_source_runtime_stopped(
+                target_spec,
+                target_config["api_port"],
+                target_config["redis_bin"],
+                allow_postgres=target_should_be_open,
+            )
+            with _migration_root_database(
+                target_root,
+                target_config,
+                receipt["target_system_id"],
+                final_admission=None,
+                close_admission=True,
+            ) as (target_conn, _target_admission):
+                if _target_admission is not target_should_be_open:
+                    fail("migration_database_admission_recovery_required")
+                current = _chat_migration_state(target_conn)
+                _assert_chat_migration_state_compatible(
+                    current,
+                    report["migration_state"],
+                    require_data_match=(
+                        receipt["phase"] == "activation_pending"
+                        and not receipt["activation_steps"]["target_restore_hold_cleared"]
+                    ),
+                )
+            if target_hold_clear_pending:
+                receipt, digest = _mark_activation_step(
+                    target_root,
+                    receipt,
+                    digest,
+                    "target_restore_hold_cleared",
+                )
+            return {
+                "status": "chat_migration_already_verified",
+                "target_root": str(target_root),
+                "report": str(report_path),
+                "report_sha256": report_sha256,
+                "verified_receipt_sha256": verified_receipt_sha256,
+                "receipt_sha256": digest,
+            }
+
+        resume_incomplete = existing_intent_raw is not None and existing_report_raw is None
+        if resume_incomplete:
+            _verify_chat_migration_intent(target_root, receipt, digest)
+        assert_source_runtime_stopped(
+            target_spec,
+            target_config["api_port"],
+            target_config["redis_bin"],
+            allow_postgres=resume_incomplete or target_should_be_open,
+        )
+
+        if existing_report_raw is not None:
+            report_receipt_sha256 = digest
+            if legacy_phase:
+                existing_report = parse_json(existing_report_raw)
+                report_receipt_sha256 = (
+                    existing_report.get("verified_receipt_sha256")
+                    if type(existing_report) is dict
+                    else None
+                )
+                if not _valid_sha256(report_receipt_sha256):
+                    fail("migration_chat_report_invalid")
+            report, report_sha256 = _verify_chat_migration_report(
+                target_root, receipt, report_receipt_sha256, marker_digest
+            )
+            with _migration_root_database(
+                target_root,
+                target_config,
+                receipt["target_system_id"],
+                final_admission=None if target_should_be_open else False,
+                close_admission=target_should_be_open,
+            ) as (target_conn, target_admission):
+                if legacy_phase and target_admission is not target_should_be_open:
+                    fail("migration_database_admission_recovery_required")
+                if not legacy_phase and target_admission is not False:
+                    fail("migration_database_admission_recovery_required")
+                current = _chat_migration_state(target_conn)
+                _assert_chat_migration_state_compatible(
+                    current,
+                    report["migration_state"],
+                    require_data_match=(
+                        not legacy_phase
+                        or receipt["phase"] == "activation_pending"
+                        and not receipt["activation_steps"]["target_restore_hold_cleared"]
+                    ),
+                )
+            if legacy_phase:
+                if target_hold_clear_pending:
+                    receipt, digest = _mark_activation_step(
+                        target_root,
+                        receipt,
+                        digest,
+                        "target_restore_hold_cleared",
+                    )
+                receipt, digest = _bind_legacy_chat_migration_report(
+                    target_root, receipt, digest, report_sha256
+                )
+                if receipt["phase"] == "activated":
+                    with _migration_root_database(
+                        target_root,
+                        _activation_target_config(target_root, receipt, digest),
+                        receipt["target_system_id"],
+                        final_admission=True,
+                    ) as (target_conn, _):
+                        _chat_migration_state(target_conn)
+            return {
+                "status": "chat_migration_already_verified",
+                "target_root": str(target_root),
+                "report": str(report_path),
+                "report_sha256": report_sha256,
+                "verified_receipt_sha256": report["verified_receipt_sha256"],
+                "receipt_sha256": digest,
+            }
+
+        baseline = load_source_profile()["migrations"]["vka_chat"]
+        if existing_intent_raw is not None:
+            intent, intent_sha256 = _verify_chat_migration_intent(
+                target_root, receipt, digest
+            )
+            if intent["source_admission_marker_sha256"] != marker_digest:
+                fail("migration_chat_intent_invalid")
+        else:
+            intent = None
+            intent_sha256 = None
+        with _migration_root_database(
+            target_root,
+            target_config,
+            receipt["target_system_id"],
+            final_admission=None if target_should_be_open else False,
+            close_admission=target_should_be_open,
+        ) as (target_conn, target_admission):
+            if legacy_phase and target_admission is not target_should_be_open:
+                fail("migration_database_admission_recovery_required")
+            if not legacy_phase and target_admission is not False:
+                fail("migration_database_admission_recovery_required")
+            other_clients = target_conn.execute(
+                "SELECT count(*) FROM pg_catalog.pg_stat_activity "
+                "WHERE datname=pg_catalog.current_database() "
+                "AND pid<>pg_catalog.pg_backend_pid() "
+                "AND backend_type='client backend'"
+            ).fetchone()[0]
+            if other_clients != 0:
+                fail("migration_database_clients_present")
+            baseline_rows = target_conn.execute(
+                "SELECT version,checksum FROM vka_chat.migrations ORDER BY version"
+            ).fetchall()
+            baseline_ledger = {
+                (row["version"] if isinstance(row, Mapping) else row[0]): (
+                    row["checksum"] if isinstance(row, Mapping) else row[1]
+                )
+                for row in baseline_rows
+            }
+            if baseline_ledger not in (baseline, ChatRepository.migration_manifest()):
+                fail("migration_chat_ledger_mismatch")
+            before = _chat_data_projection(target_conn)
+            target_conn.commit()
+            if intent is None:
+                if baseline_ledger != baseline:
+                    # A current ledger without a durable intent could be the
+                    # result of a prior commit whose report write was lost.
+                    # Never recapture that post-migration state as the baseline.
+                    fail("migration_chat_baseline_missing")
+                intent = _chat_migration_intent(
+                    receipt, digest, marker_digest, baseline_ledger, before
+                )
+                intent_raw = _migration_canonical_bytes(intent)
+                if len(intent_raw) > 16 * 1024**2:
+                    fail("migration_chat_intent_limit")
+                _write_private_bytes(intent_path, intent_raw, create=True)
+                intent_sha256 = hashlib.sha256(intent_raw).hexdigest()
+            elif before != intent["baseline_data_projection"]:
+                fail("migration_chat_data_changed")
+            ChatRepository.migrate_on_connection(target_conn)
+            target_conn.commit()
+            migration_state = _chat_migration_state(target_conn)
+            if intent["baseline_data_projection"] != migration_state["data_projection"]:
+                fail("migration_chat_data_changed")
+        report = {
+            "format": "vka-chat-migration-audit-v2",
+            "status": "verified",
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "verified_receipt_sha256": digest,
+            "source_root": receipt["source_root"],
+            "source_device": receipt["source_device"],
+            "source_inode": receipt["source_inode"],
+            "source_system_id": receipt["source_system_id"],
+            "source_config_sha256": receipt["source_config_sha256"],
+            "target_root": receipt["target_root"],
+            "target_device": receipt["target_device"],
+            "target_inode": receipt["target_inode"],
+            "target_system_id": receipt["target_system_id"],
+            "profile_sha256": receipt["profile_sha256"],
+            "sql006_audit_sha256": receipt["audit_report_sha256"],
+            "source_admission_marker_sha256": marker_digest,
+            "baseline_ledger": intent["baseline_ledger"],
+            "baseline_ledger_sha256": _migration_json_sha256(intent["baseline_ledger"]),
+            "baseline_intent_sha256": intent_sha256,
+            "migration_state": migration_state,
+            "preservation": {
+                "before": intent["baseline_data_projection"],
+                "after": migration_state["data_projection"],
+                "status": "match",
+            },
+        }
+        _validate_chat_migration_state(migration_state)
+        raw = _migration_canonical_bytes(report)
+        if len(raw) > 16 * 1024**2:
+            fail("migration_chat_report_limit")
+        _write_private_bytes(report_path, raw, create=True)
+        report_sha256 = hashlib.sha256(raw).hexdigest()
+        if legacy_phase:
+            if target_hold_clear_pending:
+                receipt, digest = _mark_activation_step(
+                    target_root,
+                    receipt,
+                    digest,
+                    "target_restore_hold_cleared",
+                )
+            receipt, digest = _bind_legacy_chat_migration_report(
+                target_root, receipt, digest, report_sha256
+            )
+            if receipt["phase"] == "activated":
+                with _migration_root_database(
+                    target_root,
+                    _activation_target_config(target_root, receipt, digest),
+                    receipt["target_system_id"],
+                    final_admission=True,
+                ) as (target_conn, _):
+                    current = _chat_migration_state(target_conn)
+                    _assert_chat_migration_state_compatible(
+                        current, migration_state, require_data_match=False
+                    )
+        return {
+            "status": "migration_chat_verified",
+            "target_root": str(target_root),
+            "report": str(report_path),
+            "report_sha256": report_sha256,
+            "verified_receipt_sha256": report["verified_receipt_sha256"],
+            "receipt_sha256": digest,
+        }
+
+
+def _local_chat_migration_intent_path(root):
+    return Path(root) / "chat-local-migration-intent.json"
+
+
+def _local_chat_migration_report_path(root):
+    return Path(root) / "chat-local-migration-report.json"
+
+
+def _local_chat_migration_identity(root, config_value):
+    info = Path(root).lstat()
+    return {
+        "root": str(root),
+        "device": info.st_dev,
+        "inode": info.st_ino,
+        "system_id": config_value["system_id"],
+    }
+
+
+def _local_chat_migration_intent(identity, baseline_ledger, target_manifest, data):
+    return {
+        "format": "vka-local-chat-migration-intent-v1",
+        "status": "prepared",
+        "prepared_at": datetime.now(timezone.utc).isoformat(),
+        **identity,
+        "baseline_ledger": baseline_ledger,
+        "baseline_ledger_sha256": _migration_json_sha256(baseline_ledger),
+        "target_manifest_sha256": _migration_json_sha256(target_manifest),
+        "baseline_data_projection": data,
+    }
+
+
+def _validate_chat_data_projection(value, code):
+    if (
+        type(value) is not dict
+        or set(value) != {"tables", "sha256"}
+        or type(value.get("tables")) is not dict
+        or set(value["tables"]) != set(_CHAT_MIGRATION_TABLES)
+        or not _valid_sha256(value.get("sha256"))
+        or value["sha256"] != _migration_json_sha256(value["tables"])
+    ):
+        fail(code)
+    for entry in value["tables"].values():
+        if (
+            type(entry) is not dict
+            or set(entry) != {"rows", "sha256"}
+            or type(entry.get("rows")) is not int
+            or entry["rows"] < 0
+            or not _valid_sha256(entry.get("sha256"))
+        ):
+            fail(code)
+
+
+def _verify_local_chat_migration_intent(root, config_value):
+    path = _local_chat_migration_intent_path(root)
+    raw = read_private(path, limit=16 * 1024**2)
+    intent = parse_json(raw)
+    from vka_core.chat_store import ChatRepository
+    from vka_core.schema_upgrade import load_source_profile
+
+    baseline = load_source_profile()["migrations"]["vka_chat"]
+    manifest = ChatRepository.migration_manifest()
+    identity = _local_chat_migration_identity(root, config_value)
+    required = {
+        "format",
+        "status",
+        "prepared_at",
+        "root",
+        "device",
+        "inode",
+        "system_id",
+        "baseline_ledger",
+        "baseline_ledger_sha256",
+        "target_manifest_sha256",
+        "baseline_data_projection",
+    }
+    if (
+        type(intent) is not dict
+        or set(intent) != required
+        or _migration_canonical_bytes(intent) != raw
+        or intent.get("format") != "vka-local-chat-migration-intent-v1"
+        or intent.get("status") != "prepared"
+        or any(intent.get(key) != value for key, value in identity.items())
+        or intent.get("baseline_ledger") != baseline
+        or intent.get("baseline_ledger_sha256") != _migration_json_sha256(baseline)
+        or intent.get("target_manifest_sha256") != _migration_json_sha256(manifest)
+    ):
+        fail("migration_chat_intent_invalid")
+    _parse_aware_timestamp(intent.get("prepared_at"), "migration_chat_intent_invalid")
+    _validate_chat_data_projection(
+        intent.get("baseline_data_projection"), "migration_chat_intent_invalid"
+    )
+    return intent, hashlib.sha256(raw).hexdigest()
+
+
+def _verify_local_chat_migration_report(root, config_value):
+    path = _local_chat_migration_report_path(root)
+    raw = read_private(path, limit=16 * 1024**2)
+    report = parse_json(raw)
+    identity = _local_chat_migration_identity(root, config_value)
+    required = {
+        "format",
+        "status",
+        "generated_at",
+        "root",
+        "device",
+        "inode",
+        "system_id",
+        "baseline_ledger",
+        "baseline_ledger_sha256",
+        "target_manifest_sha256",
+        "baseline_intent_sha256",
+        "migration_state",
+        "preservation",
+    }
+    if (
+        type(report) is not dict
+        or set(report) != required
+        or _migration_canonical_bytes(report) != raw
+        or report.get("format") != "vka-local-chat-migration-report-v1"
+        or report.get("status") != "verified"
+        or any(report.get(key) != value for key, value in identity.items())
+        or type(report.get("generated_at")) is not str
+        or report.get("baseline_ledger_sha256")
+        != _migration_json_sha256(report.get("baseline_ledger"))
+    ):
+        fail("migration_chat_report_invalid")
+    _parse_aware_timestamp(report["generated_at"], "migration_chat_report_invalid")
+    intent, intent_sha256 = _verify_local_chat_migration_intent(root, config_value)
+    from vka_core.chat_store import ChatRepository
+
+    manifest = ChatRepository.migration_manifest()
+    if (
+        report.get("baseline_intent_sha256") != intent_sha256
+        or report.get("baseline_ledger") != intent["baseline_ledger"]
+        or report.get("target_manifest_sha256") != _migration_json_sha256(manifest)
+    ):
+        fail("migration_chat_report_invalid")
+    _validate_chat_migration_state(report.get("migration_state"))
+    if report.get("preservation") != {
+        "before": intent["baseline_data_projection"],
+        "after": report["migration_state"]["data_projection"],
+        "status": "match",
+    }:
+        fail("migration_chat_report_invalid")
+    _assert_chat_migration_preservation(
+        intent["baseline_data_projection"],
+        report["migration_state"]["data_projection"],
+        "migration_chat_report_invalid",
+    )
+    return report, hashlib.sha256(raw).hexdigest(), intent
+
+
+def migrate_chat_local(args):
+    """Explicitly upgrade chat SQL for an ordinary, stopped local root."""
+    from vka_core.chat_store import ChatRepository
+    from vka_core.schema_upgrade import load_source_profile
+
+    root = absolute(args.root)
+    inspect_only = bool(args.inspect)
+    if inspect_only:
+        if args.confirm_root is not None or args.expected_chat_ledger_sha256 is not None:
+            fail("migration_chat_confirmation_mismatch")
+    elif (
+        args.confirm_root != str(root)
+        or not _valid_sha256(args.expected_chat_ledger_sha256)
+    ):
+        fail("migration_chat_confirmation_mismatch")
+
+    with locked_stack(root):
+        config_value = config(root)
+        if (
+            MIGRATION_CONFIG_KEY in config_value
+            or config_value["restore_hold"]
+            or not config_value["ready"]
+        ):
+            fail("migration_chat_normal_root_required")
+        identity = _local_chat_migration_identity(root, config_value)
+        spec = {
+            "root": str(root),
+            "pgdata": str(root / "pgdata"),
+            "socket_dir": str(root / "socket"),
+            "pg_bin": config_value["pg_bin"],
+            "system_id": config_value["system_id"],
+        }
+        baseline = load_source_profile()["migrations"]["vka_chat"]
+        target_manifest = ChatRepository.migration_manifest()
+        report_path = _local_chat_migration_report_path(root)
+        intent_path = _local_chat_migration_intent_path(root)
+        report_raw = _read_optional_private(report_path, limit=16 * 1024**2)
+        intent_raw = _read_optional_private(intent_path, limit=16 * 1024**2)
+        resume_incomplete = intent_raw is not None and report_raw is None
+        admission_state = (
+            None
+            if report_raw is not None or inspect_only
+            else {"preserve_closed_on_error": resume_incomplete}
+        )
+        if resume_incomplete:
+            _verify_local_chat_migration_intent(root, config_value)
+        assert_source_runtime_stopped(
+            spec,
+            config_value["api_port"],
+            config_value["redis_bin"],
+            allow_postgres=resume_incomplete,
+        )
+
+        with _migration_root_database(
+            root,
+            config_value,
+            config_value["system_id"],
+            final_admission=(None if report_raw is not None or inspect_only else False),
+            close_admission=True,
+            admission_state=admission_state,
+        ) as (conn, initial_admission):
+            if type(initial_admission) is not bool:
+                fail("migration_database_admission_unavailable")
+            if _source_database_client_count(conn):
+                fail("source_database_clients_present")
+            conn.execute("SELECT pg_advisory_xact_lock(846271930131)")
+            conn.execute(
+                sql.SQL("LOCK TABLE {} IN SHARE MODE").format(
+                    sql.SQL(",").join(
+                        sql.Identifier("vka_chat", name)
+                        for name in (*_CHAT_MIGRATION_TABLES, "migrations")
+                    )
+                )
+            )
+            if _source_database_client_count(conn):
+                fail("source_database_clients_present")
+            verify_migrations(conn, exclude_schemas={"vka_chat"})
+            ledger_rows = conn.execute(
+                "SELECT version,checksum FROM vka_chat.migrations ORDER BY version"
+            ).fetchall()
+            current_ledger = {
+                (row["version"] if isinstance(row, Mapping) else row[0]): (
+                    row["checksum"] if isinstance(row, Mapping) else row[1]
+                )
+                for row in ledger_rows
+            }
+            current_ledger_sha256 = _migration_json_sha256(current_ledger)
+            current_data = _chat_data_projection(conn)
+
+            if report_raw is not None:
+                report, report_sha256, intent = _verify_local_chat_migration_report(
+                    root, config_value
+                )
+                expected_sha256 = intent["baseline_ledger_sha256"]
+                if not inspect_only and args.expected_chat_ledger_sha256 != expected_sha256:
+                    fail("migration_chat_confirmation_mismatch")
+                current_state = _chat_migration_state(conn)
+                if (
+                    current_ledger != target_manifest
+                    or _chat_migration_schema_projection(current_state)
+                    != _chat_migration_schema_projection(report["migration_state"])
+                ):
+                    fail("migration_chat_state_changed")
+                result = {
+                    "status": "chat_migration_already_verified",
+                    "root": str(root),
+                    "report": str(report_path),
+                    "report_sha256": report_sha256,
+                    "baseline_ledger_sha256": expected_sha256,
+                }
+            else:
+                result = None
+
+            if result is None and intent_raw is not None:
+                intent, intent_sha256 = _verify_local_chat_migration_intent(
+                    root, config_value
+                )
+                expected_sha256 = intent["baseline_ledger_sha256"]
+                if not inspect_only and args.expected_chat_ledger_sha256 != expected_sha256:
+                    fail("migration_chat_confirmation_mismatch")
+                if current_ledger not in (baseline, target_manifest):
+                    fail("migration_chat_ledger_mismatch")
+                if current_data != intent["baseline_data_projection"]:
+                    fail("migration_chat_data_changed")
+            elif result is None:
+                expected_sha256 = current_ledger_sha256
+                if inspect_only:
+                    if current_ledger not in (baseline, target_manifest):
+                        fail("migration_chat_ledger_mismatch")
+                    if current_ledger == target_manifest:
+                        _chat_migration_state(conn)
+                    return {
+                        "status": "chat_migration_inspection_ready",
+                        "root": str(root),
+                        "current_ledger_sha256": current_ledger_sha256,
+                        "target_manifest_sha256": _migration_json_sha256(target_manifest),
+                        "upgrade_required": current_ledger != target_manifest,
+                        "confirm_root": str(root),
+                    }
+                if args.expected_chat_ledger_sha256 != current_ledger_sha256:
+                    fail("migration_chat_confirmation_mismatch")
+                if current_ledger == target_manifest:
+                    _chat_migration_state(conn)
+                    result = {
+                        "status": "chat_schema_already_current",
+                        "root": str(root),
+                        "ledger_sha256": current_ledger_sha256,
+                    }
+                elif current_ledger != baseline:
+                    fail("migration_chat_ledger_mismatch")
+                else:
+                    intent = _local_chat_migration_intent(
+                        identity, baseline, target_manifest, current_data
+                    )
+                    intent_bytes = _migration_canonical_bytes(intent)
+                    if len(intent_bytes) > 16 * 1024**2:
+                        fail("migration_chat_intent_limit")
+                    try:
+                        _write_private_bytes(intent_path, intent_bytes, create=True)
+                    finally:
+                        try:
+                            intent_path.lstat()
+                        except FileNotFoundError:
+                            pass
+                        except OSError:
+                            admission_state["preserve_closed_on_error"] = True
+                            raise
+                        else:
+                            admission_state["preserve_closed_on_error"] = True
+                    intent_sha256 = hashlib.sha256(intent_bytes).hexdigest()
+
+            if result is None and inspect_only:
+                return {
+                    "status": "chat_migration_inspection_ready",
+                    "root": str(root),
+                    "current_ledger_sha256": current_ledger_sha256,
+                    "baseline_ledger_sha256": intent["baseline_ledger_sha256"],
+                    "target_manifest_sha256": _migration_json_sha256(target_manifest),
+                    "upgrade_required": current_ledger != target_manifest,
+                    "resume_intent_present": True,
+                    "confirm_root": str(root),
+                }
+
+            if result is None and current_ledger != target_manifest:
+                ChatRepository.migrate_on_connection(conn)
+                conn.commit()
+            if result is None:
+                verify_migrations(conn)
+                migration_state = _chat_migration_state(conn)
+                if migration_state["data_projection"] != intent["baseline_data_projection"]:
+                    fail("migration_chat_data_changed")
+
+        if result is not None:
+            if result["status"] == "chat_schema_already_current":
+                with _migration_root_database(
+                    root,
+                    config_value,
+                    config_value["system_id"],
+                    final_admission=initial_admission,
+                ) as (conn, _):
+                    _chat_migration_state(conn)
+            return result
+
+        report = {
+            "format": "vka-local-chat-migration-report-v1",
+            "status": "verified",
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            **identity,
+            "baseline_ledger": intent["baseline_ledger"],
+            "baseline_ledger_sha256": intent["baseline_ledger_sha256"],
+            "target_manifest_sha256": _migration_json_sha256(target_manifest),
+            "baseline_intent_sha256": intent_sha256,
+            "migration_state": migration_state,
+            "preservation": {
+                "before": intent["baseline_data_projection"],
+                "after": migration_state["data_projection"],
+                "status": "match",
+            },
+        }
+        report_bytes = _migration_canonical_bytes(report)
+        if len(report_bytes) > 16 * 1024**2:
+            fail("migration_chat_report_limit")
+        _write_private_bytes(report_path, report_bytes, create=True)
+        # Reopen normal database admission only after the preservation report
+        # is durable. If this step is interrupted, ordinary startup validates
+        # the report and restores admission before launching any service.
+        with _migration_root_database(
+            root,
+            config_value,
+            config_value["system_id"],
+            final_admission=True,
+        ) as (conn, _initial_admission):
+            current_state = _chat_migration_state(conn)
+            _assert_chat_migration_state_compatible(
+                current_state, migration_state, require_data_match=False
+            )
+        return {
+            "status": "chat_migration_verified",
+            "root": str(root),
+            "report": str(report_path),
+            "report_sha256": hashlib.sha256(report_bytes).hexdigest(),
+            "baseline_ledger_sha256": intent["baseline_ledger_sha256"],
+        }
+
+
 def _migration_canonical_bytes(value):
     try:
         return (
@@ -6256,7 +7634,15 @@ def _migration_billing_activation_gates(projection):
 
 
 @contextmanager
-def _migration_root_database(root, config_value, expected_system_id, *, final_admission):
+def _migration_root_database(
+    root,
+    config_value,
+    expected_system_id,
+    *,
+    final_admission,
+    close_admission=False,
+    admission_state=None,
+):
     """Open one owned PG17 root in maintenance-only mode for one bounded operation."""
     root = Path(root)
     spec = {
@@ -6266,7 +7652,13 @@ def _migration_root_database(root, config_value, expected_system_id, *, final_ad
         "pg_bin": config_value["pg_bin"],
         "system_id": expected_system_id,
     }
-    if type(final_admission) is not bool:
+    if final_admission is not None and type(final_admission) is not bool:
+        fail("migration_database_admission_invalid")
+    if admission_state is not None and (
+        type(admission_state) is not dict
+        or set(admission_state) != {"preserve_closed_on_error"}
+        or type(admission_state["preserve_closed_on_error"]) is not bool
+    ):
         fail("migration_database_admission_invalid")
     if _migration_pg_running(spec):
         _source_system_id(spec)
@@ -6278,6 +7670,8 @@ def _migration_root_database(root, config_value, expected_system_id, *, final_ad
     assert_source_runtime_stopped(spec, config_value["api_port"], config_value["redis_bin"])
     started = False
     connection = None
+    initial_admission = None
+    operation_failed = False
     try:
         with defer_signals():
             _migration_pg_control(
@@ -6298,7 +7692,17 @@ def _migration_root_database(root, config_value, expected_system_id, *, final_ad
         if not initial_admission:
             _set_root_database_admission(root, True)
         connection = migration_connect(root)
+        if final_admission is False or close_admission:
+            # Stop new application sessions before counting existing clients.
+            # The verifier connection remains usable while ALTER DATABASE
+            # prevents a client from entering between the count and row hash.
+            _set_root_database_admission(root, False)
+            if _source_database_client_count(connection):
+                fail("migration_database_clients_present")
         yield connection, initial_admission
+    except BaseException:
+        operation_failed = True
+        raise
     finally:
         cleanup_error = None
         if connection is not None:
@@ -6308,11 +7712,22 @@ def _migration_root_database(root, config_value, expected_system_id, *, final_ad
             except Exception:
                 cleanup_error = "migration_database_transaction_reset_failed"
         if started or (Path(spec["pgdata"]) / "postmaster.pid").exists():
-            try:
-                if _root_database_admission(root) is not final_admission:
-                    _set_root_database_admission(root, final_admission)
-            except Exception:
-                cleanup_error = cleanup_error or "migration_database_admission_recovery_required"
+            restore_admission = initial_admission if final_admission is None else final_admission
+            if (
+                operation_failed
+                and final_admission is False
+                and admission_state is not None
+                and not admission_state["preserve_closed_on_error"]
+            ):
+                restore_admission = initial_admission
+            if restore_admission is not None:
+                try:
+                    if _root_database_admission(root) is not restore_admission:
+                        _set_root_database_admission(root, restore_admission)
+                except Exception:
+                    cleanup_error = (
+                        cleanup_error or "migration_database_admission_recovery_required"
+                    )
             try:
                 with defer_signals():
                     _migration_pg_control(spec, "-m", "fast", "-w", "stop", timeout=90)
@@ -6404,6 +7819,7 @@ _ACTIVATION_REPORT_KEYS = {
     "backup_manifest_sha256",
     "backup_dump_sha256",
     "audit_report_sha256",
+    "chat_migration_report_sha256",
     "source_admission_marker_sha256",
     "database_admission",
     "billing_projection_sha256",
@@ -6425,12 +7841,22 @@ _ACTIVATION_BILLING_SUMMARY_KEYS = {
 
 
 def _assert_activation_report_matches(receipt, report, report_sha256, source_root, target_root):
+    report_format = report.get("format") if type(report) is dict else None
+    expected_keys = (
+        _ACTIVATION_REPORT_KEYS
+        if report_format == "vka-migration-activation-report-v2"
+        else _ACTIVATION_REPORT_KEYS - {"chat_migration_report_sha256"}
+    )
     if (
         type(report) is not dict
-        or set(report) != _ACTIVATION_REPORT_KEYS
+        or set(report) != expected_keys
         or not _valid_sha256(report_sha256)
         or _migration_json_sha256(report) != report_sha256
-        or report.get("format") != "vka-migration-activation-report-v1"
+        or report_format
+        not in {
+            "vka-migration-activation-report-v1",
+            "vka-migration-activation-report-v2",
+        }
         or report.get("status") != "ready"
         or type(report.get("generated_at")) is not str
         or not _valid_sha256(report.get("verified_receipt_sha256"))
@@ -6448,6 +7874,10 @@ def _assert_activation_report_matches(receipt, report, report_sha256, source_roo
         or report.get("backup_manifest_sha256") != receipt["backup_manifest_sha256"]
         or report.get("backup_dump_sha256") != receipt["backup_dump_sha256"]
         or report.get("audit_report_sha256") != receipt["audit_report_sha256"]
+        or (
+            report_format == "vka-migration-activation-report-v2"
+            and not _valid_sha256(report.get("chat_migration_report_sha256"))
+        )
         or report.get("deletion_projection_sha256") != receipt["source_removals_sha256"]
         or report.get("privacy_projection_sha256") != receipt["privacy_projection_sha256"]
         or not _valid_sha256(report.get("source_admission_marker_sha256"))
@@ -6560,6 +7990,9 @@ def migrate_activation_report(args):
         audit = _verify_migration_audit_report(target_root, receipt)
         if audit["database_admission"]["marker_sha256"] != marker_digest:
             fail("migration_audit_report_invalid")
+        chat_report, chat_report_sha256 = _verify_chat_migration_report(
+            target_root, receipt, digest, marker_digest
+        )
         source_spec = {
             "root": str(source_root),
             "pgdata": str(source_root / "pgdata"),
@@ -6585,6 +8018,8 @@ def migrate_activation_report(args):
         ) as (target_conn, target_admission):
             if target_admission is not False:
                 fail("migration_database_admission_recovery_required")
+            if _chat_migration_state(target_conn) != chat_report["migration_state"]:
+                fail("migration_chat_state_changed")
             projection = _migration_billing_projection(target_conn)
             _migration_billing_activation_gates(projection)
         projection_sha256 = _migration_billing_projection_sha256(projection)
@@ -6598,7 +8033,7 @@ def migrate_activation_report(args):
         else:
             fail("migration_activation_backup_exists")
         report = {
-            "format": "vka-migration-activation-report-v1",
+            "format": "vka-migration-activation-report-v2",
             "status": "ready",
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "verified_receipt_sha256": digest,
@@ -6616,6 +8051,7 @@ def migrate_activation_report(args):
             "backup_manifest_sha256": receipt["backup_manifest_sha256"],
             "backup_dump_sha256": receipt["backup_dump_sha256"],
             "audit_report_sha256": receipt["audit_report_sha256"],
+            "chat_migration_report_sha256": chat_report_sha256,
             "source_admission_marker_sha256": marker_digest,
             "database_admission": {"source": "closed", "target": "closed"},
             "billing_projection_sha256": projection_sha256,
@@ -6740,6 +8176,36 @@ def _activation_source_config(root, receipt):
     ):
         fail("migration_activation_source_changed")
     return raw, value
+
+
+def _verify_pending_source_hold_write(source_root, receipt, source_raw, source_config):
+    """Recognize only the exact source-config postcondition of an unmarked step 2."""
+    step = "source_restore_hold_set"
+    intent = receipt.get("activation_intents", {}).get(step)
+    if (
+        receipt["phase"] != "activation_pending"
+        or receipt["activation_steps"][step]
+        or type(intent) is not dict
+        or hashlib.sha256(source_raw).hexdigest() != intent["postcondition_sha256"]
+    ):
+        return False
+    backup_raw = _read_optional_private(Path(source_root) / "migration-original-local.json")
+    if backup_raw is None or hashlib.sha256(backup_raw).hexdigest() != receipt[
+        "source_config_sha256"
+    ]:
+        fail("migration_activation_backup_invalid")
+    if intent["precondition_sha256"] != receipt["source_config_sha256"]:
+        fail("migration_activation_source_changed")
+    original = parse_json(backup_raw)
+    held = dict(original, restore_hold=True)
+    held_raw = _migration_canonical_bytes(held)
+    if (
+        source_raw != held_raw
+        or source_config != held
+        or hashlib.sha256(held_raw).hexdigest() != intent["postcondition_sha256"]
+    ):
+        fail("migration_activation_source_changed")
+    return True
 
 
 def _activation_target_config(root, receipt, digest):
@@ -6915,6 +8381,11 @@ def _run_activation_step_three(root, receipt, digest, report):
                 _activation_manual_recovery(
                     root, receipt, digest, "migration_activation_billing_changed"
                 )
+        # The projection read above opened an outer transaction, so this
+        # transaction context commits only a savepoint. The database helper
+        # rolls back any remaining transaction on exit; commit the verified
+        # freeze before it tears the owned server down.
+        conn.commit()
     receipt, digest = _mark_activation_step(root, receipt, digest, step)
     return receipt, digest
 
@@ -6926,6 +8397,30 @@ def _activation_admission_fingerprint(config_value, allow_connections):
             "postgres_allow_connections": allow_connections,
         }
     )
+
+
+def _pending_target_hold_clear_write(receipt, target_config):
+    """Recognize the exact open-config postcondition before step 4 is recorded."""
+    step = "target_restore_hold_cleared"
+    if (
+        receipt["phase"] != "activation_pending"
+        or receipt["activation_steps"][step]
+        or target_config.get("restore_hold") is not False
+    ):
+        return False
+    intent = receipt["activation_intents"].get(step)
+    if type(intent) is not dict:
+        fail("migration_activation_target_changed")
+    held_config = dict(target_config, restore_hold=True)
+    open_config = dict(target_config, restore_hold=False)
+    if (
+        _activation_admission_fingerprint(held_config, False)
+        != intent["precondition_sha256"]
+        or _activation_admission_fingerprint(open_config, True)
+        != intent["postcondition_sha256"]
+    ):
+        fail("migration_activation_target_changed")
+    return True
 
 
 def _run_activation_step_four(root, receipt, digest):
@@ -7115,6 +8610,35 @@ def migrate_activate(args):
     if source_root == target_root:
         fail("migration_root_identity_conflict")
     with locked_roots(source_root, target_root):
+        receipt, digest = read_receipt(target_root)
+        if digest != initial_digest:
+            fail("migration_receipt_stale_write")
+        assert_root_identity(receipt, "source", source_root)
+        assert_root_identity(receipt, "target", target_root)
+        preflight_report, preflight_report_sha = _read_migration_activation_report(
+            target_root
+        )
+        if (
+            not _valid_sha256(args.expected_report_sha256)
+            or args.expected_report_sha256 != preflight_report_sha
+        ):
+            fail("migration_activation_confirmation_mismatch")
+        _assert_activation_report_matches(
+            receipt,
+            preflight_report,
+            preflight_report_sha,
+            source_root,
+            target_root,
+        )
+        if receipt["phase"] in {"activation_pending", "activated"}:
+            if preflight_report_sha != receipt["activation_report_sha256"]:
+                fail("migration_activation_report_mismatch")
+        elif preflight_report.get("verified_receipt_sha256") != digest:
+            fail("migration_activation_report_mismatch")
+        if receipt["phase"] in {"verified", "activation_pending", "activated"}:
+            _verify_activation_source_marker(
+                source_root, target_root, receipt, preflight_report
+            )
         receipt, digest = _resolve_migration_receipt_update(target_root)
         if digest != initial_digest:
             fail("migration_receipt_stale_write")
@@ -7130,6 +8654,9 @@ def migrate_activate(args):
         _assert_activation_report_matches(
             receipt, report, report_file_sha, source_root, target_root
         )
+        if receipt["phase"] in {"verified", "activation_pending", "activated"}:
+            _verify_activation_source_marker(source_root, target_root, receipt, report)
+        chat_report = _activation_chat_migration_report(target_root, receipt, report)
         if receipt["phase"] == "verified":
             if (
                 report.get("verified_receipt_sha256") != digest
@@ -7149,15 +8676,6 @@ def migrate_activate(args):
                 or target_config.get("restore_hold") is not True
             ):
                 fail("migration_activation_source_changed")
-            identity = _migration_admission_identity_from_receipt(receipt)
-            marker = _migration_admission_marker(source_root, identity)
-            _verify_migration_audit_report(target_root, receipt)
-            marker_sha = sha_file(source_root / "migration-admission.json", 16 * 1024)["sha256"]
-            if (
-                marker["state"] != "closed"
-                or marker_sha != report["source_admission_marker_sha256"]
-            ):
-                fail("migration_admission_recovery_required")
             with _migration_root_database(
                 source_root, source_config, receipt["source_system_id"], final_admission=False
             ) as (_conn, source_admission):
@@ -7168,6 +8686,13 @@ def migrate_activate(args):
             ) as (conn, target_admission):
                 if target_admission is not False:
                     fail("migration_database_admission_recovery_required")
+                live_chat_state = _chat_migration_state(conn)
+                if chat_report is not None:
+                    _assert_chat_migration_state_compatible(
+                        live_chat_state,
+                        chat_report["migration_state"],
+                        require_data_match=True,
+                    )
                 projection = _migration_billing_projection(conn)
                 _migration_billing_activation_gates(projection)
             if (
@@ -7201,6 +8726,21 @@ def migrate_activate(args):
                     != receipt["source_held_config_sha256"]
                 ):
                     fail("migration_root_not_activated")
+                with _migration_root_database(
+                    target_root,
+                    active_config,
+                    receipt["target_system_id"],
+                    final_admission=True,
+                ) as (conn, initial_admission):
+                    if type(initial_admission) is not bool:
+                        fail("migration_database_admission_recovery_required")
+                    live_chat_state = _chat_migration_state(conn)
+                    if chat_report is not None:
+                        _assert_chat_migration_state_compatible(
+                            live_chat_state,
+                            chat_report["migration_state"],
+                            require_data_match=False,
+                        )
                 return {
                     "status": "already_activated",
                     "target_root": str(target_root),
@@ -7209,6 +8749,23 @@ def migrate_activate(args):
                 }
             target_config = _activation_target_config(target_root, receipt, digest)
             _validate_migration_activation_assets(target_config, receipt)
+            with _migration_root_database(
+                target_root,
+                target_config,
+                receipt["target_system_id"],
+                final_admission=None,
+            ) as (conn, initial_admission):
+                if type(initial_admission) is not bool:
+                    fail("migration_database_admission_recovery_required")
+                live_chat_state = _chat_migration_state(conn)
+                if chat_report is not None:
+                    _assert_chat_migration_state_compatible(
+                        live_chat_state,
+                        chat_report["migration_state"],
+                        require_data_match=not receipt["activation_steps"][
+                            "target_restore_hold_cleared"
+                        ],
+                    )
         else:
             fail("migration_phase_rejected")
 
@@ -8087,6 +9644,14 @@ def main(argv=None):
     apply_migration = commands.add_parser("migrate-sql006", allow_abbrev=False)
     apply_migration.add_argument("--root", type=Path, required=True)
     apply_migration.add_argument("--expected-receipt-sha256", required=True)
+    chat_migration = commands.add_parser("migrate-chat", allow_abbrev=False)
+    chat_migration.add_argument("--root", type=Path, required=True)
+    chat_migration.add_argument("--expected-receipt-sha256", required=True)
+    local_chat_migration = commands.add_parser("migrate-chat-local", allow_abbrev=False)
+    local_chat_migration.add_argument("--root", type=Path, required=True)
+    local_chat_migration.add_argument("--inspect", action="store_true")
+    local_chat_migration.add_argument("--expected-chat-ledger-sha256")
+    local_chat_migration.add_argument("--confirm-root")
     recover_migration = commands.add_parser("migrate-recover", allow_abbrev=False)
     recover_migration.add_argument("--root", type=Path, required=True)
     recover_migration.add_argument("--expected-receipt-sha256", required=True)
@@ -8154,6 +9719,8 @@ def main(argv=None):
                 "upgrade-restore": upgrade_restore,
                 "migrate-restore": migrate_restore,
                 "migrate-sql006": migrate_sql006,
+                "migrate-chat": migrate_chat,
+                "migrate-chat-local": migrate_chat_local,
                 "migrate-recover": migrate_recover,
                 "migrate-activation-report": migrate_activation_report,
                 "migrate-activate": migrate_activate,

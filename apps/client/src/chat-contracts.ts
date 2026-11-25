@@ -5,24 +5,68 @@ export type Citation = { chunk_id: string; quote: string; source_id: string; ver
 export type EvidenceAssessment = { outcome: 'no_candidates' | 'model_abstained' | 'citations_validated' | 'location_unverified' | 'possible_conflict'; provided_count: number };
 export type ChatResponse = {
   response_id: string; conversation_id: string; topic_id: string; state: string; question: string;
-  result: null | { status: string; answer: string; citations: Citation[]; snapshot: Omit<Snapshot, 'profile_id'> | null; context_revision: number; context_limited: boolean; model_id: string | null; usage: { input_tokens?: number; output_tokens?: number } | null; evidence_assessment?: EvidenceAssessment | null };
+  result: null | { status: string; answer: string; citations: Citation[]; unanswered_questions?: string[] | null; snapshot: Omit<Snapshot, 'profile_id'> | null; context_revision: number; context_limited: boolean; model_id: string | null; usage: { input_tokens?: number; output_tokens?: number } | null; evidence_assessment?: EvidenceAssessment | null };
   error_code: string | null; created_at: string; updated_at: string;
 };
 export type StreamSnapshot = { response: ChatResponse; text: string; batch_seq: number; cursor: string };
 export type PersistedEvent = { stream_id: string; generation: number; stream_seq: number; kind: 'started' | 'text' | 'terminal'; batch_seq: number | null; text: string | null; state: string | null };
 export const running = (response: ChatResponse) => response.state === 'running';
+const responseUuidPattern = /^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(?![\s\S])/;
+function isResponseSnapshot(value: unknown): value is Omit<Snapshot, 'profile_id'> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const snapshot = value as Record<string, unknown>;
+  const fields = ['generation_id', 'index_revision', 'data_revision'];
+  if (Object.keys(snapshot).length !== fields.length || !fields.every(field => Object.hasOwn(snapshot, field))) return false;
+  return typeof snapshot.generation_id === 'string'
+    && snapshot.generation_id.length === 36 && responseUuidPattern.test(snapshot.generation_id)
+    && Number.isSafeInteger(snapshot.index_revision) && (snapshot.index_revision as number) >= 0
+    && Number.isSafeInteger(snapshot.data_revision) && (snapshot.data_revision as number) >= 0;
+}
+function isPartialCitation(value: unknown): value is Citation {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const citation = value as Record<string, unknown>;
+  const fields = ['chunk_id', 'source_id', 'version_sha256', 'quote', 'start', 'end'];
+  if (Object.keys(citation).length !== fields.length || !fields.every(field => Object.hasOwn(citation, field))) return false;
+  const { chunk_id, source_id, version_sha256, quote, start, end } = citation;
+  if (typeof chunk_id !== 'string' || !/^[a-f0-9]{64}(?![\s\S])/.test(chunk_id)
+      || typeof source_id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}(?![\s\S])/.test(source_id)
+      || typeof version_sha256 !== 'string' || !/^[a-f0-9]{64}(?![\s\S])/.test(version_sha256)
+      || typeof quote !== 'string' || Array.from(quote).length < 2 || Array.from(quote).length > 1200
+      || !quote.trim() || quote !== quote.normalize('NFC')
+      || /[\p{Cc}\p{Cs}\p{Cf}]/u.test(quote.replace(/[\t\n]/g, ''))
+      || !Number.isSafeInteger(start) || !Number.isSafeInteger(end)
+      || (start as number) < 0 || (start as number) >= (end as number) || (end as number) > 250000
+      || (end as number) - (start as number) !== Array.from(quote).length) return false;
+  return true;
+}
 export function isChatResponse(value: unknown): value is ChatResponse {
   if (!value || typeof value !== 'object') return false;
   const item = value as ChatResponse;
   if (![item.response_id, item.conversation_id, item.topic_id, item.question].every(field => typeof field === 'string') || !['running', 'succeeded', 'failed', 'cancelled'].includes(item.state)) return false;
   if (item.state !== 'succeeded') return item.result === null;
   const result = item.result;
-  if (!result || typeof result !== 'object' || typeof result.answer !== 'string' || !['answered', 'insufficient_evidence', 'conflicting_evidence'].includes(result.status) || !Array.isArray(result.citations)) return false;
+  if (!result || typeof result !== 'object' || typeof result.answer !== 'string' || !['answered', 'partially_answered', 'insufficient_evidence', 'conflicting_evidence'].includes(result.status) || !Array.isArray(result.citations)) return false;
   // Status and citation consistency applies to historical results too.
   if ((result.status !== 'insufficient_evidence') !== (result.citations.length > 0)) return false;
+  if (result.status === 'partially_answered') {
+    const { answer } = result;
+    if (!answer.trim() || Array.from(answer).length > 4000
+        || /\p{C}/u.test(answer.replace(/[\n\t]/g, ''))) return false;
+    const unanswered = result.unanswered_questions;
+    if (!Array.isArray(unanswered) || unanswered.length < 1 || unanswered.length > 5
+        || new Set(unanswered).size !== unanswered.length
+        || !result.snapshot
+        || result.evidence_assessment?.outcome !== 'citations_validated'
+        || !unanswered.every(question => typeof question === 'string' && Array.from(question).length >= 2 && Array.from(question).length <= 160
+          && question === question.trim() && question === question.normalize('NFC') && item.question.includes(question)
+          && !/[\p{C}]/u.test(question))) return false;
+  } else if (result.unanswered_questions !== undefined && result.unanswered_questions !== null
+      && (!Array.isArray(result.unanswered_questions) || result.unanswered_questions.length > 0)) return false;
   if (typeof result.context_limited !== 'boolean' || !Number.isSafeInteger(result.context_revision) || (result.model_id !== null && typeof result.model_id !== 'string')) return false;
   if (!result.citations.every(citation => citation && [citation.chunk_id, citation.quote, citation.source_id, citation.version_sha256].every(field => typeof field === 'string') && Number.isSafeInteger(citation.start) && Number.isSafeInteger(citation.end))) return false;
-  if (result.snapshot !== null && (!result.snapshot || typeof result.snapshot.generation_id !== 'string' || !Number.isSafeInteger(result.snapshot.index_revision) || !Number.isSafeInteger(result.snapshot.data_revision))) return false;
+  if (result.status === 'partially_answered'
+      && (result.citations.length < 1 || result.citations.length > 8 || !result.citations.every(isPartialCitation))) return false;
+  if (result.snapshot !== null && !isResponseSnapshot(result.snapshot)) return false;
   if (result.usage !== null && (!result.usage || typeof result.usage !== 'object' || [result.usage.input_tokens, result.usage.output_tokens].some(count => count !== undefined && (!Number.isSafeInteger(count) || count < 0)))) return false;
   const assessment = result.evidence_assessment;
   if (result.status === 'conflicting_evidence' && assessment?.outcome !== 'possible_conflict') return false;
@@ -42,7 +86,7 @@ export function isChatResponse(value: unknown): value is ChatResponse {
         if (result.status !== 'insufficient_evidence' || count < 1 || result.citations.length !== 0 || result.answer !== '回答中的位置陈述没有得到所引原文的逐句支持。请核对资料中的地点、时间或限定条件后再问。') return false;
         break;
       case 'citations_validated':
-        if (result.status !== 'answered' || count < 1 || new Set(result.citations.map(citation => citation.chunk_id)).size > count) return false;
+        if (!['answered', 'partially_answered'].includes(result.status) || count < 1 || new Set(result.citations.map(citation => citation.chunk_id)).size > count) return false;
         break;
       case 'possible_conflict': {
         if (result.status !== 'conflicting_evidence' || count < 2 || result.citations.length !== 2 || !result.snapshot) return false;

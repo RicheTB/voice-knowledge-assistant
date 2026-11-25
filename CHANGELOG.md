@@ -1,6 +1,19 @@
 # 版本记录
 
-## DEV042 状态与历史记录（技术范围完成，PR #42仍为Draft）— 更新至 2026-11-24
+## DEV046 — 部分可答工程实现（Draft PR #42，未发布）
+
+- 增加 `partially_answered` 结构化状态；服务端要求有效assessment、可验证引用、锁定原问题中的缺证子串及非空有效snapshot；位置陈述不通过时保守降级。
+- 历史、恢复快照和SSE事件附带同一缺证说明。`migrate-sql006`只审计SQL006变更；之后必须显式运行receipt绑定的`migrate-chat`并生成`migration-chat-audit.json`，校验完整ledger、触发器函数和聊天数据哈希保全。激活报告绑定该证明并重验live状态；旧verified SQL006回执仍可用于安全恢复/中止。003只更新事件触发器，不改表结构或重写001/002。
+- Turing首轮及二审发现均已返修。第三轮返修恢复旧activation-report-v1的续跑/激活兼容；migrate-chat在DB提交前私有fsync迁移意图，重试绑定原始账本与聊天数据摘要并拒绝错误重采样；普通0.38根新增migrate-chat-local，要求inspect、显式root与baseline hash确认、无其他DB客户端并锁定chat数据。隔离PG17本机002→003保全/幂等用例和旧002 tuple-row升级用例各1 passed；迁移activation/root guard 36 passed；客户端partial契约58 passed。DEV046保持in_progress，待最终独立只读复核。此前172迁移单测、receipt绑定迁移CLI端到端、SQL006保全及服务端141项均为既有回执，不代表本轮重跑。均为合成数据；真实模型语义质量和整体MVP验收仍开放。
+- DEV046 v0.7.0：Herschel新一轮只读复核后的返修补上旧激活报告所需聊天迁移证明、已激活根schema与可变聊天数据的校验边界，并修复激活账单冻结事务被helper rollback撤销的问题。新增4项定向单测通过；隔离PG17迁移/激活端到端1 passed/36.18s，验证账单冻结与授权停用已持久化，并验证激活后新增聊天行可幂等复查。Ruff、py_compile、diff检查通过。Carson修复partial空正文边界，Epicurus补DEV042操作顺序。最终独立复核待完成；合成数据，无模型/网站调用或费用。
+- DEV046 v0.8.0：本地复审发现chat账本已是目标版本、但缺迁移报告/intent时，`migrate-chat-local`会在恢复数据库准入前提前返回；改为验证后沿统一路径恢复初始准入。精确隔离PG17回归1 passed。Gauss独立复核因账户使用限额未返回结论，最终独立复核仍待完成。
+- DEV046 v0.9.0：Kepler返修复核发现旧activated receipt-v2在聊天审计报告之后有正常新写入时仍无法绑定证明。现在该阶段锁定schema并允许新增聊天数据，activation_pending仍按激活进度核验数据快照。3项定向单测、PG17迁移/激活/中断恢复端到端1 passed/35.68s及静态检查通过；Kepler最终只读复核待回，DEV046/MVP不签收。
+- DEV046 v0.10.0：Codex复核发现并补两项迁移边界回归：pending receipt在`target_restore_hold_cleared=false`时拒绝数据漂移；activated旧receipt-v2/audit-v2含intent允许报告后正常写入并绑定。PG17端到端1 passed/37.04s；marker修复见v0.11.0。
+- DEV046 v0.11.0：修复audit-v2 marker摘要未与durable intent逐值比对、audit-v1未与当前已验证marker比对的问题；两条篡改负例均拒绝且receipt SHA不变。PG17端到端1 passed/37.28s，3项定向单测和Ruff、py_compile、diff检查通过；Kepler最终复核待回，DEV046/M1–M9仍开放。
+- DEV046 v0.12.0：pending恢复前验证现场marker，确保漂移时receipt、配置、账务投影和目标准入不变；加入独立intent摘要负例，修复漏键单测fixture；普通本机启动改为schema-only验证，Web partial正文校验与服务端一致。PG17端到端1 passed/37.94s、5项单测、前端70项与production build通过；最终独立复核待回。
+- DEV046 v0.13.0：修复旧receipt-v2/report-v1在source/target hold效果写入后崩溃的续行缺口、journal消费前marker检查、重复`migrate-chat`误关闭开放准入，以及activation report SHA与receipt绑定检查遗漏。无报告旧根先持久化报告再标记step/绑定receipt，硬退出后首个公开CLI可接管仍运行的PG并保留开放准入。PG17.11迁移CLI端到端1 passed/43.20s、旧无报告恢复2 passed/31.10s、54项迁移单测、Ruff/py_compile/diff检查通过。Aquinas的3 P1/1 P2已修；Socrates因usage limit未返回结论，不能记为独立复核通过。PR #42继续Draft，M1–M9/MVP未签收。
+
+## DEV042 状态与历史记录（历史技术范围完成，PR #42仍为Draft）— 更新至 2026-11-25
 
 - DEV042 v0.73（Linux catalog差异修复待复验）：第二次Ubuntu run [45294531377](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45294531377) 为11 passed、13 failed/182.06s；271列差异均定位到`attoptions`。PostgreSQL 17将不可由DDL设置的内部`pg_attver`放在该字段；快照只剔除该键，保留用户属性选项、FDW选项及独立逐行校验。CI诊断收敛为字段计数，不再生成包含列身份/hash的文件。15项catalog单测、Ruff、py_compile、harness compile和diff检查通过；Linux精确24项矩阵待新提交Actions复验。PR #42仍Draft，DEV042/MVP未签收。详见[DEV042](docs/tasks/DEV-042.md)。
 
@@ -9,6 +22,14 @@
 - DEV042 v0.76：Dalton独立复核指出相似键单测只重写了Python过滤逻辑，未执行生产SQL（P2）。提取生产`attoptions`子查询为共享表达式，并新增PG17直接执行回归，覆盖NULL、空数组、内部键和相似属性。两个迁移路径和属性投影共3项PG测试、27项catalog/delta单测以及静态检查通过；Dalton最终只读复审P0–P3=0，Linux矩阵待推送后重跑。
 - DEV042 v0.77：提交`785e552a5a938af328c8376bfbc23ecbb9c69d67`的Ubuntu 24.04 Linux矩阵通过：24 passed/194.26s，workflow精确校验24个唯一用例、0 skipped；同SHA PR run [45302343400](https://github.com/RicheTB/voice-knowledge-assistant/actions/runs/45302343400)成功。Dalton最终复核P0–P3=0，DEV042任务关闭。PR #42仍Draft，FIRST-TRIAL M1–M9与首个可交付MVP验收继续开放；只用合成数据。
 - MVP交付文档v0.78：同步README、FIRST-TRIAL、本机手册与连续计划，区分main 0.38新根限制和Draft PR #42已通过Linux门禁的固定profile显式迁移；M1/M9与用户验收仍开放。仅文档更新，未运行测试。
+- DEV042 v0.79.0：补齐普通迁移操作顺序，`migrate-sql006`成功后先用`verified`回执SHA执行`migrate-chat`，再生成激活报告。
+- DEV042 v0.80.0：receipt-v3绑定旧激活报告续行所需chat迁移SHA；已激活根复查只锁schema，允许正常新增聊天；step 3账单冻结事务显式提交并由隔离PG17激活集成用例核验。DEV042技术范围和MVP签收状态以任务票为准。
+- DEV042 v0.81.0：普通本机chat迁移路径已覆盖账本目标版本且缺回执的现存root；验证后恢复数据库初始准入，隔离PG17旧002迁移用例1 passed。DEV042技术范围和MVP签收状态以任务票为准。
+- DEV042 v0.82.0：跟踪旧activated receipt-v2在迁移聊天审计报告后已有新写入时的安全续行；完整PG17迁移端到端1 passed/35.68s，3项定向单测及Ruff、py_compile、diff检查通过。此次返修由DEV046管理，DEV042历史范围结论不变；独立复核待回，PR #42和MVP仍未签收。
+- DEV042 v0.83.0：PG17端到端补测pending数据漂移拒绝与activated旧audit-v2报告后正常写入时继续绑定；1 passed/37.04s，3项定向单测与静态检查通过。
+- DEV042 v0.84.0：audit-v2 marker摘要与durable intent绑定，audit-v1/v2均校验当前已验证marker；篡改报告被拒且receipt SHA不变。PG17端到端1 passed/37.28s，3项定向单测和静态检查通过；Kepler最终复核待回，PR/MVP仍未签收。
+- DEV042 v0.85.0：补pending恢复前marker门禁、intent绑定独立负例、schema-only本机启动检查及Web partial正文契约；PG17端到端1 passed/37.94s、5项单测、前端70项/build通过。Noether列出的阻断项已返修，最终只读复核待回，PR/MVP仍未签收。
+- DEV042 v0.86.0：同步旧receipt崩溃续行、activation report SHA/journal顺序、旧无报告目标PG接管及开放准入保留修复。PG17隔离迁移用例1 passed/43.20s、兼容恢复2 passed/31.10s、54项迁移单测和静态检查通过；最终独立复核未完成，PR #42仍Draft，M1–M9/MVP未签收。
 
 - DEV043补采后恢复问题草稿：索引完成时可从持久回执把原问题带回聊天输入框并聚焦；完整补采身份校验、拒绝字符警示与历史响应恢复均有回归覆盖。两文件121项定向前端测试及类型检查/生产构建通过，Pascal独立只读复核P0–P3=0；不新增API/schema/模型调用。更新模拟试用手册指引；M3整体尚未签收。任务与回滚边界见[DEV043](docs/tasks/DEV-043.md)。
 - DEV044修复DEV043真实模拟流程中的集成缺口：历史响应因索引变化返回409后，旧回答/引用仍失效，但原response绑定的补采回执可继续只读查看并恢复问题草稿；刷新历史前禁止发送，不自动POST。前端新增回归16项通过、生产构建通过，并完成一次合成浏览器端到端验证；1次模拟网页fixture请求、0次模型调用、0费用。任务与回滚边界见[DEV044](docs/tasks/DEV-044.md)。M1–M9与MVP用户签收继续开放。

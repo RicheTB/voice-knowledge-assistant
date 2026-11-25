@@ -65,6 +65,32 @@ DEV044 v0.1（2026-11-24）：`apps/client/src/chat.test.tsx`新增历史响应G
 
 DEV045 v0.2（2026-11-24）：新增`apps/client/src/chat.test.tsx`并发回归，运行中响应重连的旧 SSE 被历史核验取消后，不能提前解锁下一条历史核验；用例同时断言旧 SSE 收到abort。`cd apps/client && npm test -- src/chat.test.tsx -t 'cancelled reconnect cannot unlock controls'`：1 passed、16 skipped（名称过滤）；`npm run build`含typecheck通过。Gibbs最终只读复核P0–P3=0，未编辑/未运行测试；不代表M3或M1–M9整体验收通过。
 
+DEV046 v0.3（2026-11-24）：首轮Turing 12项发现已返修。focused Python 231 passed；`apps/client/src/evidence-guidance.test.tsx`56 passed；`cd apps/client && npm run build`（typecheck与Vite production build）通过。命令`CHAT_STORE_RUN_PG=1 ./.venv/bin/pytest -q tests/integration/test_chat_store_pg.py tests/integration/test_chat_stream_pg.py -k 'migration or partial'`：8 passed/40 deselected；Ruff和最终`git diff --check`通过。均为合成/隔离数据，不调用真实模型/网站或产生费用；第二轮只读复核、真实语义质量和M1–M9仍开放。
+
+DEV046 v0.4（2026-11-24）：返修Turing二审：迁移单测172 passed；固定旧002 tuple-row升级PG17 1 passed；隔离PG17恢复0.37根、SQL006审计、receipt绑定chat迁移证明、激活与abort/resume/crash端到端1 passed；SQL006行/序列/账务/删除保全PG17 1 passed。服务端partial引用回归141 passed，客户端snapshot/evidence 57 passed。受影响Ruff、py_compile及`git diff --check`通过；Build沿用前一轮证据，未因文档更新重跑。真实模型、外站和费用均为0；第三轮只读复核及M1–M9仍开放。完整范围和命令见`docs/tasks/DEV-046.md`。
+
+DEV046 v0.5（2026-11-24）：返修第三轮迁移P1后，普通本机root `migrate-chat-local` 的隔离PG17用例1 passed，覆盖客户端连接拒绝、inspect与baseline hash确认、002→003升级；模拟DB提交后report写入中断，随后插入的合成数据被拒绝且未重建baseline，撤回变动后可安全续行；验证事件保全、0600意图/报告与幂等重放。现有tuple-row旧002→003用例单独重跑1 passed。activation/root guard选择36 passed，客户端partial契约58 passed。旧activation report续行及receipt迁移崩溃恢复由之前的PG17 migration CLI端到端回归覆盖；未因未变路径重复运行全量端到端与172项选择。Ruff/py_compile与最终diff检查以DEV046任务票最新回执为准。合成/隔离数据，无模型/网站调用或费用；最终独立复核与M1–M9仍开放。
+
+DEV046 v0.6（2026-11-24）：普通本机root `migrate-chat-local` 的隔离PG17用例1 passed，覆盖其他DB客户端拒绝、inspect与baseline hash确认、002→003升级；模拟DB提交后报告写入中断，随后数据变化会被拒绝且不重建baseline，恢复数据后可安全续行；事件保全、0600意图/报告与幂等重放均核验。旧002 tuple-row升级用例1 passed，activation/root guard选择36 passed，客户端partial契约58 passed。详见`docs/tasks/DEV-046.md`，真实模型/网站与M1–M9仍开放。
+
+DEV046 v0.7（2026-11-24）：定向迁移receipt/激活单测4 passed，覆盖receipt-v2→v3报告SHA绑定、拒绝未升级的旧激活报告、v2报告摘要校验及激活后仅固定schema。PG17迁移CLI端到端1 passed/36.18s；确认账单冻结/停用确实落库，并确认激活后新增聊天资料不阻断`already_activated`复查。首次端到端运行暴露step 3嵌套事务在外层rollback时丢失冻结写入，已补显式commit并在同一用例复验通过。受影响Ruff、`py_compile scripts/local_mvp.py`、`git diff --check`通过；最终独立只读复核与M1–M9仍开放。仅合成/隔离数据，不调用真实模型/网站或产生费用。
+
+DEV046 v0.8（2026-11-24）：修复`migrate-chat-local`在chat账本已是目标版本且无迁移报告时，因提前return而未恢复原数据库准入的问题。精确隔离PG17旧002升级用例1 passed，并断言准入先关闭、验证后恢复。Gauss独立复核因模型账户使用限额未返回结论，不能计为通过；DEV046和M1–M9仍开放。
+
+DEV046 v0.9（2026-11-25）：修复旧activated receipt-v2在chat审计报告生成后有正常新增数据时，`migrate-chat`仍因快照差异拒绝升级到receipt-v3的问题；activated阶段仍校验固定schema，activation_pending保留数据快照门禁。3项定向单测通过；PG17 `test_migration_cli_abort_and_activation_resume_after_process_crash` 1 passed/35.68s，覆盖旧receipt-v2绑定、激活中断续行和后续启动。Ruff、py_compile、diff检查通过；Kepler最终只读复核待回，MVP仍开放。详见`docs/tasks/DEV-046.md`。
+
+DEV046 v0.10（2026-11-25）：Codex复核发现并补齐pending数据漂移拒绝与activated audit-v2报告后新写入续行两项覆盖缺口；PG17完整迁移CLI用例1 passed/37.04s。随后Kepler复核发现marker摘要绑定问题，见v0.11。详见`docs/tasks/DEV-046.md`。
+DEV046 v0.11（2026-11-25）：audit-v2报告marker摘要必须与durable intent相同，audit-v1/v2均需与当前已验证marker相同；两条篡改负例均拒绝且receipt SHA不变。PG17端到端1 passed/37.28s，3项定向单测、Ruff、py_compile和diff检查通过；Kepler最终复核待回，DEV046/M1–M9仍开放。详见`docs/tasks/DEV-046.md`。
+DEV046 v0.12（2026-11-25）：恢复前marker漂移拒绝且receipt、两侧配置、账务投影和目标准入不变；audit-v2 intent-only篡改负例拒绝。5项迁移单测、PG17端到端1 passed/37.94s、前端70项与production build通过。普通启动使用schema-only检查，避免扫描/排序/哈希全部聊天历史；最终独立复核待回。详见`docs/tasks/DEV-046.md`。
+DEV046 v0.13（2026-11-25）：PG17迁移CLI端到端1 passed/43.20s，覆盖旧receipt-v2/report-v1 effect后崩溃恢复、marker漂移及activation report篡改在journal消费前无副作用；旧无报告根恢复2 passed/31.10s，覆盖仍运行PG首个CLI接管、报告先写、step后标记及准入保留；迁移单测54 passed。Ruff/py_compile/diff检查通过。Aquinas的3 P1/1 P2已返修，Socrates因usage limit未返回独立复核结论。详见`docs/tasks/DEV-046.md`。
+
+DEV042 v0.82（2026-11-25）：同DEV046 v0.9修复，PG17迁移CLI端到端1 passed/35.68s，3项定向单测及静态检查通过。
+
+DEV042 v0.83（2026-11-25）：补pending数据漂移拒绝及activated旧audit-v2报告后正常写入续行PG17覆盖，端到端1 passed/37.04s。详见`docs/tasks/DEV-042.md`。
+DEV042 v0.84（2026-11-25）：audit-v2 marker摘要绑定durable intent，audit-v1/v2绑定当前marker；篡改负例拒绝且receipt SHA不变。PG17端到端1 passed/37.28s，3项定向单测和静态检查通过；PR #42仍Draft，M1–M9/MVP未签收。详见`docs/tasks/DEV-042.md`。
+DEV042 v0.85（2026-11-25）：补pending恢复前marker门禁、intent独立负例、schema-only启动验证和Web partial正文契约；PG17端到端1 passed/37.94s、5项单测、前端70项/build通过。最终复核待回，PR #42仍Draft，M1–M9/MVP未签收。详见`docs/tasks/DEV-042.md`。
+DEV042 v0.86（2026-11-25）：同步旧receipt恢复和journal门禁返修；PG17端到端1 passed/43.20s，旧无报告兼容恢复2 passed/31.10s，54项迁移单测及静态检查通过。最终独立复核未完成，MVP仍开放。详见`docs/tasks/DEV-042.md`。
+
 DEV042 v0.69（2026-11-24）：迁移PG启动前快照`postmaster.opts`原始字节/缺失状态并写入本次restart-port哨兵；READY只接受owned PG写回的当前runtime-port行；spawn失败恢复原文件或原缺失状态。恢复写已发布后若目录fsync失败，pending保留，重试重新写入/同步；原文件缺失时重试目录fsync。`tests/test_local_mvp.py`受影响选择8 passed/130 deselected；`tests/test_local_postgres_process.py -k spawn_failure` 2 passed/12 deselected；PG17.11隔离`test_migration_deadline_pg.py -k spaces` 1 passed/23 deselected/10.77s。Ruff lint、compileall、`git diff --check`通过；完整24项矩阵未重跑，Linux真机未验证。Bernoulli最终只读代码复核P0–P3=0，未编辑/未运行测试。历史v0.63的24项矩阵由未提交工作树执行，精确tree SHA未留存；`eeff64f`仅锚定v0.59，不能归作v0.63测试源码。详见`docs/tasks/DEV-042.md`。
 
 DEV042 v0.70（2026-11-24）：macOS/Homebrew PG17.11完整迁移deadline矩阵24 passed/150.73s，JUnit精确用例集合核验24项唯一、无skip；queue runner单节点smoke 1 passed，清理职责、最终报告/错误处理及外层PG安全停机信号handoff回归16 passed，timeout/SIGTERM进程组及原信号mask继承smoke通过。新增Ubuntu 24.04 Linux Actions工作流，固定PG17、pgvector 0.8.6和Redis，并拒绝覆盖已有PGDG源。Ruff、compileall、YAML解析、workflow shell `bash -n`和diff检查通过。代码与工作流已推送至提交`20c47fc52b257f8c3bd4d6a79b833d932e94e4b9`；当前可用GitHub接口未提供Actions运行结果，Linux门禁仍待核验，不能声明Linux通过；Hilbert对v0.70文档复核P0–P3=0；v0.71最终文档复核P0–P3=0；上一轮提出的CHANGELOG摘要P3已补齐；DEV042/MVP仍开放。详见`docs/tasks/DEV-042.md`。

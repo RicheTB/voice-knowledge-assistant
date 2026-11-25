@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
+from importlib.resources import files
 from uuid import uuid4
 
 import psycopg
@@ -114,6 +115,24 @@ def test_sql006_preserves_legacy_rows_sequences_billing_and_deletion(pg_dsn):
         repository = VectorRepository(pg_dsn)
         repository.migrate()
         PrivacyRepository(pg_dsn).migrate()
+        old_chat_events = files("vka_core").joinpath(
+            "chat_sql/002_chat_events.sql"
+        ).read_text(encoding="utf-8")
+        old_function = old_chat_events[
+            old_chat_events.index("CREATE FUNCTION vka_chat.capture_response_event()") :
+            old_chat_events.index("\n\nCREATE TRIGGER chat_response_events")
+        ]
+        with psycopg.connect(pg_dsn) as conn:
+            conn.execute(
+                old_function.replace(
+                    "CREATE FUNCTION vka_chat.capture_response_event()",
+                    "CREATE OR REPLACE FUNCTION vka_chat.capture_response_event()",
+                )
+            )
+            conn.execute(
+                "DELETE FROM vka_chat.migrations "
+                "WHERE version='003_chat_partial_answer_events.sql'"
+            )
         _seed_vector(repository)
         _seed_billing_and_deletion(pg_dsn)
         with psycopg.connect(pg_dsn) as conn:

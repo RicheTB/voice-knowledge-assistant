@@ -100,7 +100,8 @@ _KEYS_V1 = {
     "activation_steps",
 }
 _KEYS_V2 = _KEYS_V1 | {"activation_report_sha256", "activation_intents"}
-_KEYS = _KEYS_V2
+_KEYS_V3 = _KEYS_V2 | {"legacy_chat_migration_report_sha256"}
+_KEYS = _KEYS_V3
 _OPTIONAL_DIGESTS = (
     "source_snapshot_sha256",
     "target_snapshot_sha256",
@@ -114,6 +115,7 @@ _OPTIONAL_DIGESTS = (
     "audit_report_sha256",
     "activation_report_sha256",
 )
+_OPTIONAL_DIGESTS_V3 = _OPTIONAL_DIGESTS + ("legacy_chat_migration_report_sha256",)
 _RESTORED_DIGESTS = (
     "source_snapshot_sha256",
     "target_snapshot_sha256",
@@ -212,6 +214,8 @@ def validate_receipt(value: Any) -> dict[str, Any]:
             and set(value) == _KEYS_V1
             or receipt_format == 2
             and set(value) == _KEYS_V2
+            or receipt_format == 3
+            and set(value) == _KEYS_V3
         )
     )
     _require(type(value["phase"]) is str and value["phase"] in _PHASES)
@@ -248,7 +252,13 @@ def validate_receipt(value: Any) -> dict[str, Any]:
         or _is_hash(value["source_held_config_sha256"])
     )
     _require(_is_int(value["backup_dump_bytes"], 1) and value["backup_dump_bytes"] <= 8 * 1024**3)
-    optional_digests = _OPTIONAL_DIGESTS if receipt_format == 2 else _OPTIONAL_DIGESTS[:-1]
+    optional_digests = (
+        _OPTIONAL_DIGESTS_V3
+        if receipt_format == 3
+        else _OPTIONAL_DIGESTS
+        if receipt_format == 2
+        else _OPTIONAL_DIGESTS[:-1]
+    )
     for key in optional_digests:
         _require(value[key] is None or _is_hash(value[key]))
     if value["phase"] in {
@@ -270,7 +280,7 @@ def validate_receipt(value: Any) -> dict[str, Any]:
         and set(value["activation_steps"]) == set(_ACTIVATION_STEPS)
         and all(type(item) is bool for item in value["activation_steps"].values())
     )
-    if receipt_format == 2:
+    if receipt_format in {2, 3}:
         intents = value["activation_intents"]
         _require(type(intents) is dict and set(intents) == set(_ACTIVATION_STEPS))
         for step, intent in intents.items():
@@ -314,10 +324,15 @@ def validate_receipt(value: Any) -> dict[str, Any]:
         )
     elif value["phase"] in {"activation_pending", "activated"}:
         _require(False)
+    if receipt_format == 3:
+        _require(
+            value["phase"] in {"activation_pending", "activated"}
+            and _is_hash(value["legacy_chat_migration_report_sha256"])
+        )
     completed_steps = tuple(step for step in _ACTIVATION_STEPS if value["activation_steps"][step])
     _require(completed_steps == _ACTIVATION_STEPS[: len(completed_steps)])
     if value["phase"] == "activated":
-        _require(receipt_format == 2)
+        _require(receipt_format in {2, 3})
         _require(all(value["activation_steps"].values()))
         _require(value["target_system_id"] is not None)
         _require(value["source_held_config_sha256"] is not None)
@@ -468,21 +483,49 @@ def _validate_transition(before: Mapping[str, Any], after: Mapping[str, Any]) ->
     _require(
         type(before) is dict
         and type(after) is dict
-        and set(before) == (_KEYS_V1 if before.get("format") == 1 else _KEYS_V2)
-        and set(after) == (_KEYS_V1 if after.get("format") == 1 else _KEYS_V2)
+        and set(before)
+        == (
+            _KEYS_V1
+            if before.get("format") == 1
+            else _KEYS_V2
+            if before.get("format") == 2
+            else _KEYS_V3
+        )
+        and set(after)
+        == (
+            _KEYS_V1
+            if after.get("format") == 1
+            else _KEYS_V2
+            if after.get("format") == 2
+            else _KEYS_V3
+        )
     )
     _require(
         after["phase"] in _PHASE_EDGES[before["phase"]], "migration_receipt_transition_invalid"
     )
     if before["format"] != after["format"]:
-        _require(
-            before["format"] == 1
-            and after["format"] == 2
-            and before["phase"] == "verified"
-            and after["phase"] == "activation_pending"
-            and all(value is None for value in after["activation_intents"].values()),
-            "migration_receipt_transition_invalid",
-        )
+        if before["format"] == 1 and after["format"] == 2:
+            _require(
+                before["phase"] == "verified"
+                and after["phase"] == "activation_pending"
+                and all(value is None for value in after["activation_intents"].values()),
+                "migration_receipt_transition_invalid",
+            )
+        elif before["format"] == 2 and after["format"] == 3:
+            _require(
+                before["phase"] in {"activation_pending", "activated"}
+                and after["phase"] == before["phase"]
+                and before.get("legacy_chat_migration_report_sha256") is None
+                and _is_hash(after.get("legacy_chat_migration_report_sha256"))
+                and all(
+                    before[key] == after[key]
+                    for key in set(_KEYS_V2) - {"format"}
+                ),
+                "migration_receipt_transition_invalid",
+            )
+            return
+        else:
+            _require(False, "migration_receipt_transition_invalid")
     if before["phase"] == "verified" and after["phase"] == "activation_pending":
         _require(
             not any(after["activation_steps"].values())
@@ -538,7 +581,13 @@ def _validate_transition(before: Mapping[str, Any], after: Mapping[str, Any]) ->
         or before["service_started_at"] == after["service_started_at"],
         "migration_receipt_transition_invalid",
     )
-    optional_digests = _OPTIONAL_DIGESTS if after["format"] == 2 else _OPTIONAL_DIGESTS[:-1]
+    optional_digests = (
+        _OPTIONAL_DIGESTS_V3
+        if after["format"] == 3
+        else _OPTIONAL_DIGESTS
+        if after["format"] == 2
+        else _OPTIONAL_DIGESTS[:-1]
+    )
     for key in optional_digests:
         if key == "activation_report_sha256":
             _require(
@@ -553,7 +602,7 @@ def _validate_transition(before: Mapping[str, Any], after: Mapping[str, Any]) ->
         _require(
             before[key] is None or before[key] == after[key], "migration_receipt_transition_invalid"
         )
-    if after["format"] == 2:
+    if after["format"] in {2, 3}:
         before_intents = (
             {step: None for step in _ACTIVATION_STEPS}
             if before["format"] == 1
@@ -580,11 +629,11 @@ def _validate_transition(before: Mapping[str, Any], after: Mapping[str, Any]) ->
         )
         if not done and after["activation_steps"][step]:
             after_intents = (
-                after["activation_intents"] if after["format"] == 2 else {}
+                after["activation_intents"] if after["format"] in {2, 3} else {}
             )
             _require(
-                after["format"] == 2
-                and before["format"] == 2
+                after["format"] in {2, 3}
+                and before["format"] == after["format"]
                 and before["activation_intents"][step] is not None
                 and before["activation_intents"][step] == after_intents[step],
                 "migration_receipt_transition_invalid",

@@ -79,6 +79,143 @@ def test_citation_gets_server_derived_provenance_and_exact_offsets():
     assert c["version_sha256"] == EVIDENCE["version_sha256"]
 
 
+def test_partial_answer_keeps_supported_part_and_exact_unanswered_question():
+    from vka_core.chat_contracts import assess_evidence
+
+    question = "资料存在哪里？周日开放吗？"
+    prompt = build_prompt(
+        question, {"revision": 0, "messages": [], "memories": []}, [EVIDENCE]
+    )
+    raw = model_answer(
+        status="partially_answered",
+        answer="项目资料保存在PostgreSQL中。",
+        citations=[{"chunk_id": EVIDENCE["chunk_id"], "quote": "用于保存项目资料"}],
+        unanswered_questions=["周日开放吗？"],
+    )
+
+    checked = validate_answer(raw, prompt)
+    assessed = assess_evidence(checked, 1, evidence=prompt.evidence)
+
+    assert assessed["status"] == "partially_answered"
+    assert assessed["answer"] == "项目资料保存在PostgreSQL中。"
+    assert assessed["unanswered_questions"] == ["周日开放吗？"]
+    assert assessed["evidence_assessment"] == {
+        "outcome": "citations_validated",
+        "provided_count": 1,
+    }
+    citation = assessed["citations"][0]
+    assert citation["source_id"] == "postgres"
+    assert EVIDENCE["text"][
+        citation["start"] - EVIDENCE["start"] : citation["end"] - EVIDENCE["start"]
+    ] == citation["quote"]
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"unanswered_questions": []},
+        {"unanswered_questions": ["星期日开放吗？"]},
+        {"unanswered_questions": ["周日开放吗？", "周日开放吗？"]},
+        {"unanswered_questions": ["周日开放吗？\u202e"]},
+        {"citations": []},
+        {"citations": [{"chunk_id": EVIDENCE["chunk_id"]}]},
+        {"status": "answered", "unanswered_questions": ["周日开放吗？"]},
+    ],
+)
+def test_partial_answer_rejects_missing_or_unbound_gap_metadata(changes):
+    answer = {
+        "status": "partially_answered",
+        "answer": "项目资料保存在PostgreSQL中。",
+        "citations": [{"chunk_id": EVIDENCE["chunk_id"], "quote": "用于保存项目资料"}],
+        "unanswered_questions": ["周日开放吗？"],
+        **changes,
+    }
+    with pytest.raises(AnswerError, match="invalid_model_answer"):
+        validate_answer(json.dumps(answer, ensure_ascii=False),
+            build_prompt(
+                "资料存在哪里？周日开放吗？",
+                {"revision": 0, "messages": [], "memories": []},
+                [EVIDENCE],
+            ),
+        )
+
+
+def test_partial_answer_with_unsupported_location_is_downgraded_to_refusal():
+    from vka_core.chat_contracts import assess_evidence
+
+    prompt = build_prompt(
+        "资料室在哪里？周日开放吗？",
+        {"revision": 0, "messages": [], "memories": []},
+        [EVIDENCE],
+    )
+    raw = model_answer(
+        status="partially_answered",
+        answer="资料室位于东厅。",
+        citations=[{"chunk_id": EVIDENCE["chunk_id"], "quote": "项目资料"}],
+        unanswered_questions=["周日开放吗？"],
+    )
+
+    result = assess_evidence(
+        validate_answer(raw, prompt), 1, evidence=prompt.evidence
+    )
+
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
+    assert "unanswered_questions" not in result
+    assert result["evidence_assessment"]["outcome"] == "location_unverified"
+
+
+def test_api_response_requires_partial_gaps_to_belong_to_original_question():
+    from pydantic import ValidationError
+    from vka_api.chat_models import Response
+
+    question = "资料室在哪里？周日开放吗？"
+    response = {
+        "response_id": str(uuid4()),
+        "conversation_id": str(uuid4()),
+        "topic_id": "synthetic-topic",
+        "state": "succeeded",
+        "question": question,
+        "result": {
+            "status": "partially_answered",
+            "answer": "青岚资料室位于书林路。",
+            "citations": [
+                {
+                    "chunk_id": "a" * 64,
+                    "quote": "青岚资料室位于书林路。",
+                    "source_id": "synthetic-source",
+                    "version_sha256": "b" * 64,
+                    "start": 0,
+                    "end": 11,
+                }
+            ],
+            "unanswered_questions": ["周日开放吗？"],
+            "snapshot": {"generation_id": str(uuid4()), "index_revision": 1, "data_revision": 1},
+            "context_revision": 0,
+            "context_limited": False,
+            "usage": {"input_tokens": 10, "output_tokens": 5},
+            "model_id": "synthetic-model",
+            "evidence_assessment": {"outcome": "citations_validated", "provided_count": 1},
+        },
+        "error_code": None,
+        "created_at": "2026-11-24T00:00:00Z",
+        "updated_at": "2026-11-24T00:00:01Z",
+    }
+
+    partial = Response.model_validate(response)
+    assert partial.result.unanswered_questions == ["周日开放吗？"]
+    assert "unanswered_questions" in partial.model_dump(mode="json")["result"]
+    legacy_answered = copy.deepcopy(response)
+    legacy_answered["result"]["status"] = "answered"
+    legacy_answered["result"].pop("unanswered_questions")
+    assert "unanswered_questions" not in Response.model_validate(
+        legacy_answered
+    ).model_dump(mode="json")["result"]
+    response["result"]["unanswered_questions"] = ["周六开放吗？"]
+    with pytest.raises(ValidationError, match="invalid_answer"):
+        Response.model_validate(response)
+
+
 @pytest.mark.parametrize(
     "raw",
     [

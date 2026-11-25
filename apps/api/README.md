@@ -2,7 +2,7 @@
 
 版本v0.38.0（2026-11-20，Codex）。默认只有离线健康端点；显式开关启用TXT导入、检索/Redis、同源Web及DEV013授权对话/持久SSE。DEV014来源已发布，DEV019增加指定来源的问题补采；准确验收状态读任务票。
 
-聊天结果支持 `conflicting_evidence`，对应 `possible_conflict` 分类。客户端可取两条定位引文，历史与 SSE 可读到同一正文。读取和降级契约见[问答核心](../../docs/chat-core.md)。
+聊天结果支持 `conflicting_evidence`，对应 `possible_conflict` 分类。DEV046在Draft PR #42增加`partially_answered`和仅在该状态出现的缺证子问题列表；服务端将缺证项绑定到锁定原问题并要求有效assessment、完整引用和当前snapshot。旧根迁移将SQL006行/目录审计与003聊天schema升级拆开：`migrate-sql006`后必须显式运行receipt绑定的`migrate-chat`，激活报告需绑定并重新核对chat ledger、触发器函数和数据保全证明。普通0.38本机根另提供`migrate-chat-local`：先inspect，再用root路径和baseline ledger hash确认；执行前要求服务停止、无额外PG客户端，并持久化迁移前数据摘要。当前包版本仍为0.38.0，DEV046未合并发布。合成契约验证不代表真实模型部分回答质量通过。完整契约和迁移回退要求见[问答核心](../../docs/chat-core.md)及[DEV046任务票](../../docs/tasks/DEV-046.md)。
 
 读取 `GET /v1/topics/{topic_id}/responses/{response_id}/supplement-plan` 可预览分歧回答的两项核对建议。接口返回当前答复和建议列表，沿用快照与授权检查。[请求及错误码](../../docs/automatic-research.md#从分歧答复定向核对)
 
@@ -303,3 +303,4 @@ DEV037 / v0.34.0（2026-11-06）：登记主题实体关系查询、可见性和
 DEV039 / v0.36.0（2026-11-06）登记两来源分歧响应。
 DEV040 / v0.37.0（2026-11-06）登记分歧核对建议的只读接口。
 DEV041 / v0.38.0（2026-11-20）登记按索引代次持久化显式关系事实；本机正式运行器的旧数据根跨 schema 迁移尚未交付。
+DEV046 v0.5（Draft PR #42，未发布）：修复第三轮发现的旧activation报告续跑、迁移提交后崩溃基线丢失及普通本机根002→003无升级入口；普通根使用显式inspect/ledger确认、私有fsync intent和数据锁。两条定向PG17用例及36项迁移activation/root guard回归通过。最终独立只读复核待完成，详见[DEV046任务票](../../docs/tasks/DEV-046.md)。

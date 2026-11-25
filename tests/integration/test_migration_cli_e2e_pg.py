@@ -2,6 +2,7 @@
 
 import errno
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -395,7 +396,7 @@ def prepared_migration(owned_e2e_area):
 
 
 def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_migration):
-    from vka_core import local_run_state
+    from vka_core import local_run_state, migration_receipt
     from vka_core.migration_receipt import read_receipt
     from vka_core.model_assets import AssetManifest, verify_assets
 
@@ -421,6 +422,79 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
     assert migrated["status"] == "migration_sql006_verified"
     assert receipt["phase"] == "verified"
     assert json.loads((first / "migration-sql006-audit.json").read_text())["status"] == "verified"
+    chat_crash_script = _chat_migration_report_crash_script(
+        area["base"] / "crash-chat-report.py"
+    )
+    chat_crash = _run(
+        [
+            sys.executable,
+            str(chat_crash_script),
+            "migrate-chat",
+            "--root",
+            str(first),
+            "--expected-receipt-sha256",
+            digest,
+        ],
+        cwd=REPO,
+        timeout=180,
+    )
+    assert chat_crash.returncode == 86
+    chat_intent_path = first / "migration-chat-intent.json"
+    chat_intent = json.loads(chat_intent_path.read_text())
+    assert chat_intent["status"] == "prepared"
+    assert not (first / "migration-chat-audit.json").exists()
+
+    local_spec = importlib.util.spec_from_file_location(
+        "local_mvp_chat_retry", LOCAL_SCRIPT
+    )
+    local = importlib.util.module_from_spec(local_spec)
+    local_spec.loader.exec_module(local)
+    target_config = local.read_json(first / "local.json")
+    with local._migration_root_database(
+        first,
+        target_config,
+        receipt["target_system_id"],
+        final_admission=None,
+    ) as (conn, _initial_admission):
+        conn.execute(
+            "INSERT INTO vka_chat.owner_context(owner_id,revision) VALUES (%s,0)",
+            ("retry-drift",),
+        )
+        conn.commit()
+    drifted_retry = _run(
+        [
+            sys.executable,
+            str(CLI_ENTRY),
+            "migrate-chat",
+            "--root",
+            str(first),
+            "--expected-receipt-sha256",
+            digest,
+        ],
+        cwd=REPO,
+        timeout=180,
+    )
+    assert drifted_retry.returncode == 2
+    assert _stderr_json(drifted_retry.stderr)["code"] == "migration_chat_data_changed"
+    with local._migration_root_database(
+        first,
+        target_config,
+        receipt["target_system_id"],
+        final_admission=None,
+    ) as (conn, _initial_admission):
+        conn.execute("DELETE FROM vka_chat.owner_context WHERE owner_id=%s", ("retry-drift",))
+        conn.commit()
+
+    chat_migrated = _cli(
+        "migrate-chat", "--root", first, "--expected-receipt-sha256", digest
+    )
+    assert chat_migrated["status"] == "migration_chat_verified"
+    chat_report = json.loads((first / "migration-chat-audit.json").read_text())
+    assert chat_report["format"] == "vka-chat-migration-audit-v2"
+    assert chat_report["baseline_intent_sha256"] == hashlib.sha256(
+        chat_intent_path.read_bytes()
+    ).hexdigest()
+    assert chat_report["preservation"]["before"] == chat_intent["baseline_data_projection"]
     first_report = _cli(
         "migrate-activation-report", "--root", first, "--expected-receipt-sha256", digest
     )
@@ -501,6 +575,7 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
     receipt, digest = read_receipt(missing_model)
     _cli("migrate-sql006", "--root", missing_model, "--expected-receipt-sha256", digest)
     receipt, digest = read_receipt(missing_model)
+    _cli("migrate-chat", "--root", missing_model, "--expected-receipt-sha256", digest)
     missing_model_report = _cli(
         "migrate-activation-report",
         "--root",
@@ -552,10 +627,216 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
     receipt, digest = read_receipt(second)
     _cli("migrate-sql006", "--root", second, "--expected-receipt-sha256", digest)
     receipt, digest = read_receipt(second)
-    report_result = _cli(
+    _cli("migrate-chat", "--root", second, "--expected-receipt-sha256", digest)
+    _cli(
         "migrate-activation-report", "--root", second, "--expected-receipt-sha256", digest
     )
-    report_sha = report_result["report_sha256"]
+    # Reconstruct a genuine legacy activation_pending root: both the activation
+    # report and chat audit predate the v2 chat-proof binding, but their exact
+    # bytes are about to be bound into receipt v3 by migrate-chat.
+    legacy_chat_report = json.loads((second / "migration-chat-audit.json").read_text())
+    legacy_chat_report["format"] = "vka-chat-migration-audit-v1"
+    legacy_chat_report.pop("baseline_intent_sha256")
+    local._write_private_bytes(
+        second / "migration-chat-audit.json",
+        local._migration_canonical_bytes(legacy_chat_report),
+    )
+    legacy_activation_report = json.loads(
+        (second / "migration-activation-report.json").read_text()
+    )
+    legacy_activation_report["format"] = "vka-migration-activation-report-v1"
+    legacy_activation_report.pop("chat_migration_report_sha256")
+    report_sha = local._migration_json_sha256(legacy_activation_report)
+    local._write_private_bytes(
+        second / "migration-activation-report.json",
+        local._migration_canonical_bytes(legacy_activation_report),
+    )
+    pending_legacy = dict(
+        receipt,
+        format=2,
+        phase="activation_pending",
+        activation_report_sha256=report_sha,
+        activation_intents={
+            step: None for step in migration_receipt._ACTIVATION_STEPS
+        },
+    )
+    digest = local._write_migration_receipt_and_config(second, pending_legacy, digest)
+    pending_report_path = second / "migration-chat-audit.json"
+    pending_report_raw = pending_report_path.read_bytes()
+    tampered_pending_report = json.loads(pending_report_raw)
+    tampered_pending_report["source_admission_marker_sha256"] = "f" * 64
+    local._write_private_bytes(
+        pending_report_path,
+        local._migration_canonical_bytes(tampered_pending_report),
+    )
+    rejected_pending_marker = _run(
+        [
+            sys.executable,
+            str(CLI_ENTRY),
+            "migrate-chat",
+            "--root",
+            str(second),
+            "--expected-receipt-sha256",
+            digest,
+        ],
+        cwd=REPO,
+    )
+    assert rejected_pending_marker.returncode == 2
+    assert _stderr_json(rejected_pending_marker.stderr)["code"] == (
+        "migration_chat_report_invalid"
+    )
+    assert read_receipt(second)[1] == digest
+    local._write_private_bytes(pending_report_path, pending_report_raw)
+    pending_config = local.read_json(second / "local.json")
+    with local._migration_root_database(
+        second,
+        pending_config,
+        receipt["target_system_id"],
+        final_admission=None,
+    ) as (conn, _initial_admission):
+        conn.execute(
+            "INSERT INTO vka_chat.owner_context(owner_id,revision) VALUES (%s,0)",
+            ("pending-chat-drift",),
+        )
+        conn.commit()
+    rejected_pending_drift = _run(
+        [
+            sys.executable,
+            str(CLI_ENTRY),
+            "migrate-chat",
+            "--root",
+            str(second),
+            "--expected-receipt-sha256",
+            digest,
+        ],
+        cwd=REPO,
+    )
+    assert rejected_pending_drift.returncode == 2
+    assert _stderr_json(rejected_pending_drift.stderr)["code"] == (
+        "migration_chat_state_changed"
+    )
+    still_pending, still_pending_sha = read_receipt(second)
+    assert still_pending["phase"] == "activation_pending"
+    assert still_pending_sha == digest
+    with local._migration_root_database(
+        second,
+        pending_config,
+        receipt["target_system_id"],
+        final_admission=None,
+    ) as (conn, _initial_admission):
+        conn.execute(
+            "DELETE FROM vka_chat.owner_context WHERE owner_id=%s",
+            ("pending-chat-drift",),
+        )
+        conn.commit()
+    bind_crash_script = _migration_receipt_sync_crash_script(
+        area["base"] / "crash-chat-proof-config-sync.py", second
+    )
+    bind_crash = _run(
+        [
+            sys.executable,
+            str(bind_crash_script),
+            "migrate-chat",
+            "--root",
+            str(second),
+            "--expected-receipt-sha256",
+            digest,
+        ],
+        cwd=REPO,
+    )
+    assert bind_crash.returncode == 86
+    journal_receipt, journal_sha = read_receipt(second)
+    assert journal_receipt["format"] == 3
+    journal_path = second / "migration-state-update.json"
+    journal_raw = journal_path.read_bytes()
+    journal_receipt_raw = (second / "migration-state.json").read_bytes()
+    journal_config_raw = (second / "local.json").read_bytes()
+    assert local.read_json(second / "local.json")[local.MIGRATION_CONFIG_KEY] == digest
+
+    source_marker_path = source / "migration-admission.json"
+    source_marker_raw = source_marker_path.read_bytes()
+    source_marker = json.loads(source_marker_raw)
+    local._write_private_bytes(
+        source_marker_path,
+        local._migration_canonical_bytes(dict(source_marker, state="closing")),
+    )
+    for command in (
+        [
+            "migrate-chat",
+            "--root",
+            str(second),
+            "--expected-receipt-sha256",
+            journal_sha,
+        ],
+        [
+            "migrate-activate",
+            "--root",
+            str(second),
+            "--expected-receipt-sha256",
+            journal_sha,
+            "--expected-report-sha256",
+            report_sha,
+            "--confirm-target-root",
+            str(second),
+        ],
+    ):
+        rejected = _run([sys.executable, str(CLI_ENTRY), *command], cwd=REPO)
+        assert rejected.returncode == 2
+        assert _stderr_json(rejected.stderr)["code"] == (
+            "migration_admission_recovery_required"
+        )
+        assert (second / "migration-state.json").read_bytes() == journal_receipt_raw
+        assert (second / "local.json").read_bytes() == journal_config_raw
+        assert journal_path.read_bytes() == journal_raw
+    local._write_private_bytes(source_marker_path, source_marker_raw)
+
+    activation_path = second / "migration-activation-report.json"
+    activation_raw = activation_path.read_bytes()
+    changed_activation = json.loads(activation_raw)
+    changed_activation["generated_at"] = "2099-01-01T00:00:00+00:00"
+    changed_activation_raw = local._migration_canonical_bytes(changed_activation)
+    changed_activation_sha = hashlib.sha256(changed_activation_raw).hexdigest()
+    local._write_private_bytes(activation_path, changed_activation_raw)
+    for command in (
+        [
+            "migrate-chat",
+            "--root",
+            str(second),
+            "--expected-receipt-sha256",
+            journal_sha,
+        ],
+        [
+            "migrate-activate",
+            "--root",
+            str(second),
+            "--expected-receipt-sha256",
+            journal_sha,
+            "--expected-report-sha256",
+            changed_activation_sha,
+            "--confirm-target-root",
+            str(second),
+        ],
+    ):
+        rejected = _run([sys.executable, str(CLI_ENTRY), *command], cwd=REPO)
+        assert rejected.returncode == 2
+        assert _stderr_json(rejected.stderr)["code"] == (
+            "migration_activation_report_mismatch"
+        )
+        assert (second / "migration-state.json").read_bytes() == journal_receipt_raw
+        assert (second / "local.json").read_bytes() == journal_config_raw
+        assert journal_path.read_bytes() == journal_raw
+    local._write_private_bytes(activation_path, activation_raw)
+
+    legacy_upgrade = _cli(
+        "migrate-chat", "--root", second, "--expected-receipt-sha256", journal_sha
+    )
+    receipt, digest = read_receipt(second)
+    assert legacy_upgrade["status"] == "chat_migration_already_verified"
+    assert receipt["format"] == 3
+    assert receipt["phase"] == "activation_pending"
+    assert receipt["legacy_chat_migration_report_sha256"] == hashlib.sha256(
+        (second / "migration-chat-audit.json").read_bytes()
+    ).hexdigest()
     args = [
         "migrate-activate",
         "--root",
@@ -567,21 +848,88 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
         "--confirm-target-root",
         str(second),
     ]
-    crash = _activation_crash_script(area["base"] / "crash-activation.py", area["assets"])
+    crash = _activation_crash_script(
+        area["base"] / "crash-activation.py",
+        area["assets"],
+        step="source_restore_hold_set",
+    )
     crashed = _run([sys.executable, str(crash), *args], cwd=REPO, timeout=180)
     assert crashed.returncode == 86
 
     pending, pending_sha = read_receipt(second)
     source_after_crash = (source / "local.json").read_bytes()
     assert pending["phase"] == "activation_pending"
-    assert pending["activation_steps"]["target_restore_hold_cleared"] is False
-    intent = pending["activation_intents"]["target_restore_hold_cleared"]
-    assert intent["postcondition_sha256"] != hashlib.sha256(source_after_crash).hexdigest()
+    assert pending["activation_steps"]["source_restore_hold_set"] is False
     assert json.loads(source_after_crash)["restore_hold"] is True
-    assert json.loads((second / "local.json").read_text())["restore_hold"] is False
+    assert json.loads((second / "local.json").read_text())["restore_hold"] is True
+    pending, pending_sha = _downgrade_receipt_v3_to_v2(second, local)
+    assert pending["format"] == 2
+    source_hold_recovery = _cli(
+        "migrate-chat", "--root", second, "--expected-receipt-sha256", pending_sha
+    )
+    pending, pending_sha = read_receipt(second)
+    assert source_hold_recovery["status"] == "chat_migration_already_verified"
+    assert pending["format"] == 3
+    assert pending["activation_steps"]["source_restore_hold_set"] is False
     assert _assert_cli_rejected(
         "run", "--root", second, "--migration-receipt-sha256", pending_sha
     )["code"] == "migration_root_not_activated"
+
+    # A resumed activation must recheck the live closed marker before it can
+    # freeze billing, disable grants, clear target hold, or open target admission.
+    source_marker_path = source / "migration-admission.json"
+    source_marker_raw = source_marker_path.read_bytes()
+    source_marker = json.loads(source_marker_raw)
+    assert source_marker["state"] == "closed"
+    source_config_raw = (source / "local.json").read_bytes()
+    target_config_raw = (second / "local.json").read_bytes()
+    receipt_raw = (second / "migration-state.json").read_bytes()
+    target_config_for_snapshot = local.read_json(second / "local.json")
+    with local._migration_root_database(
+        second,
+        target_config_for_snapshot,
+        pending["target_system_id"],
+        final_admission=None,
+    ) as (conn, admission_before):
+        billing_before = local._migration_billing_projection(conn)
+    changed_source_marker = dict(source_marker, state="closing")
+    local._write_private_bytes(
+        source_marker_path,
+        local._migration_canonical_bytes(changed_source_marker),
+    )
+    rejected_marker_resume = _run(
+        [
+            sys.executable,
+            str(CLI_ENTRY),
+            "migrate-activate",
+            "--root",
+            str(second),
+            "--expected-receipt-sha256",
+            pending_sha,
+            "--expected-report-sha256",
+            report_sha,
+            "--confirm-target-root",
+            str(second),
+        ],
+        cwd=REPO,
+    )
+    assert rejected_marker_resume.returncode == 2
+    assert _stderr_json(rejected_marker_resume.stderr)["code"] == (
+        "migration_admission_recovery_required"
+    )
+    assert (second / "migration-state.json").read_bytes() == receipt_raw
+    assert (source / "local.json").read_bytes() == source_config_raw
+    assert (second / "local.json").read_bytes() == target_config_raw
+    local._write_private_bytes(source_marker_path, source_marker_raw)
+    with local._migration_root_database(
+        second,
+        target_config_for_snapshot,
+        pending["target_system_id"],
+        final_admission=None,
+    ) as (conn, admission_after):
+        assert local._migration_billing_projection(conn) == billing_before
+    assert admission_after == admission_before
+
     area["model_file"].unlink()
     missing_on_resume = _run(
         [
@@ -610,12 +958,92 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
     area["model_file"].chmod(0o600)
     _assert_cli_rejected("run", "--root", second, "--review-only")
 
+    target_hold_crash_script = _activation_fault_script(
+        area["base"] / "crash-target-hold-clear-effect-after.py",
+        assets=area["assets"],
+        source=source,
+        target=second,
+        step="target_restore_hold_cleared",
+        boundary="effect_after",
+    )
+    target_hold_crash = _run(
+        [
+            sys.executable,
+            str(target_hold_crash_script),
+            "migrate-activate",
+            "--root",
+            str(second),
+            "--expected-receipt-sha256",
+            pending_sha,
+            "--expected-report-sha256",
+            report_sha,
+            "--confirm-target-root",
+            str(second),
+        ],
+        cwd=REPO,
+        timeout=180,
+    )
+    assert target_hold_crash.returncode == 86
+    pending_after_target_hold, target_hold_sha = read_receipt(second)
+    assert pending_after_target_hold["phase"] == "activation_pending"
+    assert pending_after_target_hold["activation_steps"]["target_restore_hold_cleared"] is False
+    assert json.loads((second / "local.json").read_text())["restore_hold"] is False
+    target_spec = {
+        "root": str(second),
+        "pgdata": str(second / "pgdata"),
+        "socket_dir": str(second / "socket"),
+        "pg_bin": str(area["pg_bin"]),
+        "system_id": pending_after_target_hold["target_system_id"],
+    }
+    assert local._migration_pg_running(target_spec)
+
+    pending_after_target_hold, target_hold_sha = _downgrade_receipt_v3_to_v2(
+        second, local
+    )
+    assert pending_after_target_hold["format"] == 2
+    target_hold_recovery = _cli(
+        "migrate-chat",
+        "--root",
+        second,
+        "--expected-receipt-sha256",
+        target_hold_sha,
+    )
+    recovered_target_hold, recovered_target_sha = read_receipt(second)
+    assert target_hold_recovery["status"] == "chat_migration_already_verified"
+    assert recovered_target_hold["format"] == 3
+    assert recovered_target_hold["activation_steps"]["target_restore_hold_cleared"] is True
+    with local._migration_root_database(
+        second,
+        local.read_json(second / "local.json"),
+        recovered_target_hold["target_system_id"],
+        final_admission=None,
+    ) as (_conn, admission_after_recovery):
+        assert admission_after_recovery is True
+
+    repeated_chat = _cli(
+        "migrate-chat",
+        "--root",
+        second,
+        "--expected-receipt-sha256",
+        recovered_target_sha,
+    )
+    assert repeated_chat["status"] == "chat_migration_already_verified"
+    still_open, still_open_sha = read_receipt(second)
+    assert still_open_sha == recovered_target_sha
+    with local._migration_root_database(
+        second,
+        local.read_json(second / "local.json"),
+        still_open["target_system_id"],
+        final_admission=None,
+    ) as (_conn, admission_after_repeat):
+        assert admission_after_repeat is True
+
     resumed = _cli(
         "migrate-activate",
         "--root",
         second,
         "--expected-receipt-sha256",
-        pending_sha,
+        recovered_target_sha,
         "--expected-report-sha256",
         report_sha,
         "--confirm-target-root",
@@ -634,8 +1062,156 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
     ]["provider_calls_performed"] is False
     assert not _any_pg_running(area["base"])
 
+
     activated, current_receipt_sha = read_receipt(second)
     assert activated["service_started_at"] is None
+
+    # Ordinary chat writes after activation must not make the immutable
+    # migration-time data projection look corrupt on an idempotent recheck.
+    target_config = local.read_json(second / "local.json")
+    with local._migration_root_database(
+        second,
+        target_config,
+        activated["target_system_id"],
+        final_admission=None,
+    ) as (conn, _initial_admission):
+        assert conn.execute(
+            "SELECT version,monthly_limit_microusd,frozen "
+            "FROM vka_billing.accounts WHERE owner_id='synthetic-owner'"
+        ).fetchone() == (8, 100000, True)
+        assert conn.execute(
+            "SELECT version,active FROM vka_billing.grants "
+            "WHERE owner_id='synthetic-owner' AND topic_id='synthetic-topic'"
+        ).fetchone() == (12, False)
+        conn.execute(
+            "INSERT INTO vka_chat.owner_context(owner_id,revision) VALUES (%s,0)",
+            ("post-activation-chat",),
+        )
+        conn.commit()
+    already_active = _cli(
+        "migrate-activate",
+        "--root",
+        second,
+        "--expected-receipt-sha256",
+        current_receipt_sha,
+        "--expected-report-sha256",
+        report_sha,
+        "--confirm-target-root",
+        second,
+    )
+    assert already_active["status"] == "already_activated"
+
+    # Recreate the format-2 activated root used before chat proof binding. Its
+    # migration-time audit remains immutable while normal post-activation chat
+    # writes have advanced the live data projection. migrate-chat must bind the
+    # historic audit-v2 proof after checking its schema, without rejecting
+    # those writes. Restore its durable intent digest to match the v2 contract.
+    legacy_chat_report_path = second / "migration-chat-audit.json"
+    legacy_chat_report = json.loads(legacy_chat_report_path.read_text())
+    legacy_chat_report["format"] = "vka-chat-migration-audit-v2"
+    legacy_chat_report["baseline_intent_sha256"] = hashlib.sha256(
+        (second / "migration-chat-intent.json").read_bytes()
+    ).hexdigest()
+    local._write_private_bytes(
+        legacy_chat_report_path,
+        local._migration_canonical_bytes(legacy_chat_report),
+    )
+    legacy_activated = dict(activated, format=2)
+    legacy_activated.pop("legacy_chat_migration_report_sha256")
+    legacy_receipt_raw = migration_receipt.canonical_bytes(legacy_activated)
+    migration_receipt.validate_receipt(legacy_activated)
+    current_receipt_sha = hashlib.sha256(legacy_receipt_raw).hexdigest()
+    local._write_private_bytes(second / "migration-state.json", legacy_receipt_raw)
+    legacy_config = local.read_json(second / "local.json")
+    legacy_config[local.MIGRATION_CONFIG_KEY] = current_receipt_sha
+    local._write_private_bytes(
+        second / "local.json", local._migration_canonical_bytes(legacy_config)
+    )
+    legacy_receipt, verified_legacy_sha = read_receipt(second)
+    assert legacy_receipt["format"] == 2
+    assert legacy_receipt["phase"] == "activated"
+    assert verified_legacy_sha == current_receipt_sha
+
+    legacy_chat_report_raw = legacy_chat_report_path.read_bytes()
+    tampered_legacy_chat_report = json.loads(legacy_chat_report_raw)
+    tampered_legacy_chat_report["source_admission_marker_sha256"] = "f" * 64
+    local._write_private_bytes(
+        legacy_chat_report_path,
+        local._migration_canonical_bytes(tampered_legacy_chat_report),
+    )
+    rejected_legacy_marker = _run(
+        [
+            sys.executable,
+            str(CLI_ENTRY),
+            "migrate-chat",
+            "--root",
+            str(second),
+            "--expected-receipt-sha256",
+            current_receipt_sha,
+        ],
+        cwd=REPO,
+    )
+    assert rejected_legacy_marker.returncode == 2
+    assert _stderr_json(rejected_legacy_marker.stderr)["code"] == (
+        "migration_chat_report_invalid"
+    )
+    assert read_receipt(second)[1] == current_receipt_sha
+    local._write_private_bytes(legacy_chat_report_path, legacy_chat_report_raw)
+
+    # Independently exercise the audit-v2 report-to-intent marker comparison:
+    # keep the report/current marker equal, alter only the durable intent, and
+    # rebind the report to that altered intent digest.
+    legacy_intent_path = second / "migration-chat-intent.json"
+    legacy_intent_raw = legacy_intent_path.read_bytes()
+    changed_intent = json.loads(legacy_intent_raw)
+    changed_intent["source_admission_marker_sha256"] = "e" * 64
+    changed_intent_raw = local._migration_canonical_bytes(changed_intent)
+    changed_report = json.loads(legacy_chat_report_raw)
+    changed_report["baseline_intent_sha256"] = hashlib.sha256(
+        changed_intent_raw
+    ).hexdigest()
+    local._write_private_bytes(legacy_intent_path, changed_intent_raw)
+    local._write_private_bytes(
+        legacy_chat_report_path,
+        local._migration_canonical_bytes(changed_report),
+    )
+    rejected_intent_marker = _run(
+        [
+            sys.executable,
+            str(CLI_ENTRY),
+            "migrate-chat",
+            "--root",
+            str(second),
+            "--expected-receipt-sha256",
+            current_receipt_sha,
+        ],
+        cwd=REPO,
+    )
+    assert rejected_intent_marker.returncode == 2
+    assert _stderr_json(rejected_intent_marker.stderr)["code"] == (
+        "migration_chat_report_invalid"
+    )
+    assert read_receipt(second)[1] == current_receipt_sha
+    local._write_private_bytes(legacy_intent_path, legacy_intent_raw)
+    local._write_private_bytes(legacy_chat_report_path, legacy_chat_report_raw)
+
+    legacy_upgrade = _cli(
+        "migrate-chat",
+        "--root",
+        second,
+        "--expected-receipt-sha256",
+        current_receipt_sha,
+    )
+    upgraded, current_receipt_sha = read_receipt(second)
+    assert legacy_upgrade["status"] == "chat_migration_already_verified"
+    assert upgraded["format"] == 3
+    assert upgraded["phase"] == "activated"
+    assert json.loads(legacy_chat_report_path.read_text())["format"] == (
+        "vka-chat-migration-audit-v2"
+    )
+    assert upgraded["legacy_chat_migration_report_sha256"] == hashlib.sha256(
+        legacy_chat_report_path.read_bytes()
+    ).hexdigest()
 
     def resume_synthetic_account_while_running(root):
         resume_input = area["base"] / "account-resume.json"
@@ -1166,6 +1742,7 @@ def test_activation_crash_matrix_resumes_forward(prepared_migration, step, bound
     receipt, digest = read_receipt(target)
     _cli("migrate-sql006", "--root", target, "--expected-receipt-sha256", digest)
     receipt, digest = read_receipt(target)
+    _cli("migrate-chat", "--root", target, "--expected-receipt-sha256", digest)
     report = _cli(
         "migrate-activation-report",
         "--root",
@@ -1264,6 +1841,201 @@ def test_activation_crash_matrix_resumes_forward(prepared_migration, step, bound
         _assert_synthetic_billing_changed_once(_target_billing_projection(target))
     assert not _any_pg_running(area["base"])
 
+
+@pytest.mark.parametrize("finish_activation_first", [False, True], ids=["pending", "activated"])
+def test_legacy_activation_without_chat_report_recovers_after_target_open(
+    prepared_migration, finish_activation_first
+):
+    from vka_core import migration_receipt
+    from vka_core.migration_receipt import read_receipt
+
+    area = prepared_migration
+    source = area["source"]
+    target = area["base"] / f"target-no-chat-report-{finish_activation_first}"
+    local_spec = importlib.util.spec_from_file_location(
+        "local_mvp_no_chat_report", LOCAL_SCRIPT
+    )
+    local = importlib.util.module_from_spec(local_spec)
+    local_spec.loader.exec_module(local)
+
+    _cli(
+        *_restore_args(
+            area,
+            source,
+            target,
+            area["preflight"],
+            area["manifest"],
+            area["dump"],
+            area["binding"],
+            area["binding_sha"],
+        )
+    )
+    receipt, digest = read_receipt(target)
+    _cli("migrate-sql006", "--root", target, "--expected-receipt-sha256", digest)
+    receipt, digest = read_receipt(target)
+    _cli("migrate-chat", "--root", target, "--expected-receipt-sha256", digest)
+    _cli("migrate-activation-report", "--root", target, "--expected-receipt-sha256", digest)
+
+    activation_path = target / "migration-activation-report.json"
+    activation_report = json.loads(activation_path.read_text())
+    activation_report["format"] = "vka-migration-activation-report-v1"
+    activation_report.pop("chat_migration_report_sha256")
+    activation_report_sha = local._migration_json_sha256(activation_report)
+    local._write_private_bytes(
+        activation_path, local._migration_canonical_bytes(activation_report)
+    )
+    pending = dict(
+        receipt,
+        format=2,
+        phase="activation_pending",
+        activation_report_sha256=activation_report_sha,
+        activation_intents={step: None for step in migration_receipt._ACTIVATION_STEPS},
+    )
+    digest = local._write_migration_receipt_and_config(target, pending, digest)
+    _downgrade_chat_to_002(target, local, pending)
+    for name in ("migration-chat-audit.json", "migration-chat-intent.json"):
+        (target / name).unlink()
+
+    # Model the historical migrator: it predated both the chat proof and the
+    # current chat-state validator, while leaving the target at SQL 002.
+    activation_crash_script = _activation_fault_script(
+        area["base"] / f"crash-no-chat-report-{finish_activation_first}.py",
+        assets=area["assets"],
+        source=source,
+        target=target,
+        step="target_restore_hold_cleared",
+        boundary="effect_after",
+        bypass_chat_proof=True,
+        bypass_chat_state_validation=True,
+    )
+    crashed = _run(
+        [
+            sys.executable,
+            str(activation_crash_script),
+            "migrate-activate",
+            "--root",
+            str(target),
+            "--expected-receipt-sha256",
+            digest,
+            "--expected-report-sha256",
+            activation_report_sha,
+            "--confirm-target-root",
+            str(target),
+        ],
+        cwd=REPO,
+        timeout=180,
+    )
+    assert crashed.returncode == 86
+    interrupted, interrupted_sha = read_receipt(target)
+    assert interrupted["activation_steps"]["target_restore_hold_cleared"] is False
+    assert json.loads((target / "local.json").read_text())["restore_hold"] is False
+    target_spec = {
+        "root": str(target),
+        "pgdata": str(target / "pgdata"),
+        "socket_dir": str(target / "socket"),
+        "pg_bin": str(area["pg_bin"]),
+        "system_id": interrupted["target_system_id"],
+    }
+    assert local._migration_pg_running(target_spec)
+
+    if finish_activation_first:
+        finish_script = _activation_fault_script(
+            area["base"] / "finish-no-chat-report-activation.py",
+            assets=area["assets"],
+            source=source,
+            target=target,
+            step="unused-step",
+            boundary="unused-boundary",
+            bypass_chat_proof=True,
+            bypass_chat_state_validation=True,
+        )
+        finished = _run(
+            [
+                sys.executable,
+                str(finish_script),
+                "migrate-activate",
+                "--root",
+                str(target),
+                "--expected-receipt-sha256",
+                interrupted_sha,
+                "--expected-report-sha256",
+                activation_report_sha,
+                "--confirm-target-root",
+                str(target),
+            ],
+            cwd=REPO,
+            timeout=180,
+        )
+        assert finished.returncode == 0, finished.stderr
+        activated, interrupted_sha = read_receipt(target)
+        assert activated["phase"] == "activated"
+        assert not (target / "migration-chat-audit.json").exists()
+        migrated = _cli(
+            "migrate-chat", "--root", target, "--expected-receipt-sha256", interrupted_sha
+        )
+        assert migrated["status"] == "migration_chat_verified"
+    else:
+        mark_crash_script = _chat_migration_mark_crash_script(
+            area["base"] / "crash-chat-proof-after-step-mark.py"
+        )
+        mark_crash = _run(
+            [
+                sys.executable,
+                str(mark_crash_script),
+                "migrate-chat",
+                "--root",
+                str(target),
+                "--expected-receipt-sha256",
+                interrupted_sha,
+            ],
+            cwd=REPO,
+            timeout=180,
+        )
+        assert mark_crash.returncode == 86
+        marked, marked_sha = read_receipt(target)
+        assert marked["activation_steps"]["target_restore_hold_cleared"] is True
+        intent = json.loads((target / "migration-chat-intent.json").read_text())
+        report = json.loads((target / "migration-chat-audit.json").read_text())
+        assert report["verified_receipt_sha256"] == intent["verified_receipt_sha256"]
+        assert report["verified_receipt_sha256"] != marked_sha
+        migrated = _cli(
+            "migrate-chat", "--root", target, "--expected-receipt-sha256", marked_sha
+        )
+        assert migrated["status"] == "chat_migration_already_verified"
+
+    migrated_receipt, migrated_sha = read_receipt(target)
+    assert migrated_receipt["format"] == 3
+    if finish_activation_first:
+        assert migrated_receipt["phase"] == "activated"
+    else:
+        assert migrated_receipt["phase"] == "activation_pending"
+        repeated = _cli(
+            "migrate-chat", "--root", target, "--expected-receipt-sha256", migrated_sha
+        )
+        assert repeated["status"] == "chat_migration_already_verified"
+    migrated_receipt, migrated_sha = read_receipt(target)
+    assert migrated_receipt["activation_steps"]["target_restore_hold_cleared"] is True
+    with local._migration_root_database(
+        target,
+        local.read_json(target / "local.json"),
+        migrated_receipt["target_system_id"],
+        final_admission=None,
+    ) as (_conn, admission):
+        assert admission is True
+    if not finish_activation_first:
+        resumed = _cli(
+            "migrate-activate",
+            "--root",
+            target,
+            "--expected-receipt-sha256",
+            migrated_sha,
+            "--expected-report-sha256",
+            activation_report_sha,
+            "--confirm-target-root",
+            target,
+        )
+        assert resumed["status"] == "activated"
+    assert not _any_pg_running(area["base"])
 
 def _restore_args(area, source, target, preflight, manifest, dump, binding, binding_sha):
     return [
@@ -1484,9 +2256,116 @@ def _activation_crash_script(path, assets, step="target_restore_hold_cleared"):
     return path
 
 
-def _activation_fault_script(path, *, assets, source, target, step, boundary):
+def _chat_migration_report_crash_script(path):
     body = "\n".join(
         [
+            "import importlib.util, os, sys",
+            "from pathlib import Path",
+            f"path = {str(LOCAL_SCRIPT)!r}",
+            "spec = importlib.util.spec_from_file_location('local_mvp_chat_crash', path)",
+            "local = importlib.util.module_from_spec(spec)",
+            "spec.loader.exec_module(local)",
+            "write_private = local._write_private_bytes",
+            "def crash_before_report(path, raw, **kwargs):",
+            "    if Path(path).name == 'migration-chat-audit.json': os._exit(86)",
+            "    return write_private(path, raw, **kwargs)",
+            "local._write_private_bytes = crash_before_report",
+            "raise SystemExit(local.main(sys.argv[1:]))",
+        ]
+    )
+    path.write_text(body + "\n")
+    path.chmod(0o600)
+    return path
+
+
+def _migration_receipt_sync_crash_script(path, target):
+    body = "\n".join(
+        [
+            "import importlib.util, os, sys",
+            "from pathlib import Path",
+            f"target_root = Path({str(target)!r})",
+            f"path = {str(LOCAL_SCRIPT)!r}",
+            "spec = importlib.util.spec_from_file_location('local_mvp_receipt_sync_crash', path)",
+            "local = importlib.util.module_from_spec(spec)",
+            "spec.loader.exec_module(local)",
+            "original = local._sync_migration_config_digest",
+            "def crash_before_config_sync(root, *args, **kwargs):",
+            "    if Path(root) == target_root: os._exit(86)",
+            "    return original(root, *args, **kwargs)",
+            "local._sync_migration_config_digest = crash_before_config_sync",
+            "raise SystemExit(local.main(sys.argv[1:]))",
+        ]
+    )
+    path.write_text(body + "\n")
+    path.chmod(0o600)
+    return path
+
+
+def _downgrade_receipt_v3_to_v2(root, local):
+    from vka_core import migration_receipt
+    from vka_core.migration_receipt import read_receipt
+
+    receipt, _digest = read_receipt(root)
+    assert receipt["format"] == 3
+    legacy = dict(receipt, format=2)
+    legacy.pop("legacy_chat_migration_report_sha256")
+    migration_receipt.validate_receipt(legacy)
+    raw = migration_receipt.canonical_bytes(legacy)
+    digest = hashlib.sha256(raw).hexdigest()
+    local._write_private_bytes(Path(root) / "migration-state.json", raw)
+    config = local.read_json(Path(root) / "local.json")
+    config[local.MIGRATION_CONFIG_KEY] = digest
+    local._write_private_bytes(
+        Path(root) / "local.json", local._migration_canonical_bytes(config)
+    )
+    return read_receipt(root)
+
+
+def _downgrade_chat_to_002(root, local, receipt):
+    """Seed a private pre-003 target root for legacy activation compatibility."""
+    old_sql = (REPO / "packages/core/vka_core/chat_sql/002_chat_events.sql").read_text(
+        encoding="utf-8"
+    )
+    start = old_sql.index("CREATE FUNCTION vka_chat.capture_response_event()")
+    end = old_sql.index("\n\nCREATE TRIGGER chat_response_events", start)
+    old_function = old_sql[start:end].replace(
+        "CREATE FUNCTION vka_chat.capture_response_event()",
+        "CREATE OR REPLACE FUNCTION vka_chat.capture_response_event()",
+    )
+    with local._migration_root_database(
+        root,
+        local.read_json(Path(root) / "local.json"),
+        receipt["target_system_id"],
+        final_admission=None,
+    ) as (conn, initial_admission):
+        conn.execute("DROP TRIGGER chat_response_events_insert ON vka_chat.responses")
+        conn.execute("DROP TRIGGER chat_response_events_update ON vka_chat.responses")
+        conn.execute(old_function)
+        conn.execute(
+            "CREATE TRIGGER chat_response_events AFTER INSERT OR UPDATE OF state "
+            "ON vka_chat.responses FOR EACH ROW "
+            "EXECUTE FUNCTION vka_chat.capture_response_event()"
+        )
+        conn.execute(
+            "DELETE FROM vka_chat.migrations "
+            "WHERE version='003_chat_partial_answer_events.sql'"
+        )
+        conn.commit()
+        assert initial_admission is False
+
+
+def _activation_fault_script(
+    path,
+    *,
+    assets,
+    source,
+    target,
+    step,
+    boundary,
+    bypass_chat_proof=False,
+    bypass_chat_state_validation=False,
+):
+    lines = [
             "import hashlib, importlib.util, os, sys",
             "from contextlib import contextmanager",
             "from pathlib import Path",
@@ -1613,6 +2492,36 @@ def _activation_fault_script(path, *, assets, source, target, step, boundary):
             "        if Path(root) == target_root and config.get('restore_hold') is False: crash()",
             "        return result",
             "    local.update_config = update",
+    ]
+    if bypass_chat_proof:
+        lines.append(
+            "local._activation_chat_migration_report = lambda root, receipt, report: None"
+        )
+    if bypass_chat_state_validation:
+        lines.append(
+            "local._chat_migration_state = lambda conn, *, include_data_projection=True: {}"
+        )
+    lines.append("raise SystemExit(local.main(sys.argv[1:]))")
+    body = "\n".join(lines)
+    path.write_text(body + "\n")
+    path.chmod(0o600)
+    return path
+
+
+def _chat_migration_mark_crash_script(path):
+    body = "\n".join(
+        [
+            "import importlib.util, os, sys",
+            f"path = {str(LOCAL_SCRIPT)!r}",
+            "spec = importlib.util.spec_from_file_location('local_mvp_chat_mark_crash', path)",
+            "local = importlib.util.module_from_spec(spec)",
+            "spec.loader.exec_module(local)",
+            "original = local._mark_activation_step",
+            "def mark_then_crash(root, receipt, digest, step, **kwargs):",
+            "    result = original(root, receipt, digest, step, **kwargs)",
+            "    if step == 'target_restore_hold_cleared': os._exit(86)",
+            "    return result",
+            "local._mark_activation_step = mark_then_crash",
             "raise SystemExit(local.main(sys.argv[1:]))",
         ]
     )

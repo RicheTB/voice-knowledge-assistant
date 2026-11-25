@@ -31,6 +31,8 @@ CONFLICT_QUOTES = (
     "2026年11月6日，青岚资料室查阅资料须提前三天预约。",
     "2026年11月6日，青岚资料室查阅资料须提前七天预约。",
 )
+PARTIAL_QUESTION = "青岚资料室在哪里？它周日几点开放？"
+PARTIAL_QUOTE = "青岚资料室位于合成城市的书林路十八号。"
 
 
 async def discovery_preview(request: Request):
@@ -101,6 +103,30 @@ def index_one(workspace, stop):
 
 def answer(bundle):
     """A fixed opt-in conflict demo, otherwise an explicitly labelled excerpt."""
+    if bundle.get("question") == PARTIAL_QUESTION:
+        match = next(
+            (
+                row
+                for row in bundle.get("evidence", [])
+                if isinstance(row.get("text"), str)
+                and PARTIAL_QUOTE in row["text"]
+                and isinstance(row.get("chunk_id"), str)
+                and row["chunk_id"].strip()
+            ),
+            None,
+        )
+        if match is None:
+            return {
+                "status": "insufficient_evidence",
+                "answer": "现有资料不足以回答该问题。",
+                "citations": [],
+            }
+        return {
+            "status": "partially_answered",
+            "answer": PARTIAL_QUOTE,
+            "citations": [{"chunk_id": match["chunk_id"], "quote": PARTIAL_QUOTE}],
+            "unanswered_questions": ["它周日几点开放？"],
+        }
     if bundle.get("question") == CONFLICT_QUESTION:
         matches = [
             [

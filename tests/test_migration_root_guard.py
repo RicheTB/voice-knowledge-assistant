@@ -12,7 +12,8 @@ from pathlib import Path
 
 import pytest
 from vka_core import migration_receipt
-from vka_core.schema_upgrade import source_profile_sha256
+from vka_core.chat_store import ChatRepository
+from vka_core.schema_upgrade import load_source_profile, source_profile_sha256
 
 SPEC = importlib.util.spec_from_file_location(
     "local_mvp", Path(__file__).parents[1] / "scripts/local_mvp.py"
@@ -67,7 +68,12 @@ def _receipt(source: Path, target: Path) -> dict:
 
 
 def _activated_receipt(
-    target: Path, receipt: dict, *, finish_activation=True, stop_before_step_four=False
+    target: Path,
+    receipt: dict,
+    *,
+    finish_activation=True,
+    stop_before_step_four=False,
+    legacy_activation_report=False,
 ) -> str:
     digest = migration_receipt.write_receipt(target, receipt, create=True)
     source = Path(receipt["source_root"])
@@ -121,7 +127,7 @@ def _activated_receipt(
         "receipts": [],
     }
     report = {
-        "format": "vka-migration-activation-report-v1",
+        "format": "vka-migration-activation-report-v2",
         "status": "ready",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "verified_receipt_sha256": digest,
@@ -139,6 +145,7 @@ def _activated_receipt(
         "backup_manifest_sha256": receipt["backup_manifest_sha256"],
         "backup_dump_sha256": receipt["backup_dump_sha256"],
         "audit_report_sha256": current["audit_report_sha256"],
+        "chat_migration_report_sha256": "",
         "billing_projection_sha256": "1" * 64,
         "source_admission_marker_sha256": marker_sha256,
         "database_admission": {"source": "closed", "target": "closed"},
@@ -158,6 +165,80 @@ def _activated_receipt(
             "external_calls_or_supplier_switch": False,
         },
     }
+    manifest = ChatRepository.migration_manifest()
+    table_projection = {
+        name: {"rows": 0, "sha256": hashlib.sha256(b"").hexdigest()}
+        for name in local._CHAT_MIGRATION_TABLES
+    }
+    data_projection = {
+        "tables": table_projection,
+        "sha256": local._migration_json_sha256(table_projection),
+    }
+    migration_state = {
+        "manifest": manifest,
+        "ledger": manifest,
+        "function_source_sha256": hashlib.sha256(
+            local._chat_migration_function_source().encode("utf-8")
+        ).hexdigest(),
+        "trigger": {
+            "insert": {
+                "enabled": "O",
+                "events": 5,
+                "language": "plpgsql",
+                "return_type": "trigger",
+                "columns": [],
+                "definition": "CREATE TRIGGER chat_response_events_insert AFTER INSERT "
+                "ON vka_chat.responses FOR EACH ROW EXECUTE FUNCTION "
+                "vka_chat.capture_response_event()",
+            },
+            "update": {
+                "enabled": "O",
+                "events": 17,
+                "language": "plpgsql",
+                "return_type": "trigger",
+                "columns": ["state"],
+                "definition": "CREATE TRIGGER chat_response_events_update AFTER UPDATE OF "
+                "state ON vka_chat.responses FOR EACH ROW WHEN (old.state IS DISTINCT FROM "
+                "new.state) EXECUTE FUNCTION vka_chat.capture_response_event()",
+            },
+        },
+        "data_projection": data_projection,
+    }
+    chat_report = {
+        "format": "vka-chat-migration-audit-v1",
+        "status": "verified",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "verified_receipt_sha256": digest,
+        "source_root": current["source_root"],
+        "source_device": current["source_device"],
+        "source_inode": current["source_inode"],
+        "source_system_id": current["source_system_id"],
+        "source_config_sha256": current["source_config_sha256"],
+        "target_root": current["target_root"],
+        "target_device": current["target_device"],
+        "target_inode": current["target_inode"],
+        "target_system_id": current["target_system_id"],
+        "profile_sha256": current["profile_sha256"],
+        "sql006_audit_sha256": current["audit_report_sha256"],
+        "source_admission_marker_sha256": marker_sha256,
+        "baseline_ledger": load_source_profile()["migrations"]["vka_chat"],
+        "baseline_ledger_sha256": local._migration_json_sha256(
+            load_source_profile()["migrations"]["vka_chat"]
+        ),
+        "migration_state": migration_state,
+        "preservation": {
+            "before": data_projection,
+            "after": data_projection,
+            "status": "match",
+        },
+    }
+    chat_raw = local._migration_canonical_bytes(chat_report)
+    local._write_private_bytes(target / "migration-chat-audit.json", chat_raw, create=True)
+    if legacy_activation_report:
+        report["format"] = "vka-migration-activation-report-v1"
+        report.pop("chat_migration_report_sha256")
+    else:
+        report["chat_migration_report_sha256"] = hashlib.sha256(chat_raw).hexdigest()
     report_raw = local._migration_canonical_bytes(report)
     report_sha256 = hashlib.sha256(report_raw).hexdigest()
     local._write_private_bytes(
@@ -269,7 +350,15 @@ def _activated_receipt(
             "activated_phase_committed": True,
         },
     )
-    return migration_receipt.write_receipt(target, current, expected_sha256=digest)
+    digest = migration_receipt.write_receipt(target, current, expected_sha256=digest)
+    if legacy_activation_report:
+        current = dict(
+            current,
+            format=3,
+            legacy_chat_migration_report_sha256=hashlib.sha256(chat_raw).hexdigest(),
+        )
+        digest = migration_receipt.write_receipt(target, current, expected_sha256=digest)
+    return digest
 
 
 @pytest.fixture
@@ -389,6 +478,25 @@ def test_activated_source_admission_marker_must_remain_closed(roots):
 
     with pytest.raises(local.LocalError, match="migration_admission_recovery_required"):
         local.config(target)
+
+
+def test_activated_root_accepts_bound_legacy_activation_report(roots):
+    source, target = roots
+    local.write_new(
+        source / "local.json", _root_config(source, "7412345678901234567", restore_hold=True)
+    )
+    digest = _activated_receipt(
+        target, _receipt(source, target), legacy_activation_report=True
+    )
+    local.write_new(
+        target / "local.json",
+        {
+            **_root_config(target, "8412345678901234567", restore_hold=False),
+            local.MIGRATION_CONFIG_KEY: digest,
+        },
+    )
+
+    assert local.config(target)[local.MIGRATION_CONFIG_KEY] == digest
 
 
 @pytest.mark.parametrize("report_state", ["missing", "tampered"])

@@ -229,6 +229,58 @@ def test_legacy_v1_receipt_remains_readable_and_can_upgrade_for_activation(roots
     migration_receipt.validate_receipt(pending)
     migration_receipt._validate_transition(verified, pending)
 
+    legacy_pending = dict(
+        pending,
+        format=3,
+        legacy_chat_migration_report_sha256="2" * 64,
+    )
+    migration_receipt.validate_receipt(legacy_pending)
+    migration_receipt._validate_transition(pending, legacy_pending)
+    changed_phase = dict(legacy_pending, phase="activated")
+    with pytest.raises(
+        migration_receipt.MigrationReceiptError,
+        match="migration_receipt_transition_invalid",
+    ):
+        migration_receipt._validate_transition(pending, changed_phase)
+    changed_identity = dict(legacy_pending, source_config_sha256="3" * 64)
+    with pytest.raises(
+        migration_receipt.MigrationReceiptError,
+        match="migration_receipt_transition_invalid",
+    ):
+        migration_receipt._validate_transition(pending, changed_identity)
+
+    first_step = migration_receipt._ACTIVATION_STEPS[0]
+    first_intent = {
+        "format": 1,
+        "step": first_step,
+        "prepared_at": datetime.now(timezone.utc).isoformat(),
+        "source_root": legacy_pending["source_root"],
+        "source_device": legacy_pending["source_device"],
+        "source_inode": legacy_pending["source_inode"],
+        "source_system_id": legacy_pending["source_system_id"],
+        "target_root": legacy_pending["target_root"],
+        "target_device": legacy_pending["target_device"],
+        "target_inode": legacy_pending["target_inode"],
+        "target_system_id": legacy_pending["target_system_id"],
+        "report_sha256": legacy_pending["activation_report_sha256"],
+        "precondition_sha256": "3" * 64,
+        "postcondition_sha256": "4" * 64,
+    }
+    intent_receipt = dict(
+        legacy_pending,
+        activation_intents={
+            **legacy_pending["activation_intents"],
+            first_step: first_intent,
+        },
+    )
+    migration_receipt._validate_transition(legacy_pending, intent_receipt)
+    completed_receipt = dict(
+        intent_receipt,
+        activation_steps={**intent_receipt["activation_steps"], first_step: True},
+    )
+    migration_receipt._validate_transition(intent_receipt, completed_receipt)
+    assert migration_receipt.validate_receipt(completed_receipt) == completed_receipt
+
     step = migration_receipt._ACTIVATION_STEPS[0]
     intent = {
         "format": 1,

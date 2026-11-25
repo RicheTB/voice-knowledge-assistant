@@ -9,6 +9,7 @@ import { chooseTopic, connect, response, topicA, topicB } from './test-utils';
 
 type Result = NonNullable<ChatResponse['result']>;
 const result = (overrides: Partial<Result> = {}): ChatResponse => ({ ...answer, result: { ...answer.result!, ...overrides } });
+const partialCitation = { source_id: 'source-1', chunk_id: 'a'.repeat(64), version_sha256: 'b'.repeat(64), quote: '合成原文', start: 0, end: 4 };
 // Exact backend INSUFFICIENT_ANSWERS; legacy fixtures deliberately keep their old text.
 const refusalAnswers = {
   no_candidates: '本次检索没有返回可用资料片段。请补充资料，或明确问题中的对象和时间范围后重试。',
@@ -29,8 +30,45 @@ const conflict = () => {
     { source_id: 'source-1', chunk_id: 'a'.repeat(64), version_sha256: 'c'.repeat(64), quote: '😀上午预约', start: 10, end: 15 },
     { source_id: 'source-2', chunk_id: 'b'.repeat(64), version_sha256: 'd'.repeat(64), quote: '下午预约', start: 20, end: 24 },
   ];
-  return result({ status: 'conflicting_evidence', citations, answer: `两份资料的说法可能不一致。请核对日期和适用范围。\n\n来源 ${citations[0].source_id}：${citations[0].quote}\n\n来源 ${citations[1].source_id}：${citations[1].quote}`, snapshot: { generation_id: '12345678-1234-1234-1234-123456789abc', index_revision: 0, data_revision: 1 }, evidence_assessment: { outcome: 'possible_conflict', provided_count: 2 }, model_id: 'synthetic-model', usage: { input_tokens: 123, output_tokens: 45 } });
+  return result({ status: 'conflicting_evidence', citations, answer: `两份资料的说法可能不一致。请核对日期和适用范围。\n\n来源 ${citations[0].source_id}：${citations[0].quote}\n\n来源 ${citations[1].source_id}：${citations[1].quote}`, snapshot: { generation_id: '12345678-1234-1234-9234-123456789abc', index_revision: 0, data_revision: 1 }, evidence_assessment: { outcome: 'possible_conflict', provided_count: 2 }, model_id: 'synthetic-model', usage: { input_tokens: 123, output_tokens: 45 } });
 };
+
+test('DEV046 strictly validates every non-null response snapshot', () => {
+  const validSnapshot = answer.result!.snapshot!;
+  const question = '资料室在哪里？周日开放吗？';
+  const responseWithSnapshot = (snapshot: unknown, partial = false) => ({
+    ...answer,
+    question: partial ? question : answer.question,
+    result: {
+      ...answer.result!,
+      status: partial ? 'partially_answered' : 'answered',
+      snapshot,
+      ...(partial ? { citations: [partialCitation] } : {}),
+      ...(partial ? {
+        unanswered_questions: ['周日开放吗？'],
+        evidence_assessment: { outcome: 'citations_validated', provided_count: 1 },
+      } : {}),
+    },
+  });
+  const invalidSnapshots = [
+    { ...validSnapshot, generation_id: 'not-a-uuid' },
+    { ...validSnapshot, generation_id: '12345678-1234-4234-1234-123456789012\n' },
+    { ...validSnapshot, index_revision: -1 },
+    { ...validSnapshot, data_revision: -1 },
+    { ...validSnapshot, extra: true },
+  ];
+  const apiValidGenerationId = 'ABCDEFAB-CDEF-0ABC-0ABC-ABCDEFABCDEF';
+
+  expect(isChatResponse(responseWithSnapshot(validSnapshot))).toBe(true);
+  expect(isChatResponse(responseWithSnapshot(validSnapshot, true))).toBe(true);
+  expect(isChatResponse(responseWithSnapshot({ ...validSnapshot, generation_id: apiValidGenerationId }))).toBe(true);
+  expect(isChatResponse(responseWithSnapshot({ ...validSnapshot, generation_id: apiValidGenerationId }, true))).toBe(true);
+  for (const snapshot of invalidSnapshots) {
+    expect(isChatResponse(responseWithSnapshot(snapshot))).toBe(false);
+    expect(isChatResponse(responseWithSnapshot(snapshot, true))).toBe(false);
+  }
+  expect(isChatResponse(responseWithSnapshot(null, true))).toBe(false);
+});
 
 test('DEV039 strictly decodes two distinct traceable citations and canonical text', () => {
   const valid = conflict().result!;
@@ -219,6 +257,138 @@ describe('evidence explanation and explicit guidance', () => {
     expect(screen.getByText('引用与原文一致，不代表答案已被证据充分支持；请对照原文核对。')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '前往当前主题“资料与检索”' })).toBe(null);
     expect(screen.getByText('引用 1 · 合成资料')).toBeTruthy();
+  });
+
+  test('partial answer displays its supported claim and exact unanswered question', () => {
+    const value = {
+      ...result({
+        status: 'partially_answered',
+        citations: [partialCitation],
+        answer: '青岚资料室位于书林路。',
+        unanswered_questions: ['周日开放吗？'],
+        evidence_assessment: { outcome: 'citations_validated', provided_count: 1 },
+      }),
+      question: '资料室在哪里？周日开放吗？',
+    };
+    const onOpenMaterials = vi.fn();
+
+    expect(isChatResponse(value)).toBe(true);
+    render(<ChatResult response={value} onOpenMaterials={onOpenMaterials} />);
+    expect(screen.getByRole('heading', { name: '部分问题已回答' })).toBeTruthy();
+    expect(screen.getByText('青岚资料室位于书林路。')).toBeTruthy();
+    expect(screen.getByRole('note', { name: '本次未能回答' }).textContent).toContain('周日开放吗？');
+    expect(screen.getByText(/模型将下方内容标记为部分回答/)).toBeTruthy();
+    expect(screen.getByText('证据分类：引用位置已核验')).toBeTruthy();
+    expect(onOpenMaterials).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['empty', '', false],
+    ['Unicode whitespace only', ' \t\n\u00a0\u3000', false],
+    ['4000 supplementary code points', '😀'.repeat(4000), true],
+    ['4001 supplementary code points', '😀'.repeat(4001), false],
+    ['tabs, line feeds and decomposed text', '\te\u0301\n', true],
+    ['embedded carriage return', 'a\rb', false],
+    ['embedded NUL', 'a\0b', false],
+    ['format character', 'a\u200db', false],
+    ['isolated surrogate', 'a\ud800b', false],
+    ['private-use character', 'a\ue000b', false],
+    ['unassigned code point', 'a\u0378b', false],
+  ] as const)('partial answer body: %s', (_label, body, valid) => {
+    const value = result({
+      status: 'partially_answered',
+      citations: [partialCitation],
+      answer: body,
+      unanswered_questions: ['周日开放吗？'],
+      evidence_assessment: { outcome: 'citations_validated', provided_count: 1 },
+    });
+    expect(isChatResponse({ ...value, question: '资料室在哪里？周日开放吗？' })).toBe(valid);
+  });
+
+  test('answered responses retain their historical answer body contract', () => {
+    expect(isChatResponse(result({ status: 'answered', answer: ' ' }))).toBe(true);
+  });
+
+  test('partial response decoder rejects absent, duplicate, or off-question gaps', () => {
+    const value = {
+      ...result({
+        status: 'partially_answered',
+        citations: [partialCitation],
+        unanswered_questions: ['周日开放吗？'],
+        evidence_assessment: { outcome: 'citations_validated', provided_count: 1 },
+      }),
+      question: '资料室在哪里？周日开放吗？',
+    };
+    expect(isChatResponse(value)).toBe(true);
+    for (const unanswered_questions of [undefined, [], ['周日开放吗？', '周日开放吗？'], ['周六开放吗？']]) {
+      expect(isChatResponse({ ...value, result: { ...value.result!, unanswered_questions } })).toBe(false);
+    }
+    for (const evidence_assessment of [undefined, null]) {
+      expect(isChatResponse({ ...value, result: { ...value.result!, evidence_assessment } })).toBe(false);
+    }
+    expect(isChatResponse({ ...value, result: { ...value.result!, status: 'answered' } })).toBe(false);
+  });
+
+  test('partial citations match the strict API shape and Unicode span rules', () => {
+    const value = {
+      ...result({
+        status: 'partially_answered',
+        citations: [partialCitation],
+        unanswered_questions: ['周日开放吗？'],
+        evidence_assessment: { outcome: 'citations_validated', provided_count: 1 },
+      }),
+      question: '资料室在哪里？周日开放吗？',
+    };
+    expect(isChatResponse(value)).toBe(true);
+
+    const invalidCitations = [
+      [],
+      [{ ...partialCitation, chunk_id: 'chunk-1' }],
+      [{ ...partialCitation, chunk_id: `${'a'.repeat(64)}\n` }],
+      [{ ...partialCitation, source_id: 'bad id' }],
+      [{ ...partialCitation, source_id: 'source-1\n' }],
+      [{ ...partialCitation, version_sha256: 'A'.repeat(64) }],
+      [{ ...partialCitation, version_sha256: `${'b'.repeat(64)}\n` }],
+      [{ ...partialCitation, quote: '  ', start: 0, end: 2 }],
+      [{ ...partialCitation, quote: 'x', start: 0, end: 1 }],
+      [{ ...partialCitation, quote: 'e\u0301x', start: 0, end: 3 }],
+      [{ ...partialCitation, quote: 'a\u0000b', start: 0, end: 3 }],
+      [{ ...partialCitation, quote: 'a\u200Db', start: 0, end: 3 }],
+      [{ ...partialCitation, quote: `a${'b'.repeat(1200)}`, start: 0, end: 1201 }],
+      [{ ...partialCitation, start: -1 }],
+      [{ ...partialCitation, end: 250001 }],
+      [{ ...partialCitation, end: 3 }],
+      [{ ...partialCitation, start: 0.5, end: 4.5 }],
+      [{ ...partialCitation, extra: true }],
+      Array.from({ length: 9 }, () => partialCitation),
+    ];
+    for (const citations of invalidCitations) {
+      expect(isChatResponse({ ...value, result: { ...value.result!, citations } })).toBe(false);
+    }
+
+    const supplementaryQuote = { ...partialCitation, quote: '😀ab', start: 20, end: 23 };
+    expect(isChatResponse({ ...value, result: { ...value.result!, citations: [supplementaryQuote] } })).toBe(true);
+    expect(isChatResponse({ ...value, result: { ...value.result!, citations: [{ ...supplementaryQuote, end: 24 }] } })).toBe(false);
+
+    const legacyCitation = { ...partialCitation, chunk_id: 'chunk-1', source_id: '合成资料', version_sha256: 'A'.repeat(64), quote: '\u0000', start: -1, end: 1, extra: true };
+    expect(isChatResponse(result({ citations: [legacyCitation] }))).toBe(true);
+    expect(isChatResponse({ ...value, result: { ...value.result!, citations: [legacyCitation] } })).toBe(false);
+  });
+
+  test('partial response gap length counts Unicode code points like Python', () => {
+    const question = `${'🔒'.repeat(80)}？`;
+    const value = {
+      ...result({
+        status: 'partially_answered',
+        citations: [partialCitation],
+        unanswered_questions: [question],
+        evidence_assessment: { outcome: 'citations_validated', provided_count: 1 },
+      }),
+      question,
+    };
+    expect(question.length).toBe(161);
+    expect(Array.from(question).length).toBe(81);
+    expect(isChatResponse(value)).toBe(true);
   });
 });
 

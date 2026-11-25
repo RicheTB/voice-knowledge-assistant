@@ -30,6 +30,48 @@ INSUFFICIENT_ANSWERS = {
 
 
 CONFLICT_NOTICE = "两份资料的说法可能不一致。请核对日期和适用范围。"
+PARTIAL_NOTICE = "本次未能回答："
+PARTIAL_ANSWER_MAX_LENGTH = 4000
+
+
+def _valid_answer_text(value, max_length):
+    return (
+        isinstance(value, str)
+        and len(value) <= max_length
+        and bool(value.strip())
+        and not any(
+            unicodedata.category(char).startswith("C") and char not in "\n\t" for char in value
+        )
+    )
+
+
+def _valid_unanswered_questions(value):
+    return (
+        type(value) is list
+        and 1 <= len(value) <= 5
+        and all(
+            isinstance(item, str)
+            and 2 <= len(item) <= 160
+            and item == item.strip()
+            and item == unicodedata.normalize("NFC", item)
+            and not any(unicodedata.category(c).startswith("C") for c in item)
+            for item in value
+        )
+        and len(set(value)) == len(value)
+    )
+
+
+def display_answer_text(result):
+    """Return the complete user-facing text, including canonical partial-answer gaps."""
+    answer = result["answer"]
+    if result.get("status") != "partially_answered":
+        return answer
+    unanswered = result.get("unanswered_questions")
+    if not _valid_unanswered_questions(unanswered):
+        raise AnswerError("invalid_model_answer")
+    return answer + "\n\n" + PARTIAL_NOTICE + "\n" + "\n".join(
+        f"- {question}" for question in unanswered
+    )
 
 
 def conflict_answer(citations):
@@ -84,12 +126,13 @@ def assess_evidence(result, provided_count, *, evidence=()):
     """
     if type(provided_count) is not int or not 0 <= provided_count <= 5:
         raise AnswerError("invalid_evidence")
-    if result["status"] == "answered":
+    if result["status"] in ("answered", "partially_answered"):
         if location_claims_supported(result["answer"], evidence, result["citations"]):
             outcome = "citations_validated"
         else:
             outcome = "location_unverified"
             result = {**result, "status": "insufficient_evidence", "citations": []}
+            result.pop("unanswered_questions", None)
     elif result["status"] == "conflicting_evidence":
         outcome = "possible_conflict"
     else:
@@ -128,11 +171,87 @@ def _valid_conflict_metadata(result):
     )
 
 
-def validate_evidence_assessment(result):
+def _valid_answer_snapshot(snapshot):
+    return (
+        isinstance(snapshot, dict)
+        and set(snapshot) == {"generation_id", "index_revision", "data_revision"}
+        and isinstance(snapshot["generation_id"], str)
+        and re.fullmatch(
+            r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}",
+            snapshot["generation_id"],
+        )
+        is not None
+        and all(
+            type(snapshot[key]) is int and 0 <= snapshot[key] <= 2**63 - 1
+            for key in ("index_revision", "data_revision")
+        )
+    )
+
+
+def _valid_partial_citations(citations):
+    if not isinstance(citations, list) or not 1 <= len(citations) <= 8:
+        return False
+    required = {
+        "chunk_id",
+        "source_id",
+        "version_sha256",
+        "quote",
+        "start",
+        "end",
+    }
+    for citation in citations:
+        if not isinstance(citation, dict) or set(citation) != required:
+            return False
+        quote, start, end = citation["quote"], citation["start"], citation["end"]
+        if (
+            not isinstance(citation["chunk_id"], str)
+            or re.fullmatch(r"[a-f0-9]{64}", citation["chunk_id"]) is None
+            or not isinstance(citation["source_id"], str)
+            or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", citation["source_id"])
+            is None
+            or not isinstance(citation["version_sha256"], str)
+            or re.fullmatch(r"[a-f0-9]{64}", citation["version_sha256"]) is None
+            or not isinstance(quote, str)
+            or not 2 <= len(quote) <= 1200
+            or not quote.strip()
+            or quote != unicodedata.normalize("NFC", quote)
+            or any(
+                unicodedata.category(char) in {"Cs", "Cf", "Cc"} and char not in "\t\n"
+                for char in quote
+            )
+            or type(start) is not int
+            or type(end) is not int
+            or not 0 <= start < end <= 250000
+            or end - start != len(quote)
+        ):
+            return False
+    return True
+
+
+def validate_evidence_assessment(result, *, question=None):
     """Validate optional saved metadata without inventing a classification for legacy data."""
     assessment = result.get("evidence_assessment")
+    status = result.get("status")
+    unanswered = result.get("unanswered_questions")
+    if status == "partially_answered":
+        if (
+            not _valid_answer_text(result.get("answer"), PARTIAL_ANSWER_MAX_LENGTH)
+            or not _valid_unanswered_questions(unanswered)
+            or not _valid_partial_citations(result.get("citations"))
+            or not _valid_answer_snapshot(result.get("snapshot"))
+            or (
+                question is not None
+                and (
+                    not isinstance(question, str)
+                    or any(item not in question for item in unanswered)
+                )
+            )
+        ):
+            raise AnswerError("invalid_model_answer")
+    elif unanswered not in (None, []):
+        raise AnswerError("invalid_model_answer")
     if assessment is None:
-        if result.get("status") == "conflicting_evidence":
+        if status in ("conflicting_evidence", "partially_answered"):
             raise AnswerError("invalid_model_answer")
         return
     if not isinstance(assessment, dict) or set(assessment) != {"outcome", "provided_count"}:
@@ -144,7 +263,7 @@ def validate_evidence_assessment(result):
     if not isinstance(citations, list):
         raise AnswerError("invalid_model_answer")
     if outcome == "citations_validated":
-        if result.get("status") != "answered" or count == 0 or not citations:
+        if status not in ("answered", "partially_answered") or count == 0 or not citations:
             raise AnswerError("invalid_model_answer")
         ids = [c.get("chunk_id") for c in citations if isinstance(c, dict)]
         if len(ids) != len(citations) or any(not isinstance(i, str) for i in ids):
@@ -354,19 +473,34 @@ def validate_answer(raw, bundle):
             object_pairs_hook=_unique,
             parse_constant=lambda _: (_ for _ in ()).throw(ValueError()),
         )
-        if not isinstance(result, dict) or set(result) != {"status", "answer", "citations"}:
+        if not isinstance(result, dict):
             raise ValueError
-        if result["status"] not in ("answered", "insufficient_evidence", "conflicting_evidence"):
+        status = result.get("status")
+        expected = {"status", "answer", "citations"}
+        if status == "partially_answered":
+            expected.add("unanswered_questions")
+        if set(result) != expected or status not in (
+            "answered",
+            "partially_answered",
+            "insufficient_evidence",
+            "conflicting_evidence",
+        ):
             raise ValueError
+        unanswered = None
+        if status == "partially_answered":
+            unanswered = result["unanswered_questions"]
+            if not _valid_unanswered_questions(unanswered) or any(
+                item not in bundle.payload["question"] for item in unanswered
+            ):
+                raise ValueError
         answer = result["answer"]
-        if not isinstance(answer, str) or not answer.strip() or len(answer) > 6000:
-            raise ValueError
-        if any(unicodedata.category(c).startswith("C") and c not in "\n\t" for c in answer):
+        max_answer_length = PARTIAL_ANSWER_MAX_LENGTH if status == "partially_answered" else 6000
+        if not _valid_answer_text(answer, max_answer_length):
             raise ValueError
         citations = result["citations"]
         if not isinstance(citations, list) or len(citations) > 8:
             raise ValueError
-        if (result["status"] != "insufficient_evidence") != bool(citations):
+        if (status != "insufficient_evidence") != bool(citations):
             raise ValueError
         by_id = {r["chunk_id"]: r for r in bundle.evidence}
         normalized = []
@@ -394,11 +528,10 @@ def validate_answer(raw, bundle):
                     "end": evidence["start"] + offset + len(quote),
                 }
             )
-        answer = (
-            conflict_answer(normalized)
-            if result["status"] == "conflicting_evidence"
-            else answer.strip()
-        )
-        return {"status": result["status"], "answer": answer, "citations": normalized}
+        answer = conflict_answer(normalized) if status == "conflicting_evidence" else answer.strip()
+        validated = {"status": status, "answer": answer, "citations": normalized}
+        if unanswered is not None:
+            validated["unanswered_questions"] = unanswered
+        return validated
     except (KeyError, TypeError, ValueError, UnicodeError, RecursionError):
         raise AnswerError("invalid_model_answer") from None

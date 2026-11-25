@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, field_validator, model_serializer, model_validator
 from vka_core.chat_contracts import AnswerError, validate_evidence_assessment
 from vka_core.chat_store import _key, _text, _uuid
 
@@ -87,9 +87,12 @@ class EvidenceAssessment(_StrictModel):
 
 
 class Answer(_StrictModel):
-    status: Literal["answered", "insufficient_evidence", "conflicting_evidence"]
+    status: Literal[
+        "answered", "partially_answered", "insufficient_evidence", "conflicting_evidence"
+    ]
     answer: str
     citations: list[Citation] = Field(max_length=10)
+    unanswered_questions: list[str] | None = Field(default=None, max_length=5)
     snapshot: ResolveSnapshot | None
     context_revision: int = Field(ge=0)
     context_limited: bool
@@ -101,11 +104,23 @@ class Answer(_StrictModel):
     def assessment_matches_answer(self):
         if (self.status != "insufficient_evidence") != bool(self.citations):
             raise ValueError("invalid_answer")
+        if self.status == "partially_answered":
+            if not self.unanswered_questions:
+                raise ValueError("invalid_answer")
+        elif self.unanswered_questions not in (None, []):
+            raise ValueError("invalid_answer")
         try:
             validate_evidence_assessment(self.model_dump())
         except AnswerError:
             raise ValueError("invalid_answer") from None
         return self
+
+    @model_serializer(mode="wrap")
+    def keep_legacy_wire_shape(self, handler):
+        data = handler(self)
+        if self.status != "partially_answered":
+            data.pop("unanswered_questions", None)
+        return data
 
 
 class Response(_StrictModel):
@@ -118,6 +133,13 @@ class Response(_StrictModel):
     error_code: str | None
     created_at: str
     updated_at: str
+
+    @model_validator(mode="after")
+    def unanswered_questions_belong_to_question(self):
+        if self.result is not None and self.result.status == "partially_answered":
+            if any(item not in self.question for item in self.result.unanswered_questions or []):
+                raise ValueError("invalid_answer")
+        return self
 
 
 class PlanStep(_StrictModel):
