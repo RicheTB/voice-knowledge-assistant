@@ -1,5 +1,14 @@
 # 版本记录
 
+## DEV048 — 主题创建模式与渐进网页授权（最终限定复核通过；Draft PR #42）
+
+- 新主题可选仅本机或 progressive。旧 `{topic_id,name}` 请求继续默认本机；渐进模式需明确同意、1–20个规范化唯一精确主机与1–86400秒TTL，主题/名称/新策略在同一事务提交。
+- progressive 仅保存范围，不抓取、不搜索、不入队；用户之后仍需提交指定HTTPS URL。若来源API关闭，请求在repository写入前被拒绝；同ID同名重放不会更新、恢复或扩大已有授权。没有schema迁移。
+- Web创建表单校验host、TTL、主题ID绑定同意；修改范围/期限/主题ID后都要重新确认。未知提交只有ID与NFC规范化名称都匹配才自动打开；名称冲突保留草稿。打开主题时直接显示服务端保存的有效授权；旧单标签host授权可读/撤销，编码host拒绝，授权读失败会在折叠面板外显示。
+- 最终返修兼容可由Python IDNA2003往返的历史A-label（含`xn--lsa.example`），同时继续拒绝无效标签；刷新版本用`Map`隔离`constructor`等合法主题ID；补采面板在策略读取恰逢TTL到期时安排即时重绘。3个前端文件定向回归175 passed，TypeScript/生产构建和diff检查通过；Linnaeus限定复核P0–P3=0。
+- 前序阶段Codex主工作树API 32 passed，Laplace隔离PG17.11选定5项通过（实现者回执）；topic-onboarding 8 passed、source/session等选择性测试与后端Ruff/build证据见DEV048任务票，属于各自阶段，不与本轮175项相加。Aristotle第一轮完整集成复核报告的3个P2/2个P3均已返修；Linnaeus最终限定复核本轮三个新增边界缺陷P0–P3=0。
+- 仅合成数据；无真实模型/网页/供应商调用或费用。R-008首轮概览、集中研究、M3整体及M1–M9用户验收仍开放；PR #42保持Draft。
+
 ## DEV047 — 部分回答缺答项的手动补采交接（实现与定向验证完成，Draft PR #42）
 
 - `supplement-plan` 只读端点现在也能将当前已校验的1–5条缺答子问题逐字投影为 `missing_evidence` 步骤。Web在预览/选择时再次读取，并绑定响应状态、原问题、回答、缺答列表、引用、快照、上下文版本和 `context_limited`；异常变化转为 `invalid_response` 并清除旧回答。原冲突核对流程保持两步兼容。

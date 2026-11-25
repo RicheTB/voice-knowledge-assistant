@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Api, aborted, errorMessage } from './api';
 import type { Source, Topic } from './contracts';
 import { topicPath } from './contracts';
@@ -15,14 +15,16 @@ import type { ChatRecovery } from './chat-contracts';
 import { PrivacyPanel } from './PrivacyPanel';
 import { privacySession } from './privacy-contracts';
 import { ResearchPanel } from './ResearchPanel';
+import { envelope, isPolicy, sourceError } from './source-contracts';
+import type { CollectionPolicy } from './source-contracts';
 
 type Props = {
-  api: Api; topic: Topic; recoveryKey: string; rememberKey: (key: string) => void; onFactsChanged: () => void;
+  api: Api; topic: Topic; recoveryKey: string; rememberKey: (key: string) => void; onFactsChanged: () => void; onRefreshPolicy?: () => void; policyRefreshVersion?: number;
 };
 export function Workspace(props: Props) {
   return <ConnectedWorkspace key={`${privacySession(props.api).id}:${props.topic.topic_id}`} {...props} />;
 }
-function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChanged }: Props) {
+function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChanged, onRefreshPolicy, policyRefreshVersion = 0 }: Props) {
   const requests = useRequests(api);
   const [sources, setSources] = useState<Source[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -36,6 +38,7 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
   const [supplementQuestion, setSupplementQuestion] = useState('');
   const [supplementGap, setSupplementGap] = useState<'conflicting_evidence' | 'missing_evidence' | undefined>();
   const [chatRecovery, setChatRecovery] = useState<ChatRecovery>({});
+  const [policySnapshot, setPolicySnapshot] = useState<{ version: number; policy: CollectionPolicy | null } | null>(null);
   function clearContent() {
     requests.cancel(); setSources([]); setSourceLoading(true); setSourceError(''); setHasMore(false);
     setChatRecovery({}); setSupplementQuestion(''); setSupplementGap(undefined); setSearchVersion(value => value + 1);
@@ -72,19 +75,73 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
   useEffect(() => { if (recoveryKey) setAdvancedImport(true); }, [recoveryKey]);
   return <section className="workspace-content" aria-label={privacyLocked ? '隐私清除回执工作区' : `${topic.name}工作区`}><div className="workspace-heading"><div><p className="eyebrow">TOPIC WORKSPACE</p><h1>{privacyLocked ? '隐私清除回执' : topic.name}</h1><p className="muted mono">{topic.topic_id}</p></div><span className="pill">采集资料 → 本机索引 → 原文证据</span></div>
     <nav className="view-tabs" aria-label="主题工作视图">{[['materials', '资料与检索'], ['supplement', '问题补采'], ['research', '自动补采'], ['chat', '会话与聊天'], ['memory', '记忆管理'], ['settings', '模型与授权'], ['privacy', '主题隐私清除']].map(([id, label]) => <button key={id} disabled={privacyLocked && id !== 'privacy'} aria-pressed={view === id} onClick={() => openView(id)}>{label}</button>)}</nav>
+    <ReplayedPolicyStatus api={api} topicId={topic.topic_id} refreshVersion={policyRefreshVersion} enabled={!privacyLocked && view !== 'materials' && view !== 'supplement'} onSnapshot={setPolicySnapshot} />
     {view === 'privacy' && <PrivacyPanel api={api} topicId={topic.topic_id} onStart={() => { clearContent(); setPrivacyLocked(true); }} onPurged={() => { setPrivacyLocked(true); onFactsChanged(); }} />}
     {view === 'chat' && <ChatPanel onIndexed={sourcesChanged} api={api} topicId={topic.topic_id} recovery={chatRecovery} forgetConversation={forgetConversation} remember={(id, key, pending) => setChatRecovery(previous => ({ ...previous, [id]: { key, pending } }))} onOpenResearch={() => setView('research')} onOpenMaterials={() => setView('materials')} onOpenSupplement={(question, gap) => { setSupplementQuestion(question); setSupplementGap(gap); setView('supplement'); }} />}
-    {view === 'research' && <ResearchPanel onIndexed={sourcesChanged} api={api} topicId={topic.topic_id} />}
-    {view === 'supplement' && <SourcePanel api={api} topicId={topic.topic_id} initialKind="supplement" initialQuestion={supplementQuestion} initialGapKind={supplementGap} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} />}
+    {view === 'research' && <ResearchPanel onIndexed={sourcesChanged} api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} refreshedSourcePolicyVersion={policySnapshot?.version ?? null} refreshedSourcePolicy={policySnapshot?.policy ?? null} onRefreshSourcePolicy={onRefreshPolicy} />}
+    {view === 'supplement' && <SourcePanel api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} initialKind="supplement" initialQuestion={supplementQuestion} initialGapKind={supplementGap} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} />}
     {view === 'memory' && <MemoryPanel api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}
     {view === 'settings' && <ChatSettings api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}
     {view === 'materials' && <><div className="workflow-note"><strong>先整理，再检索。</strong><span>采集指定资料，等待索引完成后检索候选；在使用证据前重新核验。</span></div>
     <div className="workbench-jumps"><a href="#workspace-upload">添加资料</a><a href="#workspace-search">跳到检索</a></div>
-    <div className="workbench"><div className="materials-column"><div className="upload-slot" id="workspace-upload" tabIndex={-1}><SourcePanel api={api} topicId={topic.topic_id} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} /></div><details className="advanced-import" open={advancedImport} onToggle={event => setAdvancedImport(event.currentTarget.open)}><summary>高级操作：完整 TXT 快照导入</summary><section className="panel" aria-labelledby="import-title"><div className="section-heading"><div><p className="eyebrow">01 / MATERIALS</p><h2 id="import-title">高级完整快照 · TXT</h2></div><button className="button-quiet" disabled={sourceLoading} onClick={refreshIndexedSources}>刷新来源</button></div>
+    <div className="workbench"><div className="materials-column"><div className="upload-slot" id="workspace-upload" tabIndex={-1}><SourcePanel api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} /></div><details className="advanced-import" open={advancedImport} onToggle={event => setAdvancedImport(event.currentTarget.open)}><summary>高级操作：完整 TXT 快照导入</summary><section className="panel" aria-labelledby="import-title"><div className="section-heading"><div><p className="eyebrow">01 / MATERIALS</p><h2 id="import-title">高级完整快照 · TXT</h2></div><button className="button-quiet" disabled={sourceLoading} onClick={refreshIndexedSources}>刷新来源</button></div>
       {sourceLoading && <Notice>正在读取当前来源…</Notice>}{sourceError && <Notice error>{sourceError}</Notice>}
       <ImportPanel api={api} topicId={topic.topic_id} sources={sources} sourcesReady={!sourceLoading && !sourceError} hasMore={hasMore} recoveryKey={recoveryKey} rememberKey={rememberKey} onJob={() => { setJobsVersion(value => value + 1); void loadSources(); }} />
     </section></details><MaterialRemoval api={api} topicId={topic.topic_id} sources={sources} sourcesReady={!sourceLoading && !sourceError} hasMore={hasMore} onStart={() => setSearchVersion(value => value + 1)} onChanged={sourcesChanged} /><Jobs api={api} topicId={topic.topic_id} refreshVersion={jobsVersion} onSuccess={refreshIndexedSources} /></div>
     <div className="search-slot" id="workspace-search" tabIndex={-1}><SearchPanel key={searchVersion} api={api} topicId={topic.topic_id} /></div>
     </div></>}
   </section>;
+}
+
+function ReplayedPolicyStatus({ api, topicId, refreshVersion, enabled, onSnapshot }: { api: Api; topicId: string; refreshVersion: number; enabled: boolean; onSnapshot: (snapshot: { version: number; policy: CollectionPolicy | null }) => void }) {
+  const requests = useRequests(api);
+  const [policy, setPolicy] = useState<CollectionPolicy | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const loadedVersion = useRef<number | null>(null);
+  const generation = useRef(0);
+  const [, tick] = useState(0);
+  const networkLive = !!policy && policy.mode === 'progressive' && policy.network_authorized && !!policy.expires_at && Date.parse(policy.expires_at) > Date.now();
+  useEffect(() => {
+    if (!enabled) {
+      generation.current++;
+      requests.cancel();
+      loadedVersion.current = null;
+      setPolicy(null); setError(''); setLoading(false);
+      onSnapshot({ version: refreshVersion, policy: null });
+      return;
+    }
+    if (refreshVersion === 0 || loadedVersion.current === refreshVersion) return;
+    requests.cancel();
+    const requestGeneration = ++generation.current;
+    setPolicy(null); setError(''); setLoading(true);
+    onSnapshot({ version: refreshVersion, policy: null });
+    let active = true;
+    void requests.get<unknown>(`${topicPath(topicId)}/collection-policy`)
+      .then(value => {
+        if (!active || requestGeneration !== generation.current) return;
+        const current = envelope(value, 'policy', isPolicy);
+        loadedVersion.current = refreshVersion;
+        setPolicy(current);
+        onSnapshot({ version: refreshVersion, policy: current });
+      })
+      .catch(cause => {
+        if (!active || requestGeneration !== generation.current || aborted(cause)) return;
+        setError(sourceError(cause));
+        onSnapshot({ version: refreshVersion, policy: null });
+      })
+      .finally(() => { if (active && requestGeneration === generation.current) setLoading(false); });
+    return () => { active = false; requests.cancel(); };
+  }, [enabled, refreshVersion, requests, topicId, onSnapshot]);
+  useEffect(() => {
+    if (!networkLive || !policy?.expires_at) return;
+    const remaining = Date.parse(policy.expires_at) - Date.now();
+    const timeout = setTimeout(() => tick(value => value + 1), Math.min(2_147_483_647, Math.max(1, remaining + 1)));
+    return () => clearTimeout(timeout);
+  }, [policy, networkLive]);
+  if (!enabled || refreshVersion === 0) return null;
+  if (loading) return <div role="status" className="notice" aria-label="当前采集授权">正在重新核对当前主题的采集授权…</div>;
+  if (error) return <div role="alert" className="notice notice-error">{error}</div>;
+  if (!policy) return null;
+  return <div role="status" className="notice" aria-label="当前采集授权"><p>{policy.mode === 'local_only' ? '当前仅使用本机资料' : networkLive ? '当前渐进式网页授权有效' : '网页授权已到期或已撤销'} · 授权版本 {policy.revision}</p><p>精确主机：{policy.allowed_hosts.join('、') || '无'}</p><p>到期：{policy.expires_at || '无网页授权'}；每次最多 5 个来源 / 20 次请求（含重定向）/ 10 分钟。</p></div>;
 }

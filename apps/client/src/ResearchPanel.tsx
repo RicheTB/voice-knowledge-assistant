@@ -69,17 +69,27 @@ function useIndexedNotice(onIndexed?: () => void) {
   };
 }
 
-export function ResearchPanel({ api, topicId, onIndexed }: { api: Api; topicId: string; onIndexed?: () => void }) {
-  return <ConnectedResearchPanel key={`${researchSession(api, topicId).id}:${topicId}`} api={api} topicId={topicId} onIndexed={onIndexed} />;
+type ResearchPanelProps = {
+  api: Api; topicId: string; onIndexed?: () => void; policyRefreshVersion?: number;
+  refreshedSourcePolicyVersion?: number | null; refreshedSourcePolicy?: CollectionPolicy | null;
+  onRefreshSourcePolicy?: () => void;
+};
+export function ResearchPanel({ api, topicId, onIndexed, policyRefreshVersion = 0, refreshedSourcePolicyVersion = null, refreshedSourcePolicy = null, onRefreshSourcePolicy }: ResearchPanelProps) {
+  return <ConnectedResearchPanel key={`${researchSession(api, topicId).id}:${topicId}`} api={api} topicId={topicId} onIndexed={onIndexed} policyRefreshVersion={policyRefreshVersion} refreshedSourcePolicyVersion={refreshedSourcePolicyVersion} refreshedSourcePolicy={refreshedSourcePolicy} onRefreshSourcePolicy={onRefreshSourcePolicy} />;
 }
-function ConnectedResearchPanel({ api, topicId, onIndexed }: { api: Api; topicId: string; onIndexed?: () => void }) {
+function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion, refreshedSourcePolicyVersion, refreshedSourcePolicy, onRefreshSourcePolicy }: Required<Omit<ResearchPanelProps, 'onIndexed' | 'onRefreshSourcePolicy'>> & Pick<ResearchPanelProps, 'onIndexed' | 'onRefreshSourcePolicy'>) {
   const indexed = useIndexedNotice(onIndexed);
   const policyReads = useRequests(api);
   const runReads = useRequests(api);
   const { cancel, busy: cancelling, store } = useRunCancel(api, topicId);
   const saveController = useRef<AbortController | null>(null);
   const [policy, setPolicy] = useState<ResearchPolicy | null>(null);
-  const [network, setNetwork] = useState<CollectionPolicy | null>(null);
+  const [loadedNetwork, setLoadedNetwork] = useState<CollectionPolicy | null>(null);
+  const policyRefreshVersionRef = useRef(policyRefreshVersion);
+  policyRefreshVersionRef.current = policyRefreshVersion;
+  const network = policyRefreshVersion === 0 ? loadedNetwork
+    : refreshedSourcePolicyVersion === policyRefreshVersion ? refreshedSourcePolicy
+      : onRefreshSourcePolicy ? null : loadedNetwork;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
@@ -92,6 +102,7 @@ function ConnectedResearchPanel({ api, topicId, onIndexed }: { api: Api; topicId
   const [seconds, setSeconds] = useState('120');
   const [ttl, setTtl] = useState('3600');
   const [expiryTick, tick] = useState(0);
+  const handledExpiredAt = useRef('');
   const [runs, setRuns] = useState<ResearchRun[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [runsBusy, setRunsBusy] = useState(false);
@@ -102,15 +113,18 @@ function ConnectedResearchPanel({ api, topicId, onIndexed }: { api: Api; topicId
     setMaxRuns(String(value.max_runs || 1)); setPerRun(String(value.per_run_request_limit || 3));
     setTotal(String(value.total_request_limit || 6)); setSeconds(String(value.run_seconds || 120));
   }
-  async function loadPolicy() {
+  async function loadPolicy(readSource = true) {
     if (saving) return;
-    policyReads.cancel(); const version = policyReads.revision; setLoading(true); setNotice(''); setPolicy(null); setNetwork(null);
+    policyReads.cancel(); const requestVersion = policyReads.revision; const sourceVersion = policyRefreshVersionRef.current;
+    setLoading(true); setNotice(''); setPolicy(null);
+    if (readSource) setLoadedNetwork(null);
     try {
       const [raw, source] = await Promise.all([
-        policyReads.get<unknown>(`${path}/research-policy`), policyReads.get<unknown>(`${path}/collection-policy`),
+        policyReads.get<unknown>(`${path}/research-policy`),
+        readSource ? policyReads.get<unknown>(`${path}/collection-policy`) : Promise.resolve(undefined),
       ]);
       const value = researchPolicy(raw);
-      const authorization = envelope(source, 'policy', isPolicy);
+      const authorization = source === undefined ? null : envelope(source, 'policy', isPolicy);
       if (store.policyAttempt) {
         if (value.revision < store.policyAttempt.expected_revision) throw new ApiError(502, 'invalid_response');
         if (value.revision > store.policyAttempt.expected_revision) {
@@ -118,9 +132,18 @@ function ConnectedResearchPanel({ api, topicId, onIndexed }: { api: Api; topicId
           setNotice('已只读核对更新后的授权版本。请核对当前策略；不会重发上次保存。');
         } else setNotice('保存结果仍未知：当前读取未显示版本推进。继续锁定写入，只能 GET 核对，不重发 PUT。');
       }
-      fill(value); setNetwork(authorization);
-    } catch (cause) { if (!aborted(cause)) setNotice(unavailable(cause)); }
-    finally { if (version === policyReads.revision) setLoading(false); }
+      fill(value);
+      if (authorization && sourceVersion === policyRefreshVersionRef.current) setLoadedNetwork(authorization);
+    } catch (cause) {
+      if (!aborted(cause)) setNotice(unavailable(cause));
+    }
+    finally { if (requestVersion === policyReads.revision) setLoading(false); }
+  }
+  function refreshPolicy() {
+    if (onRefreshSourcePolicy) {
+      onRefreshSourcePolicy();
+      void loadPolicy(false);
+    } else void loadPolicy(true);
   }
   async function loadRuns() {
     runReads.cancel(); const version = runReads.revision; setRunsBusy(true); setRunsError(''); setRuns([]); setHasMore(false);
@@ -143,13 +166,28 @@ function ConnectedResearchPanel({ api, topicId, onIndexed }: { api: Api; topicId
     } finally { setRunsBusy(false); }
   }
   useEffect(() => {
-    void loadPolicy(); void loadRuns();
+    void loadPolicy(policyRefreshVersion === 0); void loadRuns();
     return () => { saveController.current?.abort(); };
   }, []);
   useEffect(() => {
-    const dates = [network?.expires_at, policy?.expires_at].filter((date): date is string => !!date).map(Date.parse).filter(date => date > Date.now());
-    if (!dates.length) return;
-    const timeout = setTimeout(() => tick(value => value + 1), Math.min(2_147_483_647, Math.max(1, Math.min(...dates) - Date.now() + 1)));
+    const dates = [network?.expires_at, policy?.expires_at].filter((date): date is string => !!date).map(Date.parse).filter(Number.isFinite);
+    if (!dates.length) { handledExpiredAt.current = ''; return; }
+    const now = Date.now();
+    const expired = dates.filter(date => date <= now).sort((a, b) => a - b);
+    const expiredKey = expired.join(',');
+    if (expired.length && handledExpiredAt.current !== expiredKey) {
+      handledExpiredAt.current = expiredKey;
+      const timeout = setTimeout(() => tick(value => value + 1), 1);
+      return () => clearTimeout(timeout);
+    }
+    const future = dates.filter(date => date > now);
+    if (!future.length) return;
+    const deadline = Math.min(...future);
+    const timeout = setTimeout(() => {
+      const crossed = dates.filter(date => date <= Date.now()).sort((a, b) => a - b);
+      if (crossed.length) handledExpiredAt.current = crossed.join(',');
+      tick(value => value + 1);
+    }, Math.min(2_147_483_647, Math.max(1, deadline - now + 1)));
     return () => clearTimeout(timeout);
   }, [network, policy, expiryTick]);
   const parsed = parseSupplementUrls(urls);
@@ -181,7 +219,7 @@ function ConnectedResearchPanel({ api, topicId, onIndexed }: { api: Api; topicId
       setNotice(`${unavailable(cause)} ${store.policyAttempt ? '保存结果未知，写入已锁定。请只读核对原主题策略，不重发 PUT。' : '保存未获接受。请刷新策略核对版本，再明确保存；不会自动重发。'}`);
     } finally { if (!controller.signal.aborted) setSaving(false); }
   }
-  return <section className="panel research-panel" aria-label="自动补采设置"><div className="section-heading"><div><p className="eyebrow">BOUNDED RESEARCH</p><h2>自动补采</h2></div><button disabled={loading || saving} onClick={() => void loadPolicy()}>只读刷新补采策略</button></div>
+  return <section className="panel research-panel" aria-label="自动补采设置"><div className="section-heading"><div><p className="eyebrow">BOUNDED RESEARCH</p><h2>自动补采</h2></div><button disabled={loading || saving} onClick={refreshPolicy}>只读刷新补采策略</button></div>
     <p>先授权精确网址。已保存回答确实没有候选证据时，服务端最多安排一轮采集与本机索引；本页只读取决定，不会触发补采。</p>
     <p className="field-help">不搜索开放网络，不外发问题、历史或记忆；每轮固定 1 轮、0 次模型调用。模型主动拒答或已有候选不会自动触发。索引完成后，请自行再次提问。</p>
     {loading && <Notice>正在核对当前补采与来源授权…</Notice>}

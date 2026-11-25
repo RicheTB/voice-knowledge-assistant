@@ -3,13 +3,13 @@ import type { FormEvent } from 'react';
 import { Api, ApiError, Requests, aborted } from './api';
 import { identifier, topicPath } from './contracts';
 import type { Job } from './contracts';
-import { cancelledResponse, canonicalHost, collectionTerminal, envelope, fileMedia, gapKinds, isCollectionJob, isPolicy, isProvenance, parseSupplementUrls, parseTargets, sourceError, specifiedUrl, trimSupplementQuestion, uploadLimit, validSupplementQuestion } from './source-contracts';
+import { cancelledResponse, collectionTerminal, envelope, fileMedia, gapKinds, isCollectionJob, isPolicy, isProvenance, parseAllowedHosts, parseSupplementUrls, parseTargets, sourceError, specifiedUrl, trimSupplementQuestion, uploadLimit, validSupplementQuestion } from './source-contracts';
 import type { CollectionJob, CollectionPolicy, Provenance, Supplement } from './source-contracts';
 import { Notice } from './ui';
 import { prepareSourceUpload, UploadReadError } from './upload-file';
 import { appendTrialTarget, TrialDiscovery } from './TrialDiscovery';
 
-type Props = { api: Api; topicId: string; onFactsChanged: () => void; initialKind?: 'supplement'; initialQuestion?: string; initialGapKind?: Supplement['gap_kind']; onOpenChat?: () => void };
+type Props = { api: Api; topicId: string; onFactsChanged: () => void; policyRefreshVersion?: number; initialKind?: 'supplement'; initialQuestion?: string; initialGapKind?: Supplement['gap_kind']; onOpenChat?: () => void };
 export function SourcePanel(props: Props) {
   return <SourceSession key={props.topicId} {...props} />;
 }
@@ -25,7 +25,7 @@ function useSourceRequests(api: Api) {
   useEffect(() => () => requests.cancel(), [requests]);
   return requests;
 }
-function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuestion, initialGapKind, onOpenChat }: Props) {
+function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0, initialKind, initialQuestion, initialGapKind, onOpenChat }: Props) {
   const policyRequests = useSourceRequests(api);
   const actions = useSourceRequests(api);
   const polls = useSourceRequests(api);
@@ -36,6 +36,9 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
   const [policyBusy, setPolicyBusy] = useState(false);
   const [policyLocked, setPolicyLocked] = useState(false);
   const policyInFlight = useRef(false);
+  const policyReadInFlight = useRef(false);
+  const policyReadGeneration = useRef(0);
+  const policyRefreshPending = useRef(false);
   const [mode, setMode] = useState<'local_only' | 'progressive'>('local_only');
   const [hosts, setHosts] = useState('');
   const [ttl, setTtl] = useState('');
@@ -79,29 +82,40 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
     else api.collectionKeys.delete(topicId);
   }
   async function loadPolicy() {
-    if (policyInFlight.current) return;
+    if (policyInFlight.current && !policyReadInFlight.current) { policyRefreshPending.current = true; return; }
+    if (policyReadInFlight.current) policyRequests.cancel();
+    const generation = ++policyReadGeneration.current;
     policyInFlight.current = true; setPolicyBusy(true); setPolicyError(''); setPolicy(null); setUnconfigured(false);
+    policyReadInFlight.current = true;
     try {
       const value = envelope(await policyRequests.get<unknown>(`${path}/collection-policy`), 'policy', isPolicy);
+      if (generation !== policyReadGeneration.current) return;
       setPolicy(value); setPolicyLocked(false);
     } catch (cause) {
-      if (aborted(cause)) return;
+      if (aborted(cause) || generation !== policyReadGeneration.current) return;
       if (cause instanceof ApiError && cause.status === 404) setUnconfigured(true);
       else setPolicyError(sourceError(cause));
+    } finally {
+      if (generation === policyReadGeneration.current) {
+        policyInFlight.current = false; policyReadInFlight.current = false; setPolicyBusy(false);
+      }
     }
-    policyInFlight.current = false; setPolicyBusy(false);
   }
-  useEffect(() => { void loadPolicy(); }, [policyRequests]);
+  useEffect(() => {
+    void loadPolicy();
+    return () => {
+      if (policyReadInFlight.current) { policyReadGeneration.current++; policyRequests.cancel(); }
+    };
+  }, [policyRequests, policyRefreshVersion]);
   useEffect(() => {
     if (!policy?.expires_at) return;
     const remaining = Date.parse(policy.expires_at) - Date.now();
-    if (remaining <= 0) return;
-    const timer = setTimeout(() => tick(value => value + 1), remaining + 1);
+    const timer = setTimeout(() => tick(value => value + 1), Math.max(1, remaining + 1));
     return () => clearTimeout(timer);
   }, [policy]);
 
-  const hostLines = hosts.trim() ? hosts.trim().split(/\r?\n/).map(line => canonicalHost(line.trim())) : [];
-  const validHosts = hostLines.length >= 1 && hostLines.length <= 20 && hostLines.every(host => host !== null) && new Set(hostLines).size === hostLines.length;
+  const hostLines = parseAllowedHosts(hosts);
+  const validHosts = hostLines !== null;
   const validTtl = /^[1-9]\d{0,4}$/.test(ttl) && Number(ttl) <= 86400;
   const canSavePolicy = !!policy && !policyBusy && !policyLocked && (mode === 'local_only' || (validHosts && validTtl && consent));
   async function savePolicy(event: FormEvent) {
@@ -112,7 +126,7 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
     setPolicy(null);
     try {
       const value = envelope(await policyRequests.get<unknown>(`${path}/collection-policy`, {
-        mode, allowed_hosts: mode === 'local_only' ? [] : hostLines,
+        mode, allowed_hosts: mode === 'local_only' ? [] : hostLines ?? [],
         ttl_seconds: mode === 'local_only' ? 0 : Number(ttl),
       }), 'policy', isPolicy);
       setPolicy(value); setConsent(false);
@@ -121,6 +135,10 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
       setPolicyLocked(true); setPolicyError(`${sourceError(cause)} 授权结果尚未确认，请先读取当前授权；不会自动重复提交。`);
     }
     policyInFlight.current = false; setPolicyBusy(false);
+    if (policyRefreshPending.current) {
+      policyRefreshPending.current = false;
+      void loadPolicy();
+    }
   }
 
   function accept(value: CollectionJob, key: string, expectedId?: string) {
@@ -290,10 +308,10 @@ function SourceSession({ api, topicId, onFactsChanged, initialKind, initialQuest
     <Notice>整个主题索引仍限 64 KiB / 64 块，合并已有资料后可能被拒绝；不会截断后报成功。搜索服务未配置，不自动搜索、授权或切换供应商。</Notice>
     {unconfigured && <Notice>采集路由未启用，当前未配置。不会自动写入或授权；原 TXT 完整快照入口仍可使用。</Notice>}
     {!policy && !unconfigured && !policyBusy && <p className="field-help">采集授权尚未确认，请展开下方授权设置，读取当前状态后再提交。</p>}
+    {policyBusy && <Notice>正在核对当前主题的已保存采集授权…</Notice>}{policyError && <Notice error>{policyError}</Notice>}
+    {policy && <div role="status" className="notice" aria-label="当前采集授权"><p>{policy.mode === 'local_only' ? '当前仅使用本机资料' : networkLive ? '当前渐进式网页授权有效' : '网页授权已到期或已撤销'} · 授权版本 {policy.revision}</p><p>精确主机：{policy.allowed_hosts.join('、') || '无'}</p><p>到期：{policy.expires_at || '无网页授权'}；每次最多 5 个来源 / 20 次请求（含重定向）/ 10 分钟。</p></div>}
     <details className="source-policy"><summary>网页采集授权（默认仅本地）</summary>
       <button type="button" disabled={policyBusy} onClick={() => void loadPolicy()}>读取当前采集授权</button>
-      {policyBusy && <Notice>正在核对采集授权…</Notice>}{policyError && <Notice error>{policyError}</Notice>}
-      {policy && <div className="notice"><p>{networkLive ? '当前允许指定主机的网页采集' : '当前仅本地或网页授权已到期'} · 授权版本 {policy.revision}</p><p>精确主机：{policy.allowed_hosts.join('、') || '无'}</p><p>到期：{policy.expires_at || '无网页授权'}；每次最多 5 个来源 / 20 次请求（含重定向）/ 10 分钟。</p></div>}
       <form onSubmit={savePolicy}><fieldset disabled={!policy || policyBusy || policyLocked}><legend>明确设置采集范围</legend>
         <label htmlFor="collection-mode">采集模式</label><select id="collection-mode" value={mode} onChange={event => { setMode(event.target.value === 'progressive' ? 'progressive' : 'local_only'); setConsent(false); }}><option value="local_only">仅本地文件</option><option value="progressive">允许指定 HTTPS 主机</option></select>
         {mode === 'progressive' && <><label htmlFor="collection-hosts">精确主机（每行一个，1–20 个）</label><textarea id="collection-hosts" value={hosts} maxLength={6000} onChange={event => { setHosts(event.target.value); setConsent(false); }} placeholder="docs.example.org" /><p className="field-help">不含协议、路径、端口或通配符；子域和重定向到的主机也须逐个明确授权，不会自动添加。</p>

@@ -49,13 +49,127 @@ const states = ['queued', 'running', 'succeeded', 'failed', 'cancelled'];
 const list = <T,>(value: unknown, check: (v: unknown) => v is T, min: number, max: number): value is T[] => Array.isArray(value) && value.length >= min && value.length <= max && value.every(check);
 
 /** Canonical exact host only, never a URL, wildcard, port or IP literal. */
-export function canonicalHost(value: string): string | null {
-  if (!value || value !== value.trim() || /[\s/:?#@\\*\x00-\x1f\x7f]/.test(value)) return null;
+function normalizeHost(value: string, requireDomainDot: boolean): string | null {
+  if (!value || value !== value.trim() || /[\s/:?#@\\*%\x00-\x1f\x7f]/.test(value)) return null;
   try {
     const host = new URL(`https://${value}`).hostname;
-    if (host.length > 253 || !host.includes('.') || host.endsWith('.') || host.endsWith('.localhost') || /^\d+$/.test(host.split('.').pop()!) || !host.split('.').every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return null;
+    if (host.length > 253 || (requireDomainDot && !host.includes('.')) || host === 'localhost' || host.endsWith('.') || host.endsWith('.localhost') || /^\d+$/.test(host.split('.').pop()!) || !host.split('.').every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return null;
     return host;
   } catch { return null; }
+}
+export function canonicalHost(value: string): string | null { return normalizeHost(value, true); }
+// Read older API-created policies with a single-label host so users can inspect and revoke them.
+function decodePunycode(value: string): string | null {
+  const output: number[] = [];
+  const delimiter = value.lastIndexOf('-');
+  let index = 0;
+  if (delimiter >= 0) {
+    for (const char of value.slice(0, delimiter)) {
+      if (char.codePointAt(0)! >= 0x80) return null;
+      output.push(char.codePointAt(0)!);
+    }
+    index = delimiter + 1;
+  }
+  let n = 128; let insertion = 0; let bias = 72;
+  const digit = (code: number) => code >= 97 && code <= 122 ? code - 97 : code >= 48 && code <= 57 ? code - 22 : -1;
+  while (index < value.length) {
+    const oldInsertion = insertion; let weight = 1;
+    for (let k = 36; ; k += 36) {
+      if (index >= value.length) return null;
+      const decodedDigit = digit(value.charCodeAt(index++));
+      if (decodedDigit < 0 || decodedDigit > Math.floor((Number.MAX_SAFE_INTEGER - insertion) / weight)) return null;
+      insertion += decodedDigit * weight;
+      const threshold = k <= bias ? 1 : k >= bias + 26 ? 26 : k - bias;
+      if (decodedDigit < threshold) break;
+      const factor = 36 - threshold;
+      if (weight > Math.floor(Number.MAX_SAFE_INTEGER / factor)) return null;
+      weight *= factor;
+    }
+    const points = output.length + 1;
+    let delta = Math.floor((insertion - oldInsertion) / (oldInsertion === 0 ? 700 : 2));
+    delta += Math.floor(delta / points);
+    let k = 0;
+    while (delta > 455) { delta = Math.floor(delta / 35); k += 36; }
+    bias = k + Math.floor(36 * delta / (delta + 38));
+    n += Math.floor(insertion / points);
+    insertion %= points;
+    if (n > 0x10ffff || n >= 0xd800 && n <= 0xdfff) return null;
+    output.splice(insertion, 0, n);
+    insertion++;
+  }
+  try { return String.fromCodePoint(...output); } catch { return null; }
+}
+function encodePunycode(value: string): string | null {
+  const input = Array.from(value, char => char.codePointAt(0)!);
+  const output = input.filter(point => point < 0x80).map(point => String.fromCodePoint(point));
+  const basic = output.length;
+  let handled = basic;
+  if (basic && handled < input.length) output.push('-');
+  let n = 128; let delta = 0; let bias = 72;
+  const digit = (value: number) => String.fromCharCode(value < 26 ? value + 97 : value - 26 + 48);
+  const adapt = (initial: number, points: number, first: boolean) => {
+    let value = Math.floor(initial / (first ? 700 : 2));
+    value += Math.floor(value / points);
+    let k = 0;
+    while (value > 455) { value = Math.floor(value / 35); k += 36; }
+    return k + Math.floor(36 * value / (value + 38));
+  };
+  while (handled < input.length) {
+    const next = Math.min(...input.filter(point => point >= n));
+    const step = next - n;
+    if (!Number.isFinite(next) || step > Math.floor((Number.MAX_SAFE_INTEGER - delta) / (handled + 1))) return null;
+    delta += step * (handled + 1); n = next;
+    for (const point of input) {
+      if (point < n) {
+        if (delta === Number.MAX_SAFE_INTEGER) return null;
+        delta++;
+      }
+      if (point !== n) continue;
+      let quotient = delta;
+      for (let k = 36; ; k += 36) {
+        const threshold = k <= bias ? 1 : k >= bias + 26 ? 26 : k - bias;
+        if (quotient < threshold) break;
+        const radix = 36 - threshold;
+        output.push(digit(threshold + (quotient - threshold) % radix));
+        quotient = Math.floor((quotient - threshold) / radix);
+      }
+      output.push(digit(quotient));
+      bias = adapt(delta, handled + 1, handled === basic);
+      delta = 0; handled++;
+    }
+    if (delta === Number.MAX_SAFE_INTEGER || n === 0x10ffff) return null;
+    delta++; n++;
+  }
+  return output.join('');
+}
+const canonicalPolicyHost = (value: string) => {
+  // Stored policies are already canonical ASCII DNS names. Avoid WHATWG URL
+  // parsing here: it treats numeric-looking labels such as 0xface as IPv4.
+  if (!value || value !== value.toLowerCase() || value.length > 253 || value.endsWith('.') ||
+      value === 'localhost' || value.endsWith('.localhost') || /[\s/:?#@\\*%\x00-\x1f\x7f-\x9f]/.test(value)) return null;
+  const labels = value.split('.');
+  if (!labels.every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) || /^\d+$/.test(labels.at(-1)!)) return null;
+  for (const label of labels) {
+    if (!label.startsWith('xn--')) continue;
+    try {
+      const decoded = decodePunycode(label.slice(4));
+      if (!decoded) return null;
+      // Match Python's built-in IDNA2003 round trip used by the API. In
+      // particular, it maps sharp-s/final-sigma and removes nameprep B.1 chars.
+      const idna2003 = decoded.replace(/[\u00ad\u034f\u1806\u180b-\u180d\u200b-\u200d\u2060\ufe00-\ufe0f\ufeff\u{e0100}-\u{e01ef}]/gu, '')
+        .normalize('NFKC').toLowerCase().replace(/ß/g, 'ss').replace(/ς/g, 'σ');
+      if (!idna2003 || idna2003.includes('.') || /[\p{Cc}\p{Cf}\p{Cn}\p{Co}\p{Cs}\p{Zl}\p{Zp}]/u.test(idna2003)) return null;
+      const codePoints = Array.from(idna2003, char => char.codePointAt(0)!);
+      const roundTrip = codePoints.every(point => point < 0x80) ? idna2003 : `xn--${encodePunycode(idna2003) ?? ''}`;
+      if (roundTrip !== label || roundTrip.length > 63) return null;
+    } catch { return null; }
+  }
+  return value;
+};
+export function parseAllowedHosts(value: string): string[] | null {
+  const lines = value.trim() ? value.trim().split(/\r?\n/).map(line => canonicalHost(line.trim())) : [];
+  if (lines.length < 1 || lines.length > 20 || !lines.every((host): host is string => host !== null) || new Set(lines).size !== lines.length) return null;
+  return lines;
 }
 export function specifiedUrl(value: string): string | null {
   if (value.length > 2048 || !/^https:\/\//i.test(value) || /[\s\\\x00-\x1f\x7f-\x9f]/.test(value) || /[:@]/.test(value.slice(8).split(/[/?#]/)[0])) return null;
@@ -109,7 +223,7 @@ export function fileMedia(file: File): MediaType | null {
 export function isPolicy(value: unknown): value is CollectionPolicy {
   if (!object(value) || !exact(value, ['mode', 'allowed_hosts', 'revision', 'expires_at', 'network_authorized', 'max_sources', 'max_requests', 'run_seconds', 'search_provider'])) return false;
   if (!integer(value.revision, 1) || typeof value.network_authorized !== 'boolean' || value.max_sources !== 5 || value.max_requests !== 20 || value.run_seconds !== 600 || value.search_provider !== 'not_configured') return false;
-  if (!list(value.allowed_hosts, (v): v is string => typeof v === 'string' && canonicalHost(v) === v, 0, 20) || new Set(value.allowed_hosts).size !== value.allowed_hosts.length) return false;
+  if (!list(value.allowed_hosts, (v): v is string => typeof v === 'string' && canonicalPolicyHost(v) === v, 0, 20) || new Set(value.allowed_hosts).size !== value.allowed_hosts.length) return false;
   if (value.mode === 'local_only') return value.allowed_hosts.length === 0 && value.expires_at === null && value.network_authorized === false;
   return value.mode === 'progressive' && value.allowed_hosts.length >= 1 && date(value.expires_at);
 }

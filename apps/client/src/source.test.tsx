@@ -72,6 +72,18 @@ test('default is local only; policy route 404 stays unconfigured and performs no
   expect(document.body.textContent).not.toMatch(/bytea|IPC|base64/);
 });
 
+test('policy read failure stays outside the collapsed settings panel', async () => {
+  const deferredPolicy = deferred<Response>();
+  const fetcher = installFetch(path => path.endsWith('/collection-policy') ? deferredPolicy.promise : undefined);
+  render(<SourcePanel api={new Api('synthetic', vi.fn())} topicId="topic-a" onFactsChanged={vi.fn()} />);
+  const loading = await screen.findByText(/正在核对当前主题的已保存采集授权/);
+  expect(loading.closest('details')).toBeNull();
+  await act(async () => deferredPolicy.resolve(response({ error: { code: 'storage_unavailable' } }, 503)));
+  const error = await screen.findByText(/存储或本机检索暂不可用/);
+  expect(error.closest('details')).toBeNull();
+  expect(fetcher.mock.calls.every(([, init]) => init.method !== 'POST')).toBe(true);
+});
+
 test.each([['f.txt', 'text/plain'], ['f.md', 'text/markdown'], ['f.html', 'text/html'], ['f.pdf', 'application/pdf']])('file %s reaches fetch as a prepared Blob with exact bytes and media %s', async (name, media) => {
   const { fetcher, changed } = await mount((path, init) => path.includes('/source-uploads/') && init.method === 'POST' ? response({ job: queued }, 202) : undefined);
   const file = uploadFile(name); fireEvent.click(button('提交采集资料'));
@@ -112,7 +124,7 @@ test('URL authorization requires explicit hosts, duration and unchecked consent;
   fireEvent.change(screen.getByLabelText(/授权有效秒数/), { target: { value: '600' } });
   expect(button('保存明确的网页采集授权').disabled).toBe(true);
   fireEvent.click(checkbox); fireEvent.click(button('保存明确的网页采集授权'));
-  await screen.findByText(/当前允许指定主机的网页采集/);
+  await screen.findByText(/当前渐进式网页授权有效/);
   const policyPost = fetcher.mock.calls.find(([path, init]) => String(path).endsWith('/collection-policy') && init.method === 'POST')!;
   expect(JSON.parse(String(policyPost[1].body))).toEqual({ mode: 'progressive', allowed_hosts: ['docs.example.org', 'cdn.example.org'], ttl_seconds: 600 });
   fireEvent.click(button('指定 HTTPS 网址'));
@@ -143,6 +155,74 @@ test('local policy save sends [] and zero; expired authorization and unauthorize
   await screen.findByText('精确主机：无');
   const post = fetcher.mock.calls.find(([, init]) => init.method === 'POST')!;
   expect(JSON.parse(String(post[1].body))).toEqual({ mode: 'local_only', allowed_hosts: [], ttl_seconds: 0 });
+});
+
+test.each(['docs', '0xface', 'docs.0xface', 'xn--lsa.example'])('reads a legacy host %s and keeps its revoke control available', async host => {
+  const legacy: CollectionPolicy = { ...progressive(), allowed_hosts: [host] };
+  const { fetcher } = await mount((path, init) => path.endsWith('/collection-policy') && init.method === 'POST'
+    ? response({ policy: { ...local, revision: 3 } })
+    : undefined, legacy);
+  expect(await screen.findByText(new RegExp(`精确主机：${host}`))).toBeTruthy();
+  fireEvent.click(screen.getByText('网页采集授权（默认仅本地）'));
+  fireEvent.click(button('保存仅本地（撤销网页授权）'));
+  await screen.findByText('精确主机：无');
+  const policyPost = fetcher.mock.calls.find(([path, init]) => String(path).endsWith('/collection-policy') && init.method === 'POST')!;
+  expect(JSON.parse(String(policyPost[1].body))).toEqual({ mode: 'local_only', allowed_hosts: [], ttl_seconds: 0 });
+});
+
+test('same-topic policy refresh ignores a superseded read that completes late', async () => {
+  const oldRead = deferred<Response>();
+  let reads = 0;
+  const fetcher = installFetch(path => {
+    if (!path.endsWith('/collection-policy')) return undefined;
+    reads++;
+    return reads === 1 ? oldRead.promise : response({ policy: { ...local, revision: 3 } });
+  });
+  const api = new Api('synthetic-source-token', vi.fn());
+  const props = { api, topicId: 'topic-a', onFactsChanged: vi.fn() };
+  const view = render(<SourcePanel {...props} policyRefreshVersion={0} />);
+  view.rerender(<SourcePanel {...props} policyRefreshVersion={1} />);
+  await screen.findByText('精确主机：无');
+  expect(reads).toBe(2);
+  await act(async () => oldRead.resolve(response({ policy: progressive() })));
+  expect(screen.getByRole('status', { name: '当前采集授权' }).textContent).toContain('授权版本 3');
+  expect(screen.getByRole('status', { name: '当前采集授权' }).textContent).not.toContain('docs.example.org');
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
+test('policy refresh during an explicit write waits and then performs one read without replaying the write', async () => {
+  const pendingWrite = deferred<Response>();
+  let latest: CollectionPolicy = local;
+  let reads = 0;
+  const fetcher = installFetch((path, init) => {
+    if (!path.endsWith('/collection-policy')) return undefined;
+    if (init.method === 'POST') return pendingWrite.promise;
+    reads++;
+    return response({ policy: latest });
+  });
+  const api = new Api('synthetic-source-token', vi.fn());
+  const props = { api, topicId: 'topic-a', onFactsChanged: vi.fn() };
+  const view = render(<SourcePanel {...props} policyRefreshVersion={0} />);
+  await screen.findByText('精确主机：无');
+  fireEvent.click(screen.getByText('网页采集授权（默认仅本地）'));
+  fireEvent.change(screen.getByLabelText('采集模式'), { target: { value: 'progressive' } });
+  fireEvent.change(screen.getByLabelText(/精确主机（每行/), { target: { value: 'docs.example.org' } });
+  fireEvent.change(screen.getByLabelText(/授权有效秒数/), { target: { value: '600' } });
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(button('保存明确的网页采集授权'));
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+
+  view.rerender(<SourcePanel {...props} policyRefreshVersion={1} />);
+  await act(async () => {});
+  expect(reads).toBe(1);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+
+  latest = { ...progressive(), revision: 4 };
+  await act(async () => pendingWrite.resolve(response({ policy: { ...progressive(), revision: 3 } })));
+  await screen.findByText(/授权版本 4/);
+  expect(reads).toBe(2);
+  expect(screen.getByRole('status', { name: '当前采集授权' }).textContent).toContain('授权版本 4');
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
 });
 
 test('switching topics aborts a pending upload, retains its original key, ignores late success, and GET404 cannot unlock it', async () => {
@@ -324,7 +404,10 @@ test('unmount aborts poll and suppresses late completion, and logout clears coll
 
 test('strict runtime contracts reject malformed policies, indexes, phases, provenance and envelopes', () => {
   expect(isPolicy(local)).toBe(true); expect(isPolicy(progressive())).toBe(true);
-  for (const value of [{ ...local, revision: '1' }, { ...local, max_sources: 6 }, { ...local, network_authorized: true }, { ...progressive(), allowed_hosts: ['*.example.org'] }, { ...local, extra: true }, { ...progressive(), expires_at: 'yesterday' }]) expect(isPolicy(value)).toBe(false);
+  expect(isPolicy({ ...progressive(), allowed_hosts: ['0xface'] })).toBe(true);
+  expect(isPolicy({ ...progressive(), allowed_hosts: ['xn--bcher-kva.example.org'] })).toBe(true);
+  expect(isPolicy({ ...progressive(), allowed_hosts: ['xn--lsa.example'] })).toBe(true);
+  for (const value of [{ ...local, revision: '1' }, { ...local, max_sources: 6 }, { ...local, network_authorized: true }, { ...progressive(), allowed_hosts: ['*.example.org'] }, { ...progressive(), allowed_hosts: ['localhost'] }, { ...progressive(), allowed_hosts: ['xn--a.example'] }, { ...progressive(), allowed_hosts: ['xn--fa-hia.example'] }, { ...local, extra: true }, { ...progressive(), expires_at: 'yesterday' }]) expect(isPolicy(value)).toBe(false);
   expect(isImportJob(importJob)).toBe(true); expect(isCollectionJob(queued)).toBe(true); expect(isCollectionJob(complete)).toBe(true);
   for (const value of [{ ...queued, request_count: 21 }, { ...queued, error_code: 'invented_failure' }, { ...queued, source_ids: ['source-one', 'source-one'] }, { ...queued, phase: 'complete' }, { ...complete, index: null }, { ...complete, index: { ...complete.index!, error_code: 'invented_failure' } }, { ...complete, index: { ...complete.index!, inputs: [{ ...importJob.inputs[0], raw_size: '12' }] } }, { ...queued, task_id: 'not-uuid' }]) expect(isCollectionJob(value)).toBe(false);
   expect(isProvenance(provenance)).toBe(true);
@@ -335,7 +418,7 @@ test('strict runtime contracts reject malformed policies, indexes, phases, prove
 
 test('URL and exact-host validation rejects implicit authorization, malformed targets and duplicate IDs', () => {
   expect(canonicalHost('DOCS.example.org')).toBe('docs.example.org');
-  for (const host of ['*.example.org', 'https://example.org', 'example.org:443', 'localhost', 'app.localhost', '127.0.0.1', '[::1]', 'user@example.org']) expect(canonicalHost(host)).toBe(null);
+  for (const host of ['*.example.org', 'https://example.org', 'example.org:443', 'localhost', 'app.localhost', '127.0.0.1', '[::1]', 'user@example.org', 'docs%2Eexample.org']) expect(canonicalHost(host)).toBe(null);
   for (const url of ['http://example.org', 'https://example.org:443/a', 'https://user:pw@example.org', 'https://example.org/#x', 'https://127.0.0.1/', 'https://example.org/\\bad']) expect(specifiedUrl(url)).toBe(null);
   expect(parseTargets('one https://example.org/a?chosen=1')).toEqual([{ source_id: 'one', url: 'https://example.org/a?chosen=1' }]);
   for (const input of ['', 'https://example.org', 'one https://example.org\none https://example.org/other', Array.from({ length: 6 }, (_, i) => `id${i} https://example.org/${i}`).join('\n')]) expect(parseTargets(input)).toBe(null);
@@ -383,7 +466,8 @@ test('late successful policy from an abandoned topic cannot enable its replaceme
   await act(async () => late.resolve(response({ policy: progressive() })));
   fireEvent.click(button('指定 HTTPS 网址'));
   fireEvent.change(screen.getByLabelText(/指定网址（每行/), { target: { value: 'one https://docs.example.org/file' } });
-  expect(button('提交采集资料').disabled).toBe(true); expect(screen.queryByText(/当前允许指定主机的网页采集/)).toBe(null);
+  expect(button('提交采集资料').disabled).toBe(true); expect(screen.queryByText(/当前渐进式网页授权有效/)).toBe(null);
+  expect(screen.getByRole('status', { name: '当前采集授权' }).textContent).toContain('当前仅使用本机资料');
 });
 
 test('unrelated task returned by a poll cannot release the pending key', async () => {

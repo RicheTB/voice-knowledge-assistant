@@ -1,6 +1,8 @@
 # 测试入口
 
-DEV047（进行中）：`tests/test_chat_routes.py::test_supplement_plan_carries_partial_answer_gaps_verbatim`验证API只读返回当前部分回答中逐字校验过的缺答项；`apps/client/src/supplement-plan.test.tsx`验证响应绑定、二次GET及进入missing_evidence手动草稿时网址留空、无POST。只运行新增用例、相关失效边界和构建，不重复迁移/检索既有测试；完整证据见`docs/tasks/DEV-047.md`。
+DEV048（最终限定复核通过；Draft PR #42）：`tests/test_workspace_routes.py`覆盖主题默认本机/渐进授权、授权未启用时拒绝且不写入、精确host/consent边界；`tests/integration/test_workspace_pg.py`覆盖策略同事务、幂等重放不拓宽权限、失败回滚且不入队。`apps/client/src/topic-onboarding.test.tsx`验证主题ID变更撤销同意、unknown ID/name冲突保留草稿、主机规范化、默认本地、服务关闭提示及建主题无采集POST；`apps/client/src/session.test.tsx`验证unknown创建读回服务器授权和`constructor`主题ID的初始策略读取；`apps/client/src/source.test.tsx`验证单标签/IDNA2003历史授权可读撤销、编码host拒绝及策略面板边界；`apps/client/src/research.test.tsx`验证TTL恰逢render/effect交界仍关闭保存。最终限定复核后3个前端文件175 passed，TypeScript/生产构建与diff检查通过。准确证据见`docs/tasks/DEV-048.md`。
+
+DEV047（完成）：`tests/test_chat_routes.py::test_supplement_plan_carries_partial_answer_gaps_verbatim`验证API只读返回当前部分回答中逐字校验过的缺答项；`apps/client/src/supplement-plan.test.tsx`验证响应绑定、二次GET及进入missing_evidence手动草稿时网址留空、无POST。完整证据见`docs/tasks/DEV-047.md`。
 
 DEV041（v0.38.0，2026-11-20）：持久化显式关系的定向回归为 `tests/test_evidence_relations.py`、`test_local_search.py`、`test_index_lifecycle.py`、`test_vector_store.py`、`test_search_routes.py` 与相关前端组件测试。最终本地回执为546 Python用例、2个隔离PostgreSQL 17集成用例、27个实体关系前端用例；Ruff通过。数据为合成，不代表真实模型质量。实际命令与独立复核限制见`docs/tasks/DEV-041.md`及`evals/persistent-relations-v1/README.md`。
 

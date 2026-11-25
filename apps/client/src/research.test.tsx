@@ -332,6 +332,40 @@ test('source authorization expiry disables a filled form without issuing any wri
   expect(screen.getByText(/来源网络授权未开放或已到期/)).toBeTruthy(); expect(writes(fetcher)).toHaveLength(0);
 });
 
+test('source authorization expiry between render and effect refreshes the filled policy form', async () => {
+  vi.useFakeTimers();
+  const expires = Date.now() + 10_000;
+  const expiring = { ...network, expires_at: new Date(expires).toISOString() };
+  const sourcePolicy = deferred<Response>();
+  const { fetcher } = await mount(path => path.endsWith('/collection-policy') ? sourcePolicy.promise : undefined);
+  const now = vi.spyOn(Date, 'now').mockImplementationOnce(() => expires - 1).mockImplementationOnce(() => expires + 1);
+  await act(async () => sourcePolicy.resolve(response({ policy: expiring })));
+  now.mockRestore();
+  fill();
+  expect(button('确认保存新的补采授权').matches(':disabled')).toBe(false);
+  vi.setSystemTime(expires + 1);
+  await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+  expect(button('确认保存新的补采授权').matches(':disabled')).toBe(true);
+  expect(screen.getByText(/来源网络授权未开放或已到期/)).toBeTruthy();
+  expect(writes(fetcher)).toHaveLength(0);
+});
+
+test('a replayed source-policy revocation immediately gates the mounted research draft', async () => {
+  const fetcher = install();
+  const connection = api();
+  const view = render(<ResearchPanel api={connection} topicId="topic-a" policyRefreshVersion={0} />);
+  await screen.findByText(/当前授权版本 0 · 未启用/);
+  fill();
+  expect(button('确认保存新的补采授权').matches(':disabled')).toBe(false);
+  const localRevocation: CollectionPolicy = { ...local, revision: 3 };
+  view.rerender(<ResearchPanel api={connection} topicId="topic-a" policyRefreshVersion={1} refreshedSourcePolicyVersion={1} refreshedSourcePolicy={localRevocation} />);
+  expect((screen.getByLabelText('启用已登记网址的自动补采') as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByLabelText('精确 HTTPS 网址（每行一个，1–5 个）') as HTMLTextAreaElement).value).toBe('HTTPS://DOCS.example.org/chosen?version=1');
+  expect(button('确认保存新的补采授权').matches(':disabled')).toBe(true);
+  expect(screen.getByText(/来源网络授权未开放或已到期/)).toBeTruthy();
+  expect(writes(fetcher)).toHaveLength(0);
+});
+
 test('recent directory advertises its 20-record bound and rejects an invalid envelope', async () => {
   const recent = Array.from({ length: 20 }, (_, i) => ({ ...stopped, run_id: `${String(10000000 + 20 - i)}-1111-4111-8111-111111111111`, response_id: `${String(20000000 + 20 - i)}-1111-4111-8111-111111111111` }));
   let invalid = false;

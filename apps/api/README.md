@@ -192,11 +192,13 @@ VKA_API_IMPORTS_ENABLED=true VKA_API_SEARCH_ENABLED=true \
 |接口|行为与限制|
 |---|---|
 |GET /v1/topics|服务端owner；按topic_id字节序每页50，唯一可选after游标；返回topics和next_after，包含旧scope及待导入主题|
-|POST /v1/topics|严格topic_id/name；名称NFC去首尾空白1–80字、无控制字符；同ID同名200幂等，不同名409 topic_conflict|
+|POST /v1/topics|必填topic_id/name，可选首次采集策略（DEV048，见下文）；名称NFC去首尾空白1–80字、无控制字符；旧主题首次命名返回200；已有名称时，同名重放返回200，异名返回409 topic_conflict|
 |GET /v1/topics/{topic_id}/sources|最多50当前未删来源，仅source_id/version_sha256/char_count及has_more，无正文|
 |GET /v1/topics/{topic_id}/jobs|最近20任务回执及has_more，不读payload/租约字段；无query，未知主题404|
 
-目录只负责元数据，主题创建不触碰data/index revision。旧未命名主题使用ID作为名称。POST响应丢失不能断言没创建；目录刷新或同ID同名查询恢复，不能自动换ID重试。旧资料库超过16来源时不能通过这个有界上传入口全量更新；页面提示边界，不截断提交。
+创建主题时，省略 `collection_mode` 或传 `local_only` 表示仅用已有资料，此时必须省略 `allowed_hosts` 和 `ttl_seconds`。渐进采集请求示例为 `{"topic_id":"demo","name":"示例","collection_mode":"progressive","allowed_hosts":["docs.example.org"],"ttl_seconds":600,"consent":true}`。授权需要 1–20 个精确主机，按现有来源规则规范化后必须唯一，有效期为 1–86400 整秒，用户须明确同意。来源 API 关闭时，有效的渐进创建请求返回 404 `not_found`，不会写入主题或授权。参数无效返回 422。新主题、名称和策略在同一事务保存，采集任务数为零。同 ID 同名重放只返回主题，确认当前授权请读取 `GET /v1/topics/{topic_id}/collection-policy`。已存在的旧主题也使用独立策略接口变更授权。
+
+目录只负责元数据，主题创建不触碰data/index revision。旧主题在首次命名前以 ID 作为显示名称，通过创建接口可保存第一个名称。POST响应丢失不能断言没创建；目录刷新或同ID同名查询恢复，不能自动换ID重试。旧资料库超过16来源时不能通过这个有界上传入口全量更新；页面提示边界，不截断提交。
 
 TXT导入仍须一次携带主题全部当前未删来源，最多16文件/64KiB/64块。上传文件名只用于校验，资料身份是source_id；更新同一文件时保持该ID，漏选不能当删除。页面显示批次内容、现有ID和提交key。结果未知保留key，仅显式GET恢复；404也不证明原请求已取消。queued状态不证明Worker健康，需另起既有`vka-worker --imports`；浏览器关闭/断网不取消任务。任务历史从PG恢复，当前界面只列最近20项，较旧任务可按原key读取。任务完成/取消保持既有fencing规则。
 
@@ -220,7 +222,7 @@ TXT导入仍须一次携带主题全部当前未删来源，最多16文件/64KiB
 
 |接口（前缀/v1/topics/{topic_id}）|请求与结果|
 |---|---|
-|GET /collection-policy|返回持久政策；首次建立local_only，network_authorized=false、search_provider=not_configured|
+|GET /collection-policy|返回已保存策略。渐进创建的新主题首次读取即返回 progressive，network_authorized 反映授权是否仍有效。仅在缺少策略行时初始化 local_only，network_authorized=false。search_provider=not_configured|
 |POST /collection-policy|严格JSON mode、allowed_hosts、ttl_seconds；progressive需1–20精确IDNA主机和1–86400秒；local_only只能[]/0。每次修改增加revision并使旧Run失效|
 |POST /source-uploads/{source_id}/{key}|原始二进制body，四种媒体text/plain、text/markdown、text/html、application/pdf；不接受query/filename/base64。202返回job|
 |POST /collections|JSON key及sources数组，每项source_id/url，1–5不重复来源；只允许用户明确给定HTTPS，202返回job；无搜索服务自动补采|

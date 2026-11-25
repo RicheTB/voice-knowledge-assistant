@@ -1,12 +1,13 @@
 """Owner-scoped workspace directory, backed by existing durable stores."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, RootModel, ValidationError, field_validator
 from starlette.concurrency import run_in_threadpool
 from vka_core.queue import QueueError
+from vka_core.source_jobs import _hosts
 from vka_core.vector_store import TopicPurged
 from vka_core.workspace import WorkspaceError, topic_name
 
@@ -44,7 +45,7 @@ class TopicResponse(Strict):
     topic: Topic
 
 
-class CreateTopic(Strict):
+class TopicIdentity(Strict):
     topic_id: Identifier
     name: str = Field(min_length=1, max_length=256)
 
@@ -52,6 +53,37 @@ class CreateTopic(Strict):
     @classmethod
     def valid_name(cls, value):
         return topic_name(value)
+
+    @field_validator("consent", mode="before", check_fields=False)
+    @classmethod
+    def strict_consent(cls, value):
+        # Literal[True] and Literal[False] also compare equal to the integers 1 and 0.
+        if type(value) is not bool:
+            raise ValueError("consent must be a boolean")
+        return value
+
+
+class LocalTopic(TopicIdentity):
+    collection_mode: Literal["local_only"] = "local_only"
+    consent: Literal[False] = False
+
+
+class ProgressiveTopic(TopicIdentity):
+    collection_mode: Literal["progressive"]
+    allowed_hosts: list[Annotated[str, Field(min_length=1, max_length=253)]] = Field(
+        min_length=1, max_length=20
+    )
+    ttl_seconds: int = Field(ge=1, le=86400)
+    consent: Literal[True]
+
+    @field_validator("allowed_hosts")
+    @classmethod
+    def normalize_hosts(cls, value):
+        return _hosts(value)
+
+
+class CreateTopic(RootModel[LocalTopic | ProgressiveTopic]):
+    pass
 
 
 class Source(Strict):
@@ -95,12 +127,13 @@ class SourceRemoval(Strict):
 router = APIRouter(prefix="/v1/topics", tags=["workspace"], responses=_ERROR_RESPONSES)
 
 
-async def _call(request, method, model, *args, mutation=False):
+async def _call(request, method, model, *args, mutation=False, **kwargs):
     try:
         result = await run_in_threadpool(
             getattr(request.app.state.workspace_repository, method),
             request.app.state.settings.api_owner_id,
             *args,
+            **kwargs,
         )
         # Strict whitelist rejects unexpected private fields instead of leaking them.
         return JSONResponse(model.model_validate(result).model_dump(mode="json"))
@@ -148,12 +181,17 @@ async def create_topic(request: Request):
     except (ValueError, UnicodeError, RecursionError):
         return problem(400, "invalid_json")
     try:
-        body = CreateTopic.model_validate(value)
+        body = CreateTopic.model_validate(value).root
         _identifier(body.topic_id)
     except (ValueError, ValidationError):
         return problem(422, "invalid_body")
+    policy = {}
+    if isinstance(body, ProgressiveTopic):
+        if not request.app.state.settings.api_sources_enabled:
+            return problem(404, "not_found")
+        policy = body.model_dump(exclude={"topic_id", "name"})
     return await _call(
-        request, "create_topic", TopicResponse, body.topic_id, body.name, mutation=True
+        request, "create_topic", TopicResponse, body.topic_id, body.name, mutation=True, **policy
     )
 
 
