@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.3.0；2026-11-25；DEV033/DEV043/DEV044/DEV045/DEV046。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.4.0；2026-11-25；DEV033/DEV043/DEV044/DEV045/DEV046。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 ## 完整清单
 
@@ -18,7 +18,7 @@
 |M1 本机准备|[首次试用](FIRST-TRIAL.md)和[正式本机手册](LOCAL-RUNBOOK.md)|环境检查、登录和模型/外发配置；缺条件明确失败|
 |M2 资料|上传TXT/Markdown/文本PDF，或已授权指定URL|任务、原件、版本、索引与引用定位一致；搜索发现另验|
 |M3 渐进补采|[有界自动补采](automatic-research.md)|空主题/待索引区分、范围/预算/停止/取消；完成后可从持久回执恢复原问题为草稿并由用户手动复问。DEV043两文件121项及Pascal只读复核通过；DEV044补充索引变化后历史409、按原response ID只读回执、恢复草稿且零重发；DEV045修复并发历史核验的迟到请求提前解锁（定向回归1项、构建通过）。这些局部证据不替代M3整体验收；精确URL规则不代表语义研究完成|
-|M4 问答质量|[授权对话](authorized-chat.md)、冻结主题评测|DEV046要求缺证子问逐字绑定原问题、完整有效引用/assessment/current snapshot，history作为审计文本与当前响应/snapshot/SSE按各自契约校验。旧DEV042根先SQL006审计，再执行receipt绑定的`migrate-chat`证明；缺少证明不得激活。兼容性工程回归覆盖source/target effect后崩溃续行、journal恢复前报告SHA/marker门禁、旧无报告根硬退出后仍运行PG的CLI接管、report-before-step持久化及开放准入保留：PG17端到端1 passed/43.20s、旧无报告恢复2 passed/31.10s、54项迁移单测通过。独立终审未完成。普通0.38本机根由`migrate-chat-local`显式inspect、确认baseline hash后升级，并拒绝额外DB客户端。结构契约不证明真实模型会正确拆问；语义评测与M4用户验收仍待进行|
+|M4 问答质量|[授权对话](authorized-chat.md)、冻结主题评测|DEV046要求缺证子问逐字绑定原问题、完整有效引用/assessment/current snapshot，history作为审计文本与当前响应/snapshot/SSE按各自契约校验。旧DEV042根先SQL006审计，再执行receipt绑定的`migrate-chat`证明；缺少证明不得激活。最新迁移兼容回归覆盖source/target effect后崩溃续行、journal恢复前报告SHA/marker门禁、旧无报告根接管、report-before-step与开放准入保留、两处smart shutdown的连接竞态：重点PG17组合4 passed/99.75s；扩展后的连接竞态用例复跑1 passed/8.50s；迁移单测195 passed，Ruff/py_compile/diff通过。Maxwell对迁移恢复差异独立只读复核P0–P3=0，不代表完整DEV046或M4签收。receipt格式4写入后，旧CLI（仅支持formats 1–3）不可直接回滚使用。普通0.38本机根由`migrate-chat-local`显式inspect、确认baseline hash后升级，并拒绝额外DB客户端。结构契约不证明真实模型会正确拆问；语义评测与M4用户验收仍待进行|
 |M5 多轮记忆|同会话追问、跨主题个人偏好、更正/忘记|有效链头、作用域、有限历史/摘录、依赖版本失效|
 |M6 持久交付|按原key/事件游标恢复，正常重开|先存后发、快照/全文一致；未知写入不重发|
 |M7 安全删除|[隐私清除](topic-privacy.md)|权限/SSRF/输入限制、普通移除和隐私清除区别、迟到内容不复活|
@@ -46,3 +46,4 @@
 |v2.1.0|2026-11-25|Codex + Arendt|记录恢复前marker门禁、普通启动schema-only校验与Web partial正文契约修复；当前复核及真实模型语义、M1–M9验收仍开放|
 |v2.2.0|2026-11-25|Codex|更新receipt-v2旧根崩溃续行、activation report SHA预检及无报告旧根PG接管证据；独立终审、真实模型质量和M1–M9验收仍开放|
 |v2.3.0|2026-11-25|Codex|同步DEV046提交`a160a72`的Ubuntu 24.04固定24-case迁移矩阵通过证据；独立终审、真实模型质量和M1–M9验收仍开放|
+|v2.4.0|2026-11-25|Codex + Maxwell|记录receipt格式4回滚边界、PG smart shutdown入口/teardown竞态覆盖、195项迁移单测及Maxwell对迁移恢复差异的P0–P3=0复核；真实模型质量、完整DEV046与M1–M9验收仍开放|

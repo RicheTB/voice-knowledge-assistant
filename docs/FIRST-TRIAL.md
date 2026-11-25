@@ -1,6 +1,6 @@
 # 用模拟资料试一遍
 
-版本v1.27.0；2026-11-25；DEV030保留模拟工作区的开发和签收见[任务票](tasks/DEV-030.md)，DEV043/044/045/046相关交付路径见[DEV043](tasks/DEV-043.md)、[DEV044](tasks/DEV-044.md)、[DEV045](tasks/DEV-045.md)和[DEV046](tasks/DEV-046.md)，DEV042固定profile迁移门禁已通过但仍属Draft PR；本手册记录模拟试用步骤，不代替M1–M9整体验收。
+版本v1.28.0；2026-11-25；DEV030保留模拟工作区的开发和签收见[任务票](tasks/DEV-030.md)，DEV043/044/045/046相关交付路径见[DEV043](tasks/DEV-043.md)、[DEV044](tasks/DEV-044.md)、[DEV045](tasks/DEV-045.md)和[DEV046](tasks/DEV-046.md)，DEV042固定profile迁移门禁已通过但仍属Draft PR；本手册记录模拟试用步骤，不代替M1–M9整体验收。
 
 ## 启动
 
@@ -106,7 +106,7 @@ cd /Users/zyb/Desktop/mcp/voice-knowledge-assistant
 
 整个试用期间，真实PG/API/领域/解析/任务与Agents SDK链路运行；网络来源、模型输出和向量被固定替代，不提供语义判断、真实检索评测或供应商质量结论。保留模式只供合成资料连续测试；真实资料使用[正式本机工作区](LOCAL-RUNBOOK.md)，另行明确模型配置与外发预算。
 
-固定profile旧根迁移中，`migrate-sql006`只完成SQL006自身审计。随后必须用当前verified receipt显式运行`migrate-chat`；检查生成的`migration-chat-audit.json`包含完整chat ledger、预期触发器函数和迁移前后行数据保全摘要后，才生成并签认激活报告。没有该receipt绑定证明时不能激活。聊天库回滚不得删除`003_chat_partial_answer_events.sql`对应的migration ledger。旧构建必须仍识别003并能读取已保存状态；否则只能恢复到已验证的pre-003备份，再运行与该备份匹配的兼容构建。不得仅切换旧代码或删除ledger来伪造回滚。
+固定profile旧根迁移中，`migrate-sql006`只完成SQL006自身审计。随后必须用当前verified receipt显式运行`migrate-chat`；检查生成的`migration-chat-audit.json`包含完整chat ledger、预期触发器函数和迁移前后行数据保全摘要后，才生成并签认激活报告。没有该receipt绑定证明时不能激活。receipt格式4新增独立legacy chat证明摘要；写入格式4后，只支持formats 1–3的旧CLI不能直接用于回滚。迁移接管和context teardown采用PostgreSQL smart shutdown：停止接纳新连接并等待现有客户端完成。聊天库回滚不得删除`003_chat_partial_answer_events.sql`对应的migration ledger。旧构建必须仍识别003并能读取已保存状态；否则只能恢复到已验证的pre-003备份，再运行与该备份匹配的兼容构建。不得仅切换旧代码或删除ledger来伪造回滚。
 
 已经运行的普通本机0.38根若chat账本仍为002，应使用`migrate-chat-local`显式检查并确认baseline ledger hash后升级；要求服务停止且无其他PostgreSQL客户端，迁移意图会私有持久保存。该工程升级命令的合成PG17回归已通过，但不替代用户的M1/M9验收或DEV042跨schema迁移门禁。
 
@@ -119,7 +119,7 @@ cd /Users/zyb/Desktop/mcp/voice-knowledge-assistant
 |M1 启动与配置|运行入口、登录、明确设置模拟授权，缺条件能看懂原因|待用户填写|
 |M2 资料与溯源|上传合成TXT/文本PDF或采集白名单URL，索引完成后查到内容及原文位置|待用户填写|
 |M3 渐进补采|空主题明确授权后提问，看到自动任务；完成后手动再问；超范围不给新外发|待用户填写|
-|M4 中文回答与引用|使用固定问题“青岚资料室在哪里？它周日几点开放？”核对当前部分回答、缺答列表及引用；分别确认当前响应、重连快照和SSE重放遵循各自契约。history是持久审计文本，不代表当前证据重新核验。DEV046旧receipt迁移CLI回归1 passed/43.20s，旧无聊天报告恢复2 passed/31.10s，54项迁移单测通过；完整M4仍未签收，真实回答准确度及部分拆问质量待授权真实模型评测|待用户填写|
+|M4 中文回答与引用|使用固定问题“青岚资料室在哪里？它周日几点开放？”核对当前部分回答、缺答列表及引用；分别确认当前响应、重连快照和SSE重放遵循各自契约。history是持久审计文本，不代表当前证据重新核验。最新迁移兼容工程证据：PG17组合4 passed/99.75s；扩展smart-shutdown入口与teardown连接竞态回归1 passed/8.50s；迁移单测195 passed；Maxwell对迁移恢复差异只读复核P0–P3=0。该证据不替代M4体验签收；真实回答准确度及部分拆问质量仍待授权真实模型评测|待用户填写|
 |M5 多轮与记忆|同会话追问、跨主题查看个人偏好、更正/忘记后重新查询|待用户填写|
 |M6 持久交付|保留模式输入stop后重新打开，用新令牌登录，查看原来源/会话/记忆/模拟账本，原恢复key仍可查|待用户填写|
 |M7 授权与删除|普通移除后检索失效；主题隐私清除需明确确认，原ID/恢复键可只读核对结果|待用户填写|
@@ -161,3 +161,4 @@ cd /Users/zyb/Desktop/mcp/voice-knowledge-assistant
 |v1.25.0|2026-11-25|Codex + Arendt|记录恢复前marker无副作用门禁、schema-only启动及Web partial校验修复；不预填M4或M1–M9验收|
 |v1.26.0|2026-11-25|Codex|同步receipt-v2崩溃恢复、报告SHA绑定和旧无报告根PG接管的PG17工程证据；不预填M4或M1–M9验收|
 |v1.27.0|2026-11-25|Codex|记录DEV046提交`a160a72`的Ubuntu 24.04 Actions固定24-case迁移矩阵通过；独立终审及M1–M9验收仍开放|
+|v1.28.0|2026-11-25|Codex + Maxwell|更新receipt格式4不可由旧CLI直接回滚的边界、smart shutdown连接语义及PG17/195项迁移回归；不预填真实模型或M1–M9用户验收|

@@ -304,6 +304,7 @@ def test_database_admission_restores_before_intent_but_stays_closed_after_intent
 ):
     root = tmp_path / "root"
     root.mkdir(mode=0o700)
+    (root / "socket").mkdir(mode=0o700)
     admission = {"allowed": True}
 
     class Result:
@@ -382,6 +383,100 @@ def test_database_admission_restores_before_intent_but_stays_closed_after_intent
     assert admission["allowed"] is False
 
 
+def test_running_postgres_with_clients_is_not_stopped_or_left_closed(tmp_path, monkeypatch):
+    root = tmp_path / "root"
+    root.mkdir(mode=0o700)
+    (root / "socket").mkdir(mode=0o700)
+    admission = {"allowed": True}
+    stop_calls = []
+    admission_changes = []
+
+    class Result:
+        def fetchone(self):
+            return ("8412345678901234567",)
+
+    class Maintenance:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def execute(self, *_args):
+            return Result()
+
+    monkeypatch.setattr(local.psycopg, "connect", lambda *_args, **_kwargs: Maintenance())
+    monkeypatch.setattr(local, "_migration_maintenance_dsn", lambda *_args, **_kwargs: "synthetic")
+    monkeypatch.setattr(local, "_migration_pg_running", lambda _spec: True)
+    monkeypatch.setattr(local, "_source_system_id", lambda _spec: "8412345678901234567")
+    monkeypatch.setattr(
+        local,
+        "_root_database_admission",
+        lambda *_args, **_kwargs: admission["allowed"],
+    )
+
+    def set_admission(_root, value, **_kwargs):
+        admission["allowed"] = value
+        admission_changes.append(value)
+
+    monkeypatch.setattr(local, "_set_root_database_admission", set_admission)
+    monkeypatch.setattr(local, "_source_database_client_count", lambda _conn: 1)
+    monkeypatch.setattr(
+        local,
+        "_migration_pg_control",
+        lambda *_args, **_kwargs: stop_calls.append(1),
+    )
+
+    with pytest.raises(local.LocalError, match="^migration_database_clients_present$"):
+        with local._migration_root_database(
+            root,
+            {
+                "pg_bin": "/synthetic/bin",
+                "pg_config": {},
+                "api_port": 18433,
+                "redis_bin": "/synthetic/bin",
+            },
+            "8412345678901234567",
+            final_admission=False,
+        ):
+            pytest.fail("a live application client must prevent takeover")
+
+    assert stop_calls == []
+    assert admission_changes == []
+    assert admission["allowed"] is True
+    assert stat.S_IMODE((root / "socket").stat().st_mode) == 0o700
+
+
+def test_stale_postgres_pid_check_restores_socket_directory_first(tmp_path, monkeypatch):
+    root = tmp_path / "root"
+    root.mkdir(mode=0o700)
+    socket_dir = root / "socket"
+    socket_dir.mkdir(mode=0o700)
+    socket_dir.chmod(0)
+
+    def stale_pid(_spec):
+        assert stat.S_IMODE(socket_dir.stat().st_mode) == 0o700
+        raise local.LocalError("migration_postgres_status_unverified")
+
+    monkeypatch.setattr(local, "_migration_pg_running", stale_pid)
+
+    with pytest.raises(local.LocalError, match="^migration_postgres_status_unverified$"):
+        with local._migration_root_database(
+            root,
+            {
+                "pg_bin": "/synthetic/bin",
+                "pg_config": {},
+                "api_port": 18433,
+                "redis_bin": "/synthetic/bin",
+            },
+            "8412345678901234567",
+            final_admission=None,
+        ):
+            pytest.fail("a stale postmaster PID must fail closed")
+
+    assert stat.S_IMODE(socket_dir.stat().st_mode) == 0o700
+
+
 def test_activated_chat_migration_allows_new_rows_but_pins_schema():
     expected = {
         "manifest": {1: "a" * 64},
@@ -433,6 +528,42 @@ def test_activation_rejects_legacy_chat_proof_until_it_is_receipt_bound(monkeypa
     assert local._activation_chat_migration_report(
         "/synthetic/target", {"format": 3, "phase": "activation_pending"}, legacy_report
     ) == expected_chat_report
+    assert local._activation_chat_migration_report(
+        "/synthetic/target", {"format": 4, "phase": "activation_pending"}, legacy_report
+    ) == expected_chat_report
+
+
+def test_bound_legacy_v1_chat_report_uses_activation_receipt_digest(monkeypatch):
+    report = {
+        "format": "vka-chat-migration-audit-v1",
+        "verified_receipt_sha256": "b" * 64,
+    }
+    receipt = {
+        "format": 3,
+        "legacy_chat_migration_report_sha256": "c" * 64,
+        "activation_report_sha256": "d" * 64,
+        "source_root": "/synthetic/source",
+        "target_root": "/synthetic/target",
+    }
+    activation = {"verified_receipt_sha256": "a" * 64}
+    monkeypatch.setattr(
+        local,
+        "_read_migration_activation_report",
+        lambda _root: (activation, "d" * 64),
+    )
+    monkeypatch.setattr(local, "_assert_activation_report_matches", lambda *_args: None)
+    monkeypatch.setattr(local, "read_private", lambda *_args, **_kwargs: b"report")
+    monkeypatch.setattr(local, "parse_json", lambda _raw: report)
+    monkeypatch.setattr(
+        local,
+        "_verify_chat_migration_report",
+        lambda *_args: pytest.fail("a self-supplied v1 receipt digest must be rejected"),
+    )
+
+    with pytest.raises(local.LocalError, match="migration_chat_report_invalid"):
+        local._verify_bound_legacy_chat_migration_report(
+            "/synthetic/target", receipt, "e" * 64
+        )
 
 
 def test_activation_chat_report_v2_digest_is_checked(monkeypatch):

@@ -633,7 +633,7 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
     )
     # Reconstruct a genuine legacy activation_pending root: both the activation
     # report and chat audit predate the v2 chat-proof binding, but their exact
-    # bytes are about to be bound into receipt v3 by migrate-chat.
+    # bytes are about to be bound into receipt v4 by migrate-chat.
     legacy_chat_report = json.loads((second / "migration-chat-audit.json").read_text())
     legacy_chat_report["format"] = "vka-chat-migration-audit-v1"
     legacy_chat_report.pop("baseline_intent_sha256")
@@ -746,7 +746,7 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
     )
     assert bind_crash.returncode == 86
     journal_receipt, journal_sha = read_receipt(second)
-    assert journal_receipt["format"] == 3
+    assert journal_receipt["format"] == 4
     journal_path = second / "migration-state-update.json"
     journal_raw = journal_path.read_bytes()
     journal_receipt_raw = (second / "migration-state.json").read_bytes()
@@ -827,12 +827,51 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
         assert journal_path.read_bytes() == journal_raw
     local._write_private_bytes(activation_path, activation_raw)
 
+    # A bound legacy chat proof must be validated before either recovery
+    # command consumes the receipt/config synchronization journal.
+    chat_report_path = second / "migration-chat-audit.json"
+    chat_report_raw = chat_report_path.read_bytes()
+    tampered_chat_report = json.loads(chat_report_raw)
+    tampered_chat_report["verified_receipt_sha256"] = "f" * 64
+    tampered_chat_report_raw = local._migration_canonical_bytes(tampered_chat_report)
+    for corrupt_report in (tampered_chat_report_raw, None):
+        if corrupt_report is None:
+            chat_report_path.unlink()
+        else:
+            local._write_private_bytes(chat_report_path, corrupt_report)
+        for command in (
+            [
+                "migrate-chat",
+                "--root",
+                str(second),
+                "--expected-receipt-sha256",
+                journal_sha,
+            ],
+            [
+                "migrate-activate",
+                "--root",
+                str(second),
+                "--expected-receipt-sha256",
+                journal_sha,
+                "--expected-report-sha256",
+                report_sha,
+                "--confirm-target-root",
+                str(second),
+            ],
+        ):
+            rejected = _run([sys.executable, str(CLI_ENTRY), *command], cwd=REPO)
+            assert rejected.returncode == 2
+            assert (second / "migration-state.json").read_bytes() == journal_receipt_raw
+            assert (second / "local.json").read_bytes() == journal_config_raw
+            assert journal_path.read_bytes() == journal_raw
+    local._write_private_bytes(chat_report_path, chat_report_raw)
+
     legacy_upgrade = _cli(
         "migrate-chat", "--root", second, "--expected-receipt-sha256", journal_sha
     )
     receipt, digest = read_receipt(second)
     assert legacy_upgrade["status"] == "chat_migration_already_verified"
-    assert receipt["format"] == 3
+    assert receipt["format"] == 4
     assert receipt["phase"] == "activation_pending"
     assert receipt["legacy_chat_migration_report_sha256"] == hashlib.sha256(
         (second / "migration-chat-audit.json").read_bytes()
@@ -869,7 +908,7 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
     )
     pending, pending_sha = read_receipt(second)
     assert source_hold_recovery["status"] == "chat_migration_already_verified"
-    assert pending["format"] == 3
+    assert pending["format"] == 4
     assert pending["activation_steps"]["source_restore_hold_set"] is False
     assert _assert_cli_rejected(
         "run", "--root", second, "--migration-receipt-sha256", pending_sha
@@ -1010,7 +1049,7 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
     )
     recovered_target_hold, recovered_target_sha = read_receipt(second)
     assert target_hold_recovery["status"] == "chat_migration_already_verified"
-    assert recovered_target_hold["format"] == 3
+    assert recovered_target_hold["format"] == 4
     assert recovered_target_hold["activation_steps"]["target_restore_hold_cleared"] is True
     with local._migration_root_database(
         second,
@@ -1118,6 +1157,7 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
     )
     legacy_activated = dict(activated, format=2)
     legacy_activated.pop("legacy_chat_migration_report_sha256")
+    legacy_activated.pop("legacy_chat_migration_verified_receipt_sha256")
     legacy_receipt_raw = migration_receipt.canonical_bytes(legacy_activated)
     migration_receipt.validate_receipt(legacy_activated)
     current_receipt_sha = hashlib.sha256(legacy_receipt_raw).hexdigest()
@@ -1204,7 +1244,7 @@ def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_
     )
     upgraded, current_receipt_sha = read_receipt(second)
     assert legacy_upgrade["status"] == "chat_migration_already_verified"
-    assert upgraded["format"] == 3
+    assert upgraded["format"] == 4
     assert upgraded["phase"] == "activated"
     assert json.loads(legacy_chat_report_path.read_text())["format"] == (
         "vka-chat-migration-audit-v2"
@@ -1938,6 +1978,36 @@ def test_legacy_activation_without_chat_report_recovers_after_target_open(
     }
     assert local._migration_pg_running(target_spec)
 
+    # The existing template1 client must remain connected and PG must not be
+    # stopped during takeover. PostgreSQL smart shutdown also rejects new
+    # clients globally while waiting for the existing session to finish.
+    import psycopg
+
+    held_client = psycopg.connect(local._migration_maintenance_dsn(target))
+    try:
+        client_rejected = _run(
+            [
+                sys.executable,
+                str(CLI_ENTRY),
+                "migrate-chat",
+                "--root",
+                str(target),
+                "--expected-receipt-sha256",
+                interrupted_sha,
+            ],
+            cwd=REPO,
+            timeout=180,
+        )
+        assert client_rejected.returncode == 2
+        assert _stderr_json(client_rejected.stderr)["code"] == (
+            "migration_database_clients_present"
+        )
+        assert local._migration_pg_running(target_spec)
+        assert held_client.execute("SELECT 1").fetchone() == (1,)
+        assert stat.S_IMODE((target / "socket").stat().st_mode) == 0o700
+    finally:
+        held_client.close()
+
     if finish_activation_first:
         finish_script = _activation_fault_script(
             area["base"] / "finish-no-chat-report-activation.py",
@@ -1978,6 +2048,9 @@ def test_legacy_activation_without_chat_report_recovers_after_target_open(
         mark_crash_script = _chat_migration_mark_crash_script(
             area["base"] / "crash-chat-proof-after-step-mark.py"
         )
+        # The activation crash left PostgreSQL running and the legacy audit
+        # files absent. migrate-chat must be able to take over this owned PG
+        # process, recover the baseline, and resume the proof.
         mark_crash = _run(
             [
                 sys.executable,
@@ -2004,7 +2077,7 @@ def test_legacy_activation_without_chat_report_recovers_after_target_open(
         assert migrated["status"] == "chat_migration_already_verified"
 
     migrated_receipt, migrated_sha = read_receipt(target)
-    assert migrated_receipt["format"] == 3
+    assert migrated_receipt["format"] == 4
     if finish_activation_first:
         assert migrated_receipt["phase"] == "activated"
     else:
@@ -2036,6 +2109,144 @@ def test_legacy_activation_without_chat_report_recovers_after_target_open(
         )
         assert resumed["status"] == "activated"
     assert not _any_pg_running(area["base"])
+
+    # A hard interruption can leave an activated target's DB admission closed.
+    # A verified retry must recover that state and restore the expected open DB.
+    target_spec = {
+        "root": str(target),
+        "pgdata": str(target / "pgdata"),
+        "socket_dir": str(target / "socket"),
+        "pg_bin": str(area["pg_bin"]),
+        "system_id": migrated_receipt["target_system_id"],
+    }
+    local._migration_pg_control(
+        target_spec,
+        "-l",
+        str(target / "postgres.log"),
+        "-w",
+        "start",
+    )
+    local._set_root_database_admission(target, False)
+    migrated_receipt, migrated_sha = read_receipt(target)
+    recovered_closed_admission = _cli(
+        "migrate-chat", "--root", target, "--expected-receipt-sha256", migrated_sha
+    )
+    assert recovered_closed_admission["status"] == "chat_migration_already_verified"
+    with local._migration_root_database(
+        target,
+        local.read_json(target / "local.json"),
+        migrated_receipt["target_system_id"],
+        final_admission=None,
+    ) as (_conn, admission_after_recovery):
+        assert admission_after_recovery is True
+    assert not _any_pg_running(area["base"])
+
+
+def test_running_migration_target_smart_stop_preserves_racing_client(prepared_migration):
+    import threading
+
+    import psycopg
+    from vka_core.migration_receipt import read_receipt
+
+    area = prepared_migration
+    source = area["source"]
+    target = area["base"] / "target-smart-stop-race"
+    local_spec = importlib.util.spec_from_file_location("local_mvp_smart_stop_race", LOCAL_SCRIPT)
+    local = importlib.util.module_from_spec(local_spec)
+    local_spec.loader.exec_module(local)
+
+    _cli(
+        *_restore_args(
+            area,
+            source,
+            target,
+            area["preflight"],
+            area["manifest"],
+            area["dump"],
+            area["binding"],
+            area["binding_sha"],
+        )
+    )
+    receipt, _digest = read_receipt(target)
+    spec = {
+        "root": str(target),
+        "pgdata": str(target / "pgdata"),
+        "socket_dir": str(target / "socket"),
+        "pg_bin": str(area["pg_bin"]),
+        "system_id": receipt["target_system_id"],
+    }
+    local._migration_pg_control(
+        spec, "-l", str(target / "postgres.log"), "-w", "start"
+    )
+
+    dsn = local._migration_maintenance_dsn(target)
+
+    def start_racing_client():
+        client_connected = threading.Event()
+        watch_shutdown = threading.Event()
+        outcome = {}
+
+        def racing_client():
+            try:
+                with psycopg.connect(dsn) as connection:
+                    client_connected.set()
+                    if not watch_shutdown.wait(10):
+                        outcome["error"] = "smart stop was not requested"
+                        return
+                    deadline = time.monotonic() + 15
+                    while time.monotonic() < deadline:
+                        try:
+                            with psycopg.connect(dsn, connect_timeout=1):
+                                pass
+                        except psycopg.Error:
+                            outcome["new_connections_rejected"] = True
+                            break
+                        time.sleep(0.02)
+                    outcome["existing_query_succeeded"] = (
+                        connection.execute("SELECT 1").fetchone() == (1,)
+                    )
+            except Exception as exc:
+                outcome["error"] = type(exc).__name__
+
+        thread = threading.Thread(target=racing_client, daemon=True)
+        thread.start()
+        assert client_connected.wait(10), "racing PG client failed to connect"
+        watch_shutdown.set()
+        return thread, outcome
+
+    race_outcomes = []
+    original_control = local._migration_pg_control
+
+    def observe_smart_stop(control_spec, *args, **kwargs):
+        racing = None
+        if "smart" in args and "stop" in args:
+            racing = start_racing_client()
+        try:
+            return original_control(control_spec, *args, **kwargs)
+        finally:
+            if racing is not None:
+                thread, outcome = racing
+                thread.join(timeout=20)
+                race_outcomes.append(outcome)
+                if thread.is_alive():
+                    outcome["error"] = "racing client did not finish"
+
+    local._migration_pg_control = observe_smart_stop
+    with local._migration_root_database(
+        target,
+        local.read_json(target / "local.json"),
+        receipt["target_system_id"],
+        final_admission=None,
+    ) as (connection, _initial_admission):
+        assert connection.execute("SELECT 1").fetchone() == (1,)
+
+    assert len(race_outcomes) == 2, "entry and teardown must both use smart shutdown"
+    assert race_outcomes == [
+        {"new_connections_rejected": True, "existing_query_succeeded": True},
+        {"new_connections_rejected": True, "existing_query_succeeded": True},
+    ]
+    assert not _any_pg_running(area["base"])
+
 
 def _restore_args(area, source, target, preflight, manifest, dump, binding, binding_sha):
     return [
@@ -2306,9 +2517,10 @@ def _downgrade_receipt_v3_to_v2(root, local):
     from vka_core.migration_receipt import read_receipt
 
     receipt, _digest = read_receipt(root)
-    assert receipt["format"] == 3
+    assert receipt["format"] in {3, 4}
     legacy = dict(receipt, format=2)
     legacy.pop("legacy_chat_migration_report_sha256")
+    legacy.pop("legacy_chat_migration_verified_receipt_sha256", None)
     migration_receipt.validate_receipt(legacy)
     raw = migration_receipt.canonical_bytes(legacy)
     digest = hashlib.sha256(raw).hexdigest()
@@ -2884,6 +3096,22 @@ def _run_migrated_target(area, root, receipt_sha256, *, label, while_ready=None)
                         f"migrated run exited early ({process.returncode}): "
                         f"{log_path.read_text(errors='replace')}"
                     )
+                try:
+                    status_lines = log_path.read_text(errors="replace").splitlines()
+                except OSError:
+                    status_lines = []
+                fully_serving = False
+                for line in status_lines:
+                    try:
+                        status = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    if isinstance(status, dict) and status.get("status") == "serving":
+                        fully_serving = True
+                        break
+                if not fully_serving:
+                    time.sleep(0.2)
+                    continue
                 try:
                     with opener.open(endpoint + "/health/ready", timeout=1) as response:
                         if response.status == 200:

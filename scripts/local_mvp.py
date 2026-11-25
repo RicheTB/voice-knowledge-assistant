@@ -455,7 +455,7 @@ def _validate_migration_root(root, c):
         source_config = parse_json(source_config_raw)
         source_held_config_sha256 = hashlib.sha256(source_config_raw).hexdigest()
         activation_report = None
-        if receipt["phase"] == "activated" and receipt["format"] in {2, 3}:
+        if receipt["phase"] == "activated" and receipt["format"] in {2, 3, 4}:
             activation_report, activation_report_sha256 = _read_migration_activation_report(root)
             _assert_activation_report_matches(
                 receipt,
@@ -465,7 +465,7 @@ def _validate_migration_root(root, c):
                 root,
             )
             if activation_report["format"] == "vka-migration-activation-report-v2":
-                if receipt["format"] == 3:
+                if receipt["format"] in {3, 4}:
                     fail("migration_activation_report_mismatch")
                 _chat_report, chat_report_sha256 = _verify_chat_migration_report(
                     root,
@@ -475,7 +475,7 @@ def _validate_migration_root(root, c):
                 )
                 if chat_report_sha256 != activation_report["chat_migration_report_sha256"]:
                     fail("migration_activation_report_mismatch")
-            elif receipt["format"] == 3:
+            elif receipt["format"] in {3, 4}:
                 _verify_bound_legacy_chat_migration_report(
                     root, receipt, activation_report["source_admission_marker_sha256"]
                 )
@@ -6598,22 +6598,55 @@ def _verify_chat_migration_report(root, receipt, receipt_sha256, expected_marker
 
 
 def _verify_bound_legacy_chat_migration_report(root, receipt, expected_marker_sha256):
-    """Verify a late 002→003 proof anchored by a format-3 activation receipt."""
+    """Verify the legacy 002→003 proof bound by a newer activation receipt."""
     if (
-        receipt.get("format") != 3
+        receipt.get("format") not in {3, 4}
         or not _valid_sha256(receipt.get("legacy_chat_migration_report_sha256"))
     ):
         fail("migration_chat_upgrade_required")
+    activation_report, activation_report_sha256 = _read_migration_activation_report(root)
+    _assert_activation_report_matches(
+        receipt,
+        activation_report,
+        activation_report_sha256,
+        absolute(Path(receipt["source_root"])),
+        absolute(Path(receipt["target_root"])),
+    )
+    if activation_report_sha256 != receipt["activation_report_sha256"]:
+        fail("migration_activation_report_mismatch")
     raw = read_private(_chat_migration_report_path(root), limit=16 * 1024**2)
     value = parse_json(raw)
-    receipt_sha256 = value.get("verified_receipt_sha256") if type(value) is dict else None
+    if type(value) is not dict:
+        fail("migration_chat_report_invalid")
+    report_format = value.get("format")
+    if receipt["format"] == 4:
+        receipt_sha256 = receipt.get("legacy_chat_migration_verified_receipt_sha256")
+    elif report_format == "vka-chat-migration-audit-v1":
+        # A historical v1 proof predates activation and must use the verified
+        # receipt digest anchored by the activation report, never its own field.
+        receipt_sha256 = activation_report.get("verified_receipt_sha256")
+    elif report_format == "vka-chat-migration-audit-v2":
+        intent = parse_json(
+            read_private(_chat_migration_intent_path(root), limit=16 * 1024**2)
+        )
+        receipt_sha256 = (
+            intent.get("verified_receipt_sha256") if type(intent) is dict else None
+        )
+    else:
+        receipt_sha256 = None
     if (
-        type(value) is not dict
-        or value.get("format") not in {
+        report_format not in {
             "vka-chat-migration-audit-v1",
             "vka-chat-migration-audit-v2",
         }
         or not _valid_sha256(receipt_sha256)
+        or value.get("verified_receipt_sha256") != receipt_sha256
+        or receipt["format"] == 4
+        and value.get("verified_receipt_sha256")
+        != receipt.get("legacy_chat_migration_verified_receipt_sha256")
+        or receipt["format"] == 4
+        and report_format == "vka-chat-migration-audit-v1"
+        and receipt_sha256 != activation_report.get("verified_receipt_sha256")
     ):
         fail("migration_chat_report_invalid")
     report, report_sha256 = _verify_chat_migration_report(
@@ -6624,9 +6657,16 @@ def _verify_bound_legacy_chat_migration_report(root, receipt, expected_marker_sh
     return report, report_sha256, receipt_sha256
 
 
-def _bind_legacy_chat_migration_report(root, receipt, digest, report_sha256):
-    if receipt["format"] == 3:
-        if receipt["legacy_chat_migration_report_sha256"] != report_sha256:
+def _bind_legacy_chat_migration_report(
+    root, receipt, digest, report_sha256, report_receipt_sha256
+):
+    if receipt["format"] in {3, 4}:
+        if (
+            receipt["legacy_chat_migration_report_sha256"] != report_sha256
+            or receipt["format"] == 4
+            and receipt["legacy_chat_migration_verified_receipt_sha256"]
+            != report_receipt_sha256
+        ):
             fail("migration_chat_report_invalid")
         return receipt, digest
     if receipt["format"] != 2 or receipt["phase"] not in {
@@ -6636,8 +6676,9 @@ def _bind_legacy_chat_migration_report(root, receipt, digest, report_sha256):
         fail("migration_phase_rejected")
     updated = dict(
         receipt,
-        format=3,
+        format=4,
         legacy_chat_migration_report_sha256=report_sha256,
+        legacy_chat_migration_verified_receipt_sha256=report_receipt_sha256,
     )
     new_digest = _write_migration_receipt_and_config(root, updated, digest)
     return updated, new_digest
@@ -6657,7 +6698,7 @@ def _activation_chat_migration_report(root, receipt, activation_report):
         return chat_report
     if receipt["phase"] == "verified":
         fail("migration_chat_report_required")
-    if receipt["format"] == 3:
+    if receipt["format"] in {3, 4}:
         chat_report, _report_sha256, _verified_receipt_sha256 = (
             _verify_bound_legacy_chat_migration_report(
                 root, receipt, activation_report["source_admission_marker_sha256"]
@@ -6713,6 +6754,50 @@ def _verify_source_marker_before_receipt_recovery(
     return marker_sha256
 
 
+def _verify_legacy_chat_report_before_receipt_recovery(
+    target_root, receipt, receipt_sha256, expected_marker_sha256
+):
+    """Validate any legacy chat proof before a receipt-update journal is consumed."""
+    if receipt["phase"] not in {"activation_pending", "activated"}:
+        return
+    if receipt["format"] in {3, 4}:
+        _verify_bound_legacy_chat_migration_report(
+            target_root, receipt, expected_marker_sha256
+        )
+        return
+    if receipt["format"] != 2:
+        fail("migration_phase_rejected")
+    raw = _read_optional_private(
+        _chat_migration_report_path(target_root), limit=16 * 1024**2
+    )
+    activation_report, _activation_sha256 = _read_migration_activation_report(
+        target_root
+    )
+    if raw is None:
+        if activation_report["format"] == "vka-migration-activation-report-v2":
+            fail("migration_chat_report_invalid")
+        return
+    report = parse_json(raw)
+    if type(report) is not dict:
+        fail("migration_chat_report_invalid")
+    report_receipt_sha256 = report.get("verified_receipt_sha256")
+    if report.get("format") == "vka-chat-migration-audit-v1":
+        expected_receipt_sha256 = activation_report.get("verified_receipt_sha256")
+    elif report.get("format") == "vka-chat-migration-audit-v2":
+        # A v2 audit carries a durable baseline intent and may legitimately
+        # predate the receipt currently being recovered (for example, an
+        # activation step committed after the intent was written). The audit
+        # verifier checks this digest against that separate intent artifact.
+        expected_receipt_sha256 = report_receipt_sha256
+    else:
+        fail("migration_chat_report_invalid")
+    if report_receipt_sha256 != expected_receipt_sha256:
+        fail("migration_chat_report_invalid")
+    _verify_chat_migration_report(
+        target_root, receipt, expected_receipt_sha256, expected_marker_sha256
+    )
+
+
 def migrate_chat(args):
     """Apply chat SQL or safely repair a v1 activation report's legacy target."""
     from vka_core.chat_store import ChatRepository
@@ -6733,8 +6818,11 @@ def migrate_chat(args):
             fail("migration_receipt_stale_write")
         assert_root_identity(receipt, "source", source_root)
         assert_root_identity(receipt, "target", target_root)
-        _verify_source_marker_before_receipt_recovery(
+        marker_digest = _verify_source_marker_before_receipt_recovery(
             source_root, target_root, receipt
+        )
+        _verify_legacy_chat_report_before_receipt_recovery(
+            target_root, receipt, digest, marker_digest
         )
         receipt, digest = _resolve_migration_receipt_update(target_root)
         legacy_phase = receipt["phase"] in {"activation_pending", "activated"}
@@ -6752,7 +6840,7 @@ def migrate_chat(args):
         ):
             fail("migration_phase_rejected")
         if legacy_phase:
-            if receipt["format"] not in {2, 3}:
+            if receipt["format"] not in {2, 3, 4}:
                 fail("migration_phase_rejected")
             activation_report, activation_report_sha256 = _read_migration_activation_report(
                 target_root
@@ -6835,7 +6923,7 @@ def migrate_chat(args):
             or target_hold_clear_pending
         )
 
-        if legacy_phase and receipt["format"] == 3:
+        if legacy_phase and receipt["format"] in {3, 4}:
             (
                 report,
                 report_sha256,
@@ -6847,16 +6935,18 @@ def migrate_chat(args):
                 target_spec,
                 target_config["api_port"],
                 target_config["redis_bin"],
-                allow_postgres=target_should_be_open,
+                allow_postgres=True,
             )
             with _migration_root_database(
                 target_root,
                 target_config,
                 receipt["target_system_id"],
-                final_admission=None,
+                final_admission=target_should_be_open,
                 close_admission=True,
             ) as (target_conn, _target_admission):
-                if _target_admission is not target_should_be_open:
+                if _target_admission is not target_should_be_open and not (
+                    target_should_be_open and _target_admission is False
+                ):
                     fail("migration_database_admission_recovery_required")
                 current = _chat_migration_state(target_conn)
                 _assert_chat_migration_state_compatible(
@@ -6890,18 +6980,23 @@ def migrate_chat(args):
             target_spec,
             target_config["api_port"],
             target_config["redis_bin"],
-            allow_postgres=resume_incomplete or target_should_be_open,
+            allow_postgres=legacy_phase or resume_incomplete,
         )
 
         if existing_report_raw is not None:
             report_receipt_sha256 = digest
             if legacy_phase:
                 existing_report = parse_json(existing_report_raw)
-                report_receipt_sha256 = (
-                    existing_report.get("verified_receipt_sha256")
-                    if type(existing_report) is dict
-                    else None
-                )
+                if type(existing_report) is not dict:
+                    fail("migration_chat_report_invalid")
+                if existing_report.get("format") == "vka-chat-migration-audit-v1":
+                    report_receipt_sha256 = activation_report.get(
+                        "verified_receipt_sha256"
+                    )
+                else:
+                    report_receipt_sha256 = existing_report.get(
+                        "verified_receipt_sha256"
+                    )
                 if not _valid_sha256(report_receipt_sha256):
                     fail("migration_chat_report_invalid")
             report, report_sha256 = _verify_chat_migration_report(
@@ -6911,10 +7006,12 @@ def migrate_chat(args):
                 target_root,
                 target_config,
                 receipt["target_system_id"],
-                final_admission=None if target_should_be_open else False,
+                final_admission=target_should_be_open,
                 close_admission=target_should_be_open,
             ) as (target_conn, target_admission):
-                if legacy_phase and target_admission is not target_should_be_open:
+                if legacy_phase and target_admission is not target_should_be_open and not (
+                    target_should_be_open and target_admission is False
+                ):
                     fail("migration_database_admission_recovery_required")
                 if not legacy_phase and target_admission is not False:
                     fail("migration_database_admission_recovery_required")
@@ -6937,7 +7034,11 @@ def migrate_chat(args):
                         "target_restore_hold_cleared",
                     )
                 receipt, digest = _bind_legacy_chat_migration_report(
-                    target_root, receipt, digest, report_sha256
+                    target_root,
+                    receipt,
+                    digest,
+                    report_sha256,
+                    report["verified_receipt_sha256"],
                 )
                 if receipt["phase"] == "activated":
                     with _migration_root_database(
@@ -6970,10 +7071,12 @@ def migrate_chat(args):
             target_root,
             target_config,
             receipt["target_system_id"],
-            final_admission=None if target_should_be_open else False,
+            final_admission=target_should_be_open,
             close_admission=target_should_be_open,
         ) as (target_conn, target_admission):
-            if legacy_phase and target_admission is not target_should_be_open:
+            if legacy_phase and target_admission is not target_should_be_open and not (
+                target_should_be_open and target_admission is False
+            ):
                 fail("migration_database_admission_recovery_required")
             if not legacy_phase and target_admission is not False:
                 fail("migration_database_admission_recovery_required")
@@ -7061,7 +7164,11 @@ def migrate_chat(args):
                     "target_restore_hold_cleared",
                 )
             receipt, digest = _bind_legacy_chat_migration_report(
-                target_root, receipt, digest, report_sha256
+                target_root,
+                receipt,
+                digest,
+                report_sha256,
+                report["verified_receipt_sha256"],
             )
             if receipt["phase"] == "activated":
                 with _migration_root_database(
@@ -7555,6 +7662,62 @@ def _read_optional_private(path, *, limit=2 * 1024**2):
     return read_private(path, limit=limit)
 
 
+def _migration_restore_socket_directory(socket_dir):
+    socket_dir = Path(socket_dir)
+    try:
+        info = socket_dir.lstat()
+    except OSError:
+        fail("migration_database_socket_state_unverified")
+    if (
+        info.st_uid != os.getuid()
+        or not stat.S_ISDIR(info.st_mode)
+        or stat.S_IMODE(info.st_mode) not in {0, 0o700}
+    ):
+        fail("migration_database_socket_state_unverified")
+    if stat.S_IMODE(info.st_mode) == 0:
+        try:
+            os.chmod(socket_dir, 0o700)
+            dir_fd = os.open(socket_dir.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+        except OSError:
+            fail("migration_database_socket_state_unverified")
+
+
+def _migration_remove_stale_socket_files(socket_dir):
+    socket_dir = private(Path(socket_dir), directory=True)
+    allowed = {".s.PGSQL.5432", ".s.PGSQL.5432.lock"}
+    changed = False
+    try:
+        for entry in socket_dir.iterdir():
+            if entry.name not in allowed:
+                fail("source_postgres_socket_not_clean")
+            info = entry.lstat()
+            expected_type = (
+                stat.S_ISSOCK(info.st_mode)
+                if entry.name == ".s.PGSQL.5432"
+                else stat.S_ISREG(info.st_mode)
+            )
+            if (
+                info.st_uid != os.getuid()
+                or not expected_type
+                or stat.S_IMODE(info.st_mode) & 0o077
+            ):
+                fail("source_postgres_socket_not_clean")
+            entry.unlink()
+            changed = True
+        if changed:
+            dir_fd = os.open(socket_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+    except OSError:
+        fail("source_postgres_socket_not_clean")
+
+
 def _normalise_json_value(value):
     from datetime import date, datetime
     from decimal import Decimal
@@ -7660,10 +7823,57 @@ def _migration_root_database(
         or type(admission_state["preserve_closed_on_error"]) is not bool
     ):
         fail("migration_database_admission_invalid")
+    # A previous process may have died after restricting this directory. Restore
+    # its validated private mode before checking the postmaster PID so stale-PID
+    # recovery cannot strand the owned root at mode 000.
+    _migration_restore_socket_directory(spec["socket_dir"])
     if _migration_pg_running(spec):
         _source_system_id(spec)
-        with defer_signals():
-            _migration_pg_control(spec, "-m", "fast", "-w", "stop", timeout=90)
+        socket_dir = Path(spec["socket_dir"])
+        private(socket_dir, directory=True)
+        try:
+            try:
+                maintenance = psycopg.connect(
+                    _migration_maintenance_dsn(root),
+                    options="-c search_path=pg_catalog -c statement_timeout=5000",
+                )
+            except psycopg.OperationalError:
+                # A prior smart-shutdown attempt may still be draining sessions;
+                # PostgreSQL rejects fresh connections in that state. Reissuing
+                # smart stop is safe and waits for the same owned postmaster.
+                maintenance = None
+            if maintenance is not None:
+                with maintenance:
+                    for check in range(3):
+                        if _source_database_client_count(maintenance):
+                            fail("migration_database_clients_present")
+                        if check < 2:
+                            time.sleep(0.05)
+            with defer_signals():
+                # Smart shutdown closes admission across every active listener
+                # and waits for existing client sessions to disconnect. The
+                # preceding count provides a fast refusal for visible clients;
+                # smart mode protects the race after that count and in-flight
+                # connection attempts without forcibly disconnecting them.
+                _migration_pg_control(
+                    spec,
+                    "-m",
+                    "smart",
+                    "-w",
+                    "-t",
+                    "90",
+                    "stop",
+                    timeout=100,
+                )
+        except BaseException:
+            _migration_restore_socket_directory(socket_dir)
+            if not _migration_pg_running(spec):
+                _migration_remove_stale_socket_files(socket_dir)
+            raise
+        _source_status_stopped(spec)
+        _migration_remove_stale_socket_files(socket_dir)
+    else:
+        _migration_remove_stale_socket_files(spec["socket_dir"])
     _source_status_stopped(spec)
     _source_socket_clean(spec)
     _source_validate_postgres(spec, config_value["pg_config"])
@@ -7730,7 +7940,16 @@ def _migration_root_database(
                     )
             try:
                 with defer_signals():
-                    _migration_pg_control(spec, "-m", "fast", "-w", "stop", timeout=90)
+                    _migration_pg_control(
+                        spec,
+                        "-m",
+                        "smart",
+                        "-w",
+                        "-t",
+                        "90",
+                        "stop",
+                        timeout=100,
+                    )
             except Exception:
                 cleanup_error = cleanup_error or "migration_postgres_stop_unverified"
         try:
@@ -8635,10 +8854,20 @@ def migrate_activate(args):
                 fail("migration_activation_report_mismatch")
         elif preflight_report.get("verified_receipt_sha256") != digest:
             fail("migration_activation_report_mismatch")
+        marker_digest = None
         if receipt["phase"] in {"verified", "activation_pending", "activated"}:
-            _verify_activation_source_marker(
+            marker_digest = _verify_activation_source_marker(
                 source_root, target_root, receipt, preflight_report
             )
+        if receipt["phase"] in {"activation_pending", "activated"}:
+            _verify_legacy_chat_report_before_receipt_recovery(
+                target_root, receipt, digest, marker_digest
+            )
+        elif (
+            receipt["phase"] == "verified"
+            and preflight_report["format"] == "vka-migration-activation-report-v2"
+        ):
+            _activation_chat_migration_report(target_root, receipt, preflight_report)
         receipt, digest = _resolve_migration_receipt_update(target_root)
         if digest != initial_digest:
             fail("migration_receipt_stale_write")

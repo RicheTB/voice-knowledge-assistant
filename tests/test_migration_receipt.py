@@ -236,6 +236,22 @@ def test_legacy_v1_receipt_remains_readable_and_can_upgrade_for_activation(roots
     )
     migration_receipt.validate_receipt(legacy_pending)
     migration_receipt._validate_transition(pending, legacy_pending)
+    bound_pending = dict(
+        pending,
+        format=4,
+        legacy_chat_migration_report_sha256="2" * 64,
+        legacy_chat_migration_verified_receipt_sha256="5" * 64,
+    )
+    migration_receipt.validate_receipt(bound_pending)
+    migration_receipt._validate_transition(pending, bound_pending)
+    changed_bound_receipt = dict(
+        bound_pending, legacy_chat_migration_verified_receipt_sha256="6" * 64
+    )
+    with pytest.raises(
+        migration_receipt.MigrationReceiptError,
+        match="migration_receipt_transition_invalid",
+    ):
+        migration_receipt._validate_transition(bound_pending, changed_bound_receipt)
     changed_phase = dict(legacy_pending, phase="activated")
     with pytest.raises(
         migration_receipt.MigrationReceiptError,
