@@ -139,6 +139,27 @@ test('URL authorization requires explicit hosts, duration and unchecked consent;
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(2);
 });
 
+test('unknown first shallow collection consumes its draft and recovery never resubmits it', async () => {
+  const onInitialCollectionSubmitted = vi.fn();
+  const failed = { task_id: taskId, state: 'failed', phase: 'failed', request_count: 0, error_code: 'fetch_failed', source_ids: ['guide-one'], index: null };
+  const fetcher = installFetch((path, init) => {
+    if (path.endsWith('/collection-policy')) return response({ policy: progressive() });
+    if (path.endsWith('/collections') && init.method === 'POST') return Promise.reject(new TypeError('synthetic lost receipt'));
+    if (path.includes('/collections/by-key/')) return response({ job: failed });
+  });
+  render(<SourcePanel api={new Api('synthetic-source-token', vi.fn())} topicId="topic-a" initialKind="urls" initialUrls="guide-one https://docs.example.org/page" onInitialCollectionSubmitted={onInitialCollectionSubmitted} onFactsChanged={vi.fn()} />);
+  await screen.findByText(/当前渐进式网页授权有效/);
+  fireEvent.click(button('开始首次浅采集'));
+  await screen.findByText(/提交未确认，未自动重发/);
+  expect(onInitialCollectionSubmitted).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(/首次浅采集目标已预填/)).toBeNull();
+  fireEvent.click(button('仅查询原采集任务'));
+  await screen.findByText('已按原 key 找回采集任务。');
+  await screen.findByRole('heading', { name: '采集失败' });
+  expect(screen.queryByText(/首次浅采集目标已预填/)).toBeNull();
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/collections') && init.method === 'POST')).toHaveLength(1);
+});
+
 test('local policy save sends [] and zero; expired authorization and unauthorized subdomains block URLs', async () => {
   let current: CollectionPolicy = { ...progressive(), expires_at: new Date(Date.now() - 1).toISOString() };
   const { fetcher } = await mount((path, init) => {

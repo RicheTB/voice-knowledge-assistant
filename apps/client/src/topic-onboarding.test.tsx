@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { Api } from './api';
+import { App } from './App';
 import { Topics } from './Topics';
-import { installFetch, response, topicA } from './test-utils';
+import { connect, installFetch, response, topicA } from './test-utils';
 
 function mount(extra?: Parameters<typeof installFetch>[0]) {
   const fetcher = installFetch(extra);
@@ -69,6 +70,71 @@ test('progressive mode requires exact hosts, a bounded TTL, and fresh explicit c
     ttl_seconds: 600, consent: true,
   });
   expect(fetcher.mock.calls.every(([path]) => path === '/v1/topics')).toBe(true);
+});
+
+test('first shallow collection stays explicit and uses the existing bounded URL collection flow', async () => {
+  const policy = { mode: 'progressive', allowed_hosts: ['docs.example.org'], revision: 2, expires_at: new Date(Date.now() + 600_000).toISOString(), network_authorized: true, max_sources: 5, max_requests: 20, run_seconds: 600, search_provider: 'not_configured' };
+  const collection = { task_id: '11111111-1111-1111-1111-111111111111', state: 'queued', phase: 'queued', request_count: 0, error_code: null, source_ids: ['overview-01'], index: null };
+  let createdTopic: { topic_id: string; name: string; source_count: number; indexed: boolean } | null = null;
+  const fetcher = installFetch((path, init) => {
+    if (path === '/v1/topics' && init.method === 'POST') {
+      const { topic_id, name } = JSON.parse(String(init.body));
+      createdTopic = { topic_id, name, source_count: 0, indexed: false };
+      return response({ topic: createdTopic });
+    }
+    if (path === '/v1/topics') return response({ topics: [topicA, ...(createdTopic ? [createdTopic] : [])], next_after: null });
+    if (path.endsWith('/collection-policy')) return response({ policy });
+    if (path.endsWith('/collections') && init.method === 'POST') return response({ job: collection }, 202);
+    if (path.endsWith(`/collections/${collection.task_id}`)) return response({ job: collection });
+    return undefined;
+  });
+  render(<App />); connect();
+  await screen.findByRole('button', { name: /主题甲/ });
+  fireEvent.click(screen.getByRole('button', { name: /创建主题/ }));
+  fireEvent.change(screen.getByLabelText('主题名称'), { target: { value: '首轮合成评测' } });
+  fireEvent.change(screen.getByLabelText('资料采集模式'), { target: { value: 'progressive' } });
+  fireEvent.change(screen.getByLabelText(/允许连接的精确主机/), { target: { value: 'docs.example.org' } });
+  fireEvent.change(screen.getByLabelText(/授权有效秒数/), { target: { value: '600' } });
+  const seed = 'overview-01 https://docs.example.org/overview';
+  fireEvent.change(screen.getByLabelText(/首次浅采集网址/), { target: { value: seed } });
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('button', { name: '创建主题并准备首次浅采集' }));
+  await screen.findByText(/首次浅采集目标已预填，尚未访问网址/);
+  await screen.findByText(/当前渐进式网页授权有效/);
+  expect((screen.getByLabelText(/指定网址/) as HTMLTextAreaElement).value).toBe(seed);
+  let writes = fetcher.mock.calls.filter(([, init]) => init.method === 'POST');
+  expect(writes).toHaveLength(1);
+  expect(JSON.parse(String(writes[0][1].body))).not.toHaveProperty('initial_urls');
+  fireEvent.click(screen.getByRole('button', { name: '开始首次浅采集' }));
+  await screen.findByRole('heading', { name: '采集排队中' });
+  writes = fetcher.mock.calls.filter(([, init]) => init.method === 'POST');
+  expect(writes).toHaveLength(2);
+  expect(JSON.parse(String(writes[1][1].body))).toMatchObject({ sources: [{ source_id: 'overview-01', url: 'https://docs.example.org/overview' }] });
+  expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith('https://'))).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: /主题甲/ }));
+  fireEvent.click(screen.getByRole('button', { name: /首轮合成评测/ }));
+  await screen.findByRole('status', { name: '当前采集授权' });
+  expect(screen.queryByText(/首次浅采集目标已预填/)).toBeNull();
+  expect(screen.queryByLabelText(/指定网址/)).toBeNull();
+});
+
+test('first shallow URLs must stay within the exact authorized hosts and three-page limit', async () => {
+  const { fetcher } = mount();
+  await screen.findByRole('button', { name: /主题甲/ });
+  fireEvent.click(screen.getByRole('button', { name: /创建主题/ }));
+  fireEvent.change(screen.getByLabelText('主题名称'), { target: { value: '首采边界' } });
+  fireEvent.change(screen.getByLabelText('资料采集模式'), { target: { value: 'progressive' } });
+  fireEvent.change(screen.getByLabelText(/允许连接的精确主机/), { target: { value: 'docs.example.org' } });
+  fireEvent.change(screen.getByLabelText(/授权有效秒数/), { target: { value: '600' } });
+  const urls = screen.getByLabelText(/首次浅采集网址/);
+  const create = () => screen.getByRole('button', { name: '创建主题并准备首次浅采集' }) as HTMLButtonElement;
+  fireEvent.change(urls, { target: { value: 'outside-01 https://other.example.org/page' } });
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(create().disabled).toBe(true);
+  fireEvent.change(urls, { target: { value: [1, 2, 3, 4].map(n => `overview-${n} https://docs.example.org/${n}`).join('\n') } });
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(create().disabled).toBe(true);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
 });
 
 test('changing the topic ID clears consent and requires confirmation for that topic', async () => {
