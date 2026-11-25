@@ -26,6 +26,10 @@ SEED = (
 )
 # Opt-in synthetic demo: users must upload both TXT examples themselves. Match
 # only these exact sentences in supplied chunks, never filenames or source labels.
+OVERVIEW_QUESTION = (
+    "请概览当前主题已索引的资料，列出1–3条有来源支持的要点，每条附引用；"
+    "再简要列出资料尚未说明的问题。只依据当前资料，不要推断。"
+)
 CONFLICT_QUESTION = "2026年11月6日，青岚资料室查阅资料需要提前几天预约？"
 CONFLICT_QUOTES = (
     "2026年11月6日，青岚资料室查阅资料须提前三天预约。",
@@ -103,6 +107,41 @@ def index_one(workspace, stop):
 
 def answer(bundle):
     """A fixed opt-in conflict demo, otherwise an explicitly labelled excerpt."""
+    if bundle.get("question") == OVERVIEW_QUESTION:
+        bullets = []
+        citations = []
+        seen = set()
+        for evidence in bundle.get("evidence", []):
+            text = evidence.get("text")
+            chunk_id = evidence.get("chunk_id")
+            if (
+                not isinstance(text, str)
+                or len(text.strip()) < 2
+                or not isinstance(chunk_id, str)
+                or not chunk_id.strip()
+                or chunk_id in seen
+            ):
+                continue
+            quote = text.strip()[:240]
+            seen.add(chunk_id)
+            bullets.append(f"- {quote}【引用：{chunk_id}】")
+            citations.append({"chunk_id": chunk_id, "quote": quote})
+            if len(bullets) == 3:
+                break
+        if not citations:
+            return {
+                "status": "insufficient_evidence",
+                "answer": "当前已索引资料没有可引用的内容，无法生成主题概览。",
+                "citations": [],
+            }
+        bullets.append(
+            "- 尚未回答：这些摘录没有明确覆盖的具体问题仍需单独核对；本模拟不会推断。"
+        )
+        return {
+            "status": "answered",
+            "answer": "【模拟概览：仅验证流程，未作语义判断】\n" + "\n".join(bullets),
+            "citations": citations,
+        }
     if bundle.get("question") == PARTIAL_QUESTION:
         match = next(
             (

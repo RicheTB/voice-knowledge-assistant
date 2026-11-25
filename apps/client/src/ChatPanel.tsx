@@ -12,7 +12,7 @@ import { deletedReceipt, removalSession } from './removal-contracts';
 import type { ConversationRemoval } from './removal-contracts';
 import { conversationCreated, conversationHistory, conversationPage } from './conversation-contracts';
 
-export function ChatPanel({ api, topicId, recovery, remember, forgetConversation, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; forgetConversation?: (id: string) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
+export function ChatPanel({ api, topicId, recovery, remember, forgetConversation, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed, initialQuestion, onInitialQuestionApplied, drafts = {}, onDraftChange }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; forgetConversation?: (id: string) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onOpenResearch?: () => void; onIndexed?: () => void; initialQuestion?: string; onInitialQuestionApplied?: () => void; drafts?: Record<string, string>; onDraftChange?: (conversationId: string, value: string) => void }) {
   const requests = useRequests(api);
   const configuration = useRequests(api);
   const removalRequests = useRequests(api);
@@ -108,7 +108,7 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
     {createId && <Notice>待核对的会话 ID：<code>{createId}</code>。刷新目录确认，未找到仍不重复创建。</Notice>}
     <div className="view-tabs conversation-list" aria-label="会话列表">{conversations.map(conversation => <button key={conversation.conversation_id} disabled={removing || inaccessible(conversation)} aria-pressed={selected?.conversation_id === conversation.conversation_id} onClick={() => { setRemoveSelection(null); setSelected(conversation); }}>{conversation.title || '未命名会话'}</button>)}</div>
     {after && <button disabled={busy} onClick={() => void load(after)}>加载更多会话</button>}
-    {!selected && <p className="field-help">选择或创建会话开始。响应和凭据仅留在当前页面内存，刷新后从服务端会话历史定位。</p>}
+    {!selected && <p className="field-help">{initialQuestion ? '概览问题已准备好。创建或选择会话后会作为可编辑草稿填入；问题尚未发送。' : '选择或创建会话开始。响应和凭据仅留在当前页面内存，刷新后从服务端会话历史定位。'}</p>}
     {selected && <button className="button-danger" disabled={removing || !!removeSelection || removals.some(item => item.conversation.conversation_id === selected.conversation_id)} onClick={() => setRemoveSelection({ ...selected })}>移除此会话</button>}
     {removeSelection && <div className="removal-confirm" role="group" aria-label="确认移除会话">
       <h3>确认移除会话 {removeSelection.title}</h3><p className="mono break-word">原会话 ID {removeSelection.conversation_id}</p>
@@ -119,11 +119,11 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
       <h3>会话移除核对 · {item.conversation.title}</h3><p className="mono break-word">原会话 ID {item.conversation.conversation_id}</p>
       <Notice>{item.message}</Notice><button disabled={removing} onClick={() => void lookupRemoval(item)}>按原会话 ID 核对移除状态</button>
     </div>)}
-    {selected && <ChatConversation key={selected.conversation_id} api={api} topicId={topicId} conversation={selected} canSend={!!config?.enabled && config.configured} recovery={recovery[selected.conversation_id]} remember={(key, pending) => remember(selected.conversation_id, key, pending)} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} onOpenResearch={onOpenResearch} onIndexed={onIndexed} />}
+    {selected && <ChatConversation key={selected.conversation_id} api={api} topicId={topicId} conversation={selected} canSend={!!config?.enabled && config.configured} recovery={recovery[selected.conversation_id]} remember={(key, pending) => remember(selected.conversation_id, key, pending)} draft={drafts[selected.conversation_id] ?? ''} onDraftChange={value => onDraftChange?.(selected.conversation_id, value)} initialQuestion={initialQuestion} onInitialQuestionApplied={onInitialQuestionApplied} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} onOpenResearch={onOpenResearch} onIndexed={onIndexed} />}
   </section>;
 }
 
-function ChatConversation({ api, topicId, conversation, canSend, recovery, remember, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; conversation: Conversation; canSend: boolean; recovery?: { key: string; pending: boolean }; remember: (key: string, pending: boolean) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
+function ChatConversation({ api, topicId, conversation, canSend, recovery, remember, draft, onDraftChange, initialQuestion, onInitialQuestionApplied, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; conversation: Conversation; canSend: boolean; recovery?: { key: string; pending: boolean }; remember: (key: string, pending: boolean) => void; draft: string; onDraftChange?: (value: string) => void; initialQuestion?: string; onInitialQuestionApplied?: () => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
   const historyRequests = useRequests(api);
   const control = useRequests(api);
   const sending = useRequests(api);
@@ -132,9 +132,11 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   const [after, setAfter] = useState<number | null>(null);
   const [historyReady, setHistoryReady] = useState(false);
   const [historyBusy, setHistoryBusy] = useState(false);
-  const [question, setQuestion] = useState('');
+  const [question, setQuestion] = useState(draft);
   const [questionRestoreWarning, setQuestionRestoreWarning] = useState('');
+  const [initialQuestionWaiting, setInitialQuestionWaiting] = useState(false);
   const questionInput = useRef<HTMLTextAreaElement | null>(null);
+  const initialQuestionApplied = useRef<string | null>(null);
   const [key, setKey] = useState(recovery?.key ?? '');
   const [locked, setLocked] = useState(recovery?.pending ?? false);
   const originalKey = useRef(recovery?.key ?? '');
@@ -150,6 +152,18 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   const [streamStatus, setStreamStatus] = useState('');
   const path = `${topicPath(topicId)}/conversations/${encodeURIComponent(conversation.conversation_id)}`;
   const responsePath = (id: string) => `${topicPath(topicId)}/responses/${encodeURIComponent(id)}`;
+  useEffect(() => {
+    if (!initialQuestion || !historyReady || initialQuestionApplied.current === initialQuestion) return;
+    initialQuestionApplied.current = initialQuestion;
+    if (!question) {
+      setQuestion(initialQuestion);
+      onDraftChange?.(initialQuestion);
+      setQuestionRestoreWarning('');
+      setInitialQuestionWaiting(false);
+      questionInput.current?.focus();
+      onInitialQuestionApplied?.();
+    } else setInitialQuestionWaiting(true);
+  }, [initialQuestion, historyReady, question, onDraftChange, onInitialQuestionApplied]);
   function beginPendingKey(value: string) {
     linkedResponse.current = null; originalKey.current = value;
     setKey(value); remember(value, true); setLocked(true);
@@ -169,6 +183,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   function clear() { current.current = null; setResponse(null); }
   function restoreQuestion(value: string) {
     setQuestion(value);
+    onDraftChange?.(value);
     setQuestionRestoreWarning(validText(value) ? '' : '原问题含聊天输入不接受的字符。已保留原文，请编辑后再手动发送。');
     questionInput.current?.focus();
   }
@@ -290,7 +305,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
       <ol>{history.map(message => <li key={message.seq}><strong>{message.role === 'user' ? '你' : '助手'} · #{message.seq}</strong><p className="evidence-text">{message.text}</p><button disabled={busy} onClick={() => void lookup(message.response_id, true)}>核验响应 {message.response_id}</button></li>)}</ol>
       {historyReady && after !== null && <button disabled={historyBusy} onClick={() => void loadHistory(after)}>加载更多历史</button>}
     </details>
-    <form onSubmit={send}><label htmlFor="chat-question">你的问题</label><textarea ref={questionInput} id="chat-question" value={question} onChange={event => { const value = event.target.value; setQuestion(value); if (questionRestoreWarning) setQuestionRestoreWarning(validText(value) ? '' : '原问题含聊天输入不接受的字符。已保留原文，请编辑后再手动发送。'); }} maxLength={2000} readOnly={locked || posting || busy} aria-busy={posting || busy} placeholder="基于当前主题资料提问…" /><p className="field-help">问题最多 2000 字；可用中文、换行和制表，不接受隐形控制字符。</p>{questionRestoreWarning && <Notice>{questionRestoreWarning}</Notice>}
+    <form onSubmit={send}><label htmlFor="chat-question">你的问题</label><textarea ref={questionInput} id="chat-question" value={question} onChange={event => { const value = event.target.value; setQuestion(value); onDraftChange?.(value); if (questionRestoreWarning) setQuestionRestoreWarning(validText(value) ? '' : '原问题含聊天输入不接受的字符。已保留原文，请编辑后再手动发送。'); }} maxLength={2000} readOnly={locked || posting || busy} aria-busy={posting || busy} placeholder="基于当前主题资料提问…" /><p className="field-help">问题最多 2000 字；可用中文、换行和制表，不接受隐形控制字符。</p>{questionRestoreWarning && <Notice>{questionRestoreWarning}</Notice>}{initialQuestionWaiting && <Notice>{question ? '当前会话已有未发送草稿，已保留原内容。主题概览问题仍未填入；选择一个没有草稿的会话即可继续。' : '当前草稿已清空，主题概览问题仍未填入。'}{!question && initialQuestion && <button type="button" onClick={() => { setQuestion(initialQuestion); onDraftChange?.(initialQuestion); setInitialQuestionWaiting(false); onInitialQuestionApplied?.(); questionInput.current?.focus(); }}>填入主题概览问题</button>}</Notice>}
       <button className="button-primary" disabled={!canSend || !historyReady || !validText(question)} aria-disabled={locked || posting || busy || !!(response && running(response))} aria-busy={posting || busy}>发送问题</button></form>
     <div className="recovery-details"><label htmlFor="chat-key">原响应恢复 key</label><input id="chat-key" maxLength={128} autoComplete="off" value={key} readOnly={locked && !!key} onChange={event => { linkedResponse.current = null; originalKey.current = event.target.value.trim(); setKey(event.target.value); }} placeholder="刷新前请自行记下原 key" /><button disabled={busy || !key.trim()} onClick={() => void lookup()}>按原 key 查询响应</button><p className="field-help">提交前生成 key，仅在内存保留。超时、404 或断开后继续查原 key；刷新后也可从历史找到响应。没有自动 POST 重试。</p></div>
     {streamStatus && <Notice>{streamStatus}</Notice>}

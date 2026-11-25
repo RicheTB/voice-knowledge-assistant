@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Api, ApiError, Requests, aborted, errorMessage } from './api';
 import { canonicalSupplementUrl, parseSupplementUrls, parseTargets, trimSupplementQuestion } from './source-contracts';
 import { Notice } from './ui';
 
 type Target = { source_id: string; url: string };
 type Candidate = Target & { title: string; excerpt: string };
-type Props = { api: Api; disabled: boolean; urls: string; mode?: 'sources' | 'supplement'; onAdd: (candidate: Target) => void };
+type Props = { api: Api; disabled: boolean; urls: string; mode?: 'sources' | 'initial' | 'supplement'; maxSources?: number; onAdd: (candidate: Target) => void };
 
 function hasFields(value: unknown, fields: string[]): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -41,9 +41,9 @@ export function appendTrialSupplementUrl(current: string, value: string): string
   return next.length <= 11000 && parseSupplementUrls(next) ? next : null;
 }
 
-export function appendTrialTarget(current: string, candidate: Target): string | null {
+export function appendTrialTarget(current: string, candidate: Target, maxSources = 5): string | null {
   const targets = current.trim() ? parseTargets(current) : [];
-  if (!targets || targets.length >= 5) return null;
+  if (!Number.isSafeInteger(maxSources) || maxSources < 1 || !targets || targets.length >= maxSources) return null;
   const urls = new Set(targets.map(target => new URL(target.url).href));
   if (urls.size !== targets.length || urls.has(candidate.url) || targets.some(target => target.source_id === candidate.source_id)) return null;
   const line = `${candidate.source_id} ${candidate.url}`;
@@ -52,7 +52,8 @@ export function appendTrialTarget(current: string, candidate: Target): string | 
   return next.length <= 11000 && parseTargets(next) ? next : null;
 }
 
-export function TrialDiscovery({ api, disabled, urls, mode = 'sources', onAdd }: Props) {
+export function TrialDiscovery({ api, disabled, urls, mode = 'sources', maxSources = 5, onAdd }: Props) {
+  const queryId = useId();
   const requests = useMemo(() => new Requests(api), [api]);
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<Candidate[] | null>(null);
@@ -74,7 +75,7 @@ export function TrialDiscovery({ api, disabled, urls, mode = 'sources', onAdd }:
   const valid = !!trimmed && Array.from(trimmed).length <= 120 && !/[\p{Cc}\p{Cs}]/u.test(query);
   const append = (candidate: Target) => mode === 'supplement'
     ? appendTrialSupplementUrl(urls, candidate.url)
-    : appendTrialTarget(urls, candidate);
+    : appendTrialTarget(urls, candidate, maxSources);
 
   async function preview() {
     if (disabled || !valid || inFlight.current) return;
@@ -94,9 +95,9 @@ export function TrialDiscovery({ api, disabled, urls, mode = 'sources', onAdd }:
   }
   return <div className="trial-discovery">
     <h3>模拟目录候选预览</h3>
-    <p className="field-help">输入“费用”“开放”或“借阅”搜索本机示例。选中的网址会加入{mode === 'supplement' ? '补采' : '采集'}草稿。</p>
-    <label htmlFor="trial-discovery-query">模拟目录查询</label>
-    <input id="trial-discovery-query" value={query} disabled={disabled} onKeyDown={event => {
+    <p className="field-help">输入“费用”“开放”或“借阅”搜索本机示例。候选只会加入草稿；选择后需要重新确认授权并由你显式提交。</p>
+    <label htmlFor={`trial-discovery-query-${queryId}`}>模拟目录查询</label>
+    <input id={`trial-discovery-query-${queryId}`} value={query} disabled={disabled} onKeyDown={event => {
       if (event.key === 'Enter') {
         event.preventDefault();
         if (!event.nativeEvent.isComposing) void preview();
@@ -108,7 +109,7 @@ export function TrialDiscovery({ api, disabled, urls, mode = 'sources', onAdd }:
     {items && (items.length ? <ul>{items.map(item => <li key={item.source_id}>
       <strong>{item.title}</strong><p>{item.excerpt}</p><p>{item.url} · {item.source_id}</p>
       <button type="button" disabled={disabled || loading || append(item) === null} onClick={() => onAdd(item)}>
-        添加到{mode === 'supplement' ? '补采' : '网址'}草稿 · {item.title}
+        添加到{mode === 'supplement' ? '补采' : mode === 'initial' ? '首次浅采集' : '网址'}草稿 · {item.title}
       </button>
     </li>)}</ul> : <p>没有匹配的模拟候选。</p>)}
     {items?.length && items.every(item => append(item) === null)

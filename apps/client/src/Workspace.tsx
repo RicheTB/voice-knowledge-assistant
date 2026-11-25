@@ -21,6 +21,7 @@ import type { CollectionPolicy } from './source-contracts';
 type Props = {
   api: Api; topic: Topic; recoveryKey: string; rememberKey: (key: string) => void; onFactsChanged: () => void; onRefreshPolicy?: () => void; policyRefreshVersion?: number; initialCollectionUrls?: string; onInitialCollectionSubmitted?: () => void;
 };
+const TRIAL_OVERVIEW_QUESTION = '请概览当前主题已索引的资料，列出1–3条有来源支持的要点，每条附引用；再简要列出资料尚未说明的问题。只依据当前资料，不要推断。';
 export function Workspace(props: Props) {
   return <ConnectedWorkspace key={`${privacySession(props.api).id}:${props.topic.topic_id}`} {...props} />;
 }
@@ -36,12 +37,15 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
   const [privacyLocked, setPrivacyLocked] = useState(() => privacySession(api).attempts.has(topic.topic_id));
   const [view, setView] = useState(privacyLocked ? 'privacy' : 'materials');
   const [supplementQuestion, setSupplementQuestion] = useState('');
+  const [overviewQuestion, setOverviewQuestion] = useState('');
+  const [initialCollectionTaskKey, setInitialCollectionTaskKey] = useState('');
+  const [chatDrafts, setChatDrafts] = useState<Record<string, string>>({});
   const [supplementGap, setSupplementGap] = useState<'conflicting_evidence' | 'missing_evidence' | undefined>();
   const [chatRecovery, setChatRecovery] = useState<ChatRecovery>({});
   const [policySnapshot, setPolicySnapshot] = useState<{ version: number; policy: CollectionPolicy | null } | null>(null);
   function clearContent() {
     requests.cancel(); setSources([]); setSourceLoading(true); setSourceError(''); setHasMore(false);
-    setChatRecovery({}); setSupplementQuestion(''); setSupplementGap(undefined); setSearchVersion(value => value + 1);
+    setChatRecovery({}); setChatDrafts({}); setSupplementQuestion(''); setSupplementGap(undefined); setOverviewQuestion(''); setInitialCollectionTaskKey(''); setSearchVersion(value => value + 1);
   }
   function openView(next: string) {
     if (privacyLocked && next !== 'privacy') return;
@@ -64,6 +68,7 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
     setJobsVersion(value => value + 1);
     refreshIndexedSources();
   }
+  function prepareOverview() { setOverviewQuestion(TRIAL_OVERVIEW_QUESTION); setView('chat'); }
   async function loadSources() {
     requests.cancel(); setSourceLoading(true); setSourceError('');
     try {
@@ -77,14 +82,14 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
     <nav className="view-tabs" aria-label="主题工作视图">{[['materials', '资料与检索'], ['supplement', '问题补采'], ['research', '自动补采'], ['chat', '会话与聊天'], ['memory', '记忆管理'], ['settings', '模型与授权'], ['privacy', '主题隐私清除']].map(([id, label]) => <button key={id} disabled={privacyLocked && id !== 'privacy'} aria-pressed={view === id} onClick={() => openView(id)}>{label}</button>)}</nav>
     <ReplayedPolicyStatus api={api} topicId={topic.topic_id} refreshVersion={policyRefreshVersion} enabled={!privacyLocked && view !== 'materials' && view !== 'supplement'} onSnapshot={setPolicySnapshot} />
     {view === 'privacy' && <PrivacyPanel api={api} topicId={topic.topic_id} onStart={() => { clearContent(); setPrivacyLocked(true); }} onPurged={() => { setPrivacyLocked(true); onFactsChanged(); }} />}
-    {view === 'chat' && <ChatPanel onIndexed={sourcesChanged} api={api} topicId={topic.topic_id} recovery={chatRecovery} forgetConversation={forgetConversation} remember={(id, key, pending) => setChatRecovery(previous => ({ ...previous, [id]: { key, pending } }))} onOpenResearch={() => setView('research')} onOpenMaterials={() => setView('materials')} onOpenSupplement={(question, gap) => { setSupplementQuestion(question); setSupplementGap(gap); setView('supplement'); }} />}
+    {view === 'chat' && <ChatPanel onIndexed={sourcesChanged} api={api} topicId={topic.topic_id} recovery={chatRecovery} drafts={chatDrafts} onDraftChange={(id, value) => setChatDrafts(previous => ({ ...previous, [id]: value }))} forgetConversation={forgetConversation} remember={(id, key, pending) => setChatRecovery(previous => ({ ...previous, [id]: { key, pending } }))} initialQuestion={overviewQuestion} onInitialQuestionApplied={() => setOverviewQuestion('')} onOpenResearch={() => setView('research')} onOpenMaterials={() => setView('materials')} onOpenSupplement={(question, gap) => { setSupplementQuestion(question); setSupplementGap(gap); setView('supplement'); }} />}
     {view === 'research' && <ResearchPanel onIndexed={sourcesChanged} api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} refreshedSourcePolicyVersion={policySnapshot?.version ?? null} refreshedSourcePolicy={policySnapshot?.policy ?? null} onRefreshSourcePolicy={onRefreshPolicy} />}
     {view === 'supplement' && <SourcePanel api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} initialKind="supplement" initialQuestion={supplementQuestion} initialGapKind={supplementGap} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} />}
     {view === 'memory' && <MemoryPanel api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}
     {view === 'settings' && <ChatSettings api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}
     {view === 'materials' && <><div className="workflow-note"><strong>先整理，再检索。</strong><span>采集指定资料，等待索引完成后检索候选；在使用证据前重新核验。</span></div>
     <div className="workbench-jumps"><a href="#workspace-upload">添加资料</a><a href="#workspace-search">跳到检索</a></div>
-    <div className="workbench"><div className="materials-column"><div className="upload-slot" id="workspace-upload" tabIndex={-1}><SourcePanel api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} initialKind={initialCollectionUrls ? 'urls' : undefined} initialUrls={initialCollectionUrls} onInitialCollectionSubmitted={onInitialCollectionSubmitted} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} /></div><details className="advanced-import" open={advancedImport} onToggle={event => setAdvancedImport(event.currentTarget.open)}><summary>高级操作：完整 TXT 快照导入</summary><section className="panel" aria-labelledby="import-title"><div className="section-heading"><div><p className="eyebrow">01 / MATERIALS</p><h2 id="import-title">高级完整快照 · TXT</h2></div><button className="button-quiet" disabled={sourceLoading} onClick={refreshIndexedSources}>刷新来源</button></div>
+    <div className="workbench"><div className="materials-column"><div className="upload-slot" id="workspace-upload" tabIndex={-1}><SourcePanel api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} initialKind={initialCollectionUrls ? 'urls' : undefined} initialUrls={initialCollectionUrls} initialCollectionTaskKey={initialCollectionTaskKey} onInitialCollectionSubmitted={key => { setInitialCollectionTaskKey(key); onInitialCollectionSubmitted?.(); }} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} onPrepareOverview={prepareOverview} /></div><details className="advanced-import" open={advancedImport} onToggle={event => setAdvancedImport(event.currentTarget.open)}><summary>高级操作：完整 TXT 快照导入</summary><section className="panel" aria-labelledby="import-title"><div className="section-heading"><div><p className="eyebrow">01 / MATERIALS</p><h2 id="import-title">高级完整快照 · TXT</h2></div><button className="button-quiet" disabled={sourceLoading} onClick={refreshIndexedSources}>刷新来源</button></div>
       {sourceLoading && <Notice>正在读取当前来源…</Notice>}{sourceError && <Notice error>{sourceError}</Notice>}
       <ImportPanel api={api} topicId={topic.topic_id} sources={sources} sourcesReady={!sourceLoading && !sourceError} hasMore={hasMore} recoveryKey={recoveryKey} rememberKey={rememberKey} onJob={() => { setJobsVersion(value => value + 1); void loadSources(); }} />
     </section></details><MaterialRemoval api={api} topicId={topic.topic_id} sources={sources} sourcesReady={!sourceLoading && !sourceError} hasMore={hasMore} onStart={() => setSearchVersion(value => value + 1)} onChanged={sourcesChanged} /><Jobs api={api} topicId={topic.topic_id} refreshVersion={jobsVersion} onSuccess={refreshIndexedSources} /></div>

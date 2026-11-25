@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 import { Api } from './api';
 import { App } from './App';
 import { Topics } from './Topics';
+import { appendTrialTarget } from './TrialDiscovery';
 import { connect, installFetch, response, topicA } from './test-utils';
 
 function mount(extra?: Parameters<typeof installFetch>[0]) {
@@ -70,6 +71,42 @@ test('progressive mode requires exact hosts, a bounded TTL, and fresh explicit c
     ttl_seconds: 600, consent: true,
   });
   expect(fetcher.mock.calls.every(([path]) => path === '/v1/topics')).toBe(true);
+});
+
+test('trial catalog fills the first-collection draft, resets consent, and never collects during topic creation', async () => {
+  const banner = document.createElement('div'); banner.className = 'vka-trial-banner'; banner.dataset.vkaDiscovery = 'trial_catalog_v1'; document.body.append(banner);
+  const item = { source_id: 'trial-hours', title: '开放时间', url: 'https://example.org/hours', excerpt: '合成开放时间' };
+  const { fetcher, onSelect } = mount((path, init) => {
+    if (path === '/v1/trial/discovery-preview') return response({ provider: 'trial_catalog_v1', query: '开放', candidates: [item] });
+    if (path === '/v1/topics' && init.method === 'POST') {
+      const { topic_id, name } = JSON.parse(String(init.body));
+      return response({ topic: { ...topicA, topic_id, name } });
+    }
+  });
+  await screen.findByRole('button', { name: /主题甲/ });
+  fireEvent.click(screen.getByRole('button', { name: /创建主题/ }));
+  fireEvent.change(screen.getByLabelText('主题名称'), { target: { value: '首轮概览试用' } });
+  fireEvent.change(screen.getByLabelText('资料采集模式'), { target: { value: 'progressive' } });
+  fireEvent.change(screen.getByLabelText(/允许连接的精确主机/), { target: { value: 'example.org' } });
+  fireEvent.change(screen.getByLabelText(/授权有效秒数/), { target: { value: '600' } });
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.change(screen.getByLabelText('模拟目录查询'), { target: { value: '开放' } });
+  fireEvent.click(screen.getByRole('button', { name: '预览模拟候选' }));
+  fireEvent.click(await screen.findByRole('button', { name: '添加到首次浅采集草稿 · 开放时间' }));
+  expect((screen.getByLabelText('首次浅采集网址（可选；每行：来源 ID 空格 HTTPS URL，最多 3 行）') as HTMLTextAreaElement).value)
+    .toBe('trial-hours https://example.org/hours');
+  expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST').map(([path]) => path)).toEqual(['/v1/trial/discovery-preview']);
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('button', { name: '创建主题并准备首次浅采集' }));
+  await waitFor(() => expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ name: '首轮概览试用' }), 'create', 'trial-hours https://example.org/hours'));
+  const create = fetcher.mock.calls.find(([path, init]) => path === '/v1/topics' && init.method === 'POST')!;
+  expect(JSON.parse(String(create[1].body))).toMatchObject({ collection_mode: 'progressive', allowed_hosts: ['example.org'], consent: true });
+  expect(JSON.parse(String(create[1].body))).not.toHaveProperty('initial_urls');
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(2);
+  expect(appendTrialTarget('a https://example.org/hours\nb https://example.org/fees\nc https://example.org/rules',
+    { source_id: 'trial-new', url: 'https://example.org/new' }, 3)).toBeNull();
+  banner.remove();
 });
 
 test('first shallow collection stays explicit and uses the existing bounded URL collection flow', async () => {

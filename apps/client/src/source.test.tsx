@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Api } from './api';
 import { App } from './App';
 import { SourcePanel } from './SourcePanel';
@@ -14,6 +14,7 @@ const progressive = (): CollectionPolicy => ({ ...local, mode: 'progressive', re
 const queued: CollectionJob = { task_id: taskId, state: 'queued', phase: 'queued', request_count: 0, error_code: null, source_ids: ['source-one'], index: null };
 const indexing: CollectionJob = { ...queued, state: 'succeeded', phase: 'index_queued', index: { ...importJob } };
 const complete: CollectionJob = { ...indexing, phase: 'complete', index: { ...importJob, state: 'succeeded', result_generation_id: otherId, result_index_revision: 1, result_current: true } };
+const completedOverviewJob: CollectionJob = { ...complete, source_ids: ['overview-01'], index: { ...complete.index!, inputs: complete.index!.inputs.map(input => ({ ...input, source_id: 'overview-01' })) } };
 const provenance: Provenance = { raw_sha256: digest, raw_size: 12, media_type: 'text/html', original_uri: 'https://docs.example.org/page', resolved_uri: 'https://cdn.example.org/page', fetched_at: '2026-11-05T00:00:00Z', title: '<img src=x onerror="alert(1)"><script>unsafe()</script>', page_count: null, parser_version: 'fixture-v1', version_sha256: digest };
 const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
 const binaryBytes = new Uint8Array([0, 255, 37, 80, 68, 70, 13, 10]);
@@ -29,6 +30,7 @@ beforeEach(() => {
     this.onload?.call(this, new ProgressEvent('load') as ProgressEvent<FileReader>);
   });
 });
+afterEach(() => { document.querySelectorAll('.vka-trial-banner[data-vka-discovery="trial_catalog_v1"]').forEach(node => node.remove()); });
 function readBytes(blob: Blob): Promise<ArrayBuffer> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -137,6 +139,143 @@ test('URL authorization requires explicit hosts, duration and unchecked consent;
     { source_id: 'guide-two', url: 'https://cdn.example.org/file.pdf' },
   ] });
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(2);
+});
+
+test('completed first shallow collection offers a user-triggered overview handoff only in the synthetic trial', async () => {
+  const banner = document.createElement('div'); banner.className = 'vka-trial-banner'; banner.dataset.vkaDiscovery = 'trial_catalog_v1'; document.body.append(banner);
+  const prepareOverview = vi.fn();
+  const { api, fetcher, changed, rerender } = await mount((path, init) => {
+    if (path.endsWith('/collections') && init.method === 'POST') return response({ job: completedOverviewJob }, 202);
+  }, progressive());
+  expect(isCollectionJob(completedOverviewJob)).toBe(true);
+  rerender(<SourcePanel api={api} topicId="topic-a" onFactsChanged={changed} initialKind="urls"
+    initialUrls="overview-01 https://docs.example.org/guide" onPrepareOverview={prepareOverview} />);
+  await screen.findByText(/首次浅采集目标已预填/);
+  fireEvent.click(button('开始首次浅采集'));
+  const prepare = await screen.findByRole('button', { name: '准备主题概览问题' });
+  expect(prepareOverview).not.toHaveBeenCalled();
+  expect(fetcher.mock.calls.some(([path]) => String(path).includes('/responses'))).toBe(false);
+  fireEvent.click(prepare);
+  expect(prepareOverview).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls.some(([path]) => String(path).startsWith('https://'))).toBe(false);
+  banner.remove();
+});
+
+test('overview handoff follows only the indexed initial collection, not a later collection', async () => {
+  const banner = document.createElement('div'); banner.className = 'vka-trial-banner'; banner.dataset.vkaDiscovery = 'trial_catalog_v1'; document.body.append(banner);
+  const otherComplete = { ...completedOverviewJob, task_id: otherId };
+  let submissions = 0;
+  const { api, fetcher, changed, rerender } = await mount((path, init) => {
+    if (path.endsWith('/collections') && init.method === 'POST') return response({ job: ++submissions === 1 ? completedOverviewJob : otherComplete }, 202);
+  }, progressive());
+  const prepareOverview = vi.fn();
+  rerender(<SourcePanel api={api} topicId="topic-a" onFactsChanged={changed} initialKind="urls"
+    initialUrls="overview-01 https://docs.example.org/guide" onPrepareOverview={prepareOverview} onOpenChat={vi.fn()} />);
+  fireEvent.click(button('开始首次浅采集'));
+  await screen.findByRole('button', { name: '准备主题概览问题' });
+  fireEvent.click(button('提交采集资料'));
+  await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+  expect(screen.queryByRole('button', { name: '准备主题概览问题' })).toBeNull();
+  expect(screen.getByRole('button', { name: '返回会话，手动重新提问' })).toBeTruthy();
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST' && init.body).length).toBe(2);
+  expect(prepareOverview).not.toHaveBeenCalled();
+});
+
+test('recovery by the initial collection key restores its overview handoff after leaving the panel', async () => {
+  const banner = document.createElement('div'); banner.className = 'vka-trial-banner'; banner.dataset.vkaDiscovery = 'trial_catalog_v1'; document.body.append(banner);
+  const fetcher = installFetch((path, init) => {
+    if (path.endsWith('/collection-policy')) return response({ policy: progressive() });
+    if (path.endsWith('/collections') && init.method === 'POST') return response({ job: completedOverviewJob }, 202);
+    if (path.includes('/collections/by-key/')) return response({ job: completedOverviewJob });
+  });
+  const api = new Api('synthetic-source-token', vi.fn());
+  const submitted = vi.fn();
+  const first = render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={vi.fn()} initialKind="urls"
+    initialUrls="overview-01 https://docs.example.org/guide" onInitialCollectionSubmitted={submitted} onPrepareOverview={vi.fn()} />);
+  fireEvent.click(await screen.findByRole('button', { name: '开始首次浅采集' }));
+  await screen.findByRole('button', { name: '准备主题概览问题' });
+  const key = submitted.mock.calls[0][0] as string;
+  expect(key).toMatch(/^source-[\da-f-]{36}$/);
+  first.unmount();
+  render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={vi.fn()} initialCollectionTaskKey={key} onPrepareOverview={vi.fn()} />);
+  await screen.findByRole('button', { name: '准备主题概览问题' });
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).includes(`/collections/by-key/${key}`) && init.method === 'GET')).toHaveLength(1);
+});
+
+test('initial collection key restores after a lost submit receipt without a locally known task id', async () => {
+  const banner = document.createElement('div'); banner.className = 'vka-trial-banner'; banner.dataset.vkaDiscovery = 'trial_catalog_v1'; document.body.append(banner);
+  const fetcher = installFetch((path, init) => {
+    if (path.endsWith('/collection-policy')) return response({ policy: progressive() });
+    if (path.endsWith('/collections') && init.method === 'POST') return Promise.reject(new TypeError('synthetic lost receipt'));
+    if (path.includes('/collections/by-key/')) return response({ job: completedOverviewJob });
+  });
+  const api = new Api('synthetic-source-token', vi.fn());
+  const submitted = vi.fn();
+  const first = render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={vi.fn()} initialKind="urls"
+    initialUrls="overview-01 https://docs.example.org/guide" onInitialCollectionSubmitted={submitted} onPrepareOverview={vi.fn()} />);
+  fireEvent.click(await screen.findByRole('button', { name: '开始首次浅采集' }));
+  await screen.findByText(/提交未确认，未自动重发/);
+  const key = submitted.mock.calls[0][0] as string;
+  expect(api.collectionTask('topic-a', key)).toBeUndefined();
+  first.unmount();
+  render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={vi.fn()} initialCollectionTaskKey={key} onPrepareOverview={vi.fn()} />);
+  await screen.findByRole('button', { name: '准备主题概览问题' });
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).includes(`/collections/by-key/${key}`) && init.method === 'GET')).toHaveLength(1);
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/collections') && init.method === 'POST')).toHaveLength(1);
+});
+
+test('background initial-task recovery cancellation does not cancel a new collection submit', async () => {
+  const key = 'source-00000000-0000-4000-8000-000000000001';
+  const delayedRecovery = deferred<Response>();
+  const newQueued = { ...queued, task_id: otherId, source_ids: ['new-one'] };
+  const fetcher = installFetch((path, init) => {
+    if (path.endsWith('/collection-policy')) return response({ policy: progressive() });
+    if (path.includes('/collections/by-key/')) return delayedRecovery.promise;
+    if (path.endsWith('/collections') && init.method === 'POST') return response({ job: newQueued }, 202);
+  });
+  const api = new Api('synthetic-source-token', vi.fn());
+  api.rememberCollectionTask('topic-a', key, completedOverviewJob.task_id);
+  api.finishCollectionTask('topic-a', key, completedOverviewJob.task_id);
+  const view = render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={vi.fn()} initialKind="urls"
+    initialCollectionTaskKey={key} onPrepareOverview={vi.fn()} />);
+  await screen.findByText(/当前渐进式网页授权有效/);
+  await waitFor(() => expect(fetcher.mock.calls.some(([path]) => String(path).includes(`/collections/by-key/${key}`))).toBe(true));
+  fireEvent.click(button('指定 HTTPS 网址'));
+  fireEvent.change(screen.getByLabelText(/指定网址（每行/), { target: { value: 'new-one https://docs.example.org/new' } });
+  fireEvent.click(button('提交采集资料'));
+  await screen.findByRole('heading', { name: '采集排队中' });
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/collections') && init.method === 'POST')).toHaveLength(1);
+  view.unmount();
+  delayedRecovery.resolve(response({ job: completedOverviewJob }));
+});
+
+test('ordinary mode keeps the new overview action hidden after initial collection', async () => {
+  const fetcher = installFetch((path, init) => {
+    if (path.endsWith('/collection-policy')) return response({ policy: progressive() });
+    if (path.endsWith('/collections') && init.method === 'POST') return response({ job: completedOverviewJob }, 202);
+  });
+  render(<SourcePanel api={new Api('synthetic-source-token', vi.fn())} topicId="topic-a" onFactsChanged={vi.fn()}
+    initialKind="urls" initialUrls="overview-01 https://docs.example.org/guide" onPrepareOverview={vi.fn()} onOpenChat={vi.fn()} />);
+  fireEvent.click(await screen.findByRole('button', { name: '开始首次浅采集' }));
+  await screen.findByRole('button', { name: '返回会话，手动重新提问' });
+  expect(screen.queryByRole('button', { name: '准备主题概览问题' })).toBeNull();
+  expect(fetcher.mock.calls.some(([path]) => String(path).startsWith('https://'))).toBe(false);
+});
+
+test('ordinary indexed upload in a topic with initial URLs does not offer the initial overview', async () => {
+  const banner = document.createElement('div'); banner.className = 'vka-trial-banner'; banner.dataset.vkaDiscovery = 'trial_catalog_v1'; document.body.append(banner);
+  const uploaded = { ...complete, task_id: otherId };
+  const fetcher = installFetch((path, init) => {
+    if (path.endsWith('/collection-policy')) return response({ policy: progressive() });
+    if (path.includes('/source-uploads/') && init.method === 'POST') return response({ job: uploaded }, 202);
+  });
+  render(<SourcePanel api={new Api('synthetic-source-token', vi.fn())} topicId="topic-a" onFactsChanged={vi.fn()}
+    initialKind="urls" initialUrls="overview-01 https://docs.example.org/guide" onPrepareOverview={vi.fn()} />);
+  await screen.findByText(/当前渐进式网页授权有效/);
+  fireEvent.click(button('本地文件')); uploadFile('ordinary.txt'); fireEvent.click(button('提交采集资料'));
+  await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+  expect(screen.queryByRole('button', { name: '准备主题概览问题' })).toBeNull();
+  expect(fetcher.mock.calls.some(([path]) => String(path).includes('/collections'))).toBe(false);
 });
 
 test('unknown first shallow collection consumes its draft and recovery never resubmits it', async () => {

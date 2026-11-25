@@ -5,10 +5,12 @@ import { identifier } from './contracts';
 import type { Topic } from './contracts';
 import { parseAllowedHosts, parseTargets, specifiedUrl } from './source-contracts';
 import { Empty, Notice, useRequests } from './ui';
+import { appendTrialTarget, TrialDiscovery } from './TrialDiscovery';
 
 type SelectionReason = 'directory' | 'create' | 'recovery';
 type Props = { api: Api; refreshVersion: number; selected?: string; onSelect: (topic: Topic, reason: SelectionReason, initialUrls?: string) => void };
 export function Topics({ api, selected, onSelect, refreshVersion }: Props) {
+  const trialDiscoveryEnabled = !!document.querySelector('.vka-trial-banner[data-vka-discovery="trial_catalog_v1"]');
   const requests = useRequests(api);
   const createRequests = useRequests(api);
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -87,6 +89,7 @@ export function Topics({ api, selected, onSelect, refreshVersion }: Props) {
         <p id="topic-ttl-help" className="field-help">授权到期后，网页采集会停止，除非你再次明确授权。</p>
         <label htmlFor="topic-initial-urls">首次浅采集网址（可选；每行：来源 ID 空格 HTTPS URL，最多 3 行）</label><textarea id="topic-initial-urls" disabled={creating || uncertain} value={initialUrls} maxLength={7000} onChange={event => { setInitialUrls(event.target.value); setConsent(false); }} placeholder="overview-01 https://docs.example.org/guide" aria-describedby="topic-initial-urls-help" />
         <p id="topic-initial-urls-help" className="field-help">只预填你列出的页面，不搜索、不跟随页面链接。创建主题时不会访问网址；创建后请复核页面中的目标，再主动点击“开始首次浅采集”。</p>
+        {trialDiscoveryEnabled && <TrialDiscovery api={api} disabled={creating || uncertain} mode="initial" maxSources={3} urls={initialUrls} onAdd={candidate => { setInitialUrls(current => appendTrialTarget(current, candidate, 3) ?? current); setConsent(false); }} />}
         {initialUrls.trim() && (!initialTargets || !initialUrlsValid) && <Notice error>请填写 1–3 个来源 ID 与 HTTPS 网址，且每个网址主机必须已列入上方精确授权主机。</Notice>}
         <label className="source-consent"><input type="checkbox" disabled={creating || uncertain} checked={consent} onChange={event => setConsent(event.target.checked)} />我明确同意在上述期限内连接这些主机，仅访问我之后指定的公开 HTTPS 网址</label>
         <p className="field-help">仅当主题 ID 和名称都匹配时才会打开已有主题；系统会读取并显示已保存的采集授权，不会应用本次请求中的新授权。若名称不同，服务端会返回冲突；旧版未命名主题可在首次命名时补上名称。</p>

@@ -9,7 +9,7 @@ import { Notice } from './ui';
 import { prepareSourceUpload, UploadReadError } from './upload-file';
 import { appendTrialSupplementUrl, appendTrialTarget, TrialDiscovery } from './TrialDiscovery';
 
-type Props = { api: Api; topicId: string; onFactsChanged: () => void; policyRefreshVersion?: number; initialKind?: 'supplement' | 'urls'; initialQuestion?: string; initialGapKind?: Supplement['gap_kind']; initialUrls?: string; onInitialCollectionSubmitted?: () => void; onOpenChat?: () => void };
+type Props = { api: Api; topicId: string; onFactsChanged: () => void; policyRefreshVersion?: number; initialKind?: 'supplement' | 'urls'; initialQuestion?: string; initialGapKind?: Supplement['gap_kind']; initialUrls?: string; initialCollectionTaskKey?: string; onInitialCollectionSubmitted?: (key: string) => void; onOpenChat?: () => void; onPrepareOverview?: () => void };
 export function SourcePanel(props: Props) {
   return <SourceSession key={props.topicId} {...props} />;
 }
@@ -25,9 +25,10 @@ function useSourceRequests(api: Api) {
   useEffect(() => () => requests.cancel(), [requests]);
   return requests;
 }
-function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0, initialKind, initialQuestion, initialGapKind, initialUrls, onInitialCollectionSubmitted, onOpenChat }: Props) {
+function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0, initialKind, initialQuestion, initialGapKind, initialUrls, initialCollectionTaskKey, onInitialCollectionSubmitted, onOpenChat, onPrepareOverview }: Props) {
   const policyRequests = useSourceRequests(api);
   const actions = useSourceRequests(api);
+  const initialRestoration = useSourceRequests(api);
   const polls = useSourceRequests(api);
   const path = topicPath(topicId);
   const [policy, setPolicy] = useState<CollectionPolicy | null>(null);
@@ -46,6 +47,8 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
   const [, tick] = useState(0);
   const [kind, setKind] = useState<'upload' | 'urls' | 'supplement'>(initialKind ?? 'upload');
   const [initialCollectionPending, setInitialCollectionPending] = useState(!!initialUrls);
+  const [submittedInitialKey, setSubmittedInitialKey] = useState('');
+  const initialRestoreAttempted = useRef(false);
   const [file, setFile] = useState<File | null>(null);
   const [sourceId, setSourceId] = useState('');
   const [urls, setUrls] = useState(initialUrls ?? '');
@@ -218,6 +221,8 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
 
   const targets = parseTargets(urls);
   const trialDiscoveryEnabled = !!document.querySelector('.vka-trial-banner[data-vka-discovery="trial_catalog_v1"]');
+  const initialKey = initialCollectionTaskKey || submittedInitialKey;
+  const initialTask = initialKey ? api.collectionTask(topicId, initialKey) : undefined;
   function addTrialCandidate(candidate: { source_id: string; url: string }) {
     if (inFlight.current || pendingRef.current || api.collectionKeys.has(topicId)) return;
     setUrls(current => appendTrialTarget(current, candidate) ?? current);
@@ -264,7 +269,9 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     const key = `source-${crypto.randomUUID()}`;
     if (kind === 'urls' && initialCollectionPending) {
       setInitialCollectionPending(false);
-      onInitialCollectionSubmitted?.();
+      initialRestoreAttempted.current = true;
+      setSubmittedInitialKey(key);
+      onInitialCollectionSubmitted?.(key);
     }
     remember(key); pausePolling(); setJob(null);
     try {
@@ -302,6 +309,22 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     }
     inFlight.current = false; setBusy(false);
   }
+  useEffect(() => {
+    if (!initialKey || busy || (pendingKey && pendingKey !== initialKey) || initialRestoreAttempted.current) return;
+    const task = api.collectionTask(topicId, initialKey);
+    if (task && job?.task_id === task.id) { initialRestoreAttempted.current = true; return; }
+    initialRestoreAttempted.current = true;
+    let live = true;
+    void initialRestoration.get<unknown>(`${path}/collections/by-key/${encodeURIComponent(initialKey)}`).then(raw => {
+      if (!live) return;
+      const value = envelope(raw, 'job', isCollectionJob);
+      receive.current(value, initialKey, task?.id);
+      setError('');
+    }).catch(cause => {
+      if (live && !aborted(cause)) setError(`${sourceError(cause)} 已保存的首次采集任务未能恢复；可按原 key 显式查询。`);
+    });
+    return () => { live = false; initialRestoration.cancel(); };
+  }, [api, busy, initialKey, initialRestoration, job?.task_id, path, pendingKey, topicId]);
   async function cancel() {
     if (!job || collectionTerminal(job) || inFlight.current) return;
     const key = pendingRef.current || lastKey;
@@ -366,9 +389,11 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     {job && <div className="source-result"><h3>{phases[job.phase]}</h3><p className="field-help mono">任务 {job.task_id} · 已发出 {job.request_count} / {job.supplement?.request_limit ?? 20} 次网页请求</p><p className="field-help">来源：{job.source_ids.join(' / ')}</p>
       {job.supplement && <><p className="evidence-text">补采问题：{job.supplement.question}</p><p className="field-help">用户说明：{gapKinds[job.supplement.gap_kind]} · 本轮总耗时上限 {job.supplement.run_seconds} 秒。</p>
         {job.phase === 'no_new_information' && <Notice>本轮指定的全部网址在当前主题中的规范化文字版本均未变化，未重复构建索引。这只比较相同网址的文字版本，不证明语义知识没有增益，也不证明问题已回答。</Notice>}
-        {job.phase === 'index_stale' && <Notice>资料事实版本已变化，本轮结果已过期。请刷新当前资料；不能据此认为索引已完成或问题已解决。</Notice>}
-        {job.phase === 'complete' && <Notice>本次资料的索引已完成。你可以返回会话，手动重新提问；这不证明资料已足以回答问题，不会自动发起模型调用或收费重答。{onOpenChat && <button type="button" onClick={onOpenChat}>返回会话，手动重新提问</button>}</Notice>}
       </>}
+      {job.phase === 'index_stale' && <Notice>资料事实版本已变化，本轮结果已过期。请刷新当前资料；不能据此认为索引已完成或问题已解决。</Notice>}
+      {job.phase === 'complete' && <Notice>本次资料的索引已完成。这不证明资料已足以回答问题；不会自动发起模型调用或收费重答。{initialTask?.id === job.task_id && trialDiscoveryEnabled && onPrepareOverview
+        ? <button type="button" onClick={onPrepareOverview}>准备主题概览问题</button>
+        : onOpenChat && <button type="button" onClick={onOpenChat}>返回会话，手动重新提问</button>}</Notice>}
       {(job.error_code || job.index?.error_code) && <Notice error>{sourceError(new ApiError(422, job.error_code || job.index!.error_code!))}</Notice>}
       {!collectionTerminal(job) && <button className="button-danger" disabled={busy || !!api.collectionTask(topicId, pendingKey || lastKey)?.cancelRequested} onClick={() => void cancel()}>取消采集及未完成索引</button>}
       {job.index && <SourceProvenance key={job.task_id} api={api} topicId={topicId} inputs={job.index.inputs} />}

@@ -79,6 +79,35 @@ def test_no_evidence_refuses_and_does_not_use_question_or_history():
     assert not answer["citations"] and "伪造" not in answer["answer"]
 
 
+def test_initial_overview_uses_only_three_unique_current_chunks_with_exact_quotes():
+    evidence = [
+        {"chunk_id": f"chunk-{index}", "text": f"当前合成资料要点 {index}。"}
+        for index in range(1, 5)
+    ]
+    evidence.insert(1, dict(evidence[0]))
+    result = trial.answer({
+        "question": trial.OVERVIEW_QUESTION,
+        "history": ["不得使用的历史伪造内容"],
+        "evidence": evidence,
+    })
+    assert result["status"] == "answered"
+    assert result["answer"].startswith("【模拟概览：仅验证流程，未作语义判断】")
+    assert "尚未回答" in result["answer"] and "不得使用的历史伪造内容" not in result["answer"]
+    assert [item["chunk_id"] for item in result["citations"]] == ["chunk-1", "chunk-2", "chunk-3"]
+    by_id = {row["chunk_id"]: row["text"] for row in evidence}
+    for citation in result["citations"]:
+        assert citation["quote"] in by_id[citation["chunk_id"]]
+
+
+def test_initial_overview_without_current_citable_evidence_abstains():
+    result = trial.answer({"question": trial.OVERVIEW_QUESTION, "history": ["旧答案"], "evidence": []})
+    assert result == {
+        "status": "insufficient_evidence",
+        "answer": "当前已索引资料没有可引用的内容，无法生成主题概览。",
+        "citations": [],
+    }
+
+
 @pytest.mark.parametrize(
     "url,hosts",
     [

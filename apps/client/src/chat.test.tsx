@@ -1,12 +1,107 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import { Api } from './api';
+import { ChatPanel } from './ChatPanel';
 import { answer, ask, chatFetch, config, conversation, conversationPath, inProgress, openChat, responsePath, workspace } from './chat-test-utils';
 import { deferred, job, response } from './test-utils';
 
 const sendButton = () => screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement;
 const sendBlocked = () => sendButton().disabled || sendButton().getAttribute('aria-disabled') === 'true';
 const sendAvailable = () => !sendBlocked();
+
+test('initial topic overview is an editable draft and creates no response until the user sends it', async () => {
+  const overview = '请概览当前主题已索引的资料，列出1–3条有来源支持的要点，每条附引用；再简要列出资料尚未说明的问题。只依据当前资料，不要推断。';
+  const applied = vi.fn();
+  const fetcher = chatFetch();
+  render(<ChatPanel api={new Api('synthetic', vi.fn())} topicId="topic-a" recovery={{}} remember={() => {}}
+    initialQuestion={overview} onInitialQuestionApplied={applied} />);
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  await screen.findByText('还没有历史消息。');
+  await waitFor(() => expect(applied).toHaveBeenCalledTimes(1));
+  const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  expect(input.value).toBe(overview);
+  expect(document.activeElement).toBe(input);
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/responses') && init.method === 'POST')).toHaveLength(0);
+});
+
+test('explicitly sending the overview uses the normal response path and reads its saved history', async () => {
+  const overview = '请概览当前主题已索引的资料，列出1–3条有来源支持的要点，每条附引用；再简要列出资料尚未说明的问题。只依据当前资料，不要推断。';
+  const overviewResponse = { ...answer, question: overview, result: { ...answer.result!, answer: '【模拟概览】当前主题包含一条有来源支持的合成要点。', citations: [{ ...answer.result!.citations[0], quote: '合成原文' }] } };
+  let saved = false;
+  const fetcher = chatFetch((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') { saved = true; return response({ response: overviewResponse }); }
+    if (path === `${conversationPath}/history`) return response({ conversation, messages: saved ? [
+      { seq: 1, role: 'user', text: overview, response_id: answer.response_id },
+      { seq: 2, role: 'assistant', text: overviewResponse.result.answer, response_id: answer.response_id },
+    ] : [], next_after: null });
+  });
+  const first = render(<ChatPanel api={new Api('synthetic', vi.fn())} topicId="topic-a" recovery={{}} remember={() => {}}
+    initialQuestion={overview} onInitialQuestionApplied={() => {}} />);
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  const input = await screen.findByLabelText('你的问题') as HTMLTextAreaElement;
+  await waitFor(() => expect(input.value).toBe(overview));
+  fireEvent.click(sendButton());
+  expect(await screen.findAllByText('【模拟概览】当前主题包含一条有来源支持的合成要点。')).not.toHaveLength(0);
+  expect(fetcher.mock.calls.filter(([path, init]) => path === `${conversationPath}/responses` && init.method === 'POST')).toHaveLength(1);
+  expect(JSON.parse(String(fetcher.mock.calls.find(([path, init]) => path === `${conversationPath}/responses` && init.method === 'POST')![1].body)).question).toBe(overview);
+  expect(screen.getByText('引用 1 · 合成资料')).toBeTruthy();
+  first.unmount();
+  render(<ChatPanel api={new Api('synthetic', vi.fn())} topicId="topic-a" recovery={{}} remember={() => {}} />);
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  await screen.findByText(/助手 · #2/);
+  fireEvent.click(screen.getByText('会话历史（审计记录，引用未作当前核验）'));
+  expect(await screen.findAllByText(overview)).toHaveLength(1);
+  expect(await screen.findAllByText('【模拟概览】当前主题包含一条有来源支持的合成要点。')).toHaveLength(1);
+  expect(fetcher.mock.calls.filter(([path, init]) => path === `${conversationPath}/responses` && init.method === 'POST')).toHaveLength(1);
+});
+
+test('overview waits for an empty conversation and unsent drafts survive conversation switches', async () => {
+  const overview = '请概览当前主题已索引的资料，列出1–3条有来源支持的要点，每条附引用；再简要列出资料尚未说明的问题。只依据当前资料，不要推断。';
+  const existingDraft = '已有的未发送草稿';
+  const editedOverview = '已编辑的概览草稿';
+  const second = { ...conversation, conversation_id: '32345678-1234-4234-8234-123456789012', title: '新会话' };
+  const applied = vi.fn();
+  const api = new Api('synthetic', vi.fn());
+  let createdConversation = second;
+  const fetcher = chatFetch((path, init) => {
+    if (path.endsWith('/conversations') && init.method === 'POST') {
+      const body = JSON.parse(String(init.body)) as { conversation_id: string; title: string };
+      createdConversation = { ...second, conversation_id: body.conversation_id, title: body.title };
+      return response({ conversation: createdConversation });
+    }
+    if (path.endsWith('/conversations')) return response({ conversations: [conversation], next_after: null });
+    if (path.endsWith('/history')) {
+      const selected = path.includes(createdConversation.conversation_id) ? createdConversation : conversation;
+      return response({ conversation: selected, messages: [], next_after: null });
+    }
+  });
+  function Harness() {
+    const [pendingOverview, setPendingOverview] = useState(overview);
+    const [drafts, setDrafts] = useState<Record<string, string>>({ [conversation.conversation_id]: existingDraft });
+    return <ChatPanel api={api} topicId="topic-a" recovery={{}} remember={() => {}}
+      drafts={drafts} onDraftChange={(id, value) => setDrafts(previous => ({ ...previous, [id]: value }))}
+      initialQuestion={pendingOverview} onInitialQuestionApplied={() => { applied(); setPendingOverview(''); }} />;
+  }
+  render(<Harness />);
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  const input = await screen.findByLabelText('你的问题') as HTMLTextAreaElement;
+  await waitFor(() => expect(input.value).toBe(existingDraft));
+  await screen.findByText(/当前会话已有未发送草稿/);
+  expect(applied).not.toHaveBeenCalled();
+
+  fireEvent.change(screen.getByLabelText('新会话标题'), { target: { value: second.title } });
+  fireEvent.click(screen.getByRole('button', { name: '创建会话' }));
+  await waitFor(() => expect((screen.getByLabelText('你的问题') as HTMLTextAreaElement).value).toBe(overview));
+  await waitFor(() => expect(applied).toHaveBeenCalledTimes(1));
+  fireEvent.change(screen.getByLabelText('你的问题'), { target: { value: editedOverview } });
+  fireEvent.click(screen.getByRole('button', { name: conversation.title }));
+  await waitFor(() => expect((screen.getByLabelText('你的问题') as HTMLTextAreaElement).value).toBe(existingDraft));
+  fireEvent.click(screen.getByRole('button', { name: second.title }));
+  await waitFor(() => expect((screen.getByLabelText('你的问题') as HTMLTextAreaElement).value).toBe(editedOverview));
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/responses') && init.method === 'POST')).toHaveLength(0);
+});
 
 test('Chinese chat persists one POST, displays current citations as text and clears on 409', async () => {
   const html = '<img src=x onerror=alert(1)> 合成答案';
