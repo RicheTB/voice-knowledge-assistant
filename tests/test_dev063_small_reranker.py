@@ -153,17 +153,34 @@ def test_model_route_binds_offline_revisions_and_records_local_weight_metadata(
     tmp_path, monkeypatch
 ):
     requests = []
+    snapshots = {
+        benchmark.SMALL_REPO: tmp_path / benchmark.SMALL_REVISION,
+        benchmark.RERANKER_REPO: tmp_path / benchmark.RERANKER_REVISION,
+    }
+    for snapshot in snapshots.values():
+        snapshot.mkdir()
 
     def resolve_snapshot(**kwargs):
         requests.append(kwargs)
-        return str(tmp_path)
+        return str(snapshots[kwargs["repo_id"]])
 
     monkeypatch.setitem(
         sys.modules, "huggingface_hub", SimpleNamespace(snapshot_download=resolve_snapshot)
     )
-    (tmp_path / "onnx").mkdir()
-    (tmp_path / benchmark.SMALL_WEIGHT).write_bytes(b"abc")
-    (tmp_path / benchmark.RERANKER_WEIGHT).write_bytes(b"abcd")
+    (snapshots[benchmark.SMALL_REPO] / benchmark.SMALL_WEIGHT).write_bytes(b"abc")
+    reranker_onnx = snapshots[benchmark.RERANKER_REPO] / "onnx"
+    reranker_onnx.mkdir()
+    (reranker_onnx / "model.onnx").write_bytes(b"abcd")
+    verified = []
+
+    def record_snapshot_verification(snapshot, model):
+        verified.append((snapshot, model))
+        return {
+            "files": model["files"],
+            "total_bytes": sum(item["size"] for item in model["files"]),
+        }
+
+    monkeypatch.setattr(benchmark, "verify_snapshot", record_snapshot_verification)
     monkeypatch.setattr(benchmark, "load_small", lambda _: benchmark.mock_encode)
     monkeypatch.setattr(benchmark, "load_reranker", lambda _: benchmark.mock_rerank)
     for env in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_HUB_DISABLE_TELEMETRY"):
@@ -176,16 +193,31 @@ def test_model_route_binds_offline_revisions_and_records_local_weight_metadata(
             "repo_id": "BAAI/bge-small-zh-v1.5",
             "revision": "7999e1d3359715c523056ef9478215996d62a620",
             "cache_dir": tmp_path,
+            "allow_patterns": list(benchmark.SMALL_FILES),
             "local_files_only": True,
+            "token": False,
         },
         {
             "repo_id": "BAAI/bge-reranker-base",
             "revision": "2cfc18c9415c912f9d8155881c133215df768a70",
             "cache_dir": tmp_path,
+            "allow_patterns": list(benchmark.RERANKER_FILES),
             "local_files_only": True,
+            "token": False,
         },
     ]
+    assert [snapshot.name for snapshot, _ in verified] == [
+        benchmark.SMALL_REVISION,
+        benchmark.RERANKER_REVISION,
+    ]
+    assert [len(model["files"]) for _, model in verified] == [7, 6]
     assets = json.loads(result.read_text())["assets"]
+    assert all(
+        model["asset_manifest_sha256"] == benchmark.MODEL_ASSETS_SHA256
+        for model in assets.values()
+    )
+    assert len(assets["small"]["verified_files"]) == 7
+    assert len(assets["reranker"]["verified_files"]) == 6
     assert assets["small"]["weight_bytes"] == 3
     assert assets["reranker"]["weight_bytes"] == 4
     assert assets["small"]["weight_sha256"] == (

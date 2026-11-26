@@ -1,0 +1,37 @@
+{
+  "report_version": "dev063-bge-m3-int8-quantization-v1",
+  "status": "converted_not_evaluated",
+  "source": {
+    "repo_id": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "manifest_sha256": "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b",
+    "asset_bytes": 2284696739
+  },
+  "candidate": {
+    "manifest_path": "bge-m3-int8-assets.json",
+    "manifest_sha256": "2de903160eef39d0cf80f0e873752e175db958206487a2d01623f9450fcc7783",
+    "asset_bytes": 587023534,
+    "size_ratio": 0.256937,
+    "size_reduction_ratio": 0.743063,
+    "inference_run": false,
+    "model_approval": false
+  },
+  "conversion": {
+    "method": "ONNX Runtime dynamic per-channel QInt8",
+    "wall_seconds": 51.2238,
+    "sampled_peak_rss_bytes": 7193755648,
+    "original_fp32_assets_modified": false
+  },
+  "resource_observation": {
+    "initial_rss_guard_bytes": 8589934592,
+    "minimum_disk_reserve_bytes": 5368709120,
+    "disk_reserve_was_monitored_during_conversion": false,
+    "post_conversion_free_disk_observation": "approximately 376 MiB before cleanup of task-created temporary environments",
+    "inference_disposition": "not run; the current machine still has less than the required 5 GiB free"
+  },
+  "limits": [
+    "No INT8 Recall, MRR, latency, or answerability metric was measured.",
+    "The conversion RSS sample exceeded the reviewed 4 GiB ceiling and caused substantial system swap/disk pressure.",
+    "Current FP32 production baseline is unchanged; no production model is approved."
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "manifest_version": "dev063-model-assets-v1",
+  "source": "Hugging Face Hub public model metadata at pinned revisions",
+  "models": {
+    "small": {
+      "repo_id": "BAAI/bge-small-zh-v1.5",
+      "revision": "7999e1d3359715c523056ef9478215996d62a620",
+      "files": [
+        {"path": "1_Pooling/config.json", "size": 190, "git_blob_sha1": "e25f4f3261cf0c6156611f5b5fdba0825859f4f3"},
+        {"path": "config.json", "size": 776, "git_blob_sha1": "f79ec8dfc5812a1d5d7d2e69253eb9054be2246d"},
+        {"path": "model.safetensors", "size": 95827648, "sha256": "354763b9b1357bc9c44f62c6be2276321081ed2567773608c0d0785b61d5a026"},
+        {"path": "special_tokens_map.json", "size": 125, "git_blob_sha1": "a8b3208c2884c4efb86e49300fdd3dc877220cdf"},
+        {"path": "tokenizer.json", "size": 439125, "git_blob_sha1": "cdb3043fc938fc918c06e66cf704c2ba58f88747"},
+        {"path": "tokenizer_config.json", "size": 367, "git_blob_sha1": "3a59388f0fd1bd22dec2ce7902c1be8e1fb84107"},
+        {"path": "vocab.txt", "size": 109540, "git_blob_sha1": "ca4f9781030019ab9b253c6dcb8c7878b6dc87a5"}
+      ]
+    },
+    "reranker": {
+      "repo_id": "BAAI/bge-reranker-base",
+      "revision": "2cfc18c9415c912f9d8155881c133215df768a70",
+      "files": [
+        {"path": "config.json", "size": 799, "git_blob_sha1": "ff248a5f7d76e27b10778b3c593c9fba1df4c448"},
+        {"path": "onnx/model.onnx", "size": 1112459588, "sha256": "15b9a8c3da82eddf263df571281166e00e9308fe19d077084b642ebfcaf06d2b"},
+        {"path": "sentencepiece.bpe.model", "size": 5069051, "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"},
+        {"path": "special_tokens_map.json", "size": 279, "git_blob_sha1": "68171d1ff68b731a33d119708476692c094a466b"},
+        {"path": "tokenizer.json", "size": 17098107, "sha256": "9eb652ac4e40cc093272bbbe0f55d521cf67570060227109b5cdc20945a4489e"},
+        {"path": "tokenizer_config.json", "size": 443, "git_blob_sha1": "059214673d9d6d2ee319411e2ffec8c024b816d5"}
+      ]
+    }
+  }
+}

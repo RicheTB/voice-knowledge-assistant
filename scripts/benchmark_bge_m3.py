@@ -38,7 +38,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Supervised local BGE-M3 benchmark")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--watch-output", type=Path, required=True)
+    parser.add_argument("--model-root", type=Path, default=ROOT / "models/bge-m3-5617a9f")
+    parser.add_argument("--assets", type=Path, default=ROOT / "evals/bge-m3-cpu-v1/assets.json")
+    parser.add_argument("--profile-id", default="bge-m3-5617a9f-onnx-fp32-cpu-v1")
+    parser.add_argument("--precision", choices=("float32", "int8"), default="float32")
+    parser.add_argument(
+        "--expected-assets-sha256",
+        default="f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b",
+    )
     args = parser.parse_args()
+    if args.precision == "int8":
+        parser.error(
+            "INT8 evaluation must use scripts/watch_dev063_candidate.py "
+            "--bge-m3-int8 so the 9 GiB disk preflight and continuous disk guard run"
+        )
     if args.output.resolve() == args.watch_output.resolve():
         parser.error("outputs must be distinct")
     for path in (args.output, args.watch_output):
@@ -65,11 +78,17 @@ def main() -> int:
         "--dataset",
         str(ROOT / "evals/chinese-smoke-v3/dataset.json"),
         "--assets",
-        str(ROOT / "evals/bge-m3-cpu-v1/assets.json"),
+        str(args.assets.absolute()),
         "--model-root",
-        str(ROOT / "models/bge-m3-5617a9f"),
+        str(args.model_root.absolute()),
         "--output",
         str(args.output.absolute()),
+        "--profile-id",
+        args.profile_id,
+        "--precision",
+        args.precision,
+        "--expected-assets-sha256",
+        args.expected_assets_sha256,
     ]
     env = dict(
         os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", TOKENIZERS_PARALLELISM="false"

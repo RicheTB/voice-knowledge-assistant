@@ -1,5 +1,14 @@
 # 版本记录
 
+## DEV-063 — 本机检索候选评测（部分完成，INT8推理待资源恢复）
+
+- 固定`chinese-smoke-v3`合成评测集与官方BGE-small/reranker revisions，在Apple M4 CPU上完成候选粗排及精排：Recall@5/10均1.0，MRR@5为0.9556/1.0，17条查询耗时17.08秒，watchdog采样峰值RSS约2.18GiB。
+- 两条无答案题仍都返回候选；T-031保持红灯。没有生产模型审批或默认值变更，BGE-M3 FP32仍是生产基线。
+- BGE-M3动态INT8权重已转换并缩至原资产约25.69%，但未运行推理。转换RSS采样峰值约6.70GiB并造成swap/磁盘压力，已将量化器限为9GiB启动预检、4GiB采样RSS、持续5GiB磁盘下限和2GiB单文件/聚合输出上限，并增加失败清理。
+- Boole独立复核发现模型精度可错标、下载/评测器缺少资源/资产二次验证；返修已把profile/precision与manifest SHA配对、每次离线推理前校验完整model files，下载增加15分钟/RSS/磁盘监督，推理watchdog验证高水位和运行期磁盘余量。又补上直接INT8评测入口的9GiB预检/运行期磁盘守卫，旧入口拒绝INT8；修复量化器初始磁盘读取异常时的子进程泄漏风险，并校正文档阈值。56项唯一相关测试通过；Ruff、compileall和diff通过。Boole第四轮终审P0–P3=0、无回归。
+- 最新可用磁盘约5.6GiB，仍低于small+reranker下载约6.15GiB预检和INT8评测9GiB预检。INT8质量评测以及small+reranker新格式完整文件hash收据待资源恢复后再跑。既有small+reranker结果及其原始watchdog hash保持原样，不伪造新收据。
+- 只下载固定revision公开模型文件；未发送查询/用户内容、未调用付费供应商或真实网站。完整数据和回执见[评测报告](evals/dev063-model-candidates-v1/README.md)及[任务票](docs/tasks/DEV-063.md)。
+
 ## DEV-062 — 首采跨主题恢复
 
 - 在登录Session中按topic ID保存首次浅采集恢复key，并从Workspace局部state移除；隐私清除入口清除该主题的概览恢复key，登出/401通过Session卸载清除全部key。恢复复用by-key GET，不自动重复首采或聊天响应POST。

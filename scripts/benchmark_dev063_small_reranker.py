@@ -18,16 +18,40 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from statistics import mean
 
-from vka_core.retrieval_eval import LoadedDataset, RetrievalRun, load_dataset, score
+from vka_core.retrieval_eval import LoadedDataset, RetrievalRun, load_dataset, read_json, score
+
+from scripts.download_dev063_models import verify_snapshot
 
 DATASET = Path(__file__).resolve().parents[1] / "evals/chinese-smoke-v3/dataset.json"
 DATASET_SHA256 = "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36"
+MODEL_ASSETS = (
+    Path(__file__).resolve().parents[1]
+    / "evals/dev063-model-candidates-v1/model-assets.json"
+)
+MODEL_ASSETS_SHA256 = "d09545b410dad4d3036808db1e05405b9ed7a7f6797a8cf00e7e0a7617ce6cb9"
 SMALL_REPO = "BAAI/bge-small-zh-v1.5"
 SMALL_REVISION = "7999e1d3359715c523056ef9478215996d62a620"
 SMALL_WEIGHT = "model.safetensors"
+SMALL_FILES = (
+    "1_Pooling/config.json",
+    "config.json",
+    "model.safetensors",
+    "special_tokens_map.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "vocab.txt",
+)
 RERANKER_REPO = "BAAI/bge-reranker-base"
 RERANKER_REVISION = "2cfc18c9415c912f9d8155881c133215df768a70"
 RERANKER_WEIGHT = "onnx/model.onnx"
+RERANKER_FILES = (
+    "config.json",
+    "onnx/model.onnx",
+    "sentencepiece.bpe.model",
+    "special_tokens_map.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+)
 QUERY_PREFIX = "为这个句子生成表示以用于检索相关文章："
 TOP_K = 10
 MAX_TOKENS = 512
@@ -131,11 +155,39 @@ def reranker_stage(
 def offline_snapshot(repo: str, revision: str, cache_dir: Path | None) -> Path:
     from huggingface_hub import snapshot_download
 
-    return Path(
+    allow_patterns = SMALL_FILES if repo == SMALL_REPO else RERANKER_FILES
+    snapshot = Path(
         snapshot_download(
-            repo_id=repo, revision=revision, cache_dir=cache_dir, local_files_only=True
+            repo_id=repo,
+            revision=revision,
+            cache_dir=cache_dir,
+            allow_patterns=list(allow_patterns),
+            local_files_only=True,
+            token=False,
         )
     )
+    if snapshot.name != revision:
+        raise ValueError("offline model snapshot revision mismatch")
+    return snapshot
+
+
+def pinned_model_assets() -> tuple[dict, str]:
+    manifest, raw = read_json(MODEL_ASSETS)
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != MODEL_ASSETS_SHA256:
+        raise ValueError("pinned model asset manifest changed")
+    models = manifest.get("models")
+    if not isinstance(models, dict) or set(models) != {"small", "reranker"}:
+        raise ValueError("unexpected model asset manifest")
+    expected = {
+        "small": (SMALL_REPO, SMALL_REVISION),
+        "reranker": (RERANKER_REPO, RERANKER_REVISION),
+    }
+    for key, (repo, revision) in expected.items():
+        model = models[key]
+        if (model.get("repo_id"), model.get("revision")) != (repo, revision):
+            raise ValueError("unexpected pinned model identity")
+    return models, digest
 
 
 def weight_metadata(snapshot: Path, filename: str) -> dict:
@@ -151,6 +203,7 @@ def load_small(snapshot: Path) -> Encode:
     import torch
     from transformers import AutoModel, AutoTokenizer
 
+    torch.set_num_threads(2)
     tokenizer = AutoTokenizer.from_pretrained(
         snapshot, local_files_only=True, trust_remote_code=False
     )
@@ -233,16 +286,25 @@ def evaluate(dataset: LoadedDataset, args: argparse.Namespace) -> dict:
         os.environ.update(
             HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1"
         )
+        model_assets, manifest_digest = pinned_model_assets()
         small = offline_snapshot(SMALL_REPO, SMALL_REVISION, args.cache_dir)
         reranker = offline_snapshot(RERANKER_REPO, RERANKER_REVISION, args.cache_dir)
+        verified_small = verify_snapshot(small, model_assets["small"])
+        verified_reranker = verify_snapshot(reranker, model_assets["reranker"])
         assets = {
             "small": {
                 "repo": SMALL_REPO,
                 "revision": SMALL_REVISION,
+                "asset_manifest_sha256": manifest_digest,
+                "verified_files": verified_small["files"],
+                "total_asset_bytes": verified_small["total_bytes"],
             },
             "reranker": {
                 "repo": RERANKER_REPO,
                 "revision": RERANKER_REVISION,
+                "asset_manifest_sha256": manifest_digest,
+                "verified_files": verified_reranker["files"],
+                "total_asset_bytes": verified_reranker["total_bytes"],
             },
         }
         started = time.perf_counter()

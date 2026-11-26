@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -74,6 +75,16 @@ def test_ranking_ties_are_stable_and_bind_dataset_hash():
         ev.ranked_run(dataset, documents[:-1], queries)
 
 
+def test_ranking_records_explicit_candidate_profile():
+    dataset = load_dataset(ROOT / "evals/chinese-smoke-v3/dataset.json")
+    documents = [vector() for _ in dataset.data.evidence]
+    queries = [vector() for _ in dataset.data.queries]
+    run, _ = ev.ranked_run(
+        dataset, documents, queries, profile_id="bge-m3-5617a9f-onnx-int8-cpu-dev063"
+    )
+    assert run.profile_id == "bge-m3-5617a9f-onnx-int8-cpu-dev063"
+
+
 def test_measurement_logic_preserves_no_answer_failure_and_no_approval(monkeypatch):
     # This fake encoder tests report bookkeeping only; it is not a model quality run.
     dataset = load_dataset(ROOT / "evals/chinese-smoke-v3/dataset.json")
@@ -97,6 +108,79 @@ def test_deadline_and_memory_fail_closed(monkeypatch):
     monkeypatch.setattr(ev, "rss_bytes", lambda: ev.MAX_RSS + 1)
     with pytest.raises(ValueError):
         ev.check_budget(time.monotonic())
+
+
+def test_disk_guard_fails_closed_when_int8_reserve_is_breached(monkeypatch, tmp_path):
+    monkeypatch.setattr(ev, "rss_bytes", lambda: 100)
+    monkeypatch.setattr(
+        ev.shutil, "disk_usage", lambda _path: SimpleNamespace(free=ev.MIN_INT8_DISK_FREE - 1)
+    )
+    with pytest.raises(ValueError, match="disk reserve breached"):
+        ev.check_budget(time.monotonic(), tmp_path, ev.MIN_INT8_DISK_FREE)
+
+
+def test_int8_evaluation_stops_before_next_encode_after_disk_drop(monkeypatch, tmp_path):
+    monkeypatch.setattr(ev, "rss_bytes", lambda: 100)
+    free_values = iter([ev.MIN_INT8_DISK_FREE, ev.MIN_INT8_DISK_FREE - 1])
+    monkeypatch.setattr(
+        ev.shutil,
+        "disk_usage",
+        lambda _path: SimpleNamespace(free=next(free_values)),
+    )
+    dataset = load_dataset(ROOT / "evals/chinese-smoke-v3/dataset.json")
+    calls = []
+
+    def encode(text):
+        calls.append(text)
+        return vector(), 5
+
+    with pytest.raises(ValueError, match="disk reserve breached"):
+        ev.evaluate(
+            dataset,
+            SimpleNamespace(encode=encode),
+            time.monotonic(),
+            ev.INT8_PROFILE,
+            tmp_path,
+            ev.MIN_INT8_DISK_FREE,
+        )
+
+    assert len(calls) == 1
+
+
+def test_int8_cli_checks_disk_before_reading_assets_or_loading_model(
+    monkeypatch, tmp_path, capsys
+):
+    monkeypatch.setattr(ev, "rss_bytes", lambda: 100)
+    monkeypatch.setattr(
+        ev.shutil, "disk_usage", lambda _path: SimpleNamespace(free=ev.MIN_INT8_DISK_FREE - 1)
+    )
+
+    def forbidden(*args):
+        pytest.fail("low-disk INT8 must stop before reading or loading model assets")
+
+    monkeypatch.setattr(ev, "load_dataset", forbidden)
+    monkeypatch.setattr(ev, "verify_assets", forbidden)
+    monkeypatch.setattr(ev, "BgeM3Encoder", forbidden)
+    assert ev.main(
+        [
+            "--dataset",
+            str(tmp_path / "unused-dataset.json"),
+            "--assets",
+            str(tmp_path / "unused-assets.json"),
+            "--model-root",
+            str(tmp_path),
+            "--output",
+            str(tmp_path / "int8-report.json"),
+            "--profile-id",
+            ev.INT8_PROFILE,
+            "--precision",
+            "int8",
+            "--expected-assets-sha256",
+            ev.INT8_ASSETS_SHA256,
+        ]
+    ) == 2
+    assert not (tmp_path / "int8-report.json").exists()
+    assert "Traceback" not in capsys.readouterr().err
 
 
 def test_cli_rejects_modified_manifest_before_loading_model(tmp_path, monkeypatch, capsys):
@@ -128,6 +212,83 @@ def test_cli_rejects_modified_manifest_before_loading_model(tmp_path, monkeypatc
     output.write_text("keep this report")
     assert ev.main(args) == 2
     assert output.read_text() == "keep this report"
+
+
+def test_candidate_manifest_digest_override_does_not_allow_other_model_revision(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setattr(
+        ev.shutil, "disk_usage", lambda _path: SimpleNamespace(free=ev.MIN_INT8_DISK_FREE)
+    )
+    manifest = json.loads((ROOT / "evals/bge-m3-cpu-v1/assets.json").read_text())
+    manifest["revision"] = "0" * 40
+    source = tmp_path / "candidate-assets.json"
+    raw = json.dumps(manifest).encode()
+    source.write_bytes(raw)
+    output = tmp_path / "candidate-report.json"
+
+    def forbidden(*args):
+        pytest.fail("must reject a candidate from a different model revision")
+
+    monkeypatch.setattr(ev, "verify_assets", forbidden)
+    monkeypatch.setattr(ev, "BgeM3Encoder", forbidden)
+    assert (
+        ev.main(
+            [
+                "--dataset",
+                str(ROOT / "evals/chinese-smoke-v3/dataset.json"),
+                "--assets",
+                str(source),
+                "--model-root",
+                str(tmp_path),
+                "--output",
+                str(output),
+                "--profile-id",
+                "bge-m3-5617a9f-onnx-int8-cpu-dev063",
+                "--precision",
+                "int8",
+                "--expected-assets-sha256",
+                hashlib.sha256(raw).hexdigest(),
+            ]
+        )
+        == 2
+    )
+    assert not output.exists()
+    assert "Traceback" not in capsys.readouterr().err
+
+
+def test_fp32_manifest_cannot_be_labeled_as_int8(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(
+        ev.shutil, "disk_usage", lambda _path: SimpleNamespace(free=ev.MIN_INT8_DISK_FREE)
+    )
+    assets = ROOT / "evals/bge-m3-cpu-v1/assets.json"
+    output = tmp_path / "int8-report.json"
+
+    def forbidden(*args):
+        pytest.fail("precision/profile mismatch must fail before model asset access")
+
+    monkeypatch.setattr(ev, "verify_assets", forbidden)
+    monkeypatch.setattr(ev, "BgeM3Encoder", forbidden)
+    assert ev.main(
+        [
+            "--dataset",
+            str(ROOT / "evals/chinese-smoke-v3/dataset.json"),
+            "--assets",
+            str(assets),
+            "--model-root",
+            str(tmp_path),
+            "--output",
+            str(output),
+            "--profile-id",
+            ev.INT8_PROFILE,
+            "--precision",
+            "int8",
+            "--expected-assets-sha256",
+            ev.INT8_ASSETS_SHA256,
+        ]
+    ) == 2
+    assert not output.exists()
+    assert "Traceback" not in capsys.readouterr().err
 
 
 def test_percentile_is_nearest_rank():

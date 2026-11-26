@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v5.21.0；2026-11-27（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免固定会随文档提交变化的SHA。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：冻结排名离线交替回放使q10 gold到第4位，但Recall@5 0.9333→1.0时MRR@5 0.9333→0.9167，无答案空结果仍0/2；拒绝该规则生产化，不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。DEV061新增授权保存等待态回归1 passed/25 skipped，TypeScript/diff通过，Rawls独立终审P0–P3=0；覆盖按钮/字段锁定与无重复刷新，T-077仍开放。DEV062首采跨主题恢复回归2 passed/16 skipped，TypeScript/生产构建/diff通过，Ampere终审P0–P3=0；实现提交bace24b已推送并核实于Draft PR #42。全程合成数据，无模型推理、供应商/外站调用或费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。
+版本v5.25.0；2026-11-27（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免固定会随文档提交变化的SHA。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：冻结排名离线交替回放使q10 gold到第4位，但Recall@5 0.9333→1.0时MRR@5 0.9333→0.9167，无答案空结果仍0/2；拒绝该规则生产化，不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。DEV061新增授权保存等待态回归1 passed/25 skipped，TypeScript/diff通过，Rawls独立终审P0–P3=0；覆盖按钮/字段锁定与无重复刷新，T-077仍开放。DEV062首采跨主题恢复回归2 passed/16 skipped，TypeScript/生产构建/diff通过，Ampere终审P0–P3=0；实现提交bace24b已推送并核实于Draft PR #42。全程使用合成数据；DEV063只下载固定revision公开HF模型并在本机CPU推理，未外发查询/用户材料、未调用付费供应商或真实网站、无费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。 DEV063粗排/精排与INT8部分结果、资源门禁和未完成项见本文件对应章节。 独立复核发现的profile/manifest绑定、模型快照校验、下载/量化/watchdog门槛、直接INT8入口绕过和量化器初始磁盘读取异常均已返修；56项唯一相关回归、Ruff、compileall、diff通过；Boole第四轮终审P0–P3=0、无回归。当前约5.6GiB可用，small+rereanker重下载需约6.15GiB，INT8评测需9GiB。
 
 ## 当前阶段与后续顺序
 
@@ -242,6 +242,18 @@ flowchart LR
 |v5.18.0|2026-11-26|Codex|DEV060提交4872d4d已同步并在Draft PR #42核验；T-077/M8/MVP验收仍开放|
 |v5.19.0|2026-11-26|Codex + Rawls|记录DEV061授权保存等待态回归及独立终审P0–P3=0；1项通过，TypeScript/diff通过；更正DEV060交付表中的过时PR待同步状态；记录T-031离线回放因MRR退化和无答案未改善而拒绝生产化；T-077/M8/MVP仍开放|
 |v5.21.0|2026-11-27|Codex · gpt-6-luna + Ampere（独立终审）|DEV062首采跨主题恢复2项定向回归、TypeScript/生产构建/diff检查通过，复核P0–P3=0；实现commit bace24b已推送并核实于Draft PR #42；R-008/M3和MVP验收仍开放|
+|v5.22.0|2026-11-27|Codex · gpt-6-luna + Popper · gpt-6.2-sol + Boole · gpt-6-luna（独立审查回执待补）|DEV063完成BGE-small/reranker真实本机候选评测，17条合成查询Recall@5/10=1.0、MRR@5最高1.0；两条无答案仍返回候选，T-031保持红。INT8转换资产缩小74.3%，但采样RSS约6.70GiB造成资源压力；新增4GiB RSS/5GiB磁盘持续门禁，INT8推理待磁盘恢复；生产FP32默认和整体MVP验收不变|
+|v5.23.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，独立复核)|按DEV063复核修复FP32/INT8 profile与manifest绑定、推理前完整文件SHA校验、下载15分钟/RSS/磁盘监控、量化器9GiB预检/4GiB RSS/2GiB聚合限额及watchdog高水位核验；50项回归、Ruff、compileall与diff通过。现有模型结果未重跑；INT8推理和新格式完整模型回执需9GiB空闲，生产FP32不变|
+|v5.24.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，第四轮复核)|补齐直接INT8评测入口9GiB预检及推理中磁盘检查；旧包装器拒绝INT8；修复量化器初始磁盘读取失败时可能遗留子进程；纠正small+rereanker下载门槛与当前磁盘记录。56项回归、Ruff、compileall和diff通过|
+|v5.25.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，第四轮终审)|补充推理期间磁盘下降调用链回归及布尔RSS收据拒绝；56项唯一相关回归与静态检查通过，Boole终审P0–P3=0、无回归；DEV-063仍部分完成|
+
+## DEV-063 — 检索候选模型对照（部分完成）
+
+- 固定17条`chinese-smoke-v3`合成查询及官方模型revision。本机BGE-small粗排Recall@5/10均1.0、MRR@5=.9556；reranker-base重排后Recall@5/10仍1.0、MRR@5=1.0。17.08秒，watchdog采样峰值RSS 2,335,686,656 bytes。FP32基线复用既有结果，不重跑。
+- 三个已运行的候选路径中，无答案题均返回候选（0/2空结果）；T-031保持未通过。17条合成查询不能证明真实主题表现、答案忠实度或引用质量，不构成生产模型审批。
+- BGE-M3 QInt8动态per-channel转换资产为587,023,534 bytes（原2,284,696,739 bytes），但尚未运行INT8推理。转换RSS采样峰值7,193,755,648 bytes，之后系统磁盘低至约376MiB且swap显著上升。量化器现要求启动前9GiB、每0.1秒采样RSS并持续保留5GiB，输出单文件/合计不超过2GiB；评测器直接入口同样要求9GiB并在推理时检查磁盘。当前空间约5.6GiB，仍须等待恢复。
+- 本地详细结果：`evals/dev063-model-candidates-v1/README.md`、`small-reranker-result.json`、`small-reranker-watch.json`、`bge-m3-int8-quantization.json`；任务契约：`docs/tasks/DEV-063.md`。只下载固定revision公开HF权重，题集/用户内容不外发，无付费供应商与费用。
+- 独立审查发现的精度绑定、资产重验、下载资源、量化聚合/子进程清理、旧入口与直接INT8入口门槛问题均已修复；56项唯一相关pytest、Ruff、compileall、diff通过，Boole第四轮终审P0–P3=0、无回归。历史small+reranker结果保留原始SHA，不补写完整tokenizer/config哈希；新版评测器会在推理前重验完整快照并绑定清单SHA，需资源满足约6.15GiB下载门槛后重跑才能生成新格式收据。当前INT8评测需9GiB。PR #42保持Draft；DEV-063不修改生产模型、API/Worker默认、schema或向量库。
 
 ## DEV-062 — 首采跨主题恢复
 
