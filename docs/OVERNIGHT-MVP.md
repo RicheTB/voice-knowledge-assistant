@@ -252,14 +252,14 @@ flowchart LR
 |v5.29.0|2026-11-27|Codex · gpt-6-luna|完成DEV-066代码提交b8314fe、PR #42推送及Basic Memory测试/需求/开发者记录同步至v1.47.0/v1.39.0/v1.196.0；PR仍open/Draft，T-077与MVP仍开放|
 |v5.30.0|2026-11-27|Codex · gpt-6-luna；Wegener · model inherited（独立终审）|DEV-067补采后台读取取消/手动恢复与4项ResearchPanel、1项Workspace生产路径回归；研究测试112项此前全量通过，新增用例通过；TypeScript/diff通过；Wegener终审P0–P3=0，PR同步待完成|
 |v5.31.0|2026-11-27|Codex · gpt-6-luna|DEV-067实现提交769c523已推送到Draft PR #42并同步PR描述；Basic Memory测试/需求/开发者记录已同步至v1.48.0/v1.40.0/v1.197.0；T-077/R-077与MVP仍开放|
-|v5.32.0|2026-11-27|Codex · gpt-6-luna；Hooke · gpt-6.2-sol（独立终审）|DEV-068来源GET取消/恢复及并发跟进读取；6项定向回归、TypeScript/diff通过，终审P0–P3=0；PR与Basic Memory同步待完成，T-077/R-077/MVP仍开放|
+|v5.32.0|2026-11-27|Codex · gpt-6-luna；Hooke · gpt-6.2-sol（独立终审）|DEV-068来源GET取消/恢复及并发跟进读取；6项定向回归、TypeScript/diff通过，终审P0–P3=0；代码提交274caf1与交付文档已推送PR #42并同步描述，Basic Memory测试/需求/参与记录v1.49.0/v1.41.0/v1.198.0；T-077/R-077/MVP仍开放|
 
 ## DEV-068 — 来源目录后台取消与显式恢复
 
 - `Workspace.loadSources()`专用GET在页面隐藏时取消，清空旧快照并拒绝迟到回执；初始隐藏不请求，回前台显式“刷新来源”后才恢复。来源未核对时完整导入与来源移除保持锁定，移除POST使用独立通道。
 - 显式恢复GET期间发生索引完成通知会排队补读，第一份可能陈旧的回执不会解锁导入/移除；补读成功后使用新来源快照。打开隐私页会清空材料UI，保留因隐藏已要求的手动刷新；正常前台隐私页往返返回资料视图时重新读取。
 - 定向命令（apps/client）：`npm exec --yes --package=node@24.22.2 -- node node_modules/vitest/vitest.mjs run src/workspace-experience.test.tsx -t 'hidden Workspace does not read|source-list reads cancel on hide|a source change during explicit recovery|returning from privacy settings|privacy navigation preserves manual refresh|hiding the page cancels source reads' --reporter=dot` — 6 passed/5 skipped。TypeScript `tsc --noEmit`、`git diff --check`通过。Hooke（gpt-6.2-sol，agent `01a219d3-7372-7092-a65e-9326956d9356`）最终静态复核P0–P3=0，未改文件或运行测试。
-- 仅本机合成UI/API；无模型/provider/外站调用、用户资料或费用。没有运行生产构建或浏览器验收。任务票：[DEV-068](tasks/DEV-068.md)。T-077/R-077与整体MVP仍开放。
+- 代码提交[274caf1](https://github.com/RicheTB/voice-knowledge-assistant/commit/274caf182895bf762081f527cc81b02ef4ab0d70)已推送，PR #42保持open/Draft/base main，远端head与该提交一致，描述已更新。Basic Memory测试/需求/参与记录分别为v1.49.0/v1.41.0/v1.198.0。仅本机合成UI/API；无模型/provider/外站调用、用户资料或费用。没有运行生产构建或浏览器验收。任务票：[DEV-068](tasks/DEV-068.md)。T-077/R-077与整体MVP仍开放。
 
 ## DEV-067 — 后台暂停自动补采读取
 

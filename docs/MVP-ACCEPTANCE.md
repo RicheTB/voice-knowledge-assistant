@@ -113,4 +113,4 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |v2.40.0|2026-11-27|Codex · gpt-6-luna|完成DEV-066代码提交、PR #42推送及Basic Memory三份项目记录同步；PR保持open/Draft，R-077/T-077和整体MVP仍开放|
 |v2.41.0|2026-11-27|Codex · gpt-6-luna；Wegener · inherited model（独立终审）|DEV-067自动补采后台读取取消/显式恢复实现与4项ResearchPanel回归、1项Workspace生产路径回归；研究测试112项此前全量通过，新增用例通过；TypeScript/diff通过；终审P0–P3=0，PR同步待完成，T-077与整体MVP仍开放|
 |v2.42.0|2026-11-27|Codex · gpt-6-luna|确认DEV-067代码已推送至Draft PR #42且PR描述已同步；Basic Memory记录同步至v1.48.0/v1.40.0/v1.197.0；T-077/R-077及整体MVP仍开放|
-|v2.43.0|2026-11-27|Codex · gpt-6-luna；Hooke · gpt-6.2-sol（独立终审）|DEV-068来源目录GET后台取消/显式恢复、恢复期间来源变化跟进读取、隐私页门禁保留；6项回归通过、TypeScript/diff通过，终审P0–P3=0；Basic Memory与PR同步待完成，T-077/R-077及整体MVP仍开放|
+|v2.43.0|2026-11-27|Codex · gpt-6-luna；Hooke · gpt-6.2-sol（独立终审）|DEV-068来源目录GET后台取消/显式恢复、恢复期间来源变化跟进读取、隐私页门禁保留；6项回归通过、TypeScript/diff通过，终审P0–P3=0；代码提交274caf1及交付文档已同步PR #42，Basic Memory测试/需求/参与记录v1.49.0/v1.41.0/v1.198.0；T-077/R-077及整体MVP仍开放|
