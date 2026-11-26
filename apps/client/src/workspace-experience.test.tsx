@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import { Api } from './api';
 import { Workspace } from './Workspace';
@@ -53,4 +54,44 @@ test('a newly published import prevents a pending entity read from redisplaying 
     direction: 'outgoing', snapshot: searchResult.snapshot, edges: [], paths: [], evidence: [], truncated: false })));
   expect(screen.queryByText(/查询快照 ·/)).toBeNull();
   expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/relations/explore'))).toHaveLength(1);
+});
+
+test('parent-owned collection-policy recovery reads cancel on hide and wait for explicit refresh', async () => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+  const replay = deferred<Response>(); let collectionReads = 0; let replaySignal!: AbortSignal;
+  const fetcher = installFetch((path, init) => {
+    if (path.endsWith('/research-policy')) return response({ enabled: false, live: false, revision: 0, urls: [], max_runs: 0, per_run_request_limit: 0, total_request_limit: 0, run_seconds: 0, expires_at: null, started_runs: 0, allocated_requests: 0, trigger: 'no_candidates', discovery: 'registered_urls', max_rounds: 1, model_calls: 0 });
+    if (path.endsWith('/collection-policy')) {
+      collectionReads++;
+      if (collectionReads === 2) { replaySignal = init.signal!; return replay.promise; }
+      return response({ policy: { mode: 'local_only', allowed_hosts: [], revision: 1, expires_at: null, network_authorized: false, max_sources: 5, max_requests: 20, run_seconds: 600, search_provider: 'not_configured' } });
+    }
+    if (path.endsWith('/research-runs')) return response({ runs: [], has_more: false });
+    return undefined;
+  });
+  const p = props();
+  function Harness() {
+    const [policyRefreshVersion, setPolicyRefreshVersion] = useState(0);
+    return <Workspace {...p} policyRefreshVersion={policyRefreshVersion} onRefreshPolicy={() => setPolicyRefreshVersion(value => value + 1)} />;
+  }
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: '自动补采' }));
+  await screen.findByText(/当前授权版本 0/); await screen.findByText('暂无已绑定的自动补采决定。');
+  fireEvent.click(screen.getByRole('button', { name: '只读刷新补采策略' }));
+  await waitFor(() => expect(collectionReads).toBe(2));
+  Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+  act(() => document.dispatchEvent(new Event('visibilitychange')));
+  expect(replaySignal.aborted).toBe(true);
+  await act(async () => replay.resolve(response({ policy: { mode: 'progressive', allowed_hosts: ['late.example'], revision: 2, expires_at: '2030-11-06T12:00:00Z', network_authorized: true, max_sources: 5, max_requests: 20, run_seconds: 600, search_provider: 'not_configured' } })));
+  expect(screen.queryByText(/精确主机：late\.example/)).toBeNull();
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+  act(() => document.dispatchEvent(new Event('visibilitychange')));
+  await act(async () => {});
+  expect(collectionReads).toBe(2);
+  fireEvent.click(screen.getByRole('button', { name: '只读刷新补采策略' }));
+  await screen.findByText(/当前授权版本 0/);
+  fireEvent.click(screen.getByRole('button', { name: '刷新最近补采决定' }));
+  await screen.findByText('暂无已绑定的自动补采决定。');
+  expect(collectionReads).toBe(3);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method !== 'GET')).toHaveLength(0);
 });

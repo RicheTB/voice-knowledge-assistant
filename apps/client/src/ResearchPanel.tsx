@@ -82,6 +82,8 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
   const policyReads = useRequests(api);
   const runReads = useRequests(api);
   const { cancel, busy: cancelling, store } = useRunCancel(api, topicId);
+  const [pageHidden, setPageHidden] = useState(document.hidden);
+  const [readPaused, setReadPaused] = useState(document.hidden || store.readRecovery.required);
   const saveController = useRef<AbortController | null>(null);
   const [policy, setPolicy] = useState<ResearchPolicy | null>(null);
   const [loadedNetwork, setLoadedNetwork] = useState<CollectionPolicy | null>(null);
@@ -90,7 +92,7 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
   const network = policyRefreshVersion === 0 ? loadedNetwork
     : refreshedSourcePolicyVersion === policyRefreshVersion ? refreshedSourcePolicy
       : onRefreshSourcePolicy ? null : loadedNetwork;
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!document.hidden && !store.readRecovery.required);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [locked, setLocked] = useState(!!store.policyAttempt);
@@ -108,13 +110,25 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
   const [runsBusy, setRunsBusy] = useState(false);
   const [runsError, setRunsError] = useState('');
   const path = topicPath(topicId);
+  function completeManualRead(kind: 'policy' | 'runs') {
+    if (!store.readRecovery.required) return;
+    store.readRecovery[kind] = true;
+    if (store.readRecovery.policy && store.readRecovery.runs) {
+      store.readRecovery.required = false;
+      setReadPaused(false);
+    }
+  }
   function fill(value: ResearchPolicy) {
     setPolicy(value); setEnabled(value.enabled); setUrls(value.urls.join('\n'));
     setMaxRuns(String(value.max_runs || 1)); setPerRun(String(value.per_run_request_limit || 3));
     setTotal(String(value.total_request_limit || 6)); setSeconds(String(value.run_seconds || 120));
   }
-  async function loadPolicy(readSource = true) {
-    if (saving) return;
+  async function loadPolicy(readSource = true, explicit = false) {
+    if (saving) return false;
+    if (document.hidden || store.readRecovery.required && !explicit) {
+      if (document.hidden) { store.readRecovery.required = true; store.readRecovery.policy = false; store.readRecovery.runs = false; }
+      setReadPaused(true); setLoading(false); return false;
+    }
     policyReads.cancel(); const requestVersion = policyReads.revision; const sourceVersion = policyRefreshVersionRef.current;
     setLoading(true); setNotice(''); setPolicy(null);
     if (readSource) setLoadedNetwork(null);
@@ -134,28 +148,38 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
       }
       fill(value);
       if (authorization && sourceVersion === policyRefreshVersionRef.current) setLoadedNetwork(authorization);
+      if (explicit) completeManualRead('policy');
+      return true;
     } catch (cause) {
       if (!aborted(cause)) setNotice(unavailable(cause));
+      return false;
     }
     finally { if (requestVersion === policyReads.revision) setLoading(false); }
   }
   function refreshPolicy() {
+    if (document.hidden) return;
     if (onRefreshSourcePolicy) {
       onRefreshSourcePolicy();
-      void loadPolicy(false);
-    } else void loadPolicy(true);
+      void loadPolicy(false, true);
+    } else void loadPolicy(true, true);
   }
-  async function loadRuns() {
+  async function loadRuns(explicit = false) {
+    if (document.hidden || store.readRecovery.required && !explicit) {
+      if (document.hidden) { store.readRecovery.required = true; store.readRecovery.policy = false; store.readRecovery.runs = false; }
+      setReadPaused(true); setRunsBusy(false); return false;
+    }
     runReads.cancel(); const version = runReads.revision; setRunsBusy(true); setRunsError(''); setRuns([]); setHasMore(false);
     try {
       const value = researchRuns(await runReads.get<unknown>(`${path}/research-runs`), topicId);
       value.runs.forEach(run => rememberResearchRun(store, run));
       setRuns(value.runs); setHasMore(value.has_more); indexed(value.runs);
-    } catch (cause) { if (!aborted(cause)) setRunsError(unavailable(cause)); }
+      if (explicit) completeManualRead('runs');
+      return true;
+    } catch (cause) { if (!aborted(cause)) setRunsError(unavailable(cause)); return false; }
     finally { if (version === runReads.revision) setRunsBusy(false); }
   }
   async function refreshRun(run: ResearchRun) {
-    if (runsBusy) return;
+    if (runsBusy || document.hidden || store.readRecovery.required) return;
     const version = runReads.revision;
     setRunsBusy(true); setRunsError('');
     try {
@@ -167,8 +191,17 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
     } finally { if (version === runReads.revision) setRunsBusy(false); }
   }
   useEffect(() => {
-    void loadPolicy(policyRefreshVersion === 0); void loadRuns();
-    return () => { saveController.current?.abort(); };
+    const visibility = () => {
+      setPageHidden(document.hidden);
+      if (!document.hidden) return;
+      store.readRecovery.required = true; store.readRecovery.policy = false; store.readRecovery.runs = false;
+      policyReads.cancel(); runReads.cancel();
+      setReadPaused(true); setLoading(false); setRunsBusy(false); setRuns([]); setHasMore(false); setRunsError('');
+    };
+    document.addEventListener('visibilitychange', visibility);
+    if (document.hidden) visibility();
+    else { void loadPolicy(policyRefreshVersion === 0); void loadRuns(); }
+    return () => { saveController.current?.abort(); policyReads.cancel(); runReads.cancel(); document.removeEventListener('visibilitychange', visibility); };
   }, []);
   useEffect(() => {
     const dates = [network?.expires_at, policy?.expires_at].filter((date): date is string => !!date).map(Date.parse).filter(Number.isFinite);
@@ -202,7 +235,7 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
   const valid = isResearchPolicyInput(input) && (!enabled || authorized && hostsAllowed);
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!policy || loading || saving || locked || store.policyAttempt || !valid || enabled && !networkIsAuthorized(network)) return;
+    if (!policy || loading || saving || locked || readPaused || store.readRecovery.required || store.policyAttempt || !valid || enabled && !networkIsAuthorized(network)) return;
     policyReads.cancel();
     const controller = new AbortController(); saveController.current = controller;
     const submitted = input;
@@ -220,15 +253,16 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
       setNotice(`${unavailable(cause)} ${store.policyAttempt ? '保存结果未知，写入已锁定。请只读核对原主题策略，不重发 PUT。' : '保存未获接受。请刷新策略核对版本，再明确保存；不会自动重发。'}`);
     } finally { if (!controller.signal.aborted) setSaving(false); }
   }
-  return <section className="panel research-panel" aria-label="自动补采设置"><div className="section-heading"><div><p className="eyebrow">BOUNDED RESEARCH</p><h2>自动补采</h2></div><button disabled={loading || saving} onClick={refreshPolicy}>只读刷新补采策略</button></div>
+  return <section className="panel research-panel" aria-label="自动补采设置"><div className="section-heading"><div><p className="eyebrow">BOUNDED RESEARCH</p><h2>自动补采</h2></div><button disabled={loading || saving || pageHidden} onClick={refreshPolicy}>只读刷新补采策略</button></div>
     <p>先授权精确网址。已保存回答确实没有候选证据时，服务端最多安排一轮采集与本机索引；本页只读取决定，不会触发补采。</p>
     <p className="field-help">不搜索开放网络，不外发问题、历史或记忆；每轮固定 1 轮、0 次模型调用。模型主动拒答或已有候选不会自动触发。索引完成后，请自行再次提问。</p>
     {loading && <Notice>正在核对当前补采与来源授权…</Notice>}
+    {readPaused && <Notice>页面处于后台暂停状态；回到前台后请分别刷新策略与最近决定，再继续修改。</Notice>}
     {notice && <Notice>{notice}</Notice>}
     {locked && <Notice>原主题策略保存待核对，写入锁定；离开或切换标签不会解除。只能只读刷新补采策略。</Notice>}
     {network && !authorized && <Notice>来源网络授权未开放或已到期，自动补采不可用。请在“资料与检索”明确授权，页面不会静默启用。</Notice>}
     {policy && <div className="research-budget"><strong>当前授权版本 {policy.revision} · {policy.enabled ? policy.live && !!policy.expires_at && Date.parse(policy.expires_at) > Date.now() ? '有效' : '当前不可运行' : '未启用'}</strong><p>已安排 {policy.started_runs} / {policy.max_runs} 次；已分配请求预留 {policy.allocated_requests} / {policy.total_request_limit}。</p>{policy.expires_at && <p className="field-help">到期 {policy.expires_at}</p>}<ul className="mono break-word">{policy.urls.map(url => <li key={url}>{url}</li>)}</ul></div>}
-    <form onSubmit={event => void save(event)}><fieldset disabled={loading || saving || locked || !policy}>
+    <form onSubmit={event => void save(event)}><fieldset disabled={loading || saving || locked || readPaused || !policy}>
       <label className="checkbox-label"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} />启用已登记网址的自动补采</label>
       <label htmlFor="research-urls">精确 HTTPS 网址（每行一个，1–5 个）</label><textarea id="research-urls" value={urls} maxLength={10300} disabled={!enabled} onChange={event => setUrls(event.target.value)} placeholder="https://docs.example.org/chosen-page" />
       <p className="field-help">只使用你登记的路径与查询参数，网址主机须在现行来源授权内。不会替你选择网址或供应商。</p>
@@ -243,9 +277,9 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
       {enabled && !valid && <Notice>请填写有效的网址与整数限额：每轮至少覆盖网址数，总预留至少为每轮预留，且所有主机已获有效来源授权。</Notice>}
       <button className="button-primary" disabled={!valid}>{enabled ? '确认保存新的补采授权' : '确认停用自动补采'}</button>
     </fieldset></form>
-    <div className="section-heading"><h3>最近 20 条补采决定</h3><button disabled={runsBusy || cancelling} onClick={() => void loadRuns()}>刷新最近补采决定</button></div>
+    <div className="section-heading"><h3>最近 20 条补采决定</h3><button disabled={runsBusy || cancelling || pageHidden} onClick={() => void loadRuns(true)}>刷新最近补采决定</button></div>
     {runsBusy && <Notice>正在读取补采决定…</Notice>}{runsError && <Notice error>{runsError}</Notice>}
-    {!runsBusy && !runsError && runs.length === 0 && <p>暂无已绑定的自动补采决定。</p>}
+    {!readPaused && !runsBusy && !runsError && runs.length === 0 && <p>暂无已绑定的自动补采决定。</p>}
     {hasMore && <p className="field-help">仅展示最近 20 条，还有更早记录；这不是完整历史。</p>}
     {runs.map(run => <RunView key={run.run_id} run={run} busy={runsBusy || cancelling} cancellation={store.cancellations.get(run.run_id)} onRefresh={() => void refreshRun(run)} onCancel={() => void cancel(run).then(value => { if (value) { setRuns(previous => previous.map(item => item.run_id === value.run_id ? value : item)); indexed([value]); } })} />)}
   </section>;
@@ -258,10 +292,16 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onO
   const requests = useRequests(api);
   const indexed = useIndexedNotice(onIndexed);
   const { cancel, busy: cancelling, store } = useRunCancel(api, topicId);
+  const [pageHidden, setPageHidden] = useState(document.hidden);
+  const [readPaused, setReadPaused] = useState(document.hidden || store.outcomeRefreshRequired.has(responseId));
   const [run, setRun] = useState<ResearchRun | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function load() {
+  async function load(explicit = false) {
+    if (document.hidden || store.outcomeRefreshRequired.has(responseId) && !explicit) {
+      if (document.hidden) store.outcomeRefreshRequired.add(responseId);
+      setBusy(false); setRun(null); setReadPaused(true); return;
+    }
     requests.cancel(); const version = requests.revision; setBusy(true); setError(''); setRun(null);
     try {
       if (!researchUuid(responseId)) throw new ApiError(502, 'invalid_response');
@@ -269,17 +309,30 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onO
       const value = researchOutcome(await requests.get<unknown>(`${topicPath(topicId)}/responses/${responseId}/research`), responseId, expected, topicId);
       if (value) rememberResearchRun(store, value);
       setRun(value); if (value) indexed([value]);
+      if (explicit) store.outcomeRefreshRequired.delete(responseId);
+      setReadPaused(store.outcomeRefreshRequired.has(responseId));
     } catch (cause) { if (!aborted(cause)) setError(unavailable(cause)); }
     finally { if (version === requests.revision) setBusy(false); }
   }
-  useEffect(() => { void load(); }, [responseState]);
+  useEffect(() => {
+    const visibility = () => {
+      setPageHidden(document.hidden);
+      if (!document.hidden) return;
+      store.outcomeRefreshRequired.add(responseId);
+      requests.cancel(); setBusy(false); setRun(null); setError(''); setReadPaused(true);
+    };
+    document.addEventListener('visibilitychange', visibility);
+    void load();
+    return () => { requests.cancel(); document.removeEventListener('visibilitychange', visibility); };
+  }, [responseState]);
   const restorableQuestion = run?.collection?.phase === 'complete' ? run.collection.supplement?.question : null;
-  return <section className="research-outcome" aria-label="此响应的自动补采"><div className="section-heading"><h3>此响应的自动补采</h3><button disabled={busy || cancelling} onClick={() => void load()}>刷新此响应补采</button></div>
+  return <section className="research-outcome" aria-label="此响应的自动补采"><div className="section-heading"><h3>此响应的自动补采</h3><button disabled={busy || cancelling || pageHidden} onClick={() => void load(true)}>刷新此响应补采</button></div>
+    {readPaused && <Notice>页面处于后台暂停状态；回到前台后请手动刷新此响应的补采决定。</Notice>}
     {busy && <Notice>正在只读查询原响应的补采决定…</Notice>}{error && <Notice error>{error}</Notice>}
-    {!busy && !error && !run && <p>此响应暂无已绑定的补采决定。查询不会触发采集，也不会自动重新提问。</p>}
+    {!readPaused && !busy && !error && !run && <p>此响应暂无已绑定的补采决定。查询不会触发采集，也不会自动重新提问。</p>}
     {run && <RunView run={run} busy={busy || cancelling} cancellation={store.cancellations.get(run.run_id)} onCancel={() => void cancel(run).then(value => { if (value) { setRun(value); indexed([value]); } })} />}
     {restorableQuestion && onRestoreQuestion && <>
-      <button disabled={busy || cancelling || restoreDisabled} onClick={() => onRestoreQuestion(restorableQuestion)}>带入原问题（不发送）</button>
+      <button disabled={busy || cancelling || readPaused || restoreDisabled} onClick={() => onRestoreQuestion(restorableQuestion)}>带入原问题（不发送）</button>
       <p className="field-help">只把已保存的问题恢复为聊天草稿并定位输入框；核对后由你手动发送。</p>
     </>}
     {onOpenPolicy && <button onClick={onOpenPolicy}>查看自动补采授权</button>}

@@ -107,8 +107,17 @@ function ReplayedPolicyStatus({ api, topicId, refreshVersion, enabled, onSnapsho
   const loadedVersion = useRef<number | null>(null);
   const generation = useRef(0);
   const [, tick] = useState(0);
+  const [pageHidden, setPageHidden] = useState(document.hidden);
   const networkLive = !!policy && policy.mode === 'progressive' && policy.network_authorized && !!policy.expires_at && Date.parse(policy.expires_at) > Date.now();
   useEffect(() => {
+    if (document.hidden) {
+      generation.current++;
+      requests.cancel();
+      loadedVersion.current = null;
+      setPolicy(null); setError(''); setLoading(false);
+      onSnapshot({ version: refreshVersion, policy: null });
+      return;
+    }
     if (!enabled) {
       generation.current++;
       requests.cancel();
@@ -140,12 +149,26 @@ function ReplayedPolicyStatus({ api, topicId, refreshVersion, enabled, onSnapsho
     return () => { active = false; requests.cancel(); };
   }, [enabled, refreshVersion, requests, topicId, onSnapshot]);
   useEffect(() => {
+    const visibility = () => {
+      setPageHidden(document.hidden);
+      if (!document.hidden) return;
+      generation.current++;
+      requests.cancel();
+      loadedVersion.current = null;
+      setPolicy(null); setError(''); setLoading(false);
+      onSnapshot({ version: refreshVersion, policy: null });
+    };
+    document.addEventListener('visibilitychange', visibility);
+    if (document.hidden) visibility();
+    return () => document.removeEventListener('visibilitychange', visibility);
+  }, [onSnapshot, refreshVersion, requests]);
+  useEffect(() => {
     if (!networkLive || !policy?.expires_at) return;
     const remaining = Date.parse(policy.expires_at) - Date.now();
     const timeout = setTimeout(() => tick(value => value + 1), Math.min(2_147_483_647, Math.max(1, remaining + 1)));
     return () => clearTimeout(timeout);
   }, [policy, networkLive]);
-  if (!enabled || refreshVersion === 0) return null;
+  if (!enabled || refreshVersion === 0 || pageHidden) return null;
   if (loading) return <div role="status" className="notice" aria-label="当前采集授权">正在重新核对当前主题的采集授权…</div>;
   if (error) return <div role="alert" className="notice notice-error">{error}</div>;
   if (!policy) return null;

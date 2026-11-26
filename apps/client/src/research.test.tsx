@@ -49,6 +49,10 @@ function fill() {
 }
 const save = () => fireEvent.click(button('确认保存新的补采授权'));
 const refresh = () => fireEvent.click(button('只读刷新补采策略'));
+function pageHidden(hidden: boolean) {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+  act(() => document.dispatchEvent(new Event('visibilitychange')));
+}
 
 describe('frozen strict research policy boundary', () => {
   test('accepts absent/disabled, exhausted, expired and bounded policies without mutation', () => {
@@ -79,6 +83,105 @@ describe('frozen strict research policy boundary', () => {
     expect(isResearchPolicyInput(off)).toBe(true);
     for (const value of [{ ...input, ttl_seconds: 0 }, { ...input, ttl_seconds: 86401 }, { ...input, ttl_seconds: '3' }, { ...input, expected_revision: -1 }, { ...input, expected_revision: Number.MAX_SAFE_INTEGER }, { ...input, trigger: 'no_candidates' }, { ...off, urls }, { ...off, ttl_seconds: 1 }]) expect(isResearchPolicyInput(value)).toBe(false);
     for (const value of [{ ...enabled, revision: 2 }, { ...enabled, urls: ['https://docs.example.org/unselected'] }, { ...enabled, max_runs: 3 }, { ...enabled, run_seconds: 150 }, empty]) expect(() => researchPolicy(value, input)).toThrow();
+  });
+});
+
+describe('research reads pause in the background', () => {
+  test('a panel opened while hidden waits for explicit policy and decision refreshes', async () => {
+    pageHidden(true);
+    const fetcher = install(); const connection = api();
+    render(<ResearchPanel api={connection} topicId="topic-a" />);
+    expect(fetcher.mock.calls).toHaveLength(0);
+    pageHidden(false); await act(async () => {});
+    expect(fetcher.mock.calls).toHaveLength(0);
+    expect(button('只读刷新补采策略').disabled).toBe(false);
+    expect(button('刷新最近补采决定').disabled).toBe(false);
+    refresh(); await screen.findByText(/当前授权版本 0/);
+    fireEvent.click(button('刷新最近补采决定'));
+    await screen.findByText('暂无已绑定的自动补采决定。');
+    expect(fetcher.mock.calls.map(([path]) => String(path)).sort()).toEqual([
+      '/v1/topics/topic-a/collection-policy', '/v1/topics/topic-a/research-policy', '/v1/topics/topic-a/research-runs',
+    ]);
+    expect(writes(fetcher)).toHaveLength(0);
+  });
+
+  test('hiding cancels policy, source-policy and recent-decision reads and rejects late replies', async () => {
+    pageHidden(false);
+    const policyPending = deferred<Response>(); const sourcePending = deferred<Response>(); const runsPending = deferred<Response>();
+    const signals: AbortSignal[] = []; const reads = new Map<string, number>();
+    const fetcher = install((path, init) => {
+      const key = path.endsWith('/research-policy') ? 'policy' : path.endsWith('/collection-policy') ? 'source' : path.endsWith('/research-runs') ? 'runs' : '';
+      if (!key) return undefined;
+      const count = (reads.get(key) ?? 0) + 1; reads.set(key, count);
+      if (count === 1) {
+        signals.push(init.signal!);
+        return key === 'policy' ? policyPending.promise : key === 'source' ? sourcePending.promise : runsPending.promise;
+      }
+      return undefined;
+    });
+    render(<ResearchPanel api={api()} topicId="topic-a" />); await act(async () => {});
+    expect(reads).toEqual(new Map([['policy', 1], ['source', 1], ['runs', 1]]));
+    pageHidden(true);
+    expect(signals).toHaveLength(3); expect(signals.every(signal => signal.aborted)).toBe(true);
+    await act(async () => {
+      policyPending.resolve(response(enabled)); sourcePending.resolve(response({ policy: network })); runsPending.resolve(response({ runs: [queued], has_more: false }));
+    });
+    expect(screen.queryByText(/当前授权版本 1/)).toBe(null);
+    expect(screen.queryByText('采集排队')).toBe(null);
+    pageHidden(false); await act(async () => {});
+    expect(reads).toEqual(new Map([['policy', 1], ['source', 1], ['runs', 1]]));
+    refresh(); fireEvent.click(button('刷新最近补采决定'));
+    await screen.findByText(/当前授权版本 0/);
+    await screen.findByText('暂无已绑定的自动补采决定。');
+    expect(reads).toEqual(new Map([['policy', 2], ['source', 2], ['runs', 2]]));
+    expect(writes(fetcher)).toHaveLength(0);
+  });
+
+  test('hiding cancels reads but lets an explicit policy write finish without starting background verification', async () => {
+    const pendingWrite = deferred<Response>(); let writeSignal!: AbortSignal; let runReads = 0;
+    const { fetcher } = await mount((path, init) => {
+      if (path.endsWith('/research-policy') && init.method === 'PUT') { writeSignal = init.signal!; return pendingWrite.promise; }
+      if (path.endsWith('/research-runs')) runReads++;
+      return undefined;
+    });
+    fill(); save(); await screen.findByText(/正在保存新授权/);
+    expect(runReads).toBe(1);
+    pageHidden(true);
+    expect(writeSignal.aborted).toBe(false);
+    await act(async () => pendingWrite.resolve(response(enabled)));
+    expect(runReads).toBe(1);
+    pageHidden(false); await act(async () => {});
+    expect(runReads).toBe(1);
+    refresh(); fireEvent.click(button('刷新最近补采决定'));
+    await screen.findByText('暂无已绑定的自动补采决定。');
+    expect(runReads).toBe(2);
+    expect(writes(fetcher)).toHaveLength(1);
+  });
+
+  test('an outcome read is canceled on hide, ignores its late reply and resumes only after manual refresh', async () => {
+    pageHidden(false);
+    const late = deferred<Response>(); let signal!: AbortSignal; let reads = 0;
+    const fetcher = install((path, init) => {
+      if (path.endsWith('/research')) {
+        reads++;
+        if (reads === 1) { signal = init.signal!; return late.promise; }
+        return response({ run: complete });
+      }
+      return undefined;
+    });
+    render(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} onRestoreQuestion={vi.fn()} />);
+    expect(reads).toBe(1);
+    pageHidden(true); expect(signal.aborted).toBe(true);
+    await act(async () => late.resolve(response({ run: complete })));
+    expect(screen.queryByText('索引可用')).toBe(null);
+    expect(screen.queryByRole('button', { name: '带入原问题（不发送）' })).toBe(null);
+    pageHidden(false); await act(async () => {});
+    expect(reads).toBe(1);
+    expect(button('刷新此响应补采').disabled).toBe(false);
+    fireEvent.click(button('刷新此响应补采'));
+    await screen.findByText(/请显式再次提问以使用新资料/);
+    expect(reads).toBe(2);
+    expect(writes(fetcher)).toHaveLength(0);
   });
 });
 

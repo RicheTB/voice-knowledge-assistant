@@ -78,6 +78,7 @@ function sameSupplement(previous: CollectionJob['supplement'], next: CollectionJ
 }
 type ResearchState = {
   policyAttempt: ResearchPolicyInput | null; cancellations: Map<string, string>; known: Map<string, ResearchRun>;
+  readRecovery: { required: boolean; policy: boolean; runs: boolean }; outcomeRefreshRequired: Set<string>;
 };
 const sessions = new WeakMap<Api, { id: number; topics: Map<string, ResearchState> }>();
 let nextId = 0;
@@ -86,7 +87,7 @@ export function researchSession(api: Api, topic: string) {
   let session = sessions.get(api);
   if (!session) { session = { id: ++nextId, topics: new Map() }; sessions.set(api, session); }
   let state = session.topics.get(topic);
-  if (!state) { state = { policyAttempt: null, cancellations: new Map(), known: new Map() }; session.topics.set(topic, state); }
+  if (!state) { state = { policyAttempt: null, cancellations: new Map(), known: new Map(), readRecovery: { required: false, policy: false, runs: false }, outcomeRefreshRequired: new Set() }; session.topics.set(topic, state); }
   return { id: session.id, state };
 }
 export function rememberResearchRun(state: ResearchState, run: ResearchRun) {
