@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v5.27.0；2026-11-27（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免固定会随文档提交变化的SHA。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：冻结排名离线交替回放使q10 gold到第4位，但Recall@5 0.9333→1.0时MRR@5 0.9333→0.9167，无答案空结果仍0/2；拒绝该规则生产化，不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。DEV061新增授权保存等待态回归1 passed/25 skipped，TypeScript/diff通过，Rawls独立终审P0–P3=0；覆盖按钮/字段锁定与无重复刷新，T-077仍开放。DEV062首采跨主题恢复回归2 passed/16 skipped，TypeScript/生产构建/diff通过，Ampere终审P0–P3=0；实现提交bace24b已推送并核实于Draft PR #42。全程使用合成数据；DEV063只下载固定revision公开HF模型并在本机CPU推理，未外发查询/用户材料、未调用付费供应商或真实网站、无费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。 DEV063粗排/精排与INT8部分结果、资源门禁和未完成项见本文件对应章节。 独立复核发现的profile/manifest绑定、模型快照校验、下载/量化/watchdog门槛、直接INT8入口绕过和量化器初始磁盘读取异常均已返修；56项唯一相关回归、Ruff、compileall、diff通过；Boole第四轮终审P0–P3=0、无回归。当前约5.6GiB可用，small+rereanker重下载需约6.15GiB，INT8评测需9GiB。
+版本v5.28.0；2026-11-27（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免固定会随文档提交变化的SHA。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：冻结排名离线交替回放使q10 gold到第4位，但Recall@5 0.9333→1.0时MRR@5 0.9333→0.9167，无答案空结果仍0/2；拒绝该规则生产化，不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。DEV061新增授权保存等待态回归1 passed/25 skipped，TypeScript/diff通过，Rawls独立终审P0–P3=0；覆盖按钮/字段锁定与无重复刷新，T-077仍开放。DEV062首采跨主题恢复回归2 passed/16 skipped，TypeScript/生产构建/diff通过，Ampere终审P0–P3=0；实现提交bace24b已推送并核实于Draft PR #42。全程使用合成数据；DEV063只下载固定revision公开HF模型并在本机CPU推理，未外发查询/用户材料、未调用付费供应商或真实网站、无费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。 DEV063粗排/精排与INT8部分结果、资源门禁和未完成项见本文件对应章节。 独立复核发现的profile/manifest绑定、模型快照校验、下载/量化/watchdog门槛、直接INT8入口绕过和量化器初始磁盘读取异常均已返修；56项唯一相关回归、Ruff、compileall、diff通过；Boole第四轮终审P0–P3=0、无回归。当前约5.6GiB可用，small+rereanker重下载需约6.15GiB，INT8评测需9GiB。
 
 ## 当前阶段与后续顺序
 
@@ -248,6 +248,13 @@ flowchart LR
 |v5.25.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，第四轮终审)|补充推理期间磁盘下降调用链回归及布尔RSS收据拒绝；56项唯一相关回归与静态检查通过，Boole终审P0–P3=0、无回归；DEV-063仍部分完成|
 |v5.26.0|2026-11-27|Codex · gpt-6-luna；Archimedes · 只读缺陷定位；Ramanujan · gpt-6.2-sol（独立终审）|DEV-064取消后台在途会话历史GET，拒绝迟到回执；返修后最终复核P0–P3=0；合成回归1 passed/15 skipped，TypeScript/diff通过；代码已同步Draft PR #42，MVP与T-077仍开放|
 |v5.27.0|2026-11-27|Codex · gpt-6-luna；Avicenna · gpt-6.2-sol（只读定位）；Peirce · gpt-6.2-astra（独立终审）|DEV-065暂停模型设置页后台配置/授权GET并与保存/撤权POST隔离；5项定向回归、TypeScript/diff通过；两轮复核返修后P0–P3=0；代码提交e2dbdcf已推送Draft PR #42；DEV-064任务票head表述已校正；T-077与MVP仍开放|
+|v5.28.0|2026-11-27|Codex · gpt-6-luna；Ohm · gpt-6.2-sol（只读定位）；Harvey · gpt-6.2-astra（独立复核）|DEV-066修复MemoryPanel后台GET与写后核对竞态；多轮复核返修含卸载期间隐藏门禁及严格本人更正版本识别；12项定向回归、TypeScript/diff通过；Harvey独立终审P0–P3=0；GitHub/BM同步待完成，T-077/MVP仍开放|
+
+## DEV-066 — 后台暂停记忆列表读取
+
+- MemoryPanel 的主题/个人记忆 GET 与保存/忘记 POST 分别使用独立请求通道。任意隐藏周期取消在途读取、使迟到回执失效并清空旧列表；隐藏期间不启动初始读取或写后核对，回前台不自动重读。
+- 只有显式“刷新记忆”成功后才恢复编辑/删除门禁；隐藏期间的POST保持运行。写请求由父级持有，保存或忘记等待回执与核对期间禁用范围切换，避免卸载取消POST。
+- 多轮独立审查发现旧列表删除、POST自动核对、切范围中止POST、跨范围刷新门禁、草稿/CAS、StrictMode、卸载期间后台隐藏漏记，以及错配写入回执推进草稿版本等竞态，均已返修。12 passed/10 skipped；TypeScript与diff检查通过；Harvey终审P0–P3=0。GitHub/BM同步待完成；无全套测试/生产构建、模型/provider/外站调用、用户资料或费用。任务票：[DEV-066](tasks/DEV-066.md)。
 
 ## DEV-065 — 后台暂停模型设置读取
 
