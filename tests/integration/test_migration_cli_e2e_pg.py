@@ -395,6 +395,106 @@ def prepared_migration(owned_e2e_area):
     }
 
 
+def test_local_backup_restore_cli_preserves_knowledge_proposal(owned_e2e_area):
+    import importlib.util
+
+    from vka_core.import_jobs import documents_from_bytes
+    from vka_core.knowledge import KnowledgeProposalRepository
+    from vka_core.privacy import PrivacyRepository
+
+    area = owned_e2e_area
+    global CLI_ENTRY
+    CLI_ENTRY = area["base"] / "backup-restore-cli.py"
+    CLI_ENTRY.write_text(
+        "import hashlib, importlib.util, sys\n"
+        "from pathlib import Path\n"
+        "import vka_core.embedding_eval as embedding_eval\n"
+        "from vka_core.model_assets import load_manifest, verify_assets\n"
+        f"assets = Path({str(area['assets'])!r})\n"
+        "embedding_eval.ASSETS_SHA256 = hashlib.sha256(assets.read_bytes()).hexdigest()\n"
+        f"spec = importlib.util.spec_from_file_location('local_mvp_cli', {str(LOCAL_SCRIPT)!r})\n"
+        "local = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(local)\n"
+        "original_validate_inputs = local.validate_inputs\n"
+        "def validate_inputs(config, *, model=True):\n"
+        "    original_validate_inputs(config, model=False)\n"
+        "    if model:\n"
+        "        verify_assets(Path(config['model_root']), load_manifest(Path(config['assets'])))\n"
+        "local.validate_inputs = validate_inputs\n"
+        "raise SystemExit(local.main(sys.argv[1:]))\n"
+    )
+    CLI_ENTRY.chmod(0o600)
+    source = area["base"] / "target-backup-source"
+    backup = area["base"] / "backup-output"
+    restored = area["base"] / "target-backup-restored"
+
+    initialized = _cli(
+        "init",
+        "--root",
+        source,
+        "--pg-bin",
+        area["pg_bin"],
+        "--redis-bin",
+        area["redis"],
+        "--web-dist",
+        area["web"],
+        "--model-root",
+        area["model_root"],
+        "--assets",
+        area["assets"],
+        "--api-port",
+        str(_available_tcp_port()),
+    )
+    assert initialized["status"] == "initialized_stopped"
+
+    spec = importlib.util.spec_from_file_location("local_mvp_backup_restore", LOCAL_SCRIPT)
+    local = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(local)
+    dsn = local.dsn(source)
+    with local.database(local.config(source)):
+        privacy = PrivacyRepository(dsn)
+        privacy.create_topic("local", "topic", "Synthetic backup topic")
+        documents = documents_from_bytes(
+            [
+                {
+                    "source_id": "synthetic-source",
+                    "raw": "Synthetic content\n【关系：甲｜属于｜乙】".encode(),
+                }
+            ]
+        )
+        privacy.submit("local", "topic", documents, "synthetic-seed")
+        task = privacy.claim_import("backup-worker")
+        assert task is not None
+        privacy.publish(task["id"], task["lease_token"], [[1.0] + [0.0] * 1023])
+        proposal_repo = KnowledgeProposalRepository(dsn)
+        assert proposal_repo.import_current_relations("local", "topic")["created_count"] == 1
+        before = proposal_repo.list_proposals("local", "topic")["proposals"]
+    assert len(before) == 1
+    assert before[0]["quote"] == "【关系：甲｜属于｜乙】"
+
+    saved = _cli("backup", "--root", source, "--output", backup)
+    assert saved["status"] == "backed_up_stopped"
+    manifest = json.loads((backup / "manifest.json").read_text())
+    assert manifest["inventory"]["vka_chat.knowledge_proposals"]["rows"] == 1
+
+    restored_result = _cli("restore", "--backup", backup, "--root", restored)
+    assert restored_result["status"] == "restored_stopped_hold"
+    config = json.loads((restored / "local.json").read_text())
+    assert config["restore_hold"] is True
+    refusal = _assert_cli_rejected("run", "--root", restored)
+    assert refusal["code"] == "restored_stack_requires_review_only"
+
+    spec = importlib.util.spec_from_file_location("local_mvp_verify_restored", LOCAL_SCRIPT)
+    local = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(local)
+    with local.database(local.config(restored)):
+        after = KnowledgeProposalRepository(local.dsn(restored)).list_proposals("local", "topic")[
+            "proposals"
+        ]
+    assert after == before
+    assert not _any_pg_running(area["base"])
+
+
 def test_migration_cli_abort_and_activation_resume_after_process_crash(prepared_migration):
     from vka_core import local_run_state, migration_receipt
     from vka_core.migration_receipt import read_receipt
