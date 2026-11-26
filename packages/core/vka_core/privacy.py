@@ -58,6 +58,7 @@ class PrivacyRepository(WorkspaceRepository):
             ("conversations", "vka_chat.conversations", "topic_id"),
             ("messages", "vka_chat.messages", "topic_id"),
             ("memory_versions", "vka_chat.memory_versions", "scope_key"),
+            ("knowledge_proposals", "vka_chat.knowledge_proposals", "topic_id"),
         ):
             # Identifiers are constants above, never request input.
             counts[name] = conn.execute(
@@ -245,6 +246,7 @@ class PrivacyRepository(WorkspaceRepository):
             ("messages", "topic_id"),
             ("memory_heads", "scope_key"),
             ("memory_versions", "scope_key"),
+            ("knowledge_proposals", "topic_id"),
         ):
             conn.execute(
                 sql.SQL("DELETE FROM vka_chat.{} WHERE owner_id=%s AND {}=%s").format(

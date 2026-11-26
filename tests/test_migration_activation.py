@@ -603,7 +603,12 @@ def test_local_chat_migration_startup_checks_schema_without_hashing_history(
         "function_source_sha256": "a" * 64,
         "trigger": {},
     }
-    monkeypatch.setattr(local, "_read_optional_private", lambda *_args, **_kwargs: b"present")
+    def read_legacy_artifact(path, **_kwargs):
+        if "migration-v2-" in str(path):
+            return None
+        return b"present"
+
+    monkeypatch.setattr(local, "_read_optional_private", read_legacy_artifact)
     monkeypatch.setattr(
         local,
         "_verify_local_chat_migration_intent",

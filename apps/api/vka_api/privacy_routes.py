@@ -21,6 +21,7 @@ class Counts(Strict):
     conversations: int = Field(ge=0)
     messages: int = Field(ge=0)
     memory_versions: int = Field(ge=0)
+    knowledge_proposals: int = Field(ge=0)
     raw_bytes: int = Field(ge=0)
     pending_tasks: int = Field(ge=0)
 

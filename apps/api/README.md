@@ -18,6 +18,20 @@
 
 结果含实体、方向、快照、最多16条边和12条两跳路径，以及这些边实际引用的证据。先选直接边，再选其相邻边。入向路径依然按声明方向排列，最后一条边指向所查实体。输出截断由 `truncated` 标记。持久仓储及来源版本过滤见[DEV041](../../docs/tasks/DEV-041.md)；实体关系面板沿用DEV037契约。
 
+## 主题知识提案审核（DEV055）
+
+现有关系事实不会自动成为长期记忆或答案上下文。用户可在Web“知识审核”面板显式调用以下接口，把**当前有效索引代次**中的显式关系标记复制到独立审核队列：
+
+|方法/路径|作用|
+|---|---|
+|`POST /v1/topics/{topic_id}/knowledge-proposals/import`|显式导入当前代次已发布的关系事实；无body，精确重复导入幂等|
+|`GET /v1/topics/{topic_id}/knowledge-proposals`|读取提案、来源原文、版本/字符位置、有效时段、当前证据状态及潜在冲突|
+|`POST /v1/topics/{topic_id}/knowledge-proposals/{proposal_id}/review`|携带`expected_version`与`accepted`/`rejected`决定；可同时设置`valid_from`/`valid_until`|
+
+候选只来自`【关系：主体｜谓词｜客体】`的既有结构化事实，不运行模型或重扫资料。同一generation中的source version/offset重复导入幂等；活动代次变化后旧候选标为失效，用户再次显式导入才为新代次创建新候选。审核使用CAS；完全相同的已完成请求可幂等读回。冲突只提示同主体/谓词、不同客体且时间可能重叠的提案，不自动仲裁。未知时间边界按可能重叠显示。
+
+提案与profile/topic memory、对话提示、自动回答依据保持分离。每主题最多保留500条提案历史；到达上限后拒绝新候选导入，已有列表和审核仍可用，清除主题会移除该历史。主题隐私预览会计入提案，purge在同一事务删除提案与证据关联，不触及profile memory或其他主题。新表由`004_knowledge_proposals.sql`显式追加迁移；API启动不迁移数据库。
+
 ## 启用与恢复
 
 1. 从仓库根使用项目专用`VKA_DATABASE_URL`，停止旧API/Worker后运行`vka-import-jobs migrate`；迁移与Worker均不由API自动执行。DEV014需要新增queue003及vka_source结构，不能与只认识queue002的旧进程混跑。

@@ -167,7 +167,16 @@ def finish(state, started, snapshot=None, revision=0):
     )
 
 
+def downgrade_chat_to_003(conn):
+    conn.execute("DROP TABLE vka_chat.knowledge_proposals")
+    conn.execute(
+        "DELETE FROM vka_chat.migrations "
+        "WHERE version='004_knowledge_proposals.sql'"
+    )
+
+
 def downgrade_chat_to_002(conn):
+    downgrade_chat_to_003(conn)
     old_sql = files("vka_core").joinpath("chat_sql/002_chat_events.sql").read_text(
         encoding="utf-8"
     )
@@ -192,6 +201,25 @@ def downgrade_chat_to_002(conn):
         "DELETE FROM vka_chat.migrations "
         "WHERE version='003_chat_partial_answer_events.sql'"
     )
+
+
+def test_pre_004_chat_migration_receipt_shape_remains_readable(state):
+    repo, _, _, dsn = state
+    local_spec = importlib.util.spec_from_file_location(
+        "pg_local_mvp_pre_004_state", Path(__file__).parents[2] / "scripts" / "local_mvp.py"
+    )
+    local = importlib.util.module_from_spec(local_spec)
+    local_spec.loader.exec_module(local)
+    with psycopg.connect(dsn) as conn:
+        state_value = local._chat_migration_state(conn)
+    state_value["manifest"] = local._chat_pre_004_manifest()
+    state_value["ledger"] = state_value["manifest"]
+    state_value.pop("knowledge_proposals_schema")
+    tables = state_value["data_projection"]["tables"]
+    tables.pop("knowledge_proposals")
+    state_value["data_projection"]["sha256"] = local._migration_json_sha256(tables)
+    local._validate_chat_migration_state(state_value)
+    assert state_value["manifest"] != repo.migration_manifest()
 
 
 def activate(state, key="index", text="合成资料", expected=None):
@@ -249,6 +277,7 @@ def test_migrations_are_independent_and_repeatable(state):
             ("001_chat.sql",),
             ("002_chat_events.sql",),
             ("003_chat_partial_answer_events.sql",),
+            ("004_knowledge_proposals.sql",),
         ]
     assert queue.enqueue("still-independent")
 
@@ -373,8 +402,9 @@ def test_existing_chat_002_database_upgrades_without_rewriting_ledger_or_events(
         ).fetchall() == after_events
 
 
+@pytest.mark.parametrize("baseline", ["002", "003"])
 def test_local_chat_migration_command_upgrades_002_with_confirmed_baseline(
-    state, tmp_path, monkeypatch
+    baseline, state, tmp_path, monkeypatch
 ):
     from types import SimpleNamespace
 
@@ -389,7 +419,7 @@ def test_local_chat_migration_command_upgrades_002_with_confirmed_baseline(
             "WHERE response_id=%s ORDER BY stream_seq",
             (started["response"]["response_id"],),
         ).fetchall()
-        downgrade_chat_to_002(conn)
+        (downgrade_chat_to_002 if baseline == "002" else downgrade_chat_to_003)(conn)
 
     QueueRepository(dsn).migrate()
     BillingRepository(dsn).migrate()
@@ -431,7 +461,7 @@ def test_local_chat_migration_command_upgrades_002_with_confirmed_baseline(
                 expected_chat_ledger_sha256=None,
             )
         )
-    assert not (root / "chat-local-migration-intent.json").exists()
+    assert not (root / "chat-local-migration-v2-intent.json").exists()
     monkeypatch.setattr(local, "_source_database_client_count", source_client_count)
 
     inspection = local.migrate_chat_local(
@@ -454,7 +484,7 @@ def test_local_chat_migration_command_upgrades_002_with_confirmed_baseline(
     write_private = local._write_private_bytes
 
     def fail_after_database_commit(path, raw, *, create=False):
-        if Path(path) == root / "chat-local-migration-report.json":
+        if Path(path) == root / "chat-local-migration-v2-report.json":
             raise OSError("synthetic crash before local migration report")
         return write_private(path, raw, create=create)
 
@@ -462,8 +492,8 @@ def test_local_chat_migration_command_upgrades_002_with_confirmed_baseline(
     with pytest.raises(OSError, match="synthetic crash"):
         local.migrate_chat_local(apply_args)
     monkeypatch.setattr(local, "_write_private_bytes", write_private)
-    assert (root / "chat-local-migration-intent.json").is_file()
-    assert not (root / "chat-local-migration-report.json").exists()
+    assert (root / "chat-local-migration-v2-intent.json").is_file()
+    assert not (root / "chat-local-migration-v2-report.json").exists()
 
     with psycopg.connect(dsn) as conn:
         conn.execute("INSERT INTO vka_chat.owner_context(owner_id) VALUES ('post-crash-write')")
@@ -474,8 +504,8 @@ def test_local_chat_migration_command_upgrades_002_with_confirmed_baseline(
 
     result = local.migrate_chat_local(apply_args)
     assert result["status"] == "chat_migration_verified"
-    assert (root / "chat-local-migration-intent.json").stat().st_mode & 0o777 == 0o600
-    assert (root / "chat-local-migration-report.json").stat().st_mode & 0o777 == 0o600
+    assert (root / "chat-local-migration-v2-intent.json").stat().st_mode & 0o777 == 0o600
+    assert (root / "chat-local-migration-v2-report.json").stat().st_mode & 0o777 == 0o600
 
     with psycopg.connect(dsn) as conn:
         assert local.verify_migrations(conn)["vka_chat"] == repo.migration_manifest()

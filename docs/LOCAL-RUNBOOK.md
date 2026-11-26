@@ -1,6 +1,6 @@
 # 本机启动、停机与备份恢复
 
-版本v1.6.0；2026-11-24；DEV024当前版本操作手册，DEV029同schema跨版恢复的限定验收证据见[DEV029任务](tasks/DEV-029.md)，DEV042跨schema流程见[DEV042任务](tasks/DEV-042.md)。main上的0.38.0本机正式运行器仍只支持新建数据根；Draft PR #42的DEV042已完成固定0.37.0 profile→全新0.38.0根的显式迁移工程门禁，Ubuntu矩阵通过，但尚未发布或完成M1/M9最终演练。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。DEV042不能代表完整MVP、自动降级或真实问答质量已验收。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)。
+版本v1.7.0；2026-11-26；DEV024当前版本操作手册，DEV029同schema跨版恢复的限定验收证据见[DEV029任务](tasks/DEV-029.md)，DEV042跨schema流程见[DEV042任务](tasks/DEV-042.md)。main上的0.38.0本机正式运行器仍只支持新建数据根；Draft PR #42的DEV042已完成固定0.37.0 profile→全新0.38.0根的显式迁移工程门禁，Ubuntu矩阵通过，但尚未发布或完成M1/M9最终演练。DEV055分支将聊天schema扩至004，并在普通本机根提供显式002/003→004升级；已激活的旧receipt-bound 003目标暂不支持安全后继升级，命令会明确拒绝。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。DEV042/055工程切片不能代表完整MVP、自动降级或真实问答质量已验收。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)。
 
 ## 准备固定依赖与私有目录
 
@@ -156,6 +156,8 @@ API端口复用检查先以`SO_REUSEADDR`尝试绑定，再对精确loopback端�
 
 **DEV042 Draft显式迁移：** PR #42中的代码仅支持严格匹配固定0.37.0 FORMAT3 profile到全新0.38.0目标根，并通过Ubuntu 24项/0 skipped Linux门禁。它不在旧根上原地升级，不提供反向schema降级，也不代表已发布或完成M1/M9产品验收。正式使用前需等待PR及M1/M9整体验收；开发验证仅操作隔离合成根。执行边界、命令契约、回执状态及故障处理见[DEV042任务票](tasks/DEV-042.md)。
 
+**DEV055 chat 004升级边界：** 普通根必须先inspect，再用同一个root与检查得到的ledger SHA显式确认。执行前要求服务停止且无额外PG客户端；迁移写入私有v2 intent，绑定迁移前数据和表结构；中断后只允许按原intent续跑。旧普通根已有v1回执时保留文件原字节并将摘要写入v2回执。已激活的DEV042 receipt-bound目标若旧回执只覆盖003，当前命令拒绝并提示`migration_chat_upgrade_required`；不得删回执/账本、手工运行SQL或将旧003报告当作004成功。该路径继续使用原兼容版本，后续需单独实现receipt successor与恢复测试。
+
 ## 版本记录
 
 |版本|日期|变更|
@@ -164,6 +166,7 @@ API端口复用检查先以`SO_REUSEADDR`尝试绑定，再对精确loopback端�
 |v1.4.0|2026-11-22|补充真实PG17普通启停证据、启动器强制中断后的manual/run-reconcile流程、format-1恢复限制及固定venv调用方式。|
 |v1.5.0|2026-11-23|记录TIME_WAIT/活动监听端口检查规则与PG自身SIGKILL后的同根系统标识核验、快速停库和SHA绑定run-reconcile步骤。|
 |v1.6.0|2026-11-24|同步main 0.38.0新根限制与Draft PR #42固定profile显式迁移门禁；说明不支持原地降级，M1/M9仍待验。|
+|v1.7.0|2026-11-26|记录DEV055普通根002/003→004的可续跑迁移及已激活receipt-bound旧003根的明确拒绝边界。|
 
 ### 同schema版本转移（DEV029）
 

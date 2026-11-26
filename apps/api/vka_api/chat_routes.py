@@ -42,6 +42,9 @@ _STATUS = {
     "conversation_conflict": 409,
     "memory_deleted": 409,
     "memory_limit": 409,
+    "index_not_ready": 409,
+    "knowledge_proposal_limit": 409,
+    "stale_evidence": 409,
     "provider_profile_unverified": 409,
     "provider_policy_mismatch": 422,
 }
@@ -78,6 +81,12 @@ def owner(request):
 async def db(request, method, *args):
     return await asyncio.to_thread(
         getattr(request.app.state.chat_repository, method), owner(request), *args
+    )
+
+
+async def knowledge_db(request, method, *args):
+    return await asyncio.to_thread(
+        getattr(request.app.state.knowledge_repository, method), owner(request), *args
     )
 
 
@@ -360,6 +369,56 @@ async def memory_write(request: Request):
 async def memory_delete(request: Request):
     b = await body(request, m.MemoryDelete)
     return {"deleted": await db(request, "delete_memory", b.topic_id, b.key, b.expected_version)}
+
+
+@router.get("/topics/{topic_id}/knowledge-proposals", response_model=m.KnowledgeProposals)
+@guarded
+async def knowledge_proposals(request: Request, topic_id: str):
+    path(topic_id)
+    await query(request)
+    return reply(
+        m.KnowledgeProposals,
+        await knowledge_db(request, "list_proposals", topic_id),
+    )
+
+
+@router.post(
+    "/topics/{topic_id}/knowledge-proposals/import",
+    response_model=m.KnowledgeImportResult,
+    openapi_extra=request_schema(m.Empty),
+)
+@guarded
+async def import_knowledge_proposals(request: Request, topic_id: str):
+    path(topic_id)
+    await body(request, m.Empty)
+    return reply(
+        m.KnowledgeImportResult,
+        await knowledge_db(request, "import_current_relations", topic_id),
+    )
+
+
+@router.post(
+    "/topics/{topic_id}/knowledge-proposals/{proposal_id}/review",
+    response_model=m.KnowledgeReviewReceipt,
+    openapi_extra=request_schema(m.KnowledgeReview),
+)
+@guarded
+async def review_knowledge_proposal(request: Request, topic_id: str, proposal_id: str):
+    path(topic_id, proposal_id)
+    b = await body(request, m.KnowledgeReview)
+    return reply(
+        m.KnowledgeReviewReceipt,
+        await knowledge_db(
+            request,
+            "review_proposal",
+            topic_id,
+            proposal_id,
+            b.decision,
+            b.expected_version,
+            b.valid_from,
+            b.valid_until,
+        ),
+    )
 
 
 @router.get("/topics/{topic_id}/model-policy", response_model=m.Summary)

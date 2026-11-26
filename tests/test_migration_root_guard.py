@@ -202,6 +202,7 @@ def _activated_receipt(
                 "new.state) EXECUTE FUNCTION vka_chat.capture_response_event()",
             },
         },
+        "knowledge_proposals_schema": {"exists": True, "sha256": "e" * 64},
         "data_projection": data_projection,
     }
     chat_report = {

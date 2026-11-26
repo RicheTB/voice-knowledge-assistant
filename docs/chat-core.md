@@ -1,6 +1,6 @@
 # 持久对话、记忆与证据问答核心
 
-版本v1.12.0，2026-11-24，Codex。DEV012提供内部核心与本机管理CLI；网页接线、授权与费用账本已在DEV013签收发布，运行说明见authorized-chat.md。DEV046补充partial assessment/snapshot与原问题绑定、旧根003迁移及读取兼容要求；本次将SQL006行数据审计与003聊天迁移证明拆开，并让激活报告绑定聊天迁移回执哈希。普通本机根增加显式、带确认和持久迁移基线的002→003升级命令。另明确history审计文本与当前响应、快照、SSE重放的校验边界，以及003回滚条件。具体回执见[DEV046](tasks/DEV-046.md)。当前长对话摘录验收读docs/tasks/DEV-020.md；原核心历史证据见DEV012。
+版本v1.13.0，2026-11-26，Codex。DEV012提供内部核心与本机管理CLI；网页接线、授权与费用账本已在DEV013签收发布，运行说明见authorized-chat.md。DEV046补充partial assessment/snapshot与原问题绑定、旧根迁移及读取兼容要求；DEV055增加与memory隔离的主题知识提案审核。普通本机根支持显式、带确认和持久迁移基线的002/003→004升级。DEV042 receipt-bound旧003目标尚无004后继回执路径，必须继续留在兼容版本；当前迁移命令会明确拒绝，不能把旧003报告当作004已验证。另明确history审计文本与当前响应、快照、SSE重放的校验边界。长对话摘录验收读[DEV-020](tasks/DEV-020.md)；本票证据见[DEV-055](tasks/DEV-055.md)。
 
 ## 数据与运行路径
 
@@ -78,7 +78,7 @@ title.json恰为`{"title":"本次对话"}`；memory.json恰为`{"key":"style","v
 
 ### 普通本机根的显式chat升级（DEV046）
 
-本命令只升级已初始化、正常运行配置的本机根中`vka_chat`的固定002 ledger到当前003；不是整库或跨schema升级。API、Worker、Redis应停止，且PostgreSQL不能有其他客户端连接。命令核验其他已管理schema的迁移版本，并在chat数据投影期间锁定chat表；发现额外客户端、账本漂移或数据变化即拒绝。
+本命令只升级已初始化、正常运行配置的普通本机根中`vka_chat`的002或003 ledger到当前004；不是整库或跨schema升级。API、Worker、Redis应停止，且PostgreSQL不能有其他客户端连接。命令核验其他已管理schema的迁移版本，并在chat数据投影期间锁定chat表；发现额外客户端、账本漂移或数据变化即拒绝。004新增独立的主题知识提案表，不回填现有资料。
 
 先检查当前账本，再用检查返回的baseline hash和同一绝对root显式确认：
 
@@ -88,7 +88,15 @@ title.json恰为`{"title":"本次对话"}`；memory.json恰为`{"key":"style","v
   --confirm-root /ABSOLUTE/ROOT --expected-chat-ledger-sha256 HASH_FROM_INSPECT
 ```
 
-执行前会将私有、原子写入并fsync的迁移意图保存到root，固定迁移前账本与行数据摘要；003提交后再写验证报告。进程中断后重跑须仍匹配这份原始意图，不能把迁移后数据重新采样成baseline。文件名为`chat-local-migration-intent.json`和`chat-local-migration-report.json`；不得手工编辑或删除来绕过校验。该操作不自动执行，也不提供回退到002；回退仍按下方003兼容/备份规则处理。
+执行前会将私有、原子写入并fsync的v2迁移意图保存到root，固定迁移前账本、行数据摘要、004表结构状态及已有v1回执SHA；004提交后再写验证报告。进程中断后重跑须仍匹配原始意图，不能把迁移后数据重新采样成baseline。文件名为`chat-local-migration-v2-intent.json`和`chat-local-migration-v2-report.json`；旧v1文件保持原样并仅作为字节归档绑定，v2不重新验证旧证明当时是否有效。不得手工编辑或删除来绕过校验。该操作不自动执行，也不提供回退到002/003；回退仍按兼容/备份规则处理。
+
+**已迁移目标根限制：**DEV042 receipt-bound目标根若已有旧003聊天报告，当前`migrate-chat`会验证旧报告后返回`migration_chat_upgrade_required`，不会谎报当前004已验证。004的receipt successor尚未实现；这类根应继续使用能读取003的兼容版本，不要运行新版应用或手工改账本。全新DEV042迁移目标由当前清单从002直接建到004，不受此旧报告限制。此边界记录在DEV055，后续需单独补安全后继回执并覆盖已激活目标的中断恢复。
+
+### 主题知识提案（DEV055）
+
+`KnowledgeProposalRepository`只把当前活动且`relations_ready`代次中的既有`relation_facts`复制到审核表。导入需由用户显式发起；同一generation/source version/offset重复导入幂等，不自动扫描文本、调用模型或晋升长期记忆。代次变化后旧提案失效，用户再次导入会生成新代次候选并保留旧记录。每主题最多500条累计提案，达到上限后新导入被拒绝但列表仍可读取；清除主题后上限归零。提案保留generation/source/version/chunk/quote与码点区间。当前generation、来源版本或原文quote不再匹配时不可接受。
+
+审核结果仅为`pending`、`accepted`或`rejected`；写入必须带`expected_version`，有效时间为半开区间`[valid_from, valid_until)`，未知边界不推断永久有效。结构相似且时间可能重叠只作为冲突提示，不自动仲裁。接受状态不进入prompt、profile memory或topic memory，也不代表已验证事实。隐私清除预览/删除在主题事务内包含提案，不影响profile memory。接口和错误码见[API说明](../apps/api/README.md#主题知识提案审核dev055)。
 
 退出0表示回执已写；2表示输入/配置/操作失败（DB提交结果可能未知）；3表示写入已提交但回执失败。收到2/3先读取当前状态，不盲改key或expected_version。与真实收费有关的unknown结算由DEV013账本负责；取消不等于供应商未收费。
 
@@ -128,3 +136,4 @@ uv build --offline
 |v1.10.0|2026-11-24|Codex|明确history仅为持久审计文本、当前响应/snapshot/SSE各自校验，统一四种输出状态及缺答边界，并补齐003迁移回滚条件|
 |v1.11.0|2026-11-24|Codex|将chat 003从SQL006审计中拆分为receipt绑定的显式迁移证明；激活需核验ledger、触发器函数和聊天数据保全哈希|
 |v1.12.0|2026-11-24|Codex|增加普通本机根的显式002→003升级流程，要求服务停止、无额外DB客户端、baseline确认与fsync迁移意图；验证报告及重试边界写入任务票|
+|v1.13.0|2026-11-26|Codex|增加主题知识提案审核、004表/隐私清除契约、002/003→004普通根v2升级及DEV042 receipt-bound旧003目标的明确限制|

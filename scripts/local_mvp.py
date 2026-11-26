@@ -6127,12 +6127,16 @@ def _verify_migration_audit_report(root, receipt):
 
 _CHAT_MIGRATION_TABLES = (
     "conversations",
+    "knowledge_proposals",
     "memory_heads",
     "memory_versions",
     "messages",
     "owner_context",
     "responses",
     "response_events",
+)
+_CHAT_PRE_004_TABLES = tuple(
+    name for name in _CHAT_MIGRATION_TABLES if name != "knowledge_proposals"
 )
 
 
@@ -6156,10 +6160,26 @@ def _chat_migration_function_source():
     return migration[start + len(marker) : end]
 
 
+def _chat_pre_004_manifest():
+    names = (
+        "001_chat.sql",
+        "002_chat_events.sql",
+        "003_chat_partial_answer_events.sql",
+    )
+    directory = files("vka_core").joinpath("chat_sql")
+    return {
+        name: hashlib.sha256(directory.joinpath(name).read_bytes()).hexdigest()
+        for name in names
+    }
+
+
 def _chat_data_projection(conn):
     """Hash every preexisting chat row without copying user text into the receipt."""
     tables = {}
     for name in _CHAT_MIGRATION_TABLES:
+        if conn.execute("SELECT to_regclass(%s)", (f"vka_chat.{name}",)).fetchone()[0] is None:
+            tables[name] = {"rows": 0, "sha256": hashlib.sha256().hexdigest()}
+            continue
         digest = hashlib.sha256()
         count = 0
         with conn.cursor(name="chat_migration_" + uuid4().hex) as cursor:
@@ -6178,6 +6198,46 @@ def _chat_data_projection(conn):
                 count += 1
         tables[name] = {"rows": count, "sha256": digest.hexdigest()}
     return {"tables": tables, "sha256": _migration_json_sha256(tables)}
+
+
+def _knowledge_proposal_table_schema(conn):
+    table = conn.execute(
+        "SELECT to_regclass('vka_chat.knowledge_proposals') AS relation"
+    ).fetchone()
+    relation = table["relation"] if isinstance(table, Mapping) else table[0]
+    if relation is None:
+        return {"exists": False, "sha256": hashlib.sha256(b"").hexdigest()}
+    columns = conn.execute(
+        "SELECT column_name,data_type,is_nullable,column_default,ordinal_position "
+        "FROM information_schema.columns WHERE table_schema='vka_chat' "
+        "AND table_name='knowledge_proposals' ORDER BY ordinal_position"
+    ).fetchall()
+    constraints = conn.execute(
+        "SELECT conname,contype,pg_get_constraintdef(oid,true) AS definition "
+        "FROM pg_catalog.pg_constraint WHERE conrelid='vka_chat.knowledge_proposals'::regclass "
+        "ORDER BY conname"
+    ).fetchall()
+    indexes = conn.execute(
+        "SELECT indexname,indexdef FROM pg_catalog.pg_indexes "
+        "WHERE schemaname='vka_chat' AND tablename='knowledge_proposals' ORDER BY indexname"
+    ).fetchall()
+    def values(rows, keys):
+        return [
+            {key: row[key] for key in keys}
+            if isinstance(row, Mapping)
+            else dict(zip(keys, row, strict=True))
+            for row in rows
+        ]
+
+    structure = {
+        "columns": values(
+            columns,
+            ("column_name", "data_type", "is_nullable", "column_default", "ordinal_position"),
+        ),
+        "constraints": values(constraints, ("conname", "contype", "definition")),
+        "indexes": values(indexes, ("indexname", "indexdef")),
+    }
+    return {"exists": True, "sha256": _migration_json_sha256(structure)}
 
 
 def _chat_migration_state(conn, *, include_data_projection=True):
@@ -6280,6 +6340,7 @@ def _chat_migration_state(conn, *, include_data_projection=True):
         "ledger": ledger,
         "function_source_sha256": hashlib.sha256(expected_source.encode("utf-8")).hexdigest(),
         "trigger": triggers,
+        "knowledge_proposals_schema": _knowledge_proposal_table_schema(conn),
     }
     if include_data_projection:
         state["data_projection"] = _chat_data_projection(conn)
@@ -6291,7 +6352,13 @@ def _chat_migration_schema_projection(value):
         fail("migration_chat_report_invalid")
     return {
         key: value[key]
-        for key in ("manifest", "ledger", "function_source_sha256", "trigger")
+        for key in (
+            "manifest",
+            "ledger",
+            "function_source_sha256",
+            "trigger",
+            "knowledge_proposals_schema",
+        )
         if key in value
     }
 
@@ -6314,6 +6381,32 @@ def _assert_chat_migration_preservation(before, after, code):
 def _assert_local_chat_migration_ready(root, config_value):
     """Block ordinary startup until an interrupted local chat migration is reported."""
     if MIGRATION_CONFIG_KEY in config_value:
+        return
+    v2_intent_raw = _read_optional_private(
+        _local_chat_migration_v2_intent_path(root), limit=16 * 1024**2
+    )
+    v2_report_raw = _read_optional_private(
+        _local_chat_migration_v2_report_path(root), limit=16 * 1024**2
+    )
+    if v2_intent_raw is not None or v2_report_raw is not None:
+        if v2_intent_raw is None or v2_report_raw is None:
+            fail("migration_chat_report_required")
+        intent, _ = _verify_local_chat_migration_v2_intent(root, config_value)
+        report, _, report_intent = _verify_local_chat_migration_v2_report(root, config_value)
+        if intent != report_intent:
+            fail("migration_chat_report_invalid")
+        with _migration_root_database(
+            root,
+            config_value,
+            config_value["system_id"],
+            final_admission=True,
+        ) as (conn, _initial_admission):
+            verify_migrations(conn, exclude_schemas={"vka_chat"})
+            current = _chat_migration_state(conn, include_data_projection=False)
+            if _chat_migration_schema_projection(current) != _chat_migration_schema_projection(
+                report["migration_state"]
+            ):
+                fail("migration_chat_state_changed")
         return
     intent_raw = _read_optional_private(
         _local_chat_migration_intent_path(root), limit=16 * 1024**2
@@ -6345,14 +6438,35 @@ def _assert_local_chat_migration_ready(root, config_value):
 
 def _validate_chat_migration_state(value):
     from vka_core.chat_store import ChatRepository
+    from vka_core.schema_upgrade import load_source_profile
 
     tables = value.get("data_projection") if type(value) is dict else None
     expected_source = _chat_migration_function_source()
+    current_manifest = ChatRepository.migration_manifest()
+    legacy_manifest = _chat_pre_004_manifest()
+    accepted_manifests = (
+        current_manifest,
+        legacy_manifest,
+        load_source_profile()["migrations"]["vka_chat"],
+    )
+    current_schema = type(value) is dict and value.get("manifest") == current_manifest
+    expected_keys = {
+        "manifest",
+        "ledger",
+        "function_source_sha256",
+        "trigger",
+        "data_projection",
+    }
+    if current_schema:
+        expected_keys.add("knowledge_proposals_schema")
+    expected_tables = set(_CHAT_MIGRATION_TABLES)
+    if type(value) is dict and not current_schema:
+        expected_tables = set(_CHAT_PRE_004_TABLES)
+    proposal_schema = value.get("knowledge_proposals_schema") if type(value) is dict else None
     if (
         type(value) is not dict
-        or set(value)
-        != {"manifest", "ledger", "function_source_sha256", "trigger", "data_projection"}
-        or value.get("manifest") != ChatRepository.migration_manifest()
+        or set(value) != expected_keys
+        or value.get("manifest") not in accepted_manifests
         or value.get("ledger") != value.get("manifest")
         or value.get("function_source_sha256")
         != hashlib.sha256(expected_source.encode("utf-8")).hexdigest()
@@ -6382,9 +6496,18 @@ def _validate_chat_migration_state(value):
         or type(tables) is not dict
         or set(tables) != {"tables", "sha256"}
         or type(tables.get("tables")) is not dict
-        or set(tables["tables"]) != set(_CHAT_MIGRATION_TABLES)
+        or set(tables["tables"]) != expected_tables
         or not _valid_sha256(tables.get("sha256"))
         or tables.get("sha256") != _migration_json_sha256(tables["tables"])
+        or (
+            current_schema
+            and (
+                type(proposal_schema) is not dict
+                or set(proposal_schema) != {"exists", "sha256"}
+                or proposal_schema.get("exists") is not True
+                or not _valid_sha256(proposal_schema.get("sha256"))
+            )
+        )
     ):
         fail("migration_chat_report_invalid")
     for entry in tables["tables"].values():
@@ -6482,7 +6605,8 @@ def _verify_chat_migration_intent(root, receipt, receipt_sha256):
         or type(projection) is not dict
         or set(projection) != {"tables", "sha256"}
         or type(projection.get("tables")) is not dict
-        or set(projection["tables"]) != set(_CHAT_MIGRATION_TABLES)
+        or set(projection["tables"])
+        not in (set(_CHAT_MIGRATION_TABLES), set(_CHAT_PRE_004_TABLES))
         or not _valid_sha256(projection.get("sha256"))
         or projection.get("sha256") != _migration_json_sha256(projection["tables"])
     ):
@@ -6931,6 +7055,11 @@ def migrate_chat(args):
             ) = _verify_bound_legacy_chat_migration_report(
                 target_root, receipt, marker_digest
             )
+            if report["migration_state"]["manifest"] != ChatRepository.migration_manifest():
+                # Existing receipt-bound targets may have the pre-004 schema.
+                # Keep their historical proof readable, but never claim that it
+                # satisfies the current runtime until a receipt successor exists.
+                fail("migration_chat_upgrade_required")
             assert_source_runtime_stopped(
                 target_spec,
                 target_config["api_port"],
@@ -7199,6 +7328,14 @@ def _local_chat_migration_report_path(root):
     return Path(root) / "chat-local-migration-report.json"
 
 
+def _local_chat_migration_v2_intent_path(root):
+    return Path(root) / "chat-local-migration-v2-intent.json"
+
+
+def _local_chat_migration_v2_report_path(root):
+    return Path(root) / "chat-local-migration-v2-report.json"
+
+
 def _local_chat_migration_identity(root, config_value):
     info = Path(root).lstat()
     return {
@@ -7222,12 +7359,16 @@ def _local_chat_migration_intent(identity, baseline_ledger, target_manifest, dat
     }
 
 
-def _validate_chat_data_projection(value, code):
+def _validate_chat_data_projection(value, code, *, allow_pre_004=True):
+    actual_tables = value.get("tables") if type(value) is dict else None
+    allowed_table_sets = (set(_CHAT_MIGRATION_TABLES),)
+    if allow_pre_004:
+        allowed_table_sets += (set(_CHAT_PRE_004_TABLES),)
     if (
         type(value) is not dict
         or set(value) != {"tables", "sha256"}
         or type(value.get("tables")) is not dict
-        or set(value["tables"]) != set(_CHAT_MIGRATION_TABLES)
+        or set(actual_tables) not in allowed_table_sets
         or not _valid_sha256(value.get("sha256"))
         or value["sha256"] != _migration_json_sha256(value["tables"])
     ):
@@ -7343,8 +7484,159 @@ def _verify_local_chat_migration_report(root, config_value):
     return report, hashlib.sha256(raw).hexdigest(), intent
 
 
+def _local_chat_migration_v2_intent(
+    identity, baseline_ledger, target_manifest, data, table_schema, previous
+):
+    return {
+        "format": "vka-local-chat-migration-intent-v2",
+        "status": "prepared",
+        "prepared_at": datetime.now(timezone.utc).isoformat(),
+        **identity,
+        "baseline_ledger": baseline_ledger,
+        "baseline_ledger_sha256": _migration_json_sha256(baseline_ledger),
+        "target_manifest_sha256": _migration_json_sha256(target_manifest),
+        "baseline_data_projection": data,
+        "baseline_knowledge_proposals_schema": table_schema,
+        "previous_v1_artifacts_sha256": previous,
+    }
+
+
+def _verify_local_chat_migration_v2_intent(root, config_value):
+    path = _local_chat_migration_v2_intent_path(root)
+    raw = read_private(path, limit=16 * 1024**2)
+    intent = parse_json(raw)
+    from vka_core.chat_store import ChatRepository
+    from vka_core.schema_upgrade import load_source_profile
+
+    target = ChatRepository.migration_manifest()
+    allowed_baselines = (
+        load_source_profile()["migrations"]["vka_chat"],
+        _chat_pre_004_manifest(),
+        target,
+    )
+    identity = _local_chat_migration_identity(root, config_value)
+    required = {
+        "format",
+        "status",
+        "prepared_at",
+        "root",
+        "device",
+        "inode",
+        "system_id",
+        "baseline_ledger",
+        "baseline_ledger_sha256",
+        "target_manifest_sha256",
+        "baseline_data_projection",
+        "baseline_knowledge_proposals_schema",
+        "previous_v1_artifacts_sha256",
+    }
+    previous = intent.get("previous_v1_artifacts_sha256") if type(intent) is dict else None
+    table_schema = (
+        intent.get("baseline_knowledge_proposals_schema") if type(intent) is dict else None
+    )
+    if (
+        type(intent) is not dict
+        or set(intent) != required
+        or _migration_canonical_bytes(intent) != raw
+        or intent.get("format") != "vka-local-chat-migration-intent-v2"
+        or intent.get("status") != "prepared"
+        or any(intent.get(key) != value for key, value in identity.items())
+        or intent.get("baseline_ledger") not in allowed_baselines
+        or intent.get("baseline_ledger_sha256")
+        != _migration_json_sha256(intent["baseline_ledger"])
+        or intent.get("target_manifest_sha256") != _migration_json_sha256(target)
+        or type(table_schema) is not dict
+        or set(table_schema) != {"exists", "sha256"}
+        or type(table_schema.get("exists")) is not bool
+        or not _valid_sha256(table_schema.get("sha256"))
+        or (
+            not table_schema["exists"]
+            and table_schema["sha256"] != hashlib.sha256(b"").hexdigest()
+        )
+        or type(previous) is not dict
+        or set(previous) != {"intent", "report"}
+        or any(
+            digest is not None and not _valid_sha256(digest)
+            for digest in previous.values()
+        )
+    ):
+        fail("migration_chat_intent_invalid")
+    _parse_aware_timestamp(intent.get("prepared_at"), "migration_chat_intent_invalid")
+    _validate_chat_data_projection(
+        intent.get("baseline_data_projection"),
+        "migration_chat_intent_invalid",
+        allow_pre_004=False,
+    )
+    for name, path_func in (
+        ("intent", _local_chat_migration_intent_path),
+        ("report", _local_chat_migration_report_path),
+    ):
+        previous_raw = _read_optional_private(path_func(root), limit=16 * 1024**2)
+        actual = hashlib.sha256(previous_raw).hexdigest() if previous_raw is not None else None
+        if actual != previous[name]:
+            fail("migration_chat_intent_invalid")
+    return intent, hashlib.sha256(raw).hexdigest()
+
+
+def _verify_local_chat_migration_v2_report(root, config_value):
+    path = _local_chat_migration_v2_report_path(root)
+    raw = read_private(path, limit=16 * 1024**2)
+    report = parse_json(raw)
+    identity = _local_chat_migration_identity(root, config_value)
+    required = {
+        "format",
+        "status",
+        "generated_at",
+        "root",
+        "device",
+        "inode",
+        "system_id",
+        "baseline_ledger",
+        "baseline_ledger_sha256",
+        "target_manifest_sha256",
+        "baseline_intent_sha256",
+        "migration_state",
+        "preservation",
+    }
+    if (
+        type(report) is not dict
+        or set(report) != required
+        or _migration_canonical_bytes(report) != raw
+        or report.get("format") != "vka-local-chat-migration-report-v2"
+        or report.get("status") != "verified"
+        or any(report.get(key) != value for key, value in identity.items())
+        or report.get("baseline_ledger_sha256")
+        != _migration_json_sha256(report.get("baseline_ledger"))
+    ):
+        fail("migration_chat_report_invalid")
+    _parse_aware_timestamp(report.get("generated_at"), "migration_chat_report_invalid")
+    intent, intent_sha256 = _verify_local_chat_migration_v2_intent(root, config_value)
+    from vka_core.chat_store import ChatRepository
+
+    target = ChatRepository.migration_manifest()
+    if (
+        report.get("baseline_intent_sha256") != intent_sha256
+        or report.get("baseline_ledger") != intent["baseline_ledger"]
+        or report.get("target_manifest_sha256") != _migration_json_sha256(target)
+    ):
+        fail("migration_chat_report_invalid")
+    _validate_chat_migration_state(report.get("migration_state"))
+    if report.get("preservation") != {
+        "before": intent["baseline_data_projection"],
+        "after": report["migration_state"]["data_projection"],
+        "status": "match",
+    }:
+        fail("migration_chat_report_invalid")
+    _assert_chat_migration_preservation(
+        intent["baseline_data_projection"],
+        report["migration_state"]["data_projection"],
+        "migration_chat_report_invalid",
+    )
+    return report, hashlib.sha256(raw).hexdigest(), intent
+
+
 def migrate_chat_local(args):
-    """Explicitly upgrade chat SQL for an ordinary, stopped local root."""
+    """Upgrade a stopped local chat database with a resumable v2 proof."""
     from vka_core.chat_store import ChatRepository
     from vka_core.schema_upgrade import load_source_profile
 
@@ -7375,20 +7667,18 @@ def migrate_chat_local(args):
             "pg_bin": config_value["pg_bin"],
             "system_id": config_value["system_id"],
         }
-        baseline = load_source_profile()["migrations"]["vka_chat"]
-        target_manifest = ChatRepository.migration_manifest()
-        report_path = _local_chat_migration_report_path(root)
-        intent_path = _local_chat_migration_intent_path(root)
-        report_raw = _read_optional_private(report_path, limit=16 * 1024**2)
-        intent_raw = _read_optional_private(intent_path, limit=16 * 1024**2)
-        resume_incomplete = intent_raw is not None and report_raw is None
+        v2_intent_path = _local_chat_migration_v2_intent_path(root)
+        v2_report_path = _local_chat_migration_v2_report_path(root)
+        v2_intent_raw = _read_optional_private(v2_intent_path, limit=16 * 1024**2)
+        v2_report_raw = _read_optional_private(v2_report_path, limit=16 * 1024**2)
+        resume_incomplete = v2_intent_raw is not None and v2_report_raw is None
         admission_state = (
             None
-            if report_raw is not None or inspect_only
+            if v2_report_raw is not None or inspect_only
             else {"preserve_closed_on_error": resume_incomplete}
         )
         if resume_incomplete:
-            _verify_local_chat_migration_intent(root, config_value)
+            _verify_local_chat_migration_v2_intent(root, config_value)
         assert_source_runtime_stopped(
             spec,
             config_value["api_port"],
@@ -7396,11 +7686,12 @@ def migrate_chat_local(args):
             allow_postgres=resume_incomplete,
         )
 
+        already_current_result = None
         with _migration_root_database(
             root,
             config_value,
             config_value["system_id"],
-            final_admission=(None if report_raw is not None or inspect_only else False),
+            final_admission=(None if v2_report_raw is not None or inspect_only else False),
             close_admission=True,
             admission_state=admission_state,
         ) as (conn, initial_admission):
@@ -7409,11 +7700,16 @@ def migrate_chat_local(args):
             if _source_database_client_count(conn):
                 fail("source_database_clients_present")
             conn.execute("SELECT pg_advisory_xact_lock(846271930131)")
+            chat_tables = [
+                name
+                for name in _CHAT_MIGRATION_TABLES
+                if conn.execute("SELECT to_regclass(%s)", (f"vka_chat.{name}",)).fetchone()[0]
+                is not None
+            ]
             conn.execute(
                 sql.SQL("LOCK TABLE {} IN SHARE MODE").format(
                     sql.SQL(",").join(
-                        sql.Identifier("vka_chat", name)
-                        for name in (*_CHAT_MIGRATION_TABLES, "migrations")
+                        sql.Identifier("vka_chat", name) for name in (*chat_tables, "migrations")
                     )
                 )
             )
@@ -7431,9 +7727,18 @@ def migrate_chat_local(args):
             }
             current_ledger_sha256 = _migration_json_sha256(current_ledger)
             current_data = _chat_data_projection(conn)
+            current_table_schema = _knowledge_proposal_table_schema(conn)
+            target_manifest = ChatRepository.migration_manifest()
+            allowed_baselines = (
+                load_source_profile()["migrations"]["vka_chat"],
+                _chat_pre_004_manifest(),
+                target_manifest,
+            )
+            if current_ledger not in allowed_baselines:
+                fail("migration_chat_ledger_mismatch")
 
-            if report_raw is not None:
-                report, report_sha256, intent = _verify_local_chat_migration_report(
+            if v2_report_raw is not None:
+                report, report_sha256, intent = _verify_local_chat_migration_v2_report(
                     root, config_value
                 )
                 expected_sha256 = intent["baseline_ledger_sha256"]
@@ -7444,34 +7749,36 @@ def migrate_chat_local(args):
                     current_ledger != target_manifest
                     or _chat_migration_schema_projection(current_state)
                     != _chat_migration_schema_projection(report["migration_state"])
+                    or current_state["data_projection"]
+                    != report["migration_state"]["data_projection"]
                 ):
                     fail("migration_chat_state_changed")
-                result = {
+                return {
                     "status": "chat_migration_already_verified",
                     "root": str(root),
-                    "report": str(report_path),
+                    "report": str(v2_report_path),
                     "report_sha256": report_sha256,
                     "baseline_ledger_sha256": expected_sha256,
                 }
-            else:
-                result = None
 
-            if result is None and intent_raw is not None:
-                intent, intent_sha256 = _verify_local_chat_migration_intent(
+            if v2_intent_raw is not None:
+                intent, intent_sha256 = _verify_local_chat_migration_v2_intent(
                     root, config_value
                 )
                 expected_sha256 = intent["baseline_ledger_sha256"]
                 if not inspect_only and args.expected_chat_ledger_sha256 != expected_sha256:
                     fail("migration_chat_confirmation_mismatch")
-                if current_ledger not in (baseline, target_manifest):
-                    fail("migration_chat_ledger_mismatch")
-                if current_data != intent["baseline_data_projection"]:
+                if (
+                    current_ledger not in (intent["baseline_ledger"], target_manifest)
+                    or current_data != intent["baseline_data_projection"]
+                ):
                     fail("migration_chat_data_changed")
-            elif result is None:
-                expected_sha256 = current_ledger_sha256
+                if current_ledger == intent["baseline_ledger"] and current_table_schema != intent[
+                    "baseline_knowledge_proposals_schema"
+                ]:
+                    fail("migration_chat_state_changed")
+            else:
                 if inspect_only:
-                    if current_ledger not in (baseline, target_manifest):
-                        fail("migration_chat_ledger_mismatch")
                     if current_ledger == target_manifest:
                         _chat_migration_state(conn)
                     return {
@@ -7484,27 +7791,47 @@ def migrate_chat_local(args):
                     }
                 if args.expected_chat_ledger_sha256 != current_ledger_sha256:
                     fail("migration_chat_confirmation_mismatch")
-                if current_ledger == target_manifest:
+                legacy_intent = _read_optional_private(
+                    _local_chat_migration_intent_path(root), limit=16 * 1024**2
+                )
+                legacy_report = _read_optional_private(
+                    _local_chat_migration_report_path(root), limit=16 * 1024**2
+                )
+                if (
+                    current_ledger == target_manifest
+                    and legacy_intent is None
+                    and legacy_report is None
+                ):
                     _chat_migration_state(conn)
-                    result = {
+                    already_current_result = {
                         "status": "chat_schema_already_current",
                         "root": str(root),
                         "ledger_sha256": current_ledger_sha256,
                     }
-                elif current_ledger != baseline:
-                    fail("migration_chat_ledger_mismatch")
                 else:
-                    intent = _local_chat_migration_intent(
-                        identity, baseline, target_manifest, current_data
+                    intent = _local_chat_migration_v2_intent(
+                        identity,
+                        current_ledger,
+                        target_manifest,
+                        current_data,
+                        current_table_schema,
+                        {
+                            "intent": hashlib.sha256(legacy_intent).hexdigest()
+                            if legacy_intent is not None
+                            else None,
+                            "report": hashlib.sha256(legacy_report).hexdigest()
+                            if legacy_report is not None
+                            else None,
+                        },
                     )
                     intent_bytes = _migration_canonical_bytes(intent)
                     if len(intent_bytes) > 16 * 1024**2:
                         fail("migration_chat_intent_limit")
                     try:
-                        _write_private_bytes(intent_path, intent_bytes, create=True)
+                        _write_private_bytes(v2_intent_path, intent_bytes, create=True)
                     finally:
                         try:
-                            intent_path.lstat()
+                            v2_intent_path.lstat()
                         except FileNotFoundError:
                             pass
                         except OSError:
@@ -7513,41 +7840,45 @@ def migrate_chat_local(args):
                         else:
                             admission_state["preserve_closed_on_error"] = True
                     intent_sha256 = hashlib.sha256(intent_bytes).hexdigest()
+                    expected_sha256 = intent["baseline_ledger_sha256"]
 
-            if result is None and inspect_only:
-                return {
-                    "status": "chat_migration_inspection_ready",
-                    "root": str(root),
-                    "current_ledger_sha256": current_ledger_sha256,
-                    "baseline_ledger_sha256": intent["baseline_ledger_sha256"],
-                    "target_manifest_sha256": _migration_json_sha256(target_manifest),
-                    "upgrade_required": current_ledger != target_manifest,
-                    "resume_intent_present": True,
-                    "confirm_root": str(root),
-                }
+            if already_current_result is None:
+                if inspect_only:
+                    return {
+                        "status": "chat_migration_inspection_ready",
+                        "root": str(root),
+                        "current_ledger_sha256": current_ledger_sha256,
+                        "baseline_ledger_sha256": expected_sha256,
+                        "target_manifest_sha256": _migration_json_sha256(target_manifest),
+                        "upgrade_required": current_ledger != target_manifest,
+                        "resume_intent_present": True,
+                        "confirm_root": str(root),
+                    }
 
-            if result is None and current_ledger != target_manifest:
-                ChatRepository.migrate_on_connection(conn)
-                conn.commit()
-            if result is None:
+                if current_ledger != target_manifest:
+                    ChatRepository.migrate_on_connection(conn)
+                    conn.commit()
                 verify_migrations(conn)
                 migration_state = _chat_migration_state(conn)
-                if migration_state["data_projection"] != intent["baseline_data_projection"]:
+                if (
+                    migration_state["data_projection"] != intent["baseline_data_projection"]
+                    or migration_state["manifest"] != target_manifest
+                    or migration_state["knowledge_proposals_schema"]["exists"] is not True
+                ):
                     fail("migration_chat_data_changed")
 
-        if result is not None:
-            if result["status"] == "chat_schema_already_current":
-                with _migration_root_database(
-                    root,
-                    config_value,
-                    config_value["system_id"],
-                    final_admission=initial_admission,
-                ) as (conn, _):
-                    _chat_migration_state(conn)
-            return result
+        if already_current_result is not None:
+            with _migration_root_database(
+                root,
+                config_value,
+                config_value["system_id"],
+                final_admission=initial_admission,
+            ) as (conn, _):
+                _chat_migration_state(conn)
+            return already_current_result
 
         report = {
-            "format": "vka-local-chat-migration-report-v1",
+            "format": "vka-local-chat-migration-report-v2",
             "status": "verified",
             "generated_at": datetime.now(timezone.utc).isoformat(),
             **identity,
@@ -7565,10 +7896,7 @@ def migrate_chat_local(args):
         report_bytes = _migration_canonical_bytes(report)
         if len(report_bytes) > 16 * 1024**2:
             fail("migration_chat_report_limit")
-        _write_private_bytes(report_path, report_bytes, create=True)
-        # Reopen normal database admission only after the preservation report
-        # is durable. If this step is interrupted, ordinary startup validates
-        # the report and restores admission before launching any service.
+        _write_private_bytes(v2_report_path, report_bytes, create=True)
         with _migration_root_database(
             root,
             config_value,
@@ -7582,7 +7910,7 @@ def migrate_chat_local(args):
         return {
             "status": "chat_migration_verified",
             "root": str(root),
-            "report": str(report_path),
+            "report": str(v2_report_path),
             "report_sha256": hashlib.sha256(report_bytes).hexdigest(),
             "baseline_ledger_sha256": intent["baseline_ledger_sha256"],
         }

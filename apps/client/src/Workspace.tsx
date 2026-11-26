@@ -9,6 +9,7 @@ import { Notice, useRequests } from './ui';
 import { ChatPanel } from './ChatPanel';
 import { ChatSettings } from './ChatSettings';
 import { MemoryPanel } from './MemoryPanel';
+import { KnowledgePanel } from './KnowledgePanel';
 import { SourcePanel } from './SourcePanel';
 import { MaterialRemoval } from './MaterialRemoval';
 import type { ChatRecovery } from './chat-contracts';
@@ -79,12 +80,13 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
   useEffect(() => { if (!privacyLocked) void loadSources(); }, []);
   useEffect(() => { if (recoveryKey) setAdvancedImport(true); }, [recoveryKey]);
   return <section className="workspace-content" aria-label={privacyLocked ? '隐私清除回执工作区' : `${topic.name}工作区`}><div className="workspace-heading"><div><p className="eyebrow">TOPIC WORKSPACE</p><h1>{privacyLocked ? '隐私清除回执' : topic.name}</h1><p className="muted mono">{topic.topic_id}</p></div><span className="pill">采集资料 → 本机索引 → 原文证据</span></div>
-    <nav className="view-tabs" aria-label="主题工作视图">{[['materials', '资料与检索'], ['supplement', '问题补采'], ['research', '自动补采'], ['chat', '会话与聊天'], ['memory', '记忆管理'], ['settings', '模型与授权'], ['privacy', '主题隐私清除']].map(([id, label]) => <button key={id} disabled={privacyLocked && id !== 'privacy'} aria-pressed={view === id} onClick={() => openView(id)}>{label}</button>)}</nav>
+    <nav className="view-tabs" aria-label="主题工作视图">{[['materials', '资料与检索'], ['supplement', '问题补采'], ['research', '自动补采'], ['chat', '会话与聊天'], ['knowledge', '知识审核'], ['memory', '记忆管理'], ['settings', '模型与授权'], ['privacy', '主题隐私清除']].map(([id, label]) => <button key={id} disabled={privacyLocked && id !== 'privacy'} aria-pressed={view === id} onClick={() => openView(id)}>{label}</button>)}</nav>
     <ReplayedPolicyStatus api={api} topicId={topic.topic_id} refreshVersion={policyRefreshVersion} enabled={!privacyLocked && view !== 'materials' && view !== 'supplement'} onSnapshot={setPolicySnapshot} />
     {view === 'privacy' && <PrivacyPanel api={api} topicId={topic.topic_id} onStart={() => { clearContent(); setPrivacyLocked(true); }} onPurged={() => { setPrivacyLocked(true); onFactsChanged(); }} />}
     {view === 'chat' && <ChatPanel onIndexed={sourcesChanged} api={api} topicId={topic.topic_id} recovery={chatRecovery} drafts={chatDrafts} onDraftChange={(id, value) => setChatDrafts(previous => ({ ...previous, [id]: value }))} forgetConversation={forgetConversation} remember={(id, key, pending) => setChatRecovery(previous => ({ ...previous, [id]: { key, pending } }))} initialQuestion={overviewQuestion} onInitialQuestionApplied={() => setOverviewQuestion('')} onOpenResearch={() => setView('research')} onOpenMaterials={() => setView('materials')} onOpenSupplement={(question, gap) => { setSupplementQuestion(question); setSupplementGap(gap); setView('supplement'); }} />}
     {view === 'research' && <ResearchPanel onIndexed={sourcesChanged} api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} refreshedSourcePolicyVersion={policySnapshot?.version ?? null} refreshedSourcePolicy={policySnapshot?.policy ?? null} onRefreshSourcePolicy={onRefreshPolicy} />}
     {view === 'supplement' && <SourcePanel api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} initialKind="supplement" initialQuestion={supplementQuestion} initialGapKind={supplementGap} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} />}
+    {view === 'knowledge' && <KnowledgePanel api={api} topicId={topic.topic_id} />}
     {view === 'memory' && <MemoryPanel api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}
     {view === 'settings' && <ChatSettings api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}
     {view === 'materials' && <><div className="workflow-note"><strong>先整理，再检索。</strong><span>采集指定资料，等待索引完成后检索候选；在使用证据前重新核验。</span></div>
