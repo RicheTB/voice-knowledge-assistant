@@ -3,7 +3,7 @@
 ## DEV-066 — 后台暂停记忆列表读取
 
 - MemoryPanel 的主题/个人记忆 GET 与保存/忘记 POST 分离。隐藏周期取消在途读取并拒绝迟到结果，隐藏状态不启动读取，回前台需手动刷新；POST继续完成，未核对的数据保持编辑锁定。即使面板卸载，写入期间仍记录隐藏事件；本次写入版本与显式核对一致时更新草稿CAS基准。
-- 多轮独立复核问题均已返修；本人写入回执必须与提交内容及预期递增版本一致，随后GET也必须一致才可推进草稿CAS基准。12条定向回归、TypeScript与diff检查通过；Harvey独立终审P0–P3=0。GitHub/BM同步待完成；R-077与MVP整体验收仍开放。
+- 多轮独立复核问题均已返修；本人写入回执必须与提交内容及预期递增版本一致，随后GET也必须一致才可推进草稿CAS基准。12条定向回归、TypeScript与diff检查通过；Harvey独立终审P0–P3=0。提交[b8314fe](https://github.com/RicheTB/voice-knowledge-assistant/commit/b8314feca948c63c8b67486ad16101fcec7485ec)已推送Draft PR #42；Basic Memory测试/需求/开发者记录更新至v1.47.0/v1.39.0/v1.196.0。R-077与MVP整体验收仍开放。
 
 ## DEV-065 — 后台暂停模型设置读取
 

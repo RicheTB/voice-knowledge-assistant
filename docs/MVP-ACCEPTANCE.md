@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.39.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.40.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV053为T-031冻结检索诊断切片，已通过独立终审；最终报告为[quality-v2.json](../evals/dev053-retrieval-diagnostics-v1/quality-v2.json)。后续冻结排名离线交替回放把q10 gold提升至第4位，但Recall@5由0.9333升至1.0的同时MRR@5由0.9333降至0.9167，且无答案题仍0/2空结果；该规则已拒绝生产化，T-031仍红。真实回答质量与MVP整体签收仍开放。
 
@@ -26,7 +26,7 @@ DEV-064补上聊天历史读取的后台取消：隐藏页面取消专用history
 
 DEV-065补上模型设置页配置与授权GET的后台暂停。仅读取请求使用可取消通道；保存、撤权及账本核对POST保持原请求和忙碌状态。初始隐藏不发GET，活动读取取消后不自动重读，迟到回执不能覆盖界面，必须显式刷新恢复；未知写入回执及较迟核对回调不能自动清除警告。5条受影响回归通过（含1条既有保存等待态回归；24 skipped），TypeScript与diff通过；Peirce独立终审P0–P3=0。实现提交[e2dbdcf](https://github.com/RicheTB/voice-knowledge-assistant/commit/e2dbdcf3681b826727a75eec43ca88d9778851db)已推送Draft PR #42。T-077/R-077仍部分覆盖，M8与整体MVP验收仍开放。详情见[DEV-065](tasks/DEV-065.md)。
 
-DEV-066暂停记忆管理页的主题/个人记忆GET：任意隐藏周期会取消读取、拒绝迟到回执并清除旧列表；隐藏启动和后台写后核对不发GET，恢复前台须显式刷新。保存/忘记POST独立继续；卸载期间隐藏仍给写入范围加手动核对门禁；本人更正回执只有匹配提交内容与预期版本，且GET再次匹配回执，才允许推进草稿CAS基准。12条定向回归、TypeScript/diff通过；Harvey独立终审P0–P3=0。详情见[DEV-066](tasks/DEV-066.md)，R-077/T-077和MVP整体验收仍开放。
+DEV-066暂停记忆管理页的主题/个人记忆GET：任意隐藏周期会取消读取、拒绝迟到回执并清除旧列表；隐藏启动和后台写后核对不发GET，恢复前台须显式刷新。保存/忘记POST独立继续；卸载期间隐藏仍给写入范围加手动核对门禁；本人更正回执只有匹配提交内容与预期版本，且GET再次匹配回执，才允许推进草稿CAS基准。12条定向回归、TypeScript/diff通过；Harvey独立终审P0–P3=0。代码提交[b8314fe](https://github.com/RicheTB/voice-knowledge-assistant/commit/b8314feca948c63c8b67486ad16101fcec7485ec)已推送到保持open/Draft的PR #42。Basic Memory测试/需求/开发者记录更新至v1.47.0/v1.39.0/v1.196.0。详情见[DEV-066](tasks/DEV-066.md)，R-077/T-077和MVP整体验收仍开放。
 
 ## 完整清单
 
@@ -106,3 +106,4 @@ DEV-066暂停记忆管理页的主题/个人记忆GET：任意隐藏周期会取
 |v2.37.0|2026-11-27|Codex · gpt-6-luna；Archimedes · 只读定位；Ramanujan · gpt-6.2-sol（独立终审）|DEV-064修复会话历史GET未随页面后台暂停取消；返修3项P3后最终P0–P3=0；1条定向回归、TypeScript和diff通过，提交461028e已推送Draft PR #42；T-077与整体MVP仍开放|
 |v2.38.0|2026-11-27|Codex · gpt-6-luna；Avicenna · gpt-6.2-sol（只读定位）；Peirce · gpt-6.2-astra（独立终审）|DEV-065暂停ChatSettings后台配置/授权读取并隔离POST写操作；5条定向回归、TypeScript和diff通过，两轮审查返修后P0–P3=0；提交e2dbdcf同步Draft PR #42；校正DEV-064当前head表述；T-077和整体MVP仍开放|
 |v2.39.0|2026-11-27|Codex · gpt-6-luna；Ohm · gpt-6.2-sol（只读定位）；Harvey · gpt-6.2-astra（独立复核）|DEV-066实现MemoryPanel后台读取暂停、卸载期间写入门禁和严格更正版本核对；12项定向回归、TypeScript/diff通过；Harvey独立终审P0–P3=0；GitHub/BM同步待完成，T-077与整体MVP仍开放|
+|v2.40.0|2026-11-27|Codex · gpt-6-luna|完成DEV-066代码提交、PR #42推送及Basic Memory三份项目记录同步；PR保持open/Draft，R-077/T-077和整体MVP仍开放|
