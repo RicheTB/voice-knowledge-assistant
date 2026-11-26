@@ -132,6 +132,8 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   const [after, setAfter] = useState<number | null>(null);
   const [historyReady, setHistoryReady] = useState(false);
   const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyPausedMessage, setHistoryPausedMessage] = useState('');
+  const historyBusyRef = useRef(false);
   const [question, setQuestion] = useState(draft);
   const [questionRestoreWarning, setQuestionRestoreWarning] = useState('');
   const [initialQuestionWaiting, setInitialQuestionWaiting] = useState(false);
@@ -196,6 +198,8 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
     setAfter(null);
     setHistoryReady(false);
     setHistoryBusy(false);
+    historyBusyRef.current = false;
+    setHistoryPausedMessage('');
     setBusy(false);
     setStreamStatus('当前资料、记忆或授权已变化，旧回答与引用已清除；请刷新历史后再继续。');
   }
@@ -207,22 +211,29 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
     setError(errorMessage(cause));
   }
   async function loadHistory(cursor?: number) {
+    if (document.hidden) {
+      setHistoryPausedMessage('页面处于后台，历史读取尚未启动；返回后请刷新历史。');
+      return;
+    }
     if (cursor !== undefined && (!historyReady || historyBusy || cursor !== after)) return;
-    historyRequests.cancel(); setHistoryBusy(true); setError('');
+    historyRequests.cancel(); setHistoryBusy(true); historyBusyRef.current = true; setHistoryPausedMessage(''); setError('');
     const requestRevision = historyRequests.revision;
     if (cursor === undefined) { setHistory([]); setAfter(null); setHistoryReady(false); }
     try {
       const result = conversationHistory(await historyRequests.get<unknown>(`${path}/history${cursor === undefined ? '' : `?after=${cursor}`}`), topicId, conversation.conversation_id, cursor);
       setHistory(previous => cursor === undefined ? result.messages : [...previous.filter(item => !result.messages.some(next => next.seq === item.seq)), ...result.messages]); setAfter(result.next_after); setHistoryReady(true);
     } catch (cause) { if (!aborted(cause)) setHistoryReady(false); failure(cause); }
-    finally { if (requestRevision === historyRequests.revision) setHistoryBusy(false); }
+    finally { if (requestRevision === historyRequests.revision) { historyBusyRef.current = false; setHistoryBusy(false); } }
   }
   useEffect(() => {
     void loadHistory();
     const hide = () => {
       if (!document.hidden) return;
+      const cancelledHistoryRead = historyBusyRef.current;
+      historyRequests.cancel(); historyBusyRef.current = false; setHistoryBusy(false);
       control.cancel(); stream.cancel(); sending.cancel(); clear(); setPosting(false); setBusy(false);
       setStreamStatus('页面已暂停并清除当前回答；返回后请显式查询或重取快照，重新核验资料。');
+      if (cancelledHistoryRead) setHistoryPausedMessage('历史读取已取消；返回后请显式刷新历史。');
     };
     document.addEventListener('visibilitychange', hide);
     return () => document.removeEventListener('visibilitychange', hide);
@@ -300,6 +311,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   return <div className="chat-conversation"><div className="section-heading"><h3>{conversation.title}</h3><button disabled={historyBusy} onClick={() => void loadHistory()}>刷新历史</button></div>
     <p className="field-help mono break-word">会话 {conversation.conversation_id}</p>
     {error && <Notice error>{error}</Notice>}
+    {historyPausedMessage && <Notice>{historyPausedMessage}</Notice>}
     <details className="chat-history"><summary>会话历史（审计记录，引用未作当前核验）</summary>
       {historyBusy && <p>正在读取历史…</p>}{historyReady && history.length === 0 && <p>还没有历史消息。</p>}
       <ol>{history.map(message => <li key={message.seq}><strong>{message.role === 'user' ? '你' : '助手'} · #{message.seq}</strong><p className="evidence-text">{message.text}</p><button disabled={busy} onClick={() => void lookup(message.response_id, true)}>核验响应 {message.response_id}</button></li>)}</ol>
