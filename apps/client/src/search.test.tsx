@@ -10,6 +10,10 @@ function search(text = '研究问题') {
   fireEvent.change(screen.getByLabelText('检索内容'), { target: { value: text } });
   fireEvent.click(screen.getByRole('button', { name: /检索候选/ }));
 }
+test('empty state describes all supported source paths and waits for indexing', () => {
+  installFetch(); mount();
+  expect(screen.getByText('先在“采集资料”添加本地文件或指定网址，等待索引完成后再检索。')).toBeTruthy();
+});
 test('query edit discards a delayed search result even if fetch ignores abort', async () => {
   const old = deferred<Response>();
   const fetcher = installFetch(path => path.endsWith('/search') ? old.promise : undefined);

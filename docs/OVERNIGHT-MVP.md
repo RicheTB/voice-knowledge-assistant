@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v5.7.0；2026-11-26（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免在本文件中固定会随文档提交变化的head SHA。DEV053冻结检索诊断切片经Parfit终审P0–P3=0，但T-031仍红：无答案候选未拒答，hybrid q10 gold跌出Top-5；当前小样本无安全全局cosine门限，维持dense生产默认，不调阈值、不代表真实回答质量通过。DEV054合成答复拒答边界44项定向回归及Ptolemy第五轮终审通过。DEV056隔离PG提案dump/restore与删除重放1项、FORMAT3目录/漂移17项通过，Ptolemy终审P0–P3=0；DEV057进一步实际调用本机`init`/`backup`/`restore` CLI恢复提案、保持`restore_hold`并拒绝普通`run`，隔离PG17/e2e 1 passed/6.32s，Ptolemy最终复核P0–P3=0，已同步PR #42。全程合成资产/资料，不运行模型推理、不调用供应商/外站或费用。M9正式用户数据演练、恢复对账/权威费用删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031与整体MVP验收仍开放。
+版本v5.11.0；2026-11-26（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免固定会随文档提交变化的SHA。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：无答案候选未拒答，hybrid q10 gold跌出Top-5；不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。全程合成数据，无模型推理、供应商/外站调用或费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031与整体MVP验收仍开放。
 
 ## 当前阶段与后续顺序
 
@@ -11,6 +11,7 @@
 |DEV054工程切片完成|模拟试用固定目录问答要求全部当前证据属于完整原文白名单；概览仅逐字引用|44项定向回归通过、24项按名称筛除；Ruff/format/diff通过，Ptolemy第五轮终审P0–P3=0。概览两项测试不在本次选择器内，明确未重跑。只改合成试用夹具，不变更正式检索或T-031|
 |DEV056 M9提案备份/删除回归完成|新增chat 004提案行进入FORMAT3 inventory，隔离PG真实dump/restore后删除清单重放清零且API仍拒读|PG1项与目录/漂移17项通过；Ptolemy最终P0–P3=0，推送PR #42。正式CLI/尾账/用户验收仍开放|
 |DEV057 本机备份恢复CLI工程回归|实际执行init→backup→restore，比较提案完整状态和原文引用；恢复根保持restore_hold，普通run拒绝|隔离PG17/e2e新节点1 passed/6.32s；合成CLI封装验证PG/Redis/Web和资产manifest，仅跳过未安装的推理包导入；Ptolemy终审P0–P3=0，已推送PR #42，不代表M9整体验收|
+|DEV058 M8检索空态与窄屏工程修正|空态准确指向本地文件/指定网址，要求等待索引；在390×844、320×740 CSS px检查登录页和工作区|新增空态回归Node24.22.2下1 passed；Averroes独立终审P0–P3=0。390px核对视口宽度并作登录DOM/工作区截图视觉检查；320px登录页/工作区DOM越界列表为空。R-076/T-076仍部分通过，M8整体用户验收开放|
 |已交付 DEV021|来源/会话逻辑移除、剩余索引与只读恢复|版本隔离、旧任务迟到栅栏、独立key冲突复验、真实浏览器合成闭环、SQL005升级/回退|
 |已交付 DEV022|隐私清除、保留策略和恢复后的删除对账|与逻辑移除明确区分；原件/事实/索引/对话/缓存范围、不可逆确认、备份删除义务、迟到写回及恢复重放证据|
 |已完成工程 DEV023|预授权精确URL零候选自动补采|双授权、同事务调度、完整请求预占、同问题停止、重配取消、空主题/待索引区别；独立复核与真实Web模拟流程通过；开放搜索/语义研究仍待后续|
@@ -224,3 +225,7 @@ flowchart LR
 |v5.5.0|2026-11-26|Codex · gpt-6-luna + Ptolemy只读复核 `01a2154a-0056-7063-a6bd-0039ccefae72`|DEV057 CLI备份恢复与启动hold回归经独立终审P0–P3=0；PR同步待完成。M9正式用户恢复/尾账、T-031及MVP整体仍开放|
 |v5.6.0|2026-11-26|Codex · gpt-6-luna|补记DEV057终态：提交f095d39已推送到PR #42并核实远端head；M9用户数据/尾账与T-031、MVP整体仍开放|
 |v5.7.0|2026-11-26|Codex · gpt-6-luna|完成DEV057推送后续状态同步；PR head以GitHub当前状态为准，不在本文件固定自我变更的head SHA|
+|v5.8.0|2026-11-26|Codex|DEV058修正检索空态来源/索引引导，新增1项UI回归并记录390/320px浏览器无溢出；M8整体及MVP用户验收仍开放|
+|v5.9.0|2026-11-26|Codex|按DEV058首轮复核细化窄屏证据：390px记录视觉检查，320px另记录DOM越界检查；M8整体及MVP用户验收仍开放|
+|v5.10.0|2026-11-26|Codex|按第二轮复核明确区分390px登录DOM/工作区截图视觉检查与320px登录页/工作区DOM越界列表检查；M8整体及MVP用户验收仍开放|
+|v5.11.0|2026-11-26|Codex + Averroes|登记DEV058独立终审P0–P3=0及空态定向回归；保留R-076/T-076部分通过和M8/MVP用户验收开放|

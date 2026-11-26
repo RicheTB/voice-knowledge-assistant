@@ -1,5 +1,11 @@
 # 版本记录
 
+## DEV058 — 检索空态引导与窄屏体验
+
+- 检索空态从“导入 TXT 并等待任务成功”改为“在采集资料添加本地文件或指定网址，等待索引完成后再检索”，覆盖产品支持的来源入口并准确区分采集完成与索引完成。
+- 增加空态文案定向回归；Ego Lite 合成浏览器在 390×844 CSS px 核对视口/document/body宽度，并通过登录DOM与工作区截图作视觉检查，无横向溢出；320×740 CSS px 的登录页和工作区DOM越界元素检查为空。M8 整体验收仍开放。
+- Node 24.22.2 单测 1 passed；Averroes独立上下文终审P0–P3=0；无真实资料、模型、外部网站或费用。任务票：[DEV-058](docs/tasks/DEV-058.md)。M8整体仍开放。
+
 ## DEV057 — 本机备份/恢复 CLI 端到端回归（已推送到Draft PR #42）
 
 - 在隔离 PostgreSQL 17 合成根中实际执行本机 `init`、`backup`、`restore` CLI，验证 `vka_chat.knowledge_proposals` 进入 FORMAT3 inventory；恢复后提案状态与原文引文完整一致。
