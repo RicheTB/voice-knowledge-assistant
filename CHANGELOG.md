@@ -1,5 +1,11 @@
 # 版本记录
 
+## DEV-065 — 后台暂停模型设置读取
+
+- ChatSettings 隐藏时取消配置与授权 GET、拒绝迟到回执，回前台不自动重读；初始隐藏也不发起读取。
+- 保存/撤权/账本核对 POST 与 GET 通道隔离；隐藏不取消写操作，未知写入回执只能由用户显式刷新核对。补齐隐藏期间的排队刷新和较迟核对回调竞态。
+- 五条受影响回归、TypeScript和diff检查通过；Peirce最终只读复核P0–P3=0。实现提交[e2dbdcf](https://github.com/RicheTB/voice-knowledge-assistant/commit/e2dbdcf3681b826727a75eec43ca88d9778851db)已同步Draft PR #42。T-077与MVP整体验收仍开放。
+
 ## DEV-064 — 后台暂停在途会话历史读取
 
 - 修复聊天页面切到后台后独立 `/history` GET 仍可迟到写回、并解锁首次发送的问题。隐藏时取消历史读取并释放加载态；回到前台不自动重读，须显式刷新。

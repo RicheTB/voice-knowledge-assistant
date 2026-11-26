@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v5.26.0；2026-11-27（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免固定会随文档提交变化的SHA。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：冻结排名离线交替回放使q10 gold到第4位，但Recall@5 0.9333→1.0时MRR@5 0.9333→0.9167，无答案空结果仍0/2；拒绝该规则生产化，不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。DEV061新增授权保存等待态回归1 passed/25 skipped，TypeScript/diff通过，Rawls独立终审P0–P3=0；覆盖按钮/字段锁定与无重复刷新，T-077仍开放。DEV062首采跨主题恢复回归2 passed/16 skipped，TypeScript/生产构建/diff通过，Ampere终审P0–P3=0；实现提交bace24b已推送并核实于Draft PR #42。全程使用合成数据；DEV063只下载固定revision公开HF模型并在本机CPU推理，未外发查询/用户材料、未调用付费供应商或真实网站、无费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。 DEV063粗排/精排与INT8部分结果、资源门禁和未完成项见本文件对应章节。 独立复核发现的profile/manifest绑定、模型快照校验、下载/量化/watchdog门槛、直接INT8入口绕过和量化器初始磁盘读取异常均已返修；56项唯一相关回归、Ruff、compileall、diff通过；Boole第四轮终审P0–P3=0、无回归。当前约5.6GiB可用，small+rereanker重下载需约6.15GiB，INT8评测需9GiB。
+版本v5.27.0；2026-11-27（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免固定会随文档提交变化的SHA。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：冻结排名离线交替回放使q10 gold到第4位，但Recall@5 0.9333→1.0时MRR@5 0.9333→0.9167，无答案空结果仍0/2；拒绝该规则生产化，不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。DEV061新增授权保存等待态回归1 passed/25 skipped，TypeScript/diff通过，Rawls独立终审P0–P3=0；覆盖按钮/字段锁定与无重复刷新，T-077仍开放。DEV062首采跨主题恢复回归2 passed/16 skipped，TypeScript/生产构建/diff通过，Ampere终审P0–P3=0；实现提交bace24b已推送并核实于Draft PR #42。全程使用合成数据；DEV063只下载固定revision公开HF模型并在本机CPU推理，未外发查询/用户材料、未调用付费供应商或真实网站、无费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。 DEV063粗排/精排与INT8部分结果、资源门禁和未完成项见本文件对应章节。 独立复核发现的profile/manifest绑定、模型快照校验、下载/量化/watchdog门槛、直接INT8入口绕过和量化器初始磁盘读取异常均已返修；56项唯一相关回归、Ruff、compileall、diff通过；Boole第四轮终审P0–P3=0、无回归。当前约5.6GiB可用，small+rereanker重下载需约6.15GiB，INT8评测需9GiB。
 
 ## 当前阶段与后续顺序
 
@@ -247,6 +247,13 @@ flowchart LR
 |v5.24.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，第四轮复核)|补齐直接INT8评测入口9GiB预检及推理中磁盘检查；旧包装器拒绝INT8；修复量化器初始磁盘读取失败时可能遗留子进程；纠正small+rereanker下载门槛与当前磁盘记录。56项回归、Ruff、compileall和diff通过|
 |v5.25.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，第四轮终审)|补充推理期间磁盘下降调用链回归及布尔RSS收据拒绝；56项唯一相关回归与静态检查通过，Boole终审P0–P3=0、无回归；DEV-063仍部分完成|
 |v5.26.0|2026-11-27|Codex · gpt-6-luna；Archimedes · 只读缺陷定位；Ramanujan · gpt-6.2-sol（独立终审）|DEV-064取消后台在途会话历史GET，拒绝迟到回执；返修后最终复核P0–P3=0；合成回归1 passed/15 skipped，TypeScript/diff通过；代码已同步Draft PR #42，MVP与T-077仍开放|
+|v5.27.0|2026-11-27|Codex · gpt-6-luna；Avicenna · gpt-6.2-sol（只读定位）；Peirce · gpt-6.2-astra（独立终审）|DEV-065暂停模型设置页后台配置/授权GET并与保存/撤权POST隔离；5项定向回归、TypeScript/diff通过；两轮复核返修后P0–P3=0；代码提交e2dbdcf已推送Draft PR #42；DEV-064任务票head表述已校正；T-077与MVP仍开放|
+
+## DEV-065 — 后台暂停模型设置读取
+
+- ChatSettings 将 /v1/chat/config 与当前主题 /model-policy 的 GET 放入独立读取通道。页面隐藏时取消在途读取并拒绝迟到回执；隐藏期间不启动GET，恢复前台不自动重读，显式刷新才再次成对核对。
+- 保存授权、撤权及账本核对POST与读取分开。隐藏不取消POST、不释放写入忙碌态；已排队的自动刷新会在隐藏时清除。未知写入回执阻止之后的自动核对回调清除警告，用户显式刷新成功才解除锁定。
+- 五条受影响回归通过（含一条既有授权保存等待态回归，24 skipped）；TypeScript与diff检查通过。Peirce两轮只读复核后的最终结果P0–P3=0。没有全量测试/生产构建、模型/provider/外站调用、用户资料或费用。代码提交[e2dbdcf](https://github.com/RicheTB/voice-knowledge-assistant/commit/e2dbdcf3681b826727a75eec43ca88d9778851db)已推送Draft PR #42；T-077/R-077和MVP整体验收仍开放。任务票：[DEV-065](tasks/DEV-065.md)。
 
 ## DEV-064 — 后台暂停在途会话历史读取
 
