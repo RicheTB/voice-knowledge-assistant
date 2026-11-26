@@ -1,10 +1,10 @@
 # 版本记录
 
-## DEV057 — 本机备份/恢复 CLI 端到端回归（工程切片通过，PR同步待完成）
+## DEV057 — 本机备份/恢复 CLI 端到端回归（已推送到Draft PR #42）
 
 - 在隔离 PostgreSQL 17 合成根中实际执行本机 `init`、`backup`、`restore` CLI，验证 `vka_chat.knowledge_proposals` 进入 FORMAT3 inventory；恢复后提案状态与原文引文完整一致。
 - 恢复根保持 `restore_hold=true`，普通 `run` 在服务启动前被拒绝；e2e 节点 1 passed/6.32s。Ruff 与新增代码范围的格式检查、`git diff --check`通过。
-- 专用测试封装验证 PostgreSQL/Redis/Web 二进制及合成资产，但跳过未安装的推理依赖导入；不执行模型、不调用外部服务或产生费用。Ptolemy最终只读复核P0–P3=0；正式用户数据恢复、费用/删除尾账及M9签收仍开放。
+- 专用测试封装验证 PostgreSQL/Redis/Web 二进制及合成资产，但跳过未安装的推理依赖导入；不执行模型、不调用外部服务或产生费用。Ptolemy最终只读复核P0–P3=0；提交[f095d39](https://github.com/RicheTB/voice-knowledge-assistant/commit/f095d396a7bc58a8c73dcd32b2ff3adc0ec9935b)已快进同步到Draft PR #42。正式用户数据恢复、费用/删除尾账及M9签收仍开放。
 
 ## DEV056 — 主题知识提案备份与隐私删除回归
 

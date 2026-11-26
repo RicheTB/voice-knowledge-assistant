@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v5.5.0；2026-11-26（Asia/Shanghai）。PR #42仍为Draft。DEV053冻结检索诊断切片经Parfit终审P0–P3=0，但T-031仍红：无答案候选未拒答，hybrid q10 gold跌出Top-5；当前小样本无安全全局cosine门限，维持dense生产默认，不调阈值、不代表真实回答质量通过。DEV054合成答复拒答边界44项定向回归及Ptolemy第五轮终审通过。DEV056隔离PG提案dump/restore与删除重放1项、FORMAT3目录/漂移17项通过，Ptolemy终审P0–P3=0；DEV057进一步实际调用本机`init`/`backup`/`restore` CLI恢复提案、保持`restore_hold`并拒绝普通`run`，隔离PG17/e2e 1 passed/6.32s，Ptolemy最终复核P0–P3=0。全程合成资产/资料，不运行模型推理、不调用供应商/外站或费用。M9正式用户数据演练、恢复对账/权威费用删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031与整体MVP验收仍开放。
+版本v5.6.0；2026-11-26（Asia/Shanghai）。PR #42保持open/Draft，最新head为[f095d39](https://github.com/RicheTB/voice-knowledge-assistant/commit/f095d396a7bc58a8c73dcd32b2ff3adc0ec9935b)。DEV053冻结检索诊断切片经Parfit终审P0–P3=0，但T-031仍红：无答案候选未拒答，hybrid q10 gold跌出Top-5；当前小样本无安全全局cosine门限，维持dense生产默认，不调阈值、不代表真实回答质量通过。DEV054合成答复拒答边界44项定向回归及Ptolemy第五轮终审通过。DEV056隔离PG提案dump/restore与删除重放1项、FORMAT3目录/漂移17项通过，Ptolemy终审P0–P3=0；DEV057进一步实际调用本机`init`/`backup`/`restore` CLI恢复提案、保持`restore_hold`并拒绝普通`run`，隔离PG17/e2e 1 passed/6.32s，Ptolemy最终复核P0–P3=0，提交已同步PR #42。全程合成资产/资料，不运行模型推理、不调用供应商/外站或费用。M9正式用户数据演练、恢复对账/权威费用删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031与整体MVP验收仍开放。
 
 ## 当前阶段与后续顺序
 
@@ -10,7 +10,7 @@
 |已完成诊断 DEV053|T-031冻结检索分数诊断；逐题dense/FTS/hybrid Top-10原始分数与名次，保留历史与最终报告|独立终审P0–P3=0；8项新单测、隔离PG17同一节点1项通过。T-031仍红：无答案题未拒答、hybrid q10漏gold；不改阈值或生产默认，不代表真实回答质量通过|
 |DEV054工程切片完成|模拟试用固定目录问答要求全部当前证据属于完整原文白名单；概览仅逐字引用|44项定向回归通过、24项按名称筛除；Ruff/format/diff通过，Ptolemy第五轮终审P0–P3=0。概览两项测试不在本次选择器内，明确未重跑。只改合成试用夹具，不变更正式检索或T-031|
 |DEV056 M9提案备份/删除回归完成|新增chat 004提案行进入FORMAT3 inventory，隔离PG真实dump/restore后删除清单重放清零且API仍拒读|PG1项与目录/漂移17项通过；Ptolemy最终P0–P3=0，推送PR #42。正式CLI/尾账/用户验收仍开放|
-|DEV057 本机备份恢复CLI工程回归|实际执行init→backup→restore，比较提案完整状态和原文引用；恢复根保持restore_hold，普通run拒绝|隔离PG17/e2e新节点1 passed/6.32s；合成CLI封装验证PG/Redis/Web和资产manifest，仅跳过未安装的推理包导入；Ptolemy终审P0–P3=0，PR同步待完成，不代表M9整体验收|
+|DEV057 本机备份恢复CLI工程回归|实际执行init→backup→restore，比较提案完整状态和原文引用；恢复根保持restore_hold，普通run拒绝|隔离PG17/e2e新节点1 passed/6.32s；合成CLI封装验证PG/Redis/Web和资产manifest，仅跳过未安装的推理包导入；Ptolemy终审P0–P3=0，已推送PR #42，不代表M9整体验收|
 |已交付 DEV021|来源/会话逻辑移除、剩余索引与只读恢复|版本隔离、旧任务迟到栅栏、独立key冲突复验、真实浏览器合成闭环、SQL005升级/回退|
 |已交付 DEV022|隐私清除、保留策略和恢复后的删除对账|与逻辑移除明确区分；原件/事实/索引/对话/缓存范围、不可逆确认、备份删除义务、迟到写回及恢复重放证据|
 |已完成工程 DEV023|预授权精确URL零候选自动补采|双授权、同事务调度、完整请求预占、同问题停止、重配取消、空主题/待索引区别；独立复核与真实Web模拟流程通过；开放搜索/语义研究仍待后续|
@@ -222,3 +222,4 @@ flowchart LR
 |v5.3.0|2026-11-26|Codex · gpt-6-luna|DEV056验证chat 004主题知识提案在隔离PG备份恢复与隐私删除中保持/清除正确，PG1项与FORMAT3目录/漂移17项通过；独立复核待执行，M9及MVP整体仍开放|
 |v5.4.0|2026-11-26|Codex · gpt-6-luna|DEV056终审P0–P3=0并同步PR；DEV057新增本机init/backup/restore CLI合成端到端用例1 passed/6.32s，独立复核与PR同步待回。M9尾账/用户验收、T-031与MVP整体仍开放|
 |v5.5.0|2026-11-26|Codex · gpt-6-luna + Ptolemy只读复核 `01a2154a-0056-7063-a6bd-0039ccefae72`|DEV057 CLI备份恢复与启动hold回归经独立终审P0–P3=0；PR同步待完成。M9正式用户恢复/尾账、T-031及MVP整体仍开放|
+|v5.6.0|2026-11-26|Codex · gpt-6-luna|补记DEV057终态：提交f095d39已推送到PR #42并核实远端head；M9用户数据/尾账与T-031、MVP整体仍开放|
