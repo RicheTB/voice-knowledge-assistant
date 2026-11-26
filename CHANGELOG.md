@@ -3,7 +3,7 @@
 ## DEV-067 — 后台暂停自动补采读取
 
 - ResearchPanel策略、来源授权、最近决定与响应详情GET在页面隐藏时取消；初次隐藏不请求，取消后的迟到回执不会进入界面。返回前台不自动重读，策略和最近决定分别手动刷新后才解锁修改；响应详情须手动刷新。
-- 同时取消Workspace持有的回放来源授权GET；隐藏期间清除旧授权快照且不自动重读。修复前台切回后按钮仍禁用的问题；保存授权与取消POST独立运行。4项ResearchPanel回归与1项Workspace生产路径回归通过；原研究测试112项在新增回归前全量通过，新增用例通过；TypeScript和diff检查通过。Wegener独立终审P0–P3=0，GitHub同步待完成。T-077/R-077及整体MVP仍开放。
+- 同时取消Workspace持有的回放来源授权GET；隐藏期间清除旧授权快照且不自动重读。修复前台切回后按钮仍禁用的问题；保存授权与取消POST独立运行。4项ResearchPanel回归与1项Workspace生产路径回归通过；原研究测试112项在新增回归前全量通过，新增用例通过；TypeScript和diff检查通过。Wegener独立终审P0–P3=0。代码[769c523](https://github.com/RicheTB/voice-knowledge-assistant/commit/769c5234322d3a81e60f7377f4df544fc9b5f6e3)已推送到[Draft PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)，PR描述已更新；Basic Memory测试/需求/开发者记录已同步至v1.48.0/v1.40.0/v1.197.0。T-077/R-077及整体MVP仍开放。
 
 ## DEV-066 — 后台暂停记忆列表读取
 
