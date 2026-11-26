@@ -132,9 +132,7 @@ def test_new_active_generation_stales_old_generation_proposal(pg_dsn):
     task = workspace.claim_import("synthetic-worker")
     payload = workspace.payload(task["id"], task["lease_token"])
     chunk_count = sum(len(document["chunks"]) for document in payload["documents"])
-    workspace.publish(
-        task["id"], task["lease_token"], [[1.0] + [0.0] * 1023] * chunk_count
-    )
+    workspace.publish(task["id"], task["lease_token"], [[1.0] + [0.0] * 1023] * chunk_count)
 
     rows = proposals.list_proposals("owner", "topic")["proposals"]
     old = next(row for row in rows if row["proposal_id"] == original["proposal_id"])
@@ -156,9 +154,7 @@ def test_new_active_generation_stales_old_generation_proposal(pg_dsn):
 
 
 def test_proposal_history_cap_keeps_list_readable(pg_dsn):
-    workspace, proposals, _ = indexed_topic(
-        pg_dsn, docs(("source", "【关系：甲｜位于｜乙】"))
-    )
+    workspace, proposals, _ = indexed_topic(pg_dsn, docs(("source", "【关系：甲｜位于｜乙】")))
     proposals.import_current_relations("owner", "topic")
     generation = proposals.list_proposals("owner", "topic")["proposals"][0]["generation_id"]
     with psycopg.connect(pg_dsn) as conn:

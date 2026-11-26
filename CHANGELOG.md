@@ -8,6 +8,7 @@
 - 普通本机根可显式002/003→004，使用v2 intent/report记录行数据、004表结构和旧回执摘要，支持提交后报告写入中断恢复。已激活的DEV042 receipt-bound旧003目标尚无004后继回执，`migrate-chat`明确拒绝，不宣称可升级；详见DEV055与chat-core。
 - 验证：隔离PostgreSQL 17.11定向组合9 passed/574 deselected，含002/003升级、中断恢复、pre-004回执形状、004迁移重复性、代次重导入、历史上限与purge；API/迁移回归80 passed；知识/隐私UI 33 passed；`npm run build`通过。Ruff check和diff检查通过。
 - 独立二审发现迁移重复性测试仍只期望001–003，已把004加入账本预期并复跑9项PG组合通过；Ptolemy最终只读复核P0–P3=0，未运行测试。Ruff format全文件检查仍因仓库既有大文件未格式化而失败；未格式化整文件以免产生无关差异。客户端验证实际Node 23.11.0，仓库声明24.22.2。
+- 后续格式检查发现新加的PG测试文件需排版，已单文件格式化；5项隔离PG回归通过，Ruff check和单文件format check通过。Ptolemy只读确认仅有两处换行变化、P0–P3=0，未运行测试。剩余6个较大既有文件仍会被ruff format建议重排，未扩大格式改动。
 - 实现提交[b209bf1](https://github.com/RicheTB/voice-knowledge-assistant/commit/b209bf11b306eb7f813d46678a5e517c4e157f5b)已普通快进同步到[Draft PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)，GitHub核实head与提交一致。PR仍open/Draft，未合并、未转Ready。
 - 仅合成数据；此工程切片不代表真实问答质量或最小MVP整体验收。当前DEV055工程切片已交付审查，R-037/MVP整体验收仍开放。
 
