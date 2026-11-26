@@ -64,13 +64,14 @@ def test_trial_does_not_inherit_environment_or_dotenv(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("text", ["火星仅是合成地名。", " " * 300 + "有效正文", "证据" * 200])
-def test_excerpt_is_bounded_current_evidence_not_canned_answer(text):
-    answer = trial.answer({"evidence": [{"chunk_id": "current", "text": text}]})
-    quote = answer["citations"][0]["quote"]
-    assert 2 <= len(quote) <= 240 and quote in text
-    assert answer["citations"][0]["chunk_id"] == "current"
-    assert answer["answer"].startswith("【模拟摘录：仅验证流程，未作语义判断】")
-    assert "PostgreSQL" not in answer["answer"]
+def test_unsupported_question_does_not_echo_unrelated_or_unbounded_evidence(text):
+    result = trial.answer(
+        {"question": "这条资料能回答什么？", "evidence": [{"chunk_id": "current", "text": text}]}
+    )
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
+    assert "不会判断检索资料是否回答了当前问题" in result["answer"]
+    assert "PostgreSQL" not in result["answer"]
 
 
 def test_no_evidence_refuses_and_does_not_use_question_or_history():
@@ -85,11 +86,13 @@ def test_initial_overview_uses_only_three_unique_current_chunks_with_exact_quote
         for index in range(1, 5)
     ]
     evidence.insert(1, dict(evidence[0]))
-    result = trial.answer({
-        "question": trial.OVERVIEW_QUESTION,
-        "history": ["不得使用的历史伪造内容"],
-        "evidence": evidence,
-    })
+    result = trial.answer(
+        {
+            "question": trial.OVERVIEW_QUESTION,
+            "history": ["不得使用的历史伪造内容"],
+            "evidence": evidence,
+        }
+    )
     assert result["status"] == "answered"
     assert result["answer"].startswith("【模拟概览：仅验证流程，未作语义判断】")
     assert "尚未回答" in result["answer"] and "不得使用的历史伪造内容" not in result["answer"]
@@ -100,12 +103,92 @@ def test_initial_overview_uses_only_three_unique_current_chunks_with_exact_quote
 
 
 def test_initial_overview_without_current_citable_evidence_abstains():
-    result = trial.answer({"question": trial.OVERVIEW_QUESTION, "history": ["旧答案"], "evidence": []})
+    result = trial.answer(
+        {"question": trial.OVERVIEW_QUESTION, "history": ["旧答案"], "evidence": []}
+    )
     assert result == {
         "status": "insufficient_evidence",
         "answer": "当前已索引资料没有可引用的内容，无法生成主题概览。",
         "citations": [],
     }
+
+
+@pytest.mark.parametrize(
+    "slug,question",
+    [
+        ("location", "青岚资料室在哪里？"),
+        ("hours", "青岚资料室周六几点开放？"),
+        ("fees", "青岚资料室查阅资料收费吗？复印多少钱？"),
+        ("rules", "青岚资料室借阅规则是什么？"),
+    ],
+)
+def test_fixed_catalog_answers_only_when_question_and_exact_current_excerpt_match(slug, question):
+    if slug == "location":
+        quote = trial.PARTIAL_QUOTE
+    else:
+        _title, quote = trial.CATALOG[slug]
+    result = trial.answer(
+        {"question": question, "evidence": [{"chunk_id": "current", "text": quote}]}
+    )
+    assert result["status"] == "answered"
+    assert result["citations"] == [{"chunk_id": "current", "quote": quote}]
+    assert quote in result["answer"]
+
+
+@pytest.mark.parametrize(
+    "question,evidence",
+    [
+        ("青岚资料室周六几点开放？", trial.CATALOG["fees"][1]),
+        ("资料室今天什么时候开放？", trial.CATALOG["hours"][1]),
+        ("青岚资料室费用和营业时间是什么？", trial.CATALOG["hours"][1] + trial.CATALOG["fees"][1]),
+    ],
+)
+def test_fixed_catalog_abstains_on_mismatched_or_ambiguous_question(question, evidence):
+    result = trial.answer(
+        {"question": question, "evidence": [{"chunk_id": "current", "text": evidence}]}
+    )
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["另一个资料室在哪里？", "青岚资料室是不是不收费？", "青岚资料室今天什么时候开放？"],
+)
+def test_fixed_catalog_rejects_unapproved_subject_polarity_or_paraphrase(question):
+    result = trial.answer(
+        {"question": question, "evidence": [{"chunk_id": "current", "text": trial.SEED}]}
+    )
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
+
+
+@pytest.mark.parametrize(
+    "texts",
+    [
+        [trial.CATALOG["hours"][1] + "周六上午十点开放。"],
+        [trial.CATALOG["hours"][1], "青岚资料室周六上午十点开放。"],
+    ],
+)
+def test_fixed_catalog_abstains_when_same_topic_evidence_is_conflicting(texts):
+    evidence = [{"chunk_id": f"chunk-{i}", "text": text} for i, text in enumerate(texts)]
+    result = trial.answer({"question": "青岚资料室周六几点开放？", "evidence": evidence})
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
+
+
+def test_fixed_catalog_abstains_on_any_non_fixture_evidence_even_without_known_markers():
+    result = trial.answer(
+        {
+            "question": "青岚资料室周六几点开放？",
+            "evidence": [
+                {"chunk_id": "known", "text": trial.CATALOG["hours"][1]},
+                {"chunk_id": "unknown", "text": "青岚资料室星期六不接待访客。"},
+            ],
+        }
+    )
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
 
 
 @pytest.mark.parametrize(
@@ -345,6 +428,28 @@ def test_partial_answer_demo_has_exact_fixture_and_subquestion_gap():
 
 
 @pytest.mark.parametrize(
+    "unknown_location",
+    [
+        "青岚资料室位于火星。",
+        "青岚资料室地址是月球书林路九十九号。",
+        "青岚资料室馆址设于火星。",
+    ],
+)
+def test_partial_answer_abstains_if_any_current_location_claim_is_unknown(unknown_location):
+    result = trial.answer(
+        {
+            "question": trial.PARTIAL_QUESTION,
+            "evidence": [
+                {"source_id": "known", "chunk_id": "known-chunk", "text": trial.SEED},
+                {"source_id": "other", "chunk_id": "other-chunk", "text": unknown_location},
+            ],
+        }
+    )
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
+
+
+@pytest.mark.parametrize(
     "question",
     [
         None,
@@ -360,12 +465,8 @@ def test_conflict_demo_requires_exact_question(conflict_demo_bundle, question):
     else:
         bundle["question"] = question
     result = trial.answer(bundle)
-    first = bundle["evidence"][0]
-    assert result == {
-        "status": "answered",
-        "answer": "【模拟摘录：仅验证流程，未作语义判断】。\n" + first["text"].strip(),
-        "citations": [{"chunk_id": first["chunk_id"], "quote": first["text"].strip()}],
-    }
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
 
 
 @pytest.mark.parametrize("missing", [0, 1])
@@ -373,12 +474,8 @@ def test_conflict_demo_requires_both_uploaded_examples(conflict_demo_bundle, mis
     bundle = conflict_demo_bundle
     bundle["evidence"].pop(missing)
     result = trial.answer(bundle)
-    remaining = bundle["evidence"][0]
-    assert result["status"] == "answered"
-    assert result["answer"].startswith("【模拟摘录：仅验证流程，未作语义判断】")
-    assert result["citations"] == [
-        {"chunk_id": remaining["chunk_id"], "quote": remaining["text"].strip()}
-    ]
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
 
 
 @pytest.mark.parametrize(
@@ -395,9 +492,8 @@ def test_conflict_demo_requires_exact_sentences(conflict_demo_bundle, old, new):
     bundle = conflict_demo_bundle
     bundle["evidence"][1]["text"] = bundle["evidence"][1]["text"].replace(old, new)
     result = trial.answer(bundle)
-    assert result["status"] == "answered"
-    assert len(result["citations"]) == 1
-    assert result["citations"][0]["chunk_id"] == "actual-chunk-17"
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
 
 
 @pytest.mark.parametrize("combined", [False, True])
@@ -409,9 +505,8 @@ def test_conflict_demo_rejects_same_source_even_across_chunks(conflict_demo_bund
         first["text"] += second["text"]
         bundle["evidence"] = [first]
     result = trial.answer(bundle)
-    assert result["status"] == "answered"
-    assert result["answer"].startswith("【模拟摘录：仅验证流程，未作语义判断】")
-    assert len(result["citations"]) == 1
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
 
 
 @pytest.mark.parametrize(
@@ -430,7 +525,9 @@ def test_conflict_demo_requires_distinct_real_identifiers(conflict_demo_bundle, 
         del bundle["evidence"][1][key]
     else:
         bundle["evidence"][1][key] = value
-    assert trial.answer(bundle)["status"] == "answered"
+    result = trial.answer(bundle)
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
 
 
 def test_conflict_demo_uses_only_supplied_chunks_not_history_or_labels(conflict_demo_bundle):
@@ -439,11 +536,16 @@ def test_conflict_demo_uses_only_supplied_chunks_not_history_or_labels(conflict_
     for row in bundle["evidence"]:
         row["title"] = row["text"]
         row["text"] = "与预约无关的合成正文。"
-    assert trial.answer(bundle)["status"] == "answered"
+    result = trial.answer(bundle)
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
     bundle["evidence"] = []
     assert trial.answer(bundle) == {
         "status": "insufficient_evidence",
-        "answer": "现有资料不足以回答该问题。",
+        "answer": (
+            "模拟模式不会判断检索资料是否回答了当前问题，因此本次不生成答案。"
+            "请核对资料原文或补充相关资料后再问。"
+        ),
         "citations": [],
     }
 
@@ -452,7 +554,6 @@ def test_conflict_demo_finds_valid_pair_after_same_source_match(conflict_demo_bu
     bundle = conflict_demo_bundle
     first, second = bundle["evidence"]
     bundle["evidence"] = [
-        {"source_id": "unrelated", "chunk_id": "unrelated-chunk", "text": "其他合成资料。"},
         first,
         {**second, "source_id": first["source_id"], "chunk_id": "same-source-chunk"},
         second,
@@ -463,3 +564,27 @@ def test_conflict_demo_finds_valid_pair_after_same_source_match(conflict_demo_bu
         "actual-chunk-17",
         "actual-chunk-42",
     ]
+
+
+def test_conflict_demo_abstains_when_a_third_conflicting_claim_is_present(conflict_demo_bundle):
+    bundle = conflict_demo_bundle
+    bundle["evidence"].append(
+        {
+            "source_id": "uploaded-source-c",
+            "chunk_id": "actual-chunk-99",
+            "text": "2026年11月6日，来访前需等候五日方可阅览。",
+        }
+    )
+    result = trial.answer(bundle)
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
+
+
+def test_conflict_demo_abstains_when_known_quote_shares_chunk_with_unknown_claim(
+    conflict_demo_bundle,
+):
+    bundle = conflict_demo_bundle
+    bundle["evidence"][0]["text"] += "另有资料称应提前五天预约。"
+    result = trial.answer(bundle)
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
