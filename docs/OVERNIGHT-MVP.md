@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v5.19.0；2026-11-26（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免固定会随文档提交变化的SHA。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：冻结排名离线交替回放使q10 gold到第4位，但Recall@5 0.9333→1.0时MRR@5 0.9333→0.9167，无答案空结果仍0/2；拒绝该规则生产化，不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。DEV061新增授权保存等待态回归1 passed/25 skipped，TypeScript/diff通过，Rawls独立终审P0–P3=0；覆盖按钮/字段锁定与无重复刷新，T-077仍开放。全程合成数据，无模型推理、供应商/外站调用或费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。
+版本v5.20.0；2026-11-27（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免固定会随文档提交变化的SHA。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：冻结排名离线交替回放使q10 gold到第4位，但Recall@5 0.9333→1.0时MRR@5 0.9333→0.9167，无答案空结果仍0/2；拒绝该规则生产化，不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。DEV061新增授权保存等待态回归1 passed/25 skipped，TypeScript/diff通过，Rawls独立终审P0–P3=0；覆盖按钮/字段锁定与无重复刷新，T-077仍开放。DEV062首采跨主题恢复回归2 passed/16 skipped，TypeScript/生产构建/diff通过，Ampere终审P0–P3=0；等待推送PR #42。全程合成数据，无模型推理、供应商/外站调用或费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。
 
 ## 当前阶段与后续顺序
 
@@ -15,6 +15,7 @@
 |DEV059 模型设置并发状态保护|旧config/policy读取迟到或撤权被新加载取消后，不得提前解除新操作忙碌态/覆盖当前结果|新增回归先复现旧加载缺陷；修复后乱序结果、读取与撤权场景3 passed/22 skipped，TypeScript和diff检查通过。保存授权并发未单独构造；Locke终审P0–P3=0，已同步PR #42；T-077仍部分通过|
 |DEV060 自动补采列表并发加载|旧响应详情读取被新列表刷新取消后，不得提前解除新列表busy或误报空列表|新增回归先复现旧finally提前解除busy，补齐取消/完成态断言后1 passed/108 skipped；TypeScript/diff通过，Euclid终审P0–P3=0；实现及文档已同步至Draft PR #42|
 |DEV061 模型授权保存等待态|保存授权请求未返回时锁定刷新/保存按钮、预算和同意字段，回执后提交新授权状态|合成UI定向回归1 passed/25 skipped，TypeScript/diff通过，Rawls终审P0–P3=0；未改生产代码；T-077其他读取面和后台暂停仍开放|
+|DEV062 首采跨主题恢复|首次浅采集回执未知时在登录Session按topic ID保留key；切换到B不泄漏A的key，回A只读恢复，登出清除|合成A→B→A定向回归2 passed/16 skipped，TypeScript、Vite生产构建、diff检查通过；Ampere最终只读复核P0–P3=0；PR同步待完成，R-008/M3整体仍开放|
 |已交付 DEV021|来源/会话逻辑移除、剩余索引与只读恢复|版本隔离、旧任务迟到栅栏、独立key冲突复验、真实浏览器合成闭环、SQL005升级/回退|
 |已交付 DEV022|隐私清除、保留策略和恢复后的删除对账|与逻辑移除明确区分；原件/事实/索引/对话/缓存范围、不可逆确认、备份删除义务、迟到写回及恢复重放证据|
 |已完成工程 DEV023|预授权精确URL零候选自动补采|双授权、同事务调度、完整请求预占、同问题停止、重配取消、空主题/待索引区别；独立复核与真实Web模拟流程通过；开放搜索/语义研究仍待后续|
@@ -62,7 +63,7 @@ flowchart LR
 |---|---|---|
 |M1 本机安装与配置|DEV024运行工具、全新Python环境wheel安装/初始化、锁定依赖；DEV028模拟准备检查；0.38.0支持新数据根；DEV042 E及F2 run生命周期实现|0.37.0→0.38.0隔离迁移、激活/中止、F2有序启停与run-reconcile已有PG17/Linux工程证据；M1产品流程和用户验收仍待完成；系统依赖需预先准备|
 |M2 来源与溯源|DEV014网页/URL/文本PDF/上传|最终操作脚本与隐私清除范围；不加入视频|
-|M3 渐进采集|DEV048建立主题时选择本机/渐进授权；DEV049预填最多3个首采网址并由用户显式启动；DEV051在问题补采中从固定模拟目录追加草稿；DEV052从固定目录选择最多3条首采候选，显式授权/采集/索引后手动准备概览草稿，并由用户显式发送；DEV019指定URL补采、DEV040分歧核对草稿|候选选择/概览准备不发起采集或聊天POST；沿用精确授权、期限、请求/耗时限额、unknown恢复、数据范围/费用门禁。合成回答仅取当前证据且无证据拒答；无搜索/爬链，Worker不自动调用模型。集中研究、自动Planner、真实搜索/语义质量与整体M3仍开放|
+|M3 渐进采集|DEV048建立主题时选择本机/渐进授权；DEV049预填最多3个首采网址并由用户显式启动；DEV051在问题补采中从固定模拟目录追加草稿；DEV052从固定目录选择最多3条首采候选，显式授权/采集/索引后手动准备概览草稿，并由用户显式发送；DEV062验证跨主题后按原key只读恢复概览入口、登出清除会话key；DEV019指定URL补采、DEV040分歧核对草稿|候选选择/概览准备不发起采集或聊天POST；沿用精确授权、期限、请求/耗时限额、unknown恢复、数据范围/费用门禁。合成回答仅取当前证据且无证据拒答；无搜索/爬链，Worker不自动调用模型。集中研究、自动Planner、真实搜索/语义质量与整体M3仍开放|
 |M4 中文证据回答|DEV016固定语料/检索/SDK替身、DEV018拒答分类、DEV039两来源分歧、DEV046部分可答契约|DEV046还验证缺证项绑定锁定问题、有效assessment/current snapshot、旧根迁移与旧API wire shape兼容；只证实结构契约和合成证据，真实生成、拆问、冲突识别、过时识别与忠实度仍待评测。DEV016原错误位置反例由DEV038限定关闭|
 |M5 多轮记忆|DEV017指代、DEV020最近6轮+较早最多12轮摘录、显式偏好|完整流程跨会话/纠错/删除；有限摘录不等于无限历史语义召回|
 |M6 持久交付|DEV012/013完整文本/事件、断线恢复、unknown费用不重发；DEV030合成资料正常重开已测|DEV024正常启停/同版恢复已测；不伪造被拒信号探针通过，异常现场不自动续用|
@@ -240,3 +241,8 @@ flowchart LR
 |v5.17.0|2026-11-26|Codex + Lorentz + Euclid|补齐DEV060取消和完成态断言；定向回归/类型/diff通过，最终独立终审P0–P3=0；PR同步待完成|
 |v5.18.0|2026-11-26|Codex|DEV060提交4872d4d已同步并在Draft PR #42核验；T-077/M8/MVP验收仍开放|
 |v5.19.0|2026-11-26|Codex + Rawls|记录DEV061授权保存等待态回归及独立终审P0–P3=0；1项通过，TypeScript/diff通过；更正DEV060交付表中的过时PR待同步状态；记录T-031离线回放因MRR退化和无答案未改善而拒绝生产化；T-077/M8/MVP仍开放|
+
+## DEV-062 — 首采跨主题恢复
+
+- 首次浅采集提交后遇到未知回执，恢复key现在由登录期间的Session按topic ID保存。切到主题B不调用主题A的key；返回A时只读复用现有by-key GET，恢复完成后可继续准备概览问题。退出或401卸载Session后key清除，不使用Web Storage。
+- 合成A→B→A回归2 passed/16 skipped；`npm run build`中的TypeScript检查与Vite生产构建通过，`git diff --check`通过。Ampere独立终审P0–P3=0。没有真实网站/模型调用或费用；PR同步待完成。R-008/M3与整体MVP仍开放。任务票：[DEV-062](docs/tasks/DEV-062.md)。

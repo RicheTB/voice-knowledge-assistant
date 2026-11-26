@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.30.0；2026-11-26；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.31.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV053为T-031冻结检索诊断切片，已通过独立终审；最终报告为[quality-v2.json](../evals/dev053-retrieval-diagnostics-v1/quality-v2.json)。后续冻结排名离线交替回放把q10 gold提升至第4位，但Recall@5由0.9333升至1.0的同时MRR@5由0.9333降至0.9167，且无答案题仍0/2空结果；该规则已拒绝生产化，T-031仍红。真实回答质量与MVP整体签收仍开放。
 
@@ -15,6 +15,8 @@ DEV059修复模型设置的过时操作提前清除新操作忙碌态：三条�
 DEV060修复自动补采面板旧详情请求被取消时清除新列表加载状态的问题；一条新增并发回归修复前稳定失败、修复后1 passed/108 skipped，TypeScript与diff检查通过。Lorentz指出的两个断言缺口已补齐，Euclid独立终审P0–P3=0；实现提交[4872d4d](https://github.com/RicheTB/voice-knowledge-assistant/commit/4872d4d9102ca0bd6c84d3bebec0584f3fe168e4)已同步Draft PR #42。T-077仍部分通过，M8及整体MVP验收不变。
 
 DEV061为授权保存请求增加等待态回归：pending时刷新/保存按钮、预算输入和同意勾选保持禁用，点击刷新不产生第二次配置读取，回执后显示新授权并释放忙碌态；1 passed/25 skipped，TypeScript与diff检查通过，Rawls独立终审P0–P3=0。它只补T-077一个客户端路径，后台暂停和其他读取面仍未覆盖。
+
+DEV-062修复首次浅采集未知回执后切换主题会丢失恢复入口：恢复key在登录Session内按topic ID保存；A→B不向B发送A的key，返回A时只用原key GET恢复，登出后状态清除。新增合成跨主题回归2 passed/16 skipped，TypeScript检查、Vite生产构建及diff检查通过；Ampere独立终审P0–P3=0。该工程切片不代表R-008/M3或M1–M9验收通过。
 
 ## 完整清单
 
@@ -31,7 +33,7 @@ DEV061为授权保存请求增加等待态回归：pending时刷新/保存按钮
 |---|---|---|
 |M1 本机准备|[首次试用](FIRST-TRIAL.md)和[正式本机手册](LOCAL-RUNBOOK.md)|环境检查、登录和模型/外发配置；缺条件明确失败|
 |M2 资料|上传TXT/Markdown/文本PDF，或已授权指定URL|任务、原件、版本、索引与引用定位一致；搜索发现另验|
-|M3 渐进补采|[有界自动补采](automatic-research.md)|创建主题时可选择仅本机或渐进网页授权；DEV048校验精确host/期限/同意。DEV049可预填最多3个host内的首采URL；DEV051问题补采可从本机模拟目录追加纯URL到草稿；DEV052可在模拟主题中预览最多3个首采候选，显式采集/索引后把概览问题带入可编辑草稿，只有用户显式发送才生成持久回答。候选逐项反馈重复/容量状态；候选不提交、建题不采集、完成Worker不自动调用模型；既有授权、数据范围和预算门禁保持有效。临时PG+MockTransport浏览器流程已走通，回答只引用合成证据。集中研究、真实搜索、自动研究规划与整体M3仍待验。|
+|M3 渐进补采|[有界自动补采](automatic-research.md)|创建主题时可选择仅本机或渐进网页授权；DEV048校验精确host/期限/同意。DEV049可预填最多3个host内的首采URL；DEV051问题补采可从本机模拟目录追加纯URL到草稿；DEV052可在模拟主题中预览最多3个首采候选，显式采集/索引后把概览问题带入可编辑草稿，只有用户显式发送才生成持久回答；DEV-062验证首次浅采集key跨主题切换后按原主题只读恢复，登出后清除且不重发采集/响应POST。候选逐项反馈重复/容量状态；候选不提交、建题不采集、完成Worker不自动调用模型；既有授权、数据范围和预算门禁保持有效。临时PG+MockTransport浏览器流程已走通，回答只引用合成证据。集中研究、真实搜索、自动研究规划与整体M3仍待验。|
 |M4 问答质量|[授权对话](authorized-chat.md)、冻结主题评测|DEV046要求缺证子问逐字绑定原问题、完整有效引用/assessment/current snapshot，history作为审计文本与当前响应/snapshot/SSE按各自契约校验。旧DEV042根先SQL006审计，再执行receipt绑定的`migrate-chat`证明；缺少证明不得激活。最新迁移兼容回归覆盖source/target effect后崩溃续行、journal恢复前报告SHA/marker门禁、旧无报告根接管、report-before-step与开放准入保留、两处smart shutdown的连接竞态：重点PG17组合4 passed/99.75s；扩展后的连接竞态用例复跑1 passed/8.50s；迁移单测195 passed，Ruff/py_compile/diff通过。Maxwell对迁移恢复差异独立只读复核P0–P3=0，不代表完整DEV046或M4签收。receipt格式4写入后，旧CLI（仅支持formats 1–3）不可直接回滚使用。普通0.38本机根由`migrate-chat-local`显式inspect、确认baseline hash后升级，并拒绝额外DB客户端。结构契约不证明真实模型会正确拆问；语义评测与M4用户验收仍待进行|
 |M5 多轮记忆|同会话追问、跨主题个人偏好、更正/忘记|有效链头、作用域、有限历史/摘录、依赖版本失效|
 |M6 持久交付|按原key/事件游标恢复，正常重开|先存后发、快照/全文一致；未知写入不重发|
@@ -86,3 +88,4 @@ DEV061为授权保存请求增加等待态回归：pending时刷新/保存按钮
 |v2.27.0|2026-11-26|Codex|DEV060修复自动补采列表旧请求提前解除新加载状态；新回归先复现后通过1项，TypeScript/diff通过；独立终审与PR同步待完成|
 |v2.28.0|2026-11-26|Codex + Euclid|补齐DEV060回归的取消与加载完成断言；最终独立终审P0–P3=0，PR同步待完成|
 |v2.29.0|2026-11-26|Codex|DEV060实现提交4872d4d已推送并在Draft PR #42核验；T-077仍部分通过，整体MVP验收仍开放|
+|v2.31.0|2026-11-27|Codex · gpt-6-luna + Ampere（独立复核）|DEV-062首采恢复状态按topic ID存于登录Session；A→B→A回归2 passed/16 skipped，类型检查、生产构建、diff检查通过；独立终审P0–P3=0；PR同步待完成，R-008/M3和整体MVP验收仍开放|

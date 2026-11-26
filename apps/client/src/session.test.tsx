@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest';
 import { App } from './App';
 import { chooseTopic, connect, deferred, installFetch, job, response, topicA, topicB } from './test-utils';
-import type { CollectionPolicy } from './source-contracts';
+import type { CollectionJob, CollectionPolicy } from './source-contracts';
 
 describe('session boundary', () => {
   test('prototype-named topic IDs still perform the initial source-policy read', async () => {
@@ -24,6 +24,7 @@ describe('session boundary', () => {
     await screen.findByText(/当前授权版本 0 · 未启用/);
     expect(policyReads).toBeGreaterThanOrEqual(2);
     expect(fetcher.mock.calls.some(([path]) => String(path).includes('/topics/constructor/collection-policy'))).toBe(true);
+    expect(fetcher.mock.calls.some(([path]) => String(path).includes('/collections/by-key/'))).toBe(false);
   });
   test('uses masked memory credential in Authorization only; logout aborts and clears it', async () => {
     const storageWrite = vi.spyOn(Storage.prototype, 'setItem');
@@ -45,6 +46,95 @@ describe('session boundary', () => {
     expect(storageRead).not.toHaveBeenCalled(); expect(storageWrite).not.toHaveBeenCalled(); expect(cookieWrite).not.toHaveBeenCalled();
     await act(async () => old.resolve(response({ topics: [topicA], next_after: null })));
     expect(screen.queryByRole('button', { name: /主题甲/ })).toBe(null);
+  });
+  test('first shallow collection recovery survives topic switches within one session only', async () => {
+    const storageWrite = vi.spyOn(Storage.prototype, 'setItem');
+    const storageRead = vi.spyOn(Storage.prototype, 'getItem');
+    const banner = document.createElement('div'); banner.className = 'vka-trial-banner'; banner.dataset.vkaDiscovery = 'trial_catalog_v1'; document.body.append(banner);
+    let createdTopic: typeof topicA | null = null;
+    let firstCollectionKey = '';
+    const policy: CollectionPolicy = {
+      mode: 'progressive', allowed_hosts: ['docs.example.org'], revision: 2,
+      expires_at: new Date(Date.now() + 600_000).toISOString(), network_authorized: true,
+      max_sources: 5, max_requests: 20, run_seconds: 600, search_provider: 'not_configured',
+    };
+    const fetcher = installFetch((path, init) => {
+      if (path === '/v1/topics' && init.method === 'POST') {
+        const { topic_id, name } = JSON.parse(String(init.body));
+        createdTopic = { ...topicA, topic_id, name };
+        return response({ topic: createdTopic });
+      }
+      if (path === '/v1/topics') return response({ topics: [topicA, topicB, ...(createdTopic ? [createdTopic] : [])], next_after: null });
+      if (path.endsWith('/collection-policy')) return response({ policy });
+      if (path.endsWith('/collections') && init.method === 'POST') {
+        firstCollectionKey = JSON.parse(String(init.body)).key;
+        return Promise.reject(new TypeError('synthetic lost collection receipt'));
+      }
+      if (path.includes('/collections/by-key/')) {
+        if (path !== `/v1/topics/${createdTopic?.topic_id}/collections/by-key/${firstCollectionKey}` || init.method !== 'GET') return response({ error: { code: 'not_found' } }, 404);
+        const currentTopicId = String(path).split('/')[3];
+        const index = {
+          ...job, scope_id: currentTopicId, state: 'succeeded' as const, result_generation_id: '22222222-2222-2222-2222-222222222222',
+          result_index_revision: 1, result_current: true,
+          inputs: job.inputs.map(input => ({ ...input, source_id: 'overview-01' })),
+        };
+        const completed: CollectionJob = {
+          task_id: '11111111-1111-1111-1111-111111111111', state: 'succeeded', phase: 'complete',
+          request_count: 1, error_code: null, source_ids: ['overview-01'], index,
+        };
+        return response({ job: completed });
+      }
+      if (path === '/v1/chat/config') return response({ enabled: false, provider: 'none', configured: false, model_id: null, max_output_tokens: 512, profile: null });
+      if (path.endsWith('/conversations')) return response({ conversations: [], next_after: null });
+    });
+    const recoveryRequests = () => fetcher.mock.calls
+      .filter(([path]) => String(path).includes('/collections/by-key/'))
+      .map(([path, init]) => ({ path: String(path), method: init.method }));
+    try {
+      render(<App />); connect();
+      await screen.findByRole('button', { name: /主题甲/ });
+      fireEvent.click(screen.getByRole('button', { name: /创建主题/ }));
+      fireEvent.change(screen.getByLabelText('主题名称'), { target: { value: '跨主题首采' } });
+      fireEvent.change(screen.getByLabelText('资料采集模式'), { target: { value: 'progressive' } });
+      fireEvent.change(screen.getByLabelText(/允许连接的精确主机/), { target: { value: 'docs.example.org' } });
+      fireEvent.change(screen.getByLabelText(/授权有效秒数/), { target: { value: '600' } });
+      fireEvent.change(screen.getByLabelText(/首次浅采集网址/), { target: { value: 'overview-01 https://docs.example.org/overview' } });
+      fireEvent.click(screen.getByRole('checkbox'));
+      fireEvent.click(screen.getByRole('button', { name: '创建主题并准备首次浅采集' }));
+      await screen.findByText(/首次浅采集目标已预填/);
+      await screen.findByText(/当前渐进式网页授权有效/);
+      expect((screen.getByRole('button', { name: '开始首次浅采集' }) as HTMLButtonElement).disabled).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: '开始首次浅采集' }));
+      await waitFor(() => expect(firstCollectionKey).toMatch(/^source-[0-9a-f-]{36}$/));
+      await screen.findByText(/提交未确认/);
+      expect(firstCollectionKey).toMatch(/^source-[0-9a-f-]{36}$/);
+      expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/collections') && init.method === 'POST')).toHaveLength(1);
+
+      fireEvent.click(screen.getByRole('button', { name: /主题乙/ }));
+      await screen.findByRole('heading', { name: '主题乙', level: 1 });
+      expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/collections/by-key/'))).toHaveLength(0);
+      expect(screen.queryByRole('button', { name: '准备主题概览问题' })).toBe(null);
+
+      fireEvent.click(screen.getByRole('button', { name: /跨主题首采/ }));
+      await screen.findByRole('button', { name: '准备主题概览问题' });
+      const topicId = createdTopic!.topic_id;
+      const expectedRecovery = [{ path: `/v1/topics/${topicId}/collections/by-key/${firstCollectionKey}`, method: 'GET' }];
+      expect(recoveryRequests()).toEqual(expectedRecovery);
+      fireEvent.click(screen.getByRole('button', { name: '准备主题概览问题' }));
+      await screen.findByText(/概览问题已准备好/);
+      expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/responses') && init.method === 'POST')).toHaveLength(0);
+      expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/collections') && init.method === 'POST')).toHaveLength(1);
+      expect(storageRead).not.toHaveBeenCalled(); expect(storageWrite).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: '退出登录' }));
+      connect();
+      fireEvent.click(await screen.findByRole('button', { name: /跨主题首采/ }));
+      await screen.findByRole('heading', { name: '跨主题首采', level: 1 });
+      expect(recoveryRequests()).toEqual(expectedRecovery);
+      expect(storageRead).not.toHaveBeenCalled(); expect(storageWrite).not.toHaveBeenCalled();
+    } finally {
+      banner.remove(); storageRead.mockRestore(); storageWrite.mockRestore();
+    }
   });
   test('does not let old topic source reads overwrite the selected topic', async () => {
     const old = deferred<Response>();

@@ -57,9 +57,19 @@ function Session({ api }: { api: Api }) {
   const [topicPolicyRefreshVersions, setTopicPolicyRefreshVersions] = useState(() => new Map<string, number>());
   const selectedTopicId = useRef<string | null>(null);
   const [directoryVersion, setDirectoryVersion] = useState(0);
-  const [recovery, setRecovery] = useState<Record<string, string>>({});
+  const [recovery, setRecovery] = useState(() => new Map<string, string>());
+  const [initialCollectionRecovery, setInitialCollectionRecovery] = useState(() => new Map<string, string>());
   function remember(id: string, key: string) {
-    setRecovery(previous => ({ ...previous, [id]: key }));
+    setRecovery(previous => new Map(previous).set(id, key));
+  }
+  function rememberInitialCollection(topicId: string, key: string) {
+    setInitialCollectionRecovery(previous => new Map(previous).set(topicId, key));
+  }
+  function forgetInitialCollection(topicId: string) {
+    setInitialCollectionRecovery(previous => {
+      if (!previous.has(topicId)) return previous;
+      const next = new Map(previous); next.delete(topicId); return next;
+    });
   }
   function refreshTopicPolicy(topicId: string) {
     setTopicPolicyRefreshVersions(previous => new Map(previous).set(topicId, (previous.get(topicId) ?? 0) + 1));
@@ -80,6 +90,6 @@ function Session({ api }: { api: Api }) {
   function clearSelection() { selectedTopicId.current = null; setTopic(null); }
   return <><main id="main" className="workspace-layout" tabIndex={-1}>
     <Topics api={api} refreshVersion={directoryVersion} selected={topic?.topic_id} onSelect={selectTopic} />
-    {topic ? <Workspace key={topic.topic_id} initialCollectionUrls={initialCollectionDrafts.get(topic.topic_id)} onInitialCollectionSubmitted={() => consumeInitialCollectionDraft(topic.topic_id)} policyRefreshVersion={topicPolicyRefreshVersions.get(topic.topic_id) ?? 0} onRefreshPolicy={() => refreshTopicPolicy(topic.topic_id)} onFactsChanged={() => setDirectoryVersion(version => version + 1)} api={api} topic={topic} recoveryKey={recovery[topic.topic_id] ?? ''} rememberKey={key => remember(topic.topic_id, key)} /> : <GettingStarted />}
+    {topic ? <Workspace key={topic.topic_id} initialCollectionUrls={initialCollectionDrafts.get(topic.topic_id)} initialCollectionTaskKey={initialCollectionRecovery.get(topic.topic_id) ?? ''} onInitialCollectionSubmitted={key => { rememberInitialCollection(topic.topic_id, key); consumeInitialCollectionDraft(topic.topic_id); }} onClearInitialCollectionTaskKey={() => forgetInitialCollection(topic.topic_id)} policyRefreshVersion={topicPolicyRefreshVersions.get(topic.topic_id) ?? 0} onRefreshPolicy={() => refreshTopicPolicy(topic.topic_id)} onFactsChanged={() => setDirectoryVersion(version => version + 1)} api={api} topic={topic} recoveryKey={recovery.get(topic.topic_id) ?? ''} rememberKey={key => remember(topic.topic_id, key)} /> : <GettingStarted />}
   </main><div className="privacy-recovery"><details><summary>找回已清除主题的回执</summary><PrivacyRecovery api={api} onStart={clearSelection} onPurged={() => setDirectoryVersion(version => version + 1)} /></details></div></>;
 }
