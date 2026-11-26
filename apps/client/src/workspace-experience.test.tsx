@@ -3,10 +3,15 @@ import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import { Api } from './api';
 import { Workspace } from './Workspace';
-import { deferred, installFetch, job, response, searchResult, topicA } from './test-utils';
+import { deferred, installFetch, job, response, searchResult, syntheticFile, topicA } from './test-utils';
 
 vi.mock('./SourcePanel', () => ({ SourcePanel: ({ onFactsChanged }: { onFactsChanged: () => void }) => <button onClick={onFactsChanged}>合成索引完成通知</button> }));
 const props = () => ({ api: new Api('synthetic', () => {}), topic: topicA, recoveryKey: '', rememberKey: vi.fn(), onFactsChanged: vi.fn() });
+const sourceFixture = (sourceId: string) => ({ source_id: sourceId, version_sha256: 'a'.repeat(64), char_count: 12 });
+function setVisibility(hidden: boolean) {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+  act(() => document.dispatchEvent(new Event('visibilitychange')));
+}
 
 test('complete-snapshot import is opt-in, remains mounted, and pending recovery opens it', async () => {
   installFetch(); const p = props(); const view = render(<Workspace {...p} />);
@@ -94,4 +99,146 @@ test('parent-owned collection-policy recovery reads cancel on hide and wait for 
   await screen.findByText('暂无已绑定的自动补采决定。');
   expect(collectionReads).toBe(3);
   expect(fetcher.mock.calls.filter(([, init]) => init.method !== 'GET')).toHaveLength(0);
+});
+
+test('hidden Workspace does not read the source list until an explicit refresh', async () => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+  const fetcher = installFetch(path => path.endsWith('/sources') ? response({ sources: [sourceFixture('source-visible')], has_more: false }) : undefined);
+  const view = render(<Workspace {...props()} />);
+  await screen.findByText(/来源列表需要重新核对/);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/sources'))).toHaveLength(0);
+  fireEvent.click(screen.getByText('高级操作：完整 TXT 快照导入'));
+  fireEvent.change(screen.getByLabelText(/选择 TXT 完整批次/), { target: { files: [syntheticFile('source-visible.txt')] } });
+  const sourceId = await screen.findByLabelText('来源 ID · 1');
+  fireEvent.change(sourceId, { target: { value: 'source-visible' } });
+  expect((screen.getByRole('button', { name: '提交完整批次' }) as HTMLButtonElement).disabled).toBe(true);
+  setVisibility(false);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/sources'))).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源' }));
+  const remove = await screen.findByRole('button', { name: '移除来源 source-visible' }) as HTMLButtonElement;
+  await waitFor(() => expect(remove.disabled).toBe(false));
+  expect((screen.getByRole('button', { name: '提交完整批次' }) as HTMLButtonElement).disabled).toBe(false);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/sources'))).toHaveLength(1);
+  view.unmount(); setVisibility(false);
+});
+
+test('source-list reads cancel on hide, discard late data, and recover only after explicit refresh', async () => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+  const late = deferred<Response>(); let reads = 0;
+  const fetcher = installFetch(path => {
+    if (!String(path).endsWith('/sources')) return undefined;
+    reads++;
+    if (reads === 1) return response({ sources: [sourceFixture('source-current')], has_more: false });
+    if (reads === 2) return late.promise;
+    return response({ sources: [sourceFixture('source-refreshed')], has_more: false });
+  });
+  const view = render(<Workspace {...props()} />);
+  await screen.findByRole('button', { name: '移除来源 source-current' });
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源' }));
+  await waitFor(() => expect(reads).toBe(2));
+  const readSignal = fetcher.mock.calls.filter(([path]) => String(path).endsWith('/sources'))[1][1].signal as AbortSignal;
+  setVisibility(true);
+  expect(readSignal.aborted).toBe(true);
+  expect(screen.queryByRole('button', { name: '移除来源 source-current' })).toBeNull();
+  await act(async () => late.resolve(response({ sources: [sourceFixture('source-late')], has_more: false })));
+  expect(screen.queryByRole('button', { name: '移除来源 source-late' })).toBeNull();
+  setVisibility(false);
+  expect(reads).toBe(2);
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源' }));
+  await screen.findByRole('button', { name: '移除来源 source-refreshed' });
+  expect(reads).toBe(3);
+  view.unmount(); setVisibility(false);
+});
+
+test('a source change during explicit recovery forces a follow-up read before unlocking', async () => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+  const recovery = deferred<Response>(), followUp = deferred<Response>(); let reads = 0;
+  installFetch(path => {
+    if (!String(path).endsWith('/sources')) return undefined;
+    reads++;
+    if (reads === 1) return response({ sources: [sourceFixture('source-current')], has_more: false });
+    if (reads === 2) return recovery.promise;
+    return followUp.promise;
+  });
+  const view = render(<Workspace {...props()} />);
+  await screen.findByRole('button', { name: '移除来源 source-current' });
+  fireEvent.click(screen.getByText('高级操作：完整 TXT 快照导入'));
+  fireEvent.change(screen.getByLabelText(/选择 TXT 完整批次/), { target: { files: [syntheticFile('source-stale.txt')] } });
+  const sourceId = await screen.findByLabelText('来源 ID · 1');
+  fireEvent.change(sourceId, { target: { value: 'source-stale' } });
+  setVisibility(true); setVisibility(false);
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源' }));
+  await waitFor(() => expect(reads).toBe(2));
+  fireEvent.click(screen.getByRole('button', { name: '合成索引完成通知' }));
+  await act(async () => recovery.resolve(response({ sources: [sourceFixture('source-stale')], has_more: false })));
+  await waitFor(() => expect(reads).toBe(3));
+  expect((screen.getByRole('button', { name: '移除来源 source-stale' }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole('button', { name: '提交完整批次' }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole('button', { name: '刷新来源' }) as HTMLButtonElement).disabled).toBe(true);
+  await act(async () => followUp.resolve(response({ sources: [sourceFixture('source-fresh')], has_more: false })));
+  const remove = await screen.findByRole('button', { name: '移除来源 source-fresh' }) as HTMLButtonElement;
+  await waitFor(() => expect(remove.disabled).toBe(false));
+  expect(screen.queryByRole('button', { name: '移除来源 source-stale' })).toBeNull();
+  view.unmount(); setVisibility(false);
+});
+
+test('returning from privacy settings refreshes the cleared source snapshot', async () => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+  let reads = 0;
+  const fetcher = installFetch(path => {
+    if (!String(path).endsWith('/sources')) return undefined;
+    reads++;
+    return response({ sources: [sourceFixture(`source-${reads}`)], has_more: false });
+  });
+  render(<Workspace {...props()} />);
+  await screen.findByRole('button', { name: '移除来源 source-1' });
+  fireEvent.click(screen.getByRole('button', { name: '主题隐私清除' }));
+  fireEvent.click(screen.getByRole('button', { name: '资料与检索' }));
+  await screen.findByRole('button', { name: '移除来源 source-2' });
+  expect(reads).toBe(2);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/sources'))).toHaveLength(2);
+});
+
+test('privacy navigation preserves manual refresh required after a hidden-page recovery', async () => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+  const fetcher = installFetch(path => path.endsWith('/sources') ? response({ sources: [sourceFixture('source-recovered')], has_more: false }) : undefined);
+  render(<Workspace {...props()} />);
+  await screen.findByText(/来源列表需要重新核对/);
+  setVisibility(false);
+  fireEvent.click(screen.getByRole('button', { name: '主题隐私清除' }));
+  fireEvent.click(screen.getByRole('button', { name: '资料与检索' }));
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/sources'))).toHaveLength(0);
+  expect(screen.getByText(/来源列表需要重新核对/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源' }));
+  await screen.findByRole('button', { name: '移除来源 source-recovered' });
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/sources'))).toHaveLength(1);
+});
+
+test('hiding the page cancels source reads without cancelling a removal write', async () => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+  const removal = deferred<Response>(), sourceRefresh = deferred<Response>(); let removalSignal!: AbortSignal; let sourceReads = 0;
+  const fetcher = installFetch((path, init) => {
+    if (path.endsWith('/sources')) {
+      sourceReads++;
+      return sourceReads === 1 ? response({ sources: [sourceFixture('source-write')], has_more: false }) : sourceRefresh.promise;
+    }
+    if (path.endsWith('/remove')) { removalSignal = init.signal!; return removal.promise; }
+    return undefined;
+  });
+  const view = render(<Workspace {...props()} />);
+  const remove = await screen.findByRole('button', { name: '移除来源 source-write' }) as HTMLButtonElement;
+  await waitFor(() => expect(remove.disabled).toBe(false));
+  fireEvent.click(remove);
+  fireEvent.click(screen.getByRole('button', { name: '确认移除此来源' }));
+  await waitFor(() => expect(removalSignal).toBeTruthy());
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源' }));
+  await waitFor(() => expect(sourceReads).toBe(2));
+  const sourceReadSignal = fetcher.mock.calls.filter(([path]) => String(path).endsWith('/sources'))[1][1].signal as AbortSignal;
+  setVisibility(true);
+  expect(sourceReadSignal.aborted).toBe(true);
+  expect(removalSignal.aborted).toBe(false);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/remove'))).toHaveLength(1);
+  await act(async () => removal.resolve(response({ invalid: true })));
+  await act(async () => sourceRefresh.resolve(response({ sources: [sourceFixture('source-late')], has_more: false })));
+  view.unmount(); setVisibility(false);
 });

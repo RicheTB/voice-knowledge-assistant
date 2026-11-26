@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.42.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.43.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV053为T-031冻结检索诊断切片，已通过独立终审；最终报告为[quality-v2.json](../evals/dev053-retrieval-diagnostics-v1/quality-v2.json)。后续冻结排名离线交替回放把q10 gold提升至第4位，但Recall@5由0.9333升至1.0的同时MRR@5由0.9333降至0.9167，且无答案题仍0/2空结果；该规则已拒绝生产化，T-031仍红。真实回答质量与MVP整体签收仍开放。
 
@@ -29,6 +29,8 @@ DEV-065补上模型设置页配置与授权GET的后台暂停。仅读取请求�
 DEV-066暂停记忆管理页的主题/个人记忆GET：任意隐藏周期会取消读取、拒绝迟到回执并清除旧列表；隐藏启动和后台写后核对不发GET，恢复前台须显式刷新。保存/忘记POST独立继续；卸载期间隐藏仍给写入范围加手动核对门禁；本人更正回执只有匹配提交内容与预期版本，且GET再次匹配回执，才允许推进草稿CAS基准。12条定向回归、TypeScript/diff通过；Harvey独立终审P0–P3=0。代码提交[b8314fe](https://github.com/RicheTB/voice-knowledge-assistant/commit/b8314feca948c63c8b67486ad16101fcec7485ec)已推送到保持open/Draft的PR #42。Basic Memory测试/需求/开发者记录更新至v1.47.0/v1.39.0/v1.196.0。详情见[DEV-066](tasks/DEV-066.md)，R-077/T-077和MVP整体验收仍开放。
 
 DEV-067补齐自动补采页后台读取暂停：隐藏时取消策略、来源授权、最近决定和单响应补采GET，拒绝迟到回执并清除旧结果；初始隐藏不读，回到前台不自动重读，策略/最近决定需分别手动刷新，单响应决定需单独手动刷新。Workspace回放来源授权GET也随隐藏取消、清空快照并等待显式重读。修复React未跟踪`document.hidden`导致恢复后按钮仍禁用的问题；策略保存PUT和取消POST不因隐藏而中止。4项ResearchPanel定向回归与1项Workspace生产路径回归通过；原研究测试112项在新增回归前全量通过；TypeScript/diff通过。Wegener独立终审P0–P3=0。代码[769c523](https://github.com/RicheTB/voice-knowledge-assistant/commit/769c5234322d3a81e60f7377f4df544fc9b5f6e3)已推送，PR描述已同步；任务票：[DEV-067](tasks/DEV-067.md)。Basic Memory测试/需求/开发者记录已同步至v1.48.0/v1.40.0/v1.197.0；T-077/R-077及整体MVP仍开放。
+
+DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初始隐藏不显示旧快照，回前台必须手动刷新；恢复期间发生来源变化会排队再读，成功核对前导入/移除继续锁定。隐私页往返保留手动刷新要求；独立读取取消不会中止移除POST。Node 24.22.2定向6 passed/5 skipped，TypeScript与diff检查通过；Hooke（gpt-6.2-sol）最终只读终审P0–P3=0。仅合成UI/API；无模型/provider/外站调用、用户资料或费用。未跑生产构建/真实浏览器，T-077/R-077仍部分覆盖；任务票：[DEV-068](tasks/DEV-068.md)。
 
 ## 完整清单
 
@@ -111,3 +113,4 @@ DEV-067补齐自动补采页后台读取暂停：隐藏时取消策略、来源�
 |v2.40.0|2026-11-27|Codex · gpt-6-luna|完成DEV-066代码提交、PR #42推送及Basic Memory三份项目记录同步；PR保持open/Draft，R-077/T-077和整体MVP仍开放|
 |v2.41.0|2026-11-27|Codex · gpt-6-luna；Wegener · inherited model（独立终审）|DEV-067自动补采后台读取取消/显式恢复实现与4项ResearchPanel回归、1项Workspace生产路径回归；研究测试112项此前全量通过，新增用例通过；TypeScript/diff通过；终审P0–P3=0，PR同步待完成，T-077与整体MVP仍开放|
 |v2.42.0|2026-11-27|Codex · gpt-6-luna|确认DEV-067代码已推送至Draft PR #42且PR描述已同步；Basic Memory记录同步至v1.48.0/v1.40.0/v1.197.0；T-077/R-077及整体MVP仍开放|
+|v2.43.0|2026-11-27|Codex · gpt-6-luna；Hooke · gpt-6.2-sol（独立终审）|DEV-068来源目录GET后台取消/显式恢复、恢复期间来源变化跟进读取、隐私页门禁保留；6项回归通过、TypeScript/diff通过，终审P0–P3=0；Basic Memory与PR同步待完成，T-077/R-077及整体MVP仍开放|
