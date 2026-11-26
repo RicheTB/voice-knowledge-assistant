@@ -156,6 +156,7 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
   }
   async function refreshRun(run: ResearchRun) {
     if (runsBusy) return;
+    const version = runReads.revision;
     setRunsBusy(true); setRunsError('');
     try {
       const value = researchOutcome(await runReads.get<unknown>(`${path}/responses/${run.response_id}/research`), run.response_id, run, topicId);
@@ -163,7 +164,7 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
       rememberResearchRun(store, value); setRuns(previous => previous.map(item => item.run_id === run.run_id ? value : item)); indexed([value]);
     } catch (cause) {
       if (!aborted(cause)) { setRuns(previous => previous.filter(item => item.run_id !== run.run_id)); setRunsError(`${unavailable(cause)} 请刷新最近决定，保留原响应身份。`); }
-    } finally { setRunsBusy(false); }
+    } finally { if (version === runReads.revision) setRunsBusy(false); }
   }
   useEffect(() => {
     void loadPolicy(policyRefreshVersion === 0); void loadRuns();

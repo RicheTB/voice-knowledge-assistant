@@ -255,6 +255,35 @@ test('recent list rejects identity changes and does not invent a replacement run
   expect(screen.queryByText('采集排队')).toBe(null);
 });
 
+test('cancelled run detail cannot clear a newer recent-list loading state', async () => {
+  const detail = deferred<Response>(); const latestList = deferred<Response>(); let listReads = 0; let detailCancelled = false;
+  await mount((path, init) => {
+    if (path.endsWith(`/responses/${responseId}/research`)) {
+      init.signal?.addEventListener('abort', () => { detailCancelled = true; detail.resolve(response({ run: null })); }, { once: true });
+      return detail.promise;
+    }
+    if (path.endsWith('/research-policy') && init.method === 'PUT') return response(enabled);
+    if (path.endsWith('/research-runs') && ++listReads > 1) return latestList.promise;
+    return undefined;
+  }, empty, network, { runs: [queued], has_more: false });
+
+  fireEvent.click(button('仅查询原响应的补采决定'));
+  fill(); save(); await screen.findByText('已保存新的明确授权，额度从本版本重新计算。');
+  expect(detailCancelled).toBe(true);
+  expect(screen.getByText('正在读取补采决定…')).toBeTruthy();
+  expect(button('刷新最近补采决定').disabled).toBe(true);
+
+  await act(async () => {});
+  expect(screen.getByText('正在读取补采决定…')).toBeTruthy();
+  expect(button('刷新最近补采决定').disabled).toBe(true);
+  expect(screen.queryByText('暂无已绑定的自动补采决定。')).toBe(null);
+
+  await act(async () => latestList.resolve(response({ runs: [queued], has_more: false })));
+  await screen.findByText('采集排队');
+  expect(screen.queryByText('正在读取补采决定…')).toBe(null);
+  expect(button('刷新最近补采决定').disabled).toBe(false);
+});
+
 test.each([
   [stopped, /停止原因：次数或请求预留额度已用尽/],
   [{ ...queued, collection: indexing }, /采集完成，索引排队/],
