@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.36.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.37.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV053为T-031冻结检索诊断切片，已通过独立终审；最终报告为[quality-v2.json](../evals/dev053-retrieval-diagnostics-v1/quality-v2.json)。后续冻结排名离线交替回放把q10 gold提升至第4位，但Recall@5由0.9333升至1.0的同时MRR@5由0.9333降至0.9167，且无答案题仍0/2空结果；该规则已拒绝生产化，T-031仍红。真实回答质量与MVP整体签收仍开放。
 
@@ -21,6 +21,8 @@ DEV-062修复首次浅采集未知回执后切换主题会丢失恢复入口：�
 DEV-063完成BGE-small-zh-v1.5粗排 + bge-reranker-base本机CPU候选评测：冻结17条合成查询上Recall@5/10=1.0、MRR@5从粗排0.9556到rerank 1.0；两条无答案题仍都返回候选，T-031仍红。BGE-M3动态INT8权重已生成但未推理；转换时资源压力促使量化器改为4GiB RSS/5GiB持续磁盘余量门禁。当前磁盘低于余量下限，INT8质量结果缺失；FP32继续为生产基线，未审批候选。证据见[DEV-063](tasks/DEV-063.md)与[候选评测报告](../evals/dev063-model-candidates-v1/README.md)。
 
 DEV-063复核返修将FP32/INT8 profile与精确manifest SHA固定配对；评测前重验small/reranker全部tokenizer/config/权重哈希；下载由15分钟/2GiB RSS/磁盘余量监督器执行；量化器要求9GiB预检、4GiB采样RSS、2GiB总产物，INT8评测器本身也检查9GiB启动余量并在推理中监控磁盘，专用watchdog另检查报告内RSS high-water。旧评测入口拒绝INT8，量化器在初始磁盘读取失败时不会启动子进程。56项唯一相关测试、Ruff、compileall和diff通过；Boole第四轮终审P0–P3=0、无回归。模型未重跑；当前约5.6GiB可用，small+reranker下载需约6.15GiB，INT8需9GiB。原small+reranker结果保留原始回执，不伪造补入新资产hash。
+
+DEV-064补上聊天历史读取的后台取消：隐藏页面取消专用history GET并释放加载态；返回前台不自动重读，迟到回执不进入消息列表或解锁首次发送，用户需显式刷新。合成定向回归1 passed/15 skipped，TypeScript与diff检查通过；Ramanujan最终只读终审P0–P3=0。实现提交[461028e](https://github.com/RicheTB/voice-knowledge-assistant/commit/461028e1c5a70018da11ba21fa1718d47ba4aa7c)已推送Draft PR #42并核对head一致。T-077/R-077仍部分覆盖，M8与整体MVP验收仍开放。详情见[DEV-064](tasks/DEV-064.md)。
 
 ## 完整清单
 
@@ -97,3 +99,4 @@ DEV-063复核返修将FP32/INT8 profile与精确manifest SHA固定配对；评�
 |v2.34.0|2026-11-27|Codex · gpt-6-luna；Boole · gpt-6-luna（复核发现返修、最终返审待回）|修复DEV-063模型精度/profile错标和下载/评测资源守卫；50项定向测试、Ruff、compileall、diff通过。现有模型指标未重跑，INT8推理待9GiB磁盘预检，生产基线与MVP门槛不变|
 |v2.35.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，独立复核)|修复DEV-063直接INT8入口可绕过9GiB磁盘门槛、量化器初始磁盘读取失败可能遗留子进程；统一README与任务票资源现状/门槛；56项唯一相关测试及静态检查通过，第四轮最终复核待回|
 |v2.36.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，第四轮终审)|补充推理期间磁盘下降调用链回归和布尔RSS收据拒绝；56项唯一相关测试与静态检查通过，第四轮终审P0–P3=0、无回归；DEV-063保持部分完成|
+|v2.37.0|2026-11-27|Codex · gpt-6-luna；Archimedes · 只读定位；Ramanujan · gpt-6.2-sol（独立终审）|DEV-064修复会话历史GET未随页面后台暂停取消；返修3项P3后最终P0–P3=0；1条定向回归、TypeScript和diff通过，提交461028e已推送Draft PR #42；T-077与整体MVP仍开放|

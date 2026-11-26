@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v5.25.0；2026-11-27（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免固定会随文档提交变化的SHA。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：冻结排名离线交替回放使q10 gold到第4位，但Recall@5 0.9333→1.0时MRR@5 0.9333→0.9167，无答案空结果仍0/2；拒绝该规则生产化，不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。DEV061新增授权保存等待态回归1 passed/25 skipped，TypeScript/diff通过，Rawls独立终审P0–P3=0；覆盖按钮/字段锁定与无重复刷新，T-077仍开放。DEV062首采跨主题恢复回归2 passed/16 skipped，TypeScript/生产构建/diff通过，Ampere终审P0–P3=0；实现提交bace24b已推送并核实于Draft PR #42。全程使用合成数据；DEV063只下载固定revision公开HF模型并在本机CPU推理，未外发查询/用户材料、未调用付费供应商或真实网站、无费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。 DEV063粗排/精排与INT8部分结果、资源门禁和未完成项见本文件对应章节。 独立复核发现的profile/manifest绑定、模型快照校验、下载/量化/watchdog门槛、直接INT8入口绕过和量化器初始磁盘读取异常均已返修；56项唯一相关回归、Ruff、compileall、diff通过；Boole第四轮终审P0–P3=0、无回归。当前约5.6GiB可用，small+rereanker重下载需约6.15GiB，INT8评测需9GiB。
+版本v5.26.0；2026-11-27（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免固定会随文档提交变化的SHA。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：冻结排名离线交替回放使q10 gold到第4位，但Recall@5 0.9333→1.0时MRR@5 0.9333→0.9167，无答案空结果仍0/2；拒绝该规则生产化，不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。DEV061新增授权保存等待态回归1 passed/25 skipped，TypeScript/diff通过，Rawls独立终审P0–P3=0；覆盖按钮/字段锁定与无重复刷新，T-077仍开放。DEV062首采跨主题恢复回归2 passed/16 skipped，TypeScript/生产构建/diff通过，Ampere终审P0–P3=0；实现提交bace24b已推送并核实于Draft PR #42。全程使用合成数据；DEV063只下载固定revision公开HF模型并在本机CPU推理，未外发查询/用户材料、未调用付费供应商或真实网站、无费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。 DEV063粗排/精排与INT8部分结果、资源门禁和未完成项见本文件对应章节。 独立复核发现的profile/manifest绑定、模型快照校验、下载/量化/watchdog门槛、直接INT8入口绕过和量化器初始磁盘读取异常均已返修；56项唯一相关回归、Ruff、compileall、diff通过；Boole第四轮终审P0–P3=0、无回归。当前约5.6GiB可用，small+rereanker重下载需约6.15GiB，INT8评测需9GiB。
 
 ## 当前阶段与后续顺序
 
@@ -246,6 +246,15 @@ flowchart LR
 |v5.23.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，独立复核)|按DEV063复核修复FP32/INT8 profile与manifest绑定、推理前完整文件SHA校验、下载15分钟/RSS/磁盘监控、量化器9GiB预检/4GiB RSS/2GiB聚合限额及watchdog高水位核验；50项回归、Ruff、compileall与diff通过。现有模型结果未重跑；INT8推理和新格式完整模型回执需9GiB空闲，生产FP32不变|
 |v5.24.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，第四轮复核)|补齐直接INT8评测入口9GiB预检及推理中磁盘检查；旧包装器拒绝INT8；修复量化器初始磁盘读取失败时可能遗留子进程；纠正small+rereanker下载门槛与当前磁盘记录。56项回归、Ruff、compileall和diff通过|
 |v5.25.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，第四轮终审)|补充推理期间磁盘下降调用链回归及布尔RSS收据拒绝；56项唯一相关回归与静态检查通过，Boole终审P0–P3=0、无回归；DEV-063仍部分完成|
+|v5.26.0|2026-11-27|Codex · gpt-6-luna；Archimedes · 只读缺陷定位；Ramanujan · gpt-6.2-sol（独立终审）|DEV-064取消后台在途会话历史GET，拒绝迟到回执；返修后最终复核P0–P3=0；合成回归1 passed/15 skipped，TypeScript/diff通过；代码已同步Draft PR #42，MVP与T-077仍开放|
+
+## DEV-064 — 后台暂停在途会话历史读取
+
+- ChatConversation 隐藏时取消独立 `historyRequests` 并释放 `historyBusy`；请求代次阻止迟到内容写回，首次历史未恢复前发送保持禁用。
+- 隐藏时仅在有在途历史读取时显示暂停提示；返回前台不自动发起GET，手动刷新会清除提示；页面初始处于后台时也不启动历史请求。SSE/回答状态继续使用现有显式核验提示。
+- `chat-read-recovery.test.tsx` 新增 deferred 合成回归，模拟 fetch 忽略 abort，并核对迟到内容、发送锁定、无自动重读、显式恢复及提示清除；1 passed/15 skipped。TypeScript `tsc --noEmit` 与 `git diff --check`通过；未运行全量套件或生产构建。
+- Ramanujan终审P0–P3=0。返修覆盖暂停提示误报/提示残留、`historyBusyRef`收尾和默认折叠导致提示不可见；复核者只读、未编辑或测试。代码提交[461028e](https://github.com/RicheTB/voice-knowledge-assistant/commit/461028e1c5a70018da11ba21fa1718d47ba4aa7c)已推送至Draft PR #42，PR保持open/Draft、base `main`。
+- 只处理客户端历史GET，不改变写入/会话持久化或审计语义；无模型/provider/外站请求、用户资料或费用。T-077/M8/MVP整体验收仍开放。任务票：[DEV-064](tasks/DEV-064.md)。
 
 ## DEV-063 — 检索候选模型对照（部分完成）
 

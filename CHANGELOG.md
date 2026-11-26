@@ -1,5 +1,11 @@
 # 版本记录
 
+## DEV-064 — 后台暂停在途会话历史读取
+
+- 修复聊天页面切到后台后独立 `/history` GET 仍可迟到写回、并解锁首次发送的问题。隐藏时取消历史读取并释放加载态；回到前台不自动重读，须显式刷新。
+- 新增一条合成UI回归，模拟请求忽略 abort：迟到历史不显示、发送保持禁用，显式刷新成功后显示历史并清除暂停提示。定向1 passed/15 skipped；TypeScript与diff检查通过。
+- Ramanujan最终只读复核P0–P3=0；修正暂停提示残留/ref同步清理/折叠区可见性后，定向1 passed/15 skipped、TypeScript与diff通过。实现提交[461028e](https://github.com/RicheTB/voice-knowledge-assistant/commit/461028e1c5a70018da11ba21fa1718d47ba4aa7c)已推送Draft PR #42；T-077仍部分覆盖，M8/MVP整体验收开放。
+
 ## DEV-063 — 本机检索候选评测（部分完成，INT8推理待资源恢复）
 
 - 固定`chinese-smoke-v3`合成评测集与官方BGE-small/reranker revisions，在Apple M4 CPU上完成候选粗排及精排：Recall@5/10均1.0，MRR@5为0.9556/1.0，17条查询耗时17.08秒，watchdog采样峰值RSS约2.18GiB。
