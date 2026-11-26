@@ -451,20 +451,53 @@ function SourceProvenance({ api, topicId, inputs }: { api: Api; topicId: string;
   const [selected, setSelected] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pageHidden, setPageHidden] = useState(document.hidden);
+  const [requiresManualRead, setRequiresManualRead] = useState(document.hidden);
+  const generation = useRef(0);
   async function load(input: Job['inputs'][number]) {
-    requests.cancel(); setValue(null); setSelected(input.source_id); setError(''); setLoading(true);
+    if (document.hidden) {
+      setPageHidden(true); setRequiresManualRead(true);
+      return;
+    }
+    requests.cancel();
+    const current = ++generation.current;
+    setRequiresManualRead(false); setValue(null); setSelected(input.source_id); setError(''); setLoading(true);
     try {
       const item = envelope(await requests.get<unknown>(`${topicPath(topicId)}/sources/${encodeURIComponent(input.source_id)}/provenance?version_sha256=${encodeURIComponent(input.version_sha256)}`), 'provenance', isProvenance);
       if (item.version_sha256 !== input.version_sha256) throw new ApiError(502, 'invalid_response');
+      if (current !== generation.current || document.hidden) return;
       setValue(item); setLoading(false);
     } catch (cause) {
+      if (current !== generation.current || document.hidden) return;
       if (aborted(cause)) return;
       setValue(null); setLoading(false); setError(cause instanceof ApiError && cause.status === 404 ? '该来源版本已不可用，旧溯源信息已清除。旧 TXT 快照也可能没有原始来源记录。' : sourceError(cause));
     }
   }
-  useEffect(() => { requests.cancel(); setValue(null); setSelected(''); setError(''); setLoading(false); }, [inputs, requests]);
+  useEffect(() => {
+    function visibility() {
+      const hidden = document.hidden;
+      setPageHidden(hidden);
+      if (!hidden) return;
+      generation.current++;
+      requests.cancel();
+      setValue(null); setSelected(''); setError(''); setLoading(false); setRequiresManualRead(true);
+    }
+    document.addEventListener('visibilitychange', visibility);
+    visibility();
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      generation.current++;
+      requests.cancel();
+    };
+  }, [requests]);
+  useEffect(() => {
+    generation.current++;
+    requests.cancel(); setValue(null); setSelected(''); setError(''); setLoading(false);
+    if (document.hidden) setRequiresManualRead(true);
+  }, [inputs, requests]);
   return <div className="source-provenance"><h4>索引输入与原始来源</h4><p className="field-help">仅查看原始来源信息，不下载原文；网址作为文本显示，不自动打开或执行。索引完成前可能暂无记录。</p>
     <ul>{inputs.map(input => <li key={`${input.source_id}-${input.version_sha256}`}><button onClick={() => void load(input)}>查看原始来源 · {input.source_id}</button><code>{input.version_sha256}</code></li>)}</ul>
+    {requiresManualRead && !pageHidden && <Notice>页面已恢复，来源信息已清除。请再次点击“查看原始来源”以重新读取。</Notice>}
     {loading && <Notice>正在核对 {selected} 的来源版本…</Notice>}{error && <Notice error>{error}</Notice>}
     {value && <dl><dt>来源 ID</dt><dd>{selected}</dd><dt>标题</dt><dd>{value.title || '无标题'}</dd><dt>原始地址</dt><dd>{value.original_uri}</dd><dt>最终地址</dt><dd>{value.resolved_uri}</dd><dt>采集时间</dt><dd>{value.fetched_at}</dd><dt>文件类型 / 原始大小</dt><dd>{value.media_type} / {value.raw_size.toLocaleString()} 字节</dd><dt>PDF 页数</dt><dd>{value.page_count ?? '不适用'}</dd><dt>原始文件 SHA-256</dt><dd>{value.raw_sha256}</dd><dt>来源版本 SHA-256</dt><dd>{value.version_sha256}</dd><dt>解析器版本</dt><dd>{value.parser_version}</dd></dl>}
   </div>;

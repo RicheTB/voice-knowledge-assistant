@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Api, ApiError } from './api';
 import { App } from './App';
@@ -18,6 +19,15 @@ const completedOverviewJob: CollectionJob = { ...complete, source_ids: ['overvie
 const provenance: Provenance = { raw_sha256: digest, raw_size: 12, media_type: 'text/html', original_uri: 'https://docs.example.org/page', resolved_uri: 'https://cdn.example.org/page', fetched_at: '2026-11-05T00:00:00Z', title: '<img src=x onerror="alert(1)"><script>unsafe()</script>', page_count: null, parser_version: 'fixture-v1', version_sha256: digest };
 const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
 const binaryBytes = new Uint8Array([0, 255, 37, 80, 68, 70, 13, 10]);
+function RestorePageInLayout({ api }: { api: Api }) {
+  const [complete, setComplete] = useState(false);
+  useLayoutEffect(() => {
+    if (!complete) return;
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, [complete]);
+  return <SourcePanel api={api} topicId="topic-a" onFactsChanged={() => setComplete(true)} />;
+}
 const fixtureBytes = new WeakMap<Blob, ArrayBuffer>();
 const nativeRead = FileReader.prototype.readAsArrayBuffer;
 // Keep the existing polling fake-clock tests independent of jsdom's filesystem task queue.
@@ -694,6 +704,125 @@ test('switching provenance aborts previous read; title is plain text and an old-
   expect(screen.queryByText(provenance.original_uri)).toBe(null);
   const calls = fetcher.mock.calls.filter(([path]) => String(path).includes('/provenance?'));
   expect(calls[1][0]).toBe(`/v1/topics/topic-a/sources/source-two/provenance?version_sha256=${digest}`);
+});
+
+test('initially hidden provenance waits for a manual click after returning to the page', async () => {
+  policyPageVisibility(true);
+  const fetcher = installFetch(path => {
+    if (path.includes('/collections/by-key/')) return response({ job: complete });
+    if (path.includes('/provenance?')) return response({ provenance });
+  });
+  const api = new Api('synthetic', vi.fn());
+  render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={vi.fn()} />);
+  recover('complete-key');
+  await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+  expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/provenance?'))).toHaveLength(0);
+
+  policyPageVisibility(false);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/provenance?'))).toHaveLength(0);
+  expect(screen.getByText(/页面已恢复，来源信息已清除/)).toBeTruthy();
+  fireEvent.click(button('查看原始来源 · source-one'));
+  await screen.findByText(provenance.title);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/provenance?'))).toHaveLength(1);
+});
+
+test('initially hidden provenance syncs a pre-subscription return without auto-reading', async () => {
+  policyPageVisibility(true);
+  const fetcher = installFetch(path => {
+    if (path.includes('/collections/by-key/')) return response({ job: complete });
+    if (path.includes('/provenance?')) return response({ provenance });
+  });
+  render(<RestorePageInLayout api={new Api('synthetic', vi.fn())} />);
+  recover('complete-key');
+  await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+
+  expect(screen.getByText(/页面已恢复，来源信息已清除/)).toBeTruthy();
+  expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/provenance?'))).toHaveLength(0);
+  fireEvent.click(button('查看原始来源 · source-one'));
+  await screen.findByText(provenance.title);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/provenance?'))).toHaveLength(1);
+});
+
+test.each(['late success', 'late failure'] as const)('hiding cancels provenance GET and rejects its %s after return', async outcome => {
+  let reads = 0;
+  let resolveLate!: (value: Response) => void;
+  let rejectLate!: (reason: unknown) => void;
+  let lateSignal!: AbortSignal;
+  const { fetcher } = await mount((path, init) => {
+    if (path.includes('/collections/by-key/')) return response({ job: complete });
+    if (path.includes('/provenance?')) {
+      reads++;
+      if (reads === 1) return response({ provenance });
+      if (reads === 2) {
+        lateSignal = init.signal!;
+        return new Promise<Response>((resolve, reject) => { resolveLate = resolve; rejectLate = reject; });
+      }
+      return response({ provenance: { ...provenance, title: 'CURRENT_TITLE' } });
+    }
+  });
+  recover('complete-key');
+  await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+  fireEvent.click(button('查看原始来源 · source-one'));
+  await screen.findByText(provenance.title);
+
+  policyPageVisibility(true);
+  expect(screen.queryByText(provenance.title)).toBeNull();
+  expect(screen.queryByText(provenance.original_uri)).toBeNull();
+  expect(screen.queryByText(/正在核对 source-one 的来源版本/)).toBeNull();
+  policyPageVisibility(false);
+  expect(screen.getByText(/页面已恢复，来源信息已清除/)).toBeTruthy();
+  expect(reads).toBe(1);
+
+  fireEvent.click(button('查看原始来源 · source-one'));
+  await screen.findByText(/正在核对 source-one 的来源版本/);
+  policyPageVisibility(true);
+  expect(lateSignal.aborted).toBe(true);
+  expect(screen.queryByText(/正在核对 source-one 的来源版本/)).toBeNull();
+  policyPageVisibility(false);
+  expect(reads).toBe(2);
+  if (outcome === 'late success') {
+    await act(async () => resolveLate(response({ provenance: { ...provenance, title: 'LATE_PRIVATE_TITLE' } })));
+  } else {
+    await act(async () => rejectLate(new Error('synthetic late failure')));
+  }
+  expect(screen.queryByText('LATE_PRIVATE_TITLE')).toBeNull();
+  expect(screen.queryByText(provenance.title)).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByText(/页面已恢复，来源信息已清除/)).toBeTruthy();
+  expect(reads).toBe(2);
+
+  fireEvent.click(button('查看原始来源 · source-one'));
+  await screen.findByText('CURRENT_TITLE');
+  expect(reads).toBe(3);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/provenance?'))).toHaveLength(3);
+});
+
+test('hiding clears a provenance error and unmount still aborts an active read', async () => {
+  const late = deferred<Response>();
+  let signal!: AbortSignal;
+  let reads = 0;
+  const { unmount } = await mount((path, init) => {
+    if (path.includes('/collections/by-key/')) return response({ job: complete });
+    if (path.includes('/provenance?')) {
+      if (++reads === 1) return response({ error: { code: 'storage_unavailable' } }, 503);
+      signal = init.signal!;
+      return late.promise;
+    }
+  });
+  recover('complete-key');
+  await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+  fireEvent.click(button('查看原始来源 · source-one'));
+  await screen.findByRole('alert');
+  policyPageVisibility(true);
+  expect(screen.queryByRole('alert')).toBeNull();
+  policyPageVisibility(false);
+  expect(screen.getByText(/页面已恢复，来源信息已清除/)).toBeTruthy();
+
+  fireEvent.click(button('查看原始来源 · source-one'));
+  await screen.findByText(/正在核对 source-one 的来源版本/);
+  unmount();
+  expect(signal.aborted).toBe(true);
+  await act(async () => late.resolve(response({ provenance })));
 });
 
 test('unknown policy write disables collection until explicit GET verifies authorization; no replay', async () => {
