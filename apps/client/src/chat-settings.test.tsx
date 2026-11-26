@@ -114,6 +114,35 @@ test('explicit authorization defaults empty and converts six decimal USD exactly
   expect(body.spec.allowed_data).not.toContain('profile_memory');
 });
 
+test('authorization save keeps settings controls locked until the response settles', async () => {
+  const saveResponse = deferred<Response>();
+  const fetcher = chatFetch((path, init) => path.endsWith('/model-policy') && init.method === 'POST' ? saveResponse.promise : undefined);
+  await settings();
+  change('跨主题月度预算 USD', '1'); change('本主题预算 USD', '1'); change('单次预算 USD', '1');
+  const future = new Date(Date.now() + 86400000);
+  const local = new Date(future.getTime() - future.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  change('授权到期时间（本地时间，31 天内）', local);
+  fireEvent.click(screen.getByLabelText('当前问题')); fireEvent.click(screen.getByLabelText('资料证据'));
+  fireEvent.click(screen.getByLabelText(/我同意向上述端点/));
+  fireEvent.click(screen.getByRole('button', { name: '保存明确授权' }));
+
+  await waitFor(() => expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/model-policy') && init.method === 'POST')).toHaveLength(1));
+  const refresh = screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement;
+  const save = screen.getByRole('button', { name: '保存明确授权' }) as HTMLButtonElement;
+  expect(refresh.disabled).toBe(true);
+  expect(save.disabled).toBe(true);
+  expect(screen.getByLabelText('跨主题月度预算 USD').matches(':disabled')).toBe(true);
+  expect(screen.getByLabelText(/我同意向上述端点/).matches(':disabled')).toBe(true);
+  expect(screen.getByText('正在核对配置与授权…')).toBeTruthy();
+  fireEvent.click(refresh);
+  expect(fetcher.mock.calls.filter(([path]) => path === '/v1/chat/config')).toHaveLength(1);
+
+  const grantSpec = { ...config.profile, provider: 'deepseek', model_id: config.model_id, output_token_limit: 1024, monthly_limit_microusd: 1000000, topic_limit_microusd: 1000000, call_limit_microusd: 1000000, allowed_data: ['question', 'evidence'], expires_at: new Date(local).toISOString() };
+  await act(async () => saveResponse.resolve(response({ ...summary, owner_version: 1, grant: { version: 1, active: true, spec: grantSpec } })));
+  await waitFor(() => expect(refresh.disabled).toBe(false));
+  expect(screen.getByText(/当前授权版本 1/)).toBeTruthy();
+});
+
 test.each(['', '0', '0.0000001', '1e-6', '-1', '1.0000001', '1000000.000001', 'NaN', ' 1', '.1'])('USD input %j cannot authorize or silently round', value => { expect(usdToMicro(value)).toBe(null); });
 test('decimal conversion retains exact smallest unit and maximum supported budget', () => {
   expect(usdToMicro('0.000001')).toBe(1); expect(usdToMicro('1000000')).toBe(1000000000000);
