@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-版本v5.17.0；2026-11-26（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免固定会随文档提交变化的SHA。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：无答案候选未拒答，hybrid q10 gold跌出Top-5；不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0，PR同步待完成。全程合成数据，无模型推理、供应商/外站调用或费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。
+版本v5.18.0；2026-11-26（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准，避免固定会随文档提交变化的SHA。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：无答案候选未拒答，hybrid q10 gold跌出Top-5；不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。全程合成数据，无模型推理、供应商/外站调用或费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。
 
 ## 当前阶段与后续顺序
 
@@ -237,3 +237,4 @@ flowchart LR
 |v5.15.0|2026-11-26|Codex|DEV059提交4ec2a03已同步Draft PR #42，GitHub head核验一致；T-077/M8/MVP用户验收仍开放|
 |v5.16.0|2026-11-26|Codex + Einstein（只读问题定位）|DEV060定位并修复自动补采决定列表旧请求提前解除新加载状态；新增并发回归修复前失败、修复后通过1项，TypeScript/diff通过；独立终审与PR同步待完成|
 |v5.17.0|2026-11-26|Codex + Lorentz + Euclid|补齐DEV060取消和完成态断言；定向回归/类型/diff通过，最终独立终审P0–P3=0；PR同步待完成|
+|v5.18.0|2026-11-26|Codex|DEV060提交4872d4d已同步并在Draft PR #42核验；T-077/M8/MVP验收仍开放|

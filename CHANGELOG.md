@@ -3,7 +3,7 @@
 ## DEV060 — 自动补采决定列表并发加载状态
 
 - 修复旧“只查询原响应决定”请求被新列表刷新取消后，其 `finally` 提前清除新列表 `runsBusy` 的竞态；空列表提示和刷新按钮现在等待当前代次列表完成。
-- 新增一条针对真实交错顺序的合成回归，修复前稳定复现、修复后1 passed/108 skipped；TypeScript与`git diff --check`通过。Lorentz首轮的取消/完成态两个P3已返修，Euclid独立终审P0–P3=0；PR同步待完成。T-077/M8/MVP整体仍开放；无模型/provider/网站调用或费用。任务票：[DEV-060](docs/tasks/DEV-060.md)。
+- 新增一条针对真实交错顺序的合成回归，修复前稳定复现、修复后1 passed/108 skipped；TypeScript与`git diff --check`通过。Lorentz首轮的取消/完成态两个P3已返修，Euclid独立终审P0–P3=0。实现提交[4872d4d](https://github.com/RicheTB/voice-knowledge-assistant/commit/4872d4d9102ca0bd6c84d3bebec0584f3fe168e4)已同步Draft PR #42。T-077/M8/MVP整体仍开放；无模型/provider/网站调用或费用。任务票：[DEV-060](docs/tasks/DEV-060.md)。
 
 ## DEV059 — 模型设置并发刷新状态保护
 
