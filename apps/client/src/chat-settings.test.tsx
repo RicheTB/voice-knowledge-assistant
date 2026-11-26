@@ -1,11 +1,99 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { chatFetch, config, operation, spec, summary, workspace } from './chat-test-utils';
 import { microToUsd, usdToMicro } from './chat-contracts';
 import { response } from './test-utils';
+import { applyIfCurrent } from './ChatSettings';
 
 async function settings() { await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' })); await screen.findByText(/尚未授权/); }
 function change(label: string, value: string) { fireEvent.change(screen.getByLabelText(label), { target: { value } }); }
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(done => { resolve = done; });
+  return { promise, resolve };
+}
+
+test('a late settings result cannot replace the latest config and policy', async () => {
+  const revision = { current: 0 };
+  let visible = { provider: 'initial', month: '2026-10' };
+  const stale = deferred<typeof visible>(); const current = deferred<typeof visible>();
+  const commit = (operation: number, result: Promise<typeof visible>) => result.then(value => {
+    applyIfCurrent(revision, operation, () => { visible = value; });
+  });
+  const staleCompletion = commit(0, stale.promise);
+  revision.current = 1;
+  const currentCompletion = commit(1, current.promise);
+  current.resolve({ provider: 'current-provider', month: '2026-11' });
+  await currentCompletion;
+  stale.resolve({ provider: 'stale-provider', month: '2099-01' });
+  await staleCompletion;
+  expect(visible).toEqual({ provider: 'current-provider', month: '2026-11' });
+});
+
+test('a superseded settings load cannot clear the current refresh busy state', async () => {
+  const firstConfig = deferred<Response>(); const secondConfig = deferred<Response>();
+  const firstPolicy = deferred<Response>(); const secondPolicy = deferred<Response>();
+  let configCalls = 0; let policyCalls = 0; let operationCalls = 0;
+  const fetcher = chatFetch((path, init) => {
+    if (path === '/v1/chat/config') return (++configCalls === 1 ? firstConfig.promise : secondConfig.promise);
+    if (path.endsWith('/model-policy')) return (++policyCalls === 1 ? firstPolicy.promise : secondPolicy.promise);
+    if (path.endsWith('/model-operations')) return response({ operations: operationCalls++ === 0 ? [operation] : [], next_after: null });
+    if (path.endsWith('/reconcile') && init.method === 'POST') return response({ operation: { ...operation, state: 'settled' } });
+  });
+  await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  fireEvent.click(await screen.findByRole('button', { name: `人工核对 ${operation.operation_id}` }));
+  fireEvent.change(screen.getByLabelText('核对动作'), { target: { value: 'release_proven_unbilled' } });
+  change('核对人', '本机测试核对人'); change('依据与原因（释放须明确未收费证据）', '合成供应商记录明确未收费');
+  fireEvent.click(screen.getByLabelText(/我已人工核实上述记录/));
+  fireEvent.click(screen.getByRole('button', { name: '提交人工核对' }));
+  await waitFor(() => { expect(configCalls).toBe(2); expect(policyCalls).toBe(2); });
+
+  await act(async () => {
+    firstConfig.resolve(response({ ...config, provider: 'stale-provider' }));
+    firstPolicy.resolve(response({ ...summary, month: '2099-01' }));
+  });
+  expect((screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(fetcher.mock.calls.filter(([path]) => path === '/v1/chat/config')).toHaveLength(2);
+
+  await act(async () => {
+    secondConfig.resolve(response({ ...config, provider: 'current-provider' }));
+    secondPolicy.resolve(response({ ...summary, month: '2026-11' }));
+  });
+  await waitFor(() => expect((screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement).disabled).toBe(false));
+  expect(document.body.textContent).toContain('current-provider');
+  expect(document.body.textContent).not.toContain('stale-provider');
+  expect(document.body.textContent).toContain('2026-11');
+  expect(document.body.textContent).not.toContain('2099-01');
+});
+
+test('a revoked grant response cannot clear a newer settings reload busy state', async () => {
+  const revokeResponse = deferred<Response>(); const reloadPolicy = deferred<Response>();
+  const granted = { ...summary, owner_version: 3, grant: { version: 4, active: true, spec } };
+  let policyReads = 0; let operationReads = 0;
+  chatFetch((path, init) => {
+    if (path.endsWith('/model-policy/revoke') && init.method === 'POST') return revokeResponse.promise;
+    if (path.endsWith('/model-policy')) return ++policyReads === 1 ? response(granted) : reloadPolicy.promise;
+    if (path.endsWith('/model-operations')) return response({ operations: operationReads++ === 0 ? [operation] : [], next_after: null });
+    if (path.endsWith('/reconcile') && init.method === 'POST') return response({ operation: { ...operation, state: 'settled' } });
+  });
+  await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  fireEvent.click(await screen.findByRole('button', { name: '撤销当前授权' }));
+  fireEvent.click(await screen.findByRole('button', { name: `人工核对 ${operation.operation_id}` }));
+  fireEvent.change(screen.getByLabelText('核对动作'), { target: { value: 'release_proven_unbilled' } });
+  change('核对人', '本机测试核对人'); change('依据与原因（释放须明确未收费证据）', '合成供应商记录明确未收费');
+  fireEvent.click(screen.getByLabelText(/我已人工核实上述记录/));
+  fireEvent.click(screen.getByRole('button', { name: '提交人工核对' }));
+  await waitFor(() => expect(policyReads).toBe(2));
+
+  await act(async () => { revokeResponse.resolve(response({ ...granted, grant: { ...granted.grant, active: false } })); });
+  expect((screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement).disabled).toBe(true);
+
+  await act(async () => { reloadPolicy.resolve(response(granted)); });
+  await waitFor(() => expect((screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement).disabled).toBe(false));
+  expect(screen.getByText(/当前授权版本 4 · 已到期/)).toBeTruthy();
+  expect(screen.queryByText(/当前授权版本 4 · 已撤销/)).toBe(null);
+});
 
 test('explicit authorization defaults empty and converts six decimal USD exactly to microUSD', async () => {
   const fetcher = chatFetch(); await settings();

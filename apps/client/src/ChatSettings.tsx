@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Api, ApiError, aborted, errorMessage } from './api';
 import { topicPath } from './contracts';
@@ -6,6 +6,12 @@ import { dataLabels, microToUsd, usdToMicro } from './chat-contracts';
 import type { DataKind, ModelConfig, PolicySummary } from './chat-contracts';
 import { Notice, useRequests } from './ui';
 import { ModelOperations } from './ModelOperations';
+
+export function applyIfCurrent(revision: { current: number }, operation: number, apply: () => void) {
+  if (operation !== revision.current) return false;
+  apply();
+  return true;
+}
 
 function grantState(grant: NonNullable<PolicySummary['grant']>) {
   if (!grant.active) return '已撤销';
@@ -22,29 +28,35 @@ export function ChatSettings({ api, topicId, onChanged }: { api: Api; topicId: s
   const [busy, setBusy] = useState(false);
   const [locked, setLocked] = useState(false);
   const [revision, setRevision] = useState(0);
+  const operationRevision = useRef(0);
   const path = `${topicPath(topicId)}/model-policy`;
   async function load() {
+    const currentOperation = ++operationRevision.current;
     requests.cancel(); setError(''); setConfig(null); setSummary(null); setBusy(true);
     try {
       const [model, policy] = await Promise.allSettled([requests.get<ModelConfig>('/v1/chat/config'), requests.get<PolicySummary>(path)]);
+      if (currentOperation !== operationRevision.current) return;
       if (model.status === 'rejected') {
         if (model.reason instanceof ApiError && model.reason.status === 404) throw new ApiError(404, 'chat_disabled');
         throw model.reason;
       }
       if (policy.status === 'rejected') throw policy.reason;
-      setConfig(model.value); setSummary(policy.value); setLocked(false); setRevision(value => value + 1);
-    } catch (cause) { if (!aborted(cause)) setError(errorMessage(cause)); }
-    finally { setBusy(false); }
+      applyIfCurrent(operationRevision, currentOperation, () => {
+        setConfig(model.value); setSummary(policy.value); setLocked(false); setRevision(value => value + 1);
+      });
+    } catch (cause) { if (!aborted(cause)) applyIfCurrent(operationRevision, currentOperation, () => setError(errorMessage(cause))); }
+    finally { applyIfCurrent(operationRevision, currentOperation, () => setBusy(false)); }
   }
   useEffect(() => { void load(); }, []);
   async function revoke() {
     if (!summary?.grant) return;
+    const currentOperation = ++operationRevision.current;
     setBusy(true); setError(''); onChanged();
     try {
-      setSummary(await requests.get<PolicySummary>(`${path}/revoke`, { expected_grant_version: summary.grant.version }));
-      setRevision(value => value + 1);
-    } catch (cause) { if (!aborted(cause)) { setLocked(true); setError(`${errorMessage(cause)} 请刷新授权核对，勿重复撤权。`); } }
-    finally { setBusy(false); }
+      const nextSummary = await requests.get<PolicySummary>(`${path}/revoke`, { expected_grant_version: summary.grant.version });
+      applyIfCurrent(operationRevision, currentOperation, () => { setSummary(nextSummary); setRevision(value => value + 1); });
+    } catch (cause) { if (!aborted(cause)) applyIfCurrent(operationRevision, currentOperation, () => { setLocked(true); setError(`${errorMessage(cause)} 请刷新授权核对，勿重复撤权。`); }); }
+    finally { applyIfCurrent(operationRevision, currentOperation, () => setBusy(false)); }
   }
   return <section className="panel"><div className="section-heading"><div><p className="eyebrow">MODEL / CONSENT / USAGE</p><h2>模型、授权与费用</h2></div><button disabled={busy} onClick={() => void load()}>刷新配置与用量</button></div>
     <p className="field-help">网页不接收或保存模型密钥。使用本机 launcher 时，请在数据根目录的 <code>text-model.json</code> 配置已审核的模型与凭据，再重新启动服务；手工启动服务才使用服务端 <code>.env</code> 并显式启用聊天。没有模型 key 仍可使用本机资料检索；聊天服务已启用但模型未配置时，仍可查看历史和记忆。配置密钥后还需在下方逐项明确授权。</p>
@@ -56,12 +68,13 @@ export function ChatSettings({ api, topicId, onChanged }: { api: Api; topicId: s
       <p className="field-help">金额按冻结峰值 / cache-miss 单价和真实 usage 计算费用上界估算，不是供应商实际账单；unknown 不释放预留，跨月仍保留原月占额。取消、撤权都不保证免收费。</p>
       {summary.grant ? <div className="notice"><p>当前授权版本 {summary.grant.version} · {grantState(summary.grant)} · 到期 {summary.grant.spec.expires_at}</p><p>授权模型 {summary.grant.spec.model_id} · {summary.grant.spec.endpoint}</p><p>外发：{summary.grant.spec.allowed_data.map(kind => dataLabels[kind]).join('、')}</p><p>主题上限 {microToUsd(summary.grant.spec.topic_limit_microusd)} · 单次上限 {microToUsd(summary.grant.spec.call_limit_microusd)}</p><button className="button-danger" disabled={busy || locked || !summary.grant.active} onClick={() => void revoke()}>撤销当前授权</button></div> : <Notice>尚未授权。默认没有正预算，也不会自动发送资料或个人记忆。</Notice>}
       {config && <PolicyForm key={revision} config={config} summary={summary} disabled={busy || locked} save={async spec => {
+        const currentOperation = ++operationRevision.current;
         setBusy(true); setError(''); onChanged();
         try {
-          setSummary(await requests.get<PolicySummary>(path, { spec, expected_owner_version: summary.owner_version, expected_grant_version: summary.grant?.version ?? 0 }));
-          setRevision(value => value + 1);
-        } catch (cause) { if (!aborted(cause)) { setLocked(true); setError(`${errorMessage(cause)} 请刷新授权核对结果，勿重复提交。`); } }
-        finally { setBusy(false); }
+          const nextSummary = await requests.get<PolicySummary>(path, { spec, expected_owner_version: summary.owner_version, expected_grant_version: summary.grant?.version ?? 0 });
+          applyIfCurrent(operationRevision, currentOperation, () => { setSummary(nextSummary); setRevision(value => value + 1); });
+        } catch (cause) { if (!aborted(cause)) applyIfCurrent(operationRevision, currentOperation, () => { setLocked(true); setError(`${errorMessage(cause)} 请刷新授权核对结果，勿重复提交。`); }); }
+        finally { applyIfCurrent(operationRevision, currentOperation, () => setBusy(false)); }
       }} />}
     </>}
     <ModelOperations api={api} topicId={topicId} onChanged={() => { onChanged(); void load(); }} />
