@@ -89,7 +89,7 @@ API端口复用检查先以`SO_REUSEADDR`尝试绑定，再对精确loopback端�
   --output '/Users/zyb/Library/Application Support/VKA-backup-20261105'
 ```
 
-备份根必须全新且不在数据根内部。产物database.dump和manifest.json为0600，目录0700；FORMAT3包含原文、规范化事实、向量/索引代、tombstone、对话/消息/事件、显式记忆、任务、费用账本、隐私实例/删除回执和研究政策/决策，含私人内容，不提交Git。manifest记录快照时点、行数/精确文本摘要、序列、catalog/迁移与运行资源hash、dump字节/hash和耗时。还绑定固定模型manifest、前端文件、启动器/校验helper、lockfile/pyproject、Python与所有可见已安装发行包的名称/版本。这里绑定发行包元数据身份，不逐字节验证第三方包；增加无关包也可能触发不匹配。API key/API令牌不备份；模型/依赖/Web构建需另外保存其固定版本。原始dump上限8GiB，超限拒绝而不截断；本机无自动备份计划或自动保留清理。
+备份根必须全新且不在数据根内部。产物database.dump和manifest.json为0600，目录0700；FORMAT3包含原文、规范化事实、向量/索引代、tombstone、对话/消息/事件、显式记忆、主题知识提案及其原文证据引用、任务、费用账本、隐私实例/删除回执和研究政策/决策，含私人内容，不提交Git。manifest记录快照时点、行数/精确文本摘要、序列、catalog/迁移与运行资源hash、dump字节/hash和耗时。还绑定固定模型manifest、前端文件、启动器/校验helper、lockfile/pyproject、Python与所有可见已安装发行包的名称/版本。这里绑定发行包元数据身份，不逐字节验证第三方包；增加无关包也可能触发不匹配。API key/API令牌不备份；模型/依赖/Web构建需另外保存其固定版本。原始dump上限8GiB，超限拒绝而不截断；本机无自动备份计划或自动保留清理。
 
 ## 恢复到新的隔离根
 
@@ -167,6 +167,7 @@ API端口复用检查先以`SO_REUSEADDR`尝试绑定，再对精确loopback端�
 |v1.5.0|2026-11-23|记录TIME_WAIT/活动监听端口检查规则与PG自身SIGKILL后的同根系统标识核验、快速停库和SHA绑定run-reconcile步骤。|
 |v1.6.0|2026-11-24|同步main 0.38.0新根限制与Draft PR #42固定profile显式迁移门禁；说明不支持原地降级，M1/M9仍待验。|
 |v1.7.0|2026-11-26|记录DEV055普通根002/003→004的可续跑迁移及已激活receipt-bound旧003根的明确拒绝边界。|
+|v1.8.0|2026-11-26|DEV056补充FORMAT3包含主题知识提案及原文证据引用；隔离PG备份恢复、隐私删除重放回归通过，M9用户验收仍开放。|
 
 ### 同schema版本转移（DEV029）
 

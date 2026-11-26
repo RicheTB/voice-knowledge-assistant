@@ -6,6 +6,7 @@ import psycopg
 import pytest
 from vka_core.chat_store import ChatRepository
 from vka_core.import_jobs import documents_from_bytes
+from vka_core.knowledge import KnowledgeProposalRepository
 from vka_core.privacy import PrivacyRepository, canonical_hash
 from vka_core.vector_store import TopicPurged
 from vka_core.workspace import WorkspaceError
@@ -107,6 +108,11 @@ def test_topic_purge_backup_replay_erases_restored_content(pg_dsn):
     from pathlib import Path
 
     p, _, _ = setup(pg_dsn)
+    proposals = KnowledgeProposalRepository(pg_dsn)
+    assert proposals.import_current_relations("owner", "topic")["created_count"] == 1
+    before_backup = proposals.list_proposals("owner", "topic")["proposals"]
+    assert len(before_backup) == 1
+    assert before_backup[0]["quote"] == "【关系：甲｜属于｜乙】"
     binaries = Path("/opt/homebrew/opt/postgresql@17/bin")
     backup = subprocess.check_output(
         [str(binaries / "pg_dump"), "--dbname", pg_dsn, "--format=custom"], timeout=30
@@ -132,6 +138,8 @@ def test_topic_purge_backup_replay_erases_restored_content(pg_dsn):
         stderr=subprocess.PIPE,
         timeout=30,
     )
+    restored_proposals = proposals.list_proposals("owner", "topic")["proposals"]
+    assert restored_proposals == before_backup
     assert p.preview("owner", "topic")["counts"]["sources"] == 1
     changed = manifest | {"instance_id": str(uuid4())}
     changed["manifest_sha256"] = canonical_hash(
@@ -151,4 +159,9 @@ def test_topic_purge_backup_replay_erases_restored_content(pg_dsn):
     assert p.replay("owner", manifest, manifest["instance_id"], "topic", True) == receipt
     assert p.replay("owner", manifest, manifest["instance_id"], "topic", True) == receipt
     assert p.preview("owner", "topic")["counts"]["sources"] == 0
+    assert p.preview("owner", "topic")["counts"]["knowledge_proposals"] == 0
+    with psycopg.connect(pg_dsn) as conn:
+        assert conn.execute("SELECT count(*) FROM vka_chat.knowledge_proposals").fetchone() == (0,)
+    with pytest.raises(TopicPurged):
+        proposals.list_proposals("owner", "topic")
     assert p.manifest("owner", "topic") == manifest
