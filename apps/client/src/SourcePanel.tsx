@@ -26,7 +26,8 @@ function useSourceRequests(api: Api) {
   return requests;
 }
 function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0, initialKind, initialQuestion, initialGapKind, initialUrls, initialCollectionTaskKey, onInitialCollectionSubmitted, onOpenChat, onPrepareOverview }: Props) {
-  const policyRequests = useSourceRequests(api);
+  const policyReads = useSourceRequests(api);
+  const policyWrites = useSourceRequests(api);
   const actions = useSourceRequests(api);
   const initialRestoration = useSourceRequests(api);
   const polls = useSourceRequests(api);
@@ -40,6 +41,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
   const policyReadInFlight = useRef(false);
   const policyReadGeneration = useRef(0);
   const policyRefreshPending = useRef(false);
+  const policyRequiresExplicitRead = useRef(document.hidden);
   const [mode, setMode] = useState<'local_only' | 'progressive'>('local_only');
   const [hosts, setHosts] = useState('');
   const [ttl, setTtl] = useState('');
@@ -73,11 +75,14 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
   const notified = useRef(new Set<string>());
   const callback = useRef(onFactsChanged);
   callback.current = onFactsChanged;
-  useEffect(() => () => {
+  function abortUploadPreparation() {
     const current = uploadRead.current;
+    if (!current) return false;
     uploadRead.current = null;
-    current?.abort();
-  }, [actions]);
+    current.abort();
+    return true;
+  }
+  useEffect(() => () => { abortUploadPreparation(); }, [actions]);
 
   function remember(key: string) {
     pendingRef.current = key;
@@ -85,18 +90,43 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     if (key) { api.collectionKeys.set(topicId, key); setLastKey(key); }
     else api.collectionKeys.delete(topicId);
   }
-  async function loadPolicy() {
+  function cancelPolicyRead() {
+    if (!policyReadInFlight.current) return;
+    policyReadGeneration.current++;
+    policyReads.cancel();
+    policyReadInFlight.current = false;
+    policyInFlight.current = false;
+    setPolicyBusy(false);
+  }
+  function requireExplicitPolicyRead() {
+    policyRequiresExplicitRead.current = true;
+    policyRefreshPending.current = false;
+    cancelPolicyRead();
+    setPolicy(null); setPolicyError(''); setUnconfigured(false);
+    if (abortUploadPreparation()) {
+      inFlight.current = false;
+      setPreparing(false); setBusy(false);
+      setError('页面切到后台，已停止读取本机文件。文件尚未发送，未创建恢复 key。请读取当前采集授权后重新提交。');
+    }
+  }
+  async function loadPolicy(explicit = false) {
+    if (document.hidden) { requireExplicitPolicyRead(); return; }
+    if (policyRequiresExplicitRead.current && !explicit) return;
     if (policyInFlight.current && !policyReadInFlight.current) { policyRefreshPending.current = true; return; }
-    if (policyReadInFlight.current) policyRequests.cancel();
+    if (policyReadInFlight.current) policyReads.cancel();
     const generation = ++policyReadGeneration.current;
     policyInFlight.current = true; setPolicyBusy(true); setPolicyError(''); setPolicy(null); setUnconfigured(false);
     policyReadInFlight.current = true;
     try {
-      const value = envelope(await policyRequests.get<unknown>(`${path}/collection-policy`), 'policy', isPolicy);
+      const value = envelope(await policyReads.get<unknown>(`${path}/collection-policy`), 'policy', isPolicy);
       if (generation !== policyReadGeneration.current) return;
+      if (document.hidden) { requireExplicitPolicyRead(); return; }
+      if (explicit) policyRequiresExplicitRead.current = false;
       setPolicy(value); setPolicyLocked(false);
     } catch (cause) {
-      if (aborted(cause) || generation !== policyReadGeneration.current) return;
+      if (generation !== policyReadGeneration.current) return;
+      if (document.hidden) { requireExplicitPolicyRead(); return; }
+      if (aborted(cause)) return;
       if (cause instanceof ApiError && cause.status === 404) setUnconfigured(true);
       else setPolicyError(sourceError(cause));
     } finally {
@@ -106,11 +136,18 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     }
   }
   useEffect(() => {
-    void loadPolicy();
+    function visibility() { if (document.hidden) requireExplicitPolicyRead(); }
+    document.addEventListener('visibilitychange', visibility);
     return () => {
-      if (policyReadInFlight.current) { policyReadGeneration.current++; policyRequests.cancel(); }
+      document.removeEventListener('visibilitychange', visibility);
+      policyReadGeneration.current++;
     };
-  }, [policyRequests, policyRefreshVersion]);
+  }, [policyReads]);
+  useEffect(() => {
+    // A parent invalidation during explicit recovery also invalidates that snapshot.
+    if (policyRequiresExplicitRead.current) cancelPolicyRead();
+    void loadPolicy();
+  }, [policyReads, policyRefreshVersion]);
   useEffect(() => {
     if (!initialUrls) return;
     setKind('urls'); setUrls(initialUrls); setInitialCollectionPending(true);
@@ -128,16 +165,18 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
   const canSavePolicy = !!policy && !policyBusy && !policyLocked && (mode === 'local_only' || (validHosts && validTtl && consent));
   async function savePolicy(event: FormEvent) {
     event.preventDefault();
-    if (!canSavePolicy || policyInFlight.current) return;
+    if (!canSavePolicy || policyInFlight.current || policyRequiresExplicitRead.current || document.hidden) return;
     policyInFlight.current = true; setPolicyBusy(true); setPolicyError('');
     // Clear the displayed authorization before a write whose outcome can be unknown.
     setPolicy(null);
     try {
-      const value = envelope(await policyRequests.get<unknown>(`${path}/collection-policy`, {
+      const value = envelope(await policyWrites.get<unknown>(`${path}/collection-policy`, {
         mode, allowed_hosts: mode === 'local_only' ? [] : hostLines ?? [],
         ttl_seconds: mode === 'local_only' ? 0 : Number(ttl),
       }), 'policy', isPolicy);
-      setPolicy(value); setConsent(false);
+      if (document.hidden) requireExplicitPolicyRead();
+      else if (!policyRequiresExplicitRead.current) setPolicy(value);
+      setConsent(false);
     } catch (cause) {
       if (aborted(cause)) return;
       setPolicyLocked(true); setPolicyError(`${sourceError(cause)} 授权结果尚未确认，请先读取当前授权；不会自动重复提交。`);
@@ -241,7 +280,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
   const canSubmit = !!policy && !policyBusy && !policyLocked && !busy && !pendingKey && (kind === 'upload' ? fileValid : kind === 'urls' ? allowedTargets : supplementValid);
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!canSubmit || inFlight.current || pendingRef.current || api.collectionKeys.has(topicId)) return;
+    if (!canSubmit || policyRequiresExplicitRead.current || document.hidden || inFlight.current || pendingRef.current || api.collectionKeys.has(topicId)) return;
     if (kind !== 'upload' && (!policy?.expires_at || Date.parse(policy.expires_at) <= Date.now())) return;
     const supplement: Supplement | null = kind === 'supplement' && gapKind ? { question: trimSupplementQuestion(question), gap_kind: gapKind, request_limit: Number(requestLimit), run_seconds: Number(runSeconds) } : null;
     inFlight.current = true; setBusy(true); setError(''); setMessage('');
@@ -264,6 +303,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
       }
       // A reader (or mock) may complete after abort; only this live preparation may send.
       if (uploadRead.current !== controller || controller.signal.aborted) return;
+      if (document.hidden) { requireExplicitPolicyRead(); return; }
       uploadRead.current = null; setPreparing(false);
     }
     const key = `source-${crypto.randomUUID()}`;
@@ -350,7 +390,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     {policy && <div role="status" className="notice" aria-label="当前采集授权"><p>{policy.mode === 'local_only' ? '当前仅使用本机资料' : networkLive ? '当前渐进式网页授权有效' : '网页授权已到期或已撤销'} · 授权版本 {policy.revision}</p><p>精确主机：{policy.allowed_hosts.join('、') || '无'}</p><p>到期：{policy.expires_at || '无网页授权'}；每次最多 5 个来源 / 20 次请求（含重定向）/ 10 分钟。</p></div>}
     {initialCollectionPending && <Notice>首次浅采集目标已预填，尚未访问网址。请复核下方网址并点击“开始首次浅采集”；只访问列出的最多 3 个页面，不搜索或跟随页面链接，仍受每次 20 次请求 / 10 分钟上限约束。</Notice>}
     <details className="source-policy"><summary>网页采集授权（默认仅本地）</summary>
-      <button type="button" disabled={policyBusy} onClick={() => void loadPolicy()}>读取当前采集授权</button>
+      <button type="button" disabled={policyBusy} onClick={() => void loadPolicy(true)}>读取当前采集授权</button>
       <form onSubmit={savePolicy}><fieldset disabled={!policy || policyBusy || policyLocked}><legend>明确设置采集范围</legend>
         <label htmlFor="collection-mode">采集模式</label><select id="collection-mode" value={mode} onChange={event => { setMode(event.target.value === 'progressive' ? 'progressive' : 'local_only'); setConsent(false); }}><option value="local_only">仅本地文件</option><option value="progressive">允许指定 HTTPS 主机</option></select>
         {mode === 'progressive' && <><label htmlFor="collection-hosts">精确主机（每行一个，1–20 个）</label><textarea id="collection-hosts" value={hosts} maxLength={6000} onChange={event => { setHosts(event.target.value); setConsent(false); }} placeholder="docs.example.org" /><p className="field-help">不含协议、路径、端口或通配符；子域和重定向到的主机也须逐个明确授权，不会自动添加。</p>

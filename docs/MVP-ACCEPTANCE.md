@@ -1,6 +1,8 @@
 # MVP验收入口
 
-版本v2.43.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.44.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+
+DEV-069补齐SourcePanel网页采集授权GET的后台可见性门禁：页面隐藏时取消GET、清除旧授权并清空排队刷新；回到前台不自动重读，只有手动GET成功才恢复采集与授权修改。读与授权写入分离；pending POST跨后台继续运行，但回执不能跳过显式核验。另取消挂起的本地文件准备，避免后台周期后旧提交绕过授权门禁；即使FileReader迟到也不发上传POST。最终定向6 passed/58 skipped，TypeScript/diff通过，Copernicus独立终审P0–P3=0。合成数据，无生产构建/浏览器验收；T-077/R-077和整体MVP仍开放。详见[DEV-069](tasks/DEV-069.md)。
 
 DEV053为T-031冻结检索诊断切片，已通过独立终审；最终报告为[quality-v2.json](../evals/dev053-retrieval-diagnostics-v1/quality-v2.json)。后续冻结排名离线交替回放把q10 gold提升至第4位，但Recall@5由0.9333升至1.0的同时MRR@5由0.9333降至0.9167，且无答案题仍0/2空结果；该规则已拒绝生产化，T-031仍红。真实回答质量与MVP整体签收仍开放。
 
@@ -114,3 +116,4 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |v2.41.0|2026-11-27|Codex · gpt-6-luna；Wegener · inherited model（独立终审）|DEV-067自动补采后台读取取消/显式恢复实现与4项ResearchPanel回归、1项Workspace生产路径回归；研究测试112项此前全量通过，新增用例通过；TypeScript/diff通过；终审P0–P3=0，PR同步待完成，T-077与整体MVP仍开放|
 |v2.42.0|2026-11-27|Codex · gpt-6-luna|确认DEV-067代码已推送至Draft PR #42且PR描述已同步；Basic Memory记录同步至v1.48.0/v1.40.0/v1.197.0；T-077/R-077及整体MVP仍开放|
 |v2.43.0|2026-11-27|Codex · gpt-6-luna；Hooke · gpt-6.2-sol（独立终审）|DEV-068来源目录GET后台取消/显式恢复、恢复期间来源变化跟进读取、隐私页门禁保留；6项回归通过、TypeScript/diff通过，终审P0–P3=0；代码提交274caf1及交付文档已同步PR #42，Basic Memory测试/需求/参与记录v1.49.0/v1.41.0/v1.198.0；T-077/R-077及整体MVP仍开放|
+|v2.44.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol（实现）；Copernicus · gpt-6.2-astra（独立终审）|DEV-069分离授权GET与POST、后台清除授权门禁并阻止跨后台的旧文件提交上传；首轮P2/P3已修复，最终6项定向回归通过、TypeScript/diff通过，终审P0–P3=0；T-077/R-077及整体MVP仍开放|

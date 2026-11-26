@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { Api } from './api';
+import { Api, ApiError } from './api';
 import { App } from './App';
 import { SourcePanel } from './SourcePanel';
 import { cancelledResponse, canonicalHost, envelope, isCollectionJob, isImportJob, isPolicy, isProvenance, parseTargets, specifiedUrl, uploadLimit } from './source-contracts';
@@ -60,6 +60,10 @@ function recover(key: string) {
   fireEvent.change(screen.getByLabelText('采集恢复 key'), { target: { value: key } });
   fireEvent.click(button('仅查询原采集任务'));
 }
+function policyPageVisibility(hidden: boolean) {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+  act(() => document.dispatchEvent(new Event('visibilitychange')));
+}
 
 test('default is local only; policy route 404 stays unconfigured and performs no automatic writes', async () => {
   const fetcher = installFetch(path => path.endsWith('/collection-policy') ? response({ error: { code: 'not_found' } }, 404) : undefined);
@@ -110,6 +114,50 @@ test('empty, unsupported and over-20MiB files cannot be submitted; exactly 20MiB
   }
   uploadFile('limit.pdf', uploadLimit); expect(button('提交采集资料').disabled).toBe(false);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
+test.each(['before policy recovery', 'after policy recovery'] as const)('hiding cancels file preparation whose reader completes late %s', async completion => {
+  const { api, fetcher } = await mount(path => path.includes('/source-uploads/') ? response({ job: queued }, 202) : undefined);
+  const file = uploadFile();
+  const uuid = vi.spyOn(crypto, 'randomUUID');
+  const abort = vi.spyOn(FileReader.prototype, 'abort').mockImplementation(() => {});
+  let completeRead!: () => void;
+  vi.mocked(FileReader.prototype.readAsArrayBuffer).mockImplementationOnce(function (this: FileReader) {
+    const loaded = this.onload!;
+    Object.defineProperty(this, 'readyState', { configurable: true, value: FileReader.LOADING });
+    completeRead = () => {
+      Object.defineProperty(this, 'result', { configurable: true, value: binaryBytes.buffer.slice(0) });
+      Object.defineProperty(this, 'readyState', { configurable: true, value: FileReader.DONE });
+      loaded.call(this, new ProgressEvent('load') as ProgressEvent<FileReader>);
+    };
+  });
+  fireEvent.click(screen.getByText('网页采集授权（默认仅本地）'));
+  fireEvent.click(button('提交采集资料'));
+  expect(screen.getByText(/正在读取本机文件，尚未发送/)).toBeTruthy();
+  policyPageVisibility(true);
+  policyPageVisibility(false);
+  expect(abort).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(/正在读取本机文件，尚未发送/)).toBeNull();
+  expect(screen.getByRole('alert').textContent).toContain('文件尚未发送，未创建恢复 key。请读取当前采集授权后重新提交。');
+  expect(button('提交采集资料').disabled).toBe(true);
+
+  if (completion === 'before policy recovery') {
+    await act(async () => completeRead());
+    expect(button('提交采集资料').disabled).toBe(true);
+    expect(fetcher.mock.calls.map(([, init]) => init.method)).toEqual(['GET']);
+  }
+  fireEvent.click(button('读取当前采集授权'));
+  await screen.findByText('精确主机：无');
+  if (completion === 'after policy recovery') await act(async () => completeRead());
+  expect((screen.getByLabelText('选择采集文件') as HTMLInputElement).files?.[0]).toBe(file);
+  expect(api.collectionKeys.size).toBe(0);
+  expect(uuid).not.toHaveBeenCalled();
+  expect(fetcher.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'GET']);
+
+  fireEvent.click(button('提交采集资料'));
+  await screen.findByRole('heading', { name: '采集排队中' });
+  expect(uuid).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'GET', 'POST']);
 });
 
 test('URL authorization requires explicit hosts, duration and unchecked consent; URL POST preserves user IDs and query', async () => {
@@ -350,6 +398,27 @@ test('same-topic policy refresh ignores a superseded read that completes late', 
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
 });
 
+test('same-topic policy refresh ignores a superseded read that rejects after the new policy succeeds', async () => {
+  const lateError = deferred<ApiError>();
+  const fetcher = installFetch(path => path.endsWith('/collection-policy') ? response({ policy: { ...local, revision: 4 } }) : undefined);
+  const api = new Api('synthetic-source-token', vi.fn());
+  // Keep the late error intact so transport abort handling does not mask the panel's generation check.
+  const request = vi.spyOn(api, 'request').mockImplementationOnce(() => lateError.promise.then(cause => { throw cause; }));
+  const props = { api, topicId: 'topic-a', onFactsChanged: vi.fn() };
+  const view = render(<SourcePanel {...props} policyRefreshVersion={0} />);
+  view.rerender(<SourcePanel {...props} policyRefreshVersion={1} />);
+  await screen.findByText(/授权版本 4/);
+  expect(request.mock.calls[0][1].aborted).toBe(true);
+
+  await act(async () => lateError.resolve(new ApiError(503, 'storage_unavailable')));
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByRole('status', { name: '当前采集授权' }).textContent).toContain('授权版本 4');
+  uploadFile();
+  expect(button('提交采集资料').disabled).toBe(false);
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(fetcher.mock.calls.map(([, init]) => init.method)).toEqual(['GET']);
+});
+
 test('policy refresh during an explicit write waits and then performs one read without replaying the write', async () => {
   const pendingWrite = deferred<Response>();
   let latest: CollectionPolicy = local;
@@ -383,6 +452,112 @@ test('policy refresh during an explicit write waits and then performs one read w
   expect(reads).toBe(2);
   expect(screen.getByRole('status', { name: '当前采集授权' }).textContent).toContain('授权版本 4');
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+});
+
+test('hidden policy mount waits for an explicit successful GET before enabling collection or save', async () => {
+  policyPageVisibility(true);
+  const fetcher = installFetch(path => path.endsWith('/collection-policy') ? response({ policy: local }) : undefined);
+  const props = { api: new Api('synthetic', vi.fn()), topicId: 'topic-a', onFactsChanged: vi.fn() };
+  const view = render(<SourcePanel {...props} policyRefreshVersion={0} />);
+  view.rerender(<SourcePanel {...props} policyRefreshVersion={1} />);
+  expect(fetcher).not.toHaveBeenCalled();
+  policyPageVisibility(false);
+  view.rerender(<SourcePanel {...props} policyRefreshVersion={2} />);
+  expect(fetcher).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByText('网页采集授权（默认仅本地）'));
+  uploadFile();
+  expect(button('提交采集资料').disabled).toBe(true);
+  expect(button('保存仅本地（撤销网页授权）').disabled).toBe(true);
+  fireEvent.click(button('读取当前采集授权'));
+  await screen.findByText('精确主机：无');
+  expect(button('提交采集资料').disabled).toBe(false);
+  expect(button('保存仅本地（撤销网页授权）').disabled).toBe(false);
+  expect(fetcher.mock.calls.map(([, init]) => init.method)).toEqual(['GET']);
+});
+
+test('hiding clears the policy snapshot and cancels its GET, so late and failed reads cannot recover it', async () => {
+  const late = deferred<Response>();
+  let reads = 0;
+  const fetcher = installFetch(path => {
+    if (!path.endsWith('/collection-policy')) return undefined;
+    switch (++reads) {
+      case 1: return response({ policy: progressive() });
+      case 2: return late.promise;
+      case 3: return response({ error: { code: 'storage_unavailable' } }, 503);
+      default: return response({ policy: { ...progressive(), revision: 5, allowed_hosts: ['docs.example.org'] } });
+    }
+  });
+  const props = { api: new Api('synthetic', vi.fn()), topicId: 'topic-a', onFactsChanged: vi.fn() };
+  const view = render(<SourcePanel {...props} policyRefreshVersion={0} />);
+  await screen.findByText('精确主机：docs.example.org、cdn.example.org');
+  fireEvent.click(button('指定 HTTPS 网址'));
+  fireEvent.change(screen.getByLabelText(/指定网址（每行/), { target: { value: 'one https://docs.example.org/file' } });
+  expect(button('提交采集资料').disabled).toBe(false);
+  policyPageVisibility(true);
+  expect(screen.queryByRole('status', { name: '当前采集授权' })).toBeNull();
+  expect(button('提交采集资料').disabled).toBe(true);
+
+  policyPageVisibility(false);
+  expect(reads).toBe(1);
+  fireEvent.click(screen.getByText('网页采集授权（默认仅本地）'));
+  fireEvent.click(button('读取当前采集授权'));
+  expect(reads).toBe(2);
+  const signal = fetcher.mock.calls[1][1].signal!;
+  expect(signal.aborted).toBe(false);
+  policyPageVisibility(true);
+  expect(signal.aborted).toBe(true);
+  policyPageVisibility(false);
+  await act(async () => late.resolve(response({ policy: { ...progressive(), revision: 3 } })));
+  expect(reads).toBe(2);
+  expect(screen.queryByRole('status', { name: '当前采集授权' })).toBeNull();
+  expect(button('提交采集资料').disabled).toBe(true);
+
+  fireEvent.click(button('读取当前采集授权'));
+  await screen.findByText(/存储或本机检索暂不可用/);
+  view.rerender(<SourcePanel {...props} policyRefreshVersion={1} />);
+  expect(reads).toBe(3);
+  expect(button('保存仅本地（撤销网页授权）').disabled).toBe(true);
+  fireEvent.click(button('读取当前采集授权'));
+  await screen.findByText(/授权版本 5/);
+  expect(screen.getByText('精确主机：docs.example.org')).toBeTruthy();
+  expect(button('提交采集资料').disabled).toBe(false);
+  expect(fetcher.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'GET', 'GET', 'GET']);
+});
+
+test('pending policy POST survives hiding, but its receipt and queued refresh cannot restore authorization', async () => {
+  const write = deferred<Response>();
+  let current = progressive();
+  const fetcher = installFetch((path, init) => path.endsWith('/collection-policy')
+    ? init.method === 'POST' ? write.promise : response({ policy: current })
+    : undefined);
+  const props = { api: new Api('synthetic', vi.fn()), topicId: 'topic-a', onFactsChanged: vi.fn() };
+  const view = render(<SourcePanel {...props} policyRefreshVersion={0} />);
+  await screen.findByText(/授权版本 2/);
+  fireEvent.click(screen.getByText('网页采集授权（默认仅本地）'));
+  uploadFile();
+  fireEvent.click(button('保存仅本地（撤销网页授权）'));
+  expect(fetcher.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'POST']);
+  const signal = fetcher.mock.calls[1][1].signal!;
+  view.rerender(<SourcePanel {...props} policyRefreshVersion={1} />);
+  policyPageVisibility(true);
+  expect(signal.aborted).toBe(false);
+  view.rerender(<SourcePanel {...props} policyRefreshVersion={2} />);
+  policyPageVisibility(false);
+  expect(button('读取当前采集授权').disabled).toBe(true);
+
+  current = { ...local, revision: 4 };
+  await act(async () => write.resolve(response({ policy: { ...local, revision: 3 } })));
+  expect(signal.aborted).toBe(false);
+  expect(fetcher.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'POST']);
+  expect(screen.queryByRole('status', { name: '当前采集授权' })).toBeNull();
+  expect(button('提交采集资料').disabled).toBe(true);
+  expect(button('保存仅本地（撤销网页授权）').disabled).toBe(true);
+  fireEvent.click(button('读取当前采集授权'));
+  await screen.findByText(/授权版本 4/);
+  expect(button('提交采集资料').disabled).toBe(false);
+  expect(button('保存仅本地（撤销网页授权）').disabled).toBe(false);
+  expect(fetcher.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'POST', 'GET']);
 });
 
 test('switching topics aborts a pending upload, retains its original key, ignores late success, and GET404 cannot unlock it', async () => {
