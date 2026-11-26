@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.31.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.32.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV053为T-031冻结检索诊断切片，已通过独立终审；最终报告为[quality-v2.json](../evals/dev053-retrieval-diagnostics-v1/quality-v2.json)。后续冻结排名离线交替回放把q10 gold提升至第4位，但Recall@5由0.9333升至1.0的同时MRR@5由0.9333降至0.9167，且无答案题仍0/2空结果；该规则已拒绝生产化，T-031仍红。真实回答质量与MVP整体签收仍开放。
 
@@ -16,7 +16,7 @@ DEV060修复自动补采面板旧详情请求被取消时清除新列表加载�
 
 DEV061为授权保存请求增加等待态回归：pending时刷新/保存按钮、预算输入和同意勾选保持禁用，点击刷新不产生第二次配置读取，回执后显示新授权并释放忙碌态；1 passed/25 skipped，TypeScript与diff检查通过，Rawls独立终审P0–P3=0。它只补T-077一个客户端路径，后台暂停和其他读取面仍未覆盖。
 
-DEV-062修复首次浅采集未知回执后切换主题会丢失恢复入口：恢复key在登录Session内按topic ID保存；A→B不向B发送A的key，返回A时只用原key GET恢复，登出后状态清除。新增合成跨主题回归2 passed/16 skipped，TypeScript检查、Vite生产构建及diff检查通过；Ampere独立终审P0–P3=0。该工程切片不代表R-008/M3或M1–M9验收通过。
+DEV-062修复首次浅采集未知回执后切换主题会丢失恢复入口：恢复key在登录Session内按topic ID保存；A→B不向B发送A的key，返回A时只用原key GET恢复，登出后状态清除。新增合成跨主题回归2 passed/16 skipped，TypeScript检查、Vite生产构建及diff检查通过；Ampere独立终审P0–P3=0；实现提交[bace24b](https://github.com/RicheTB/voice-knowledge-assistant/commit/bace24b1f6fec9600f1cff58e628d0fa0c258664)已推送并在[Draft PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)核实。该工程切片不代表R-008/M3或M1–M9验收通过。
 
 ## 完整清单
 
@@ -88,4 +88,4 @@ DEV-062修复首次浅采集未知回执后切换主题会丢失恢复入口：�
 |v2.27.0|2026-11-26|Codex|DEV060修复自动补采列表旧请求提前解除新加载状态；新回归先复现后通过1项，TypeScript/diff通过；独立终审与PR同步待完成|
 |v2.28.0|2026-11-26|Codex + Euclid|补齐DEV060回归的取消与加载完成断言；最终独立终审P0–P3=0，PR同步待完成|
 |v2.29.0|2026-11-26|Codex|DEV060实现提交4872d4d已推送并在Draft PR #42核验；T-077仍部分通过，整体MVP验收仍开放|
-|v2.31.0|2026-11-27|Codex · gpt-6-luna + Ampere（独立复核）|DEV-062首采恢复状态按topic ID存于登录Session；A→B→A回归2 passed/16 skipped，类型检查、生产构建、diff检查通过；独立终审P0–P3=0；PR同步待完成，R-008/M3和整体MVP验收仍开放|
+|v2.32.0|2026-11-27|Codex · gpt-6-luna|DEV-062实现提交bace24b已同步并核实于Draft PR #42；PR保持open/Draft，R-008/M3和整体MVP验收仍开放|

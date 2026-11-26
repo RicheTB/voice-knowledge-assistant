@@ -3,7 +3,7 @@
 ## DEV-062 — 首采跨主题恢复
 
 - 在登录Session中按topic ID保存首次浅采集恢复key，并从Workspace局部state移除；隐私清除入口清除该主题的概览恢复key，登出/401通过Session卸载清除全部key。恢复复用by-key GET，不自动重复首采或聊天响应POST。
-- 新增合成A→B→A回归，覆盖主题隔离、原key只读恢复、概览入口恢复、零响应POST、Web Storage无读写及登出后不恢复。定向回归2 passed/16 skipped；TypeScript、Vite生产构建和diff检查通过。Ampere独立终审P0–P3=0；PR同步待完成；无外部网站/模型调用或费用。详见[DEV-062](docs/tasks/DEV-062.md)。
+- 新增合成A→B→A回归，覆盖主题隔离、原key只读恢复、概览入口恢复、零响应POST、Web Storage无读写及登出后不恢复。定向回归2 passed/16 skipped；TypeScript、Vite生产构建和diff检查通过。Ampere独立终审P0–P3=0；实现提交[bace24b](https://github.com/RicheTB/voice-knowledge-assistant/commit/bace24b1f6fec9600f1cff58e628d0fa0c258664)已同步并核实于[Draft PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)；无外部网站/模型调用或费用。详见[DEV-062](docs/tasks/DEV-062.md)。
 
 
 ## T-031 — 冻结排名离线回放（拒绝生产化）

@@ -1,6 +1,6 @@
 # 用模拟资料试一遍
 
-版本v1.51.0；2026-11-27；DEV030保留模拟工作区的开发和签收见[任务票](tasks/DEV-030.md)，DEV043–049相关交付路径见[DEV043](tasks/DEV-043.md)、[DEV044](tasks/DEV-044.md)、[DEV045](tasks/DEV-045.md)、[DEV046](tasks/DEV-046.md)、[DEV047](tasks/DEV-047.md)、[DEV048](tasks/DEV-048.md)、[DEV049](tasks/DEV-049.md)，M8键盘路径见[DEV050](tasks/DEV-050.md)，问题补采模拟候选见[DEV051](tasks/DEV-051.md)，渐进主题首轮概览见[DEV052](tasks/DEV-052.md)，提案备份/删除回归见[DEV056](tasks/DEV-056.md)，正式本机backup/restore CLI合成闭环见[DEV057](tasks/DEV-057.md)，检索空态与窄屏工程切片见[DEV058](tasks/DEV-058.md)，首采跨主题恢复见[DEV062](tasks/DEV-062.md)；DEV052工程切片与最终UX复核已完成，不代表R-008/M3或M1–M9整体验收；DEV042固定profile迁移门禁已通过但仍属Draft PR；本手册记录模拟试用步骤，不代替M1–M9整体验收。
+版本v1.52.0；2026-11-27；DEV030保留模拟工作区的开发和签收见[任务票](tasks/DEV-030.md)，DEV043–049相关交付路径见[DEV043](tasks/DEV-043.md)、[DEV044](tasks/DEV-044.md)、[DEV045](tasks/DEV-045.md)、[DEV046](tasks/DEV-046.md)、[DEV047](tasks/DEV-047.md)、[DEV048](tasks/DEV-048.md)、[DEV049](tasks/DEV-049.md)，M8键盘路径见[DEV050](tasks/DEV-050.md)，问题补采模拟候选见[DEV051](tasks/DEV-051.md)，渐进主题首轮概览见[DEV052](tasks/DEV-052.md)，提案备份/删除回归见[DEV056](tasks/DEV-056.md)，正式本机backup/restore CLI合成闭环见[DEV057](tasks/DEV-057.md)，检索空态与窄屏工程切片见[DEV058](tasks/DEV-058.md)，首采跨主题恢复见[DEV062](tasks/DEV-062.md)；DEV052工程切片与最终UX复核已完成，不代表R-008/M3或M1–M9整体验收；DEV042固定profile迁移门禁已通过但仍属Draft PR；本手册记录模拟试用步骤，不代替M1–M9整体验收。
 
 ## 启动
 
@@ -200,4 +200,4 @@ M8键盘检查：用 Tab 到“跳至工作区”并按 Enter，焦点应落在�
 |v1.48.0|2026-11-26|Codex|更新检索空态引导，准确覆盖本地文件/指定网址并等待索引；记录390/320px合成浏览器窄屏工程证据，M8用户验收仍开放|
 |v1.49.0|2026-11-26|Codex|按DEV058首轮复核区分390px视觉溢出检查与320px DOM越界检查，保留两视口无横向溢出的实测边界|
 |v1.50.0|2026-11-26|Codex + Averroes|登记DEV058独立上下文终审P0–P3=0；M8整体、移动设备和读屏验收仍开放|
-|v1.51.0|2026-11-27|Codex · gpt-6-luna + Ampere（独立复核）|DEV-062首采恢复key在登录Session内按topic隔离；A→B→A只读恢复，登出清除；2 passed/16 skipped，TypeScript/Vite生产构建/diff通过，Ampere终审P0–P3=0；PR同步待完成，R-008/M3与M1–M9仍开放|
+|v1.52.0|2026-11-27|Codex · gpt-6-luna|登记DEV-062实现提交bace24b已推送Draft PR #42并核实远端head；PR保持open/Draft，未合并；R-008/M3与M1–M9仍开放|
