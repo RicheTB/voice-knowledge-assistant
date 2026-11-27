@@ -282,14 +282,175 @@ test('initial collection key restores after a lost submit receipt without a loca
   expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/collections') && init.method === 'POST')).toHaveLength(1);
 });
 
+test('initially hidden initial-task recovery waits for the explicit by-key query', async () => {
+  const key = 'source-00000000-0000-4000-8000-000000000001';
+  const banner = document.createElement('div'); banner.className = 'vka-trial-banner'; banner.dataset.vkaDiscovery = 'trial_catalog_v1'; document.body.append(banner);
+  policyPageVisibility(true);
+  const fetcher = installFetch(path => {
+    if (path.endsWith('/collection-policy')) return response({ policy: progressive() });
+    if (path.includes('/collections/by-key/')) return response({ job: completedOverviewJob });
+  });
+  const api = new Api('synthetic-source-token', vi.fn());
+  render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={vi.fn()} initialCollectionTaskKey={key} onPrepareOverview={vi.fn()} />);
+  await act(async () => {});
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).includes(`/collections/by-key/${key}`) && init.method === 'GET')).toHaveLength(0);
+
+  policyPageVisibility(false);
+  await screen.findByText(/首次采集状态尚未确认/);
+  expect((screen.getByLabelText('采集恢复 key') as HTMLInputElement).value).toBe(key);
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).includes(`/collections/by-key/${key}`) && init.method === 'GET')).toHaveLength(0);
+  fireEvent.click(button('仅查询原采集任务'));
+  await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).includes(`/collections/by-key/${key}`) && init.method === 'GET')).toHaveLength(1);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
+test('initially hidden recovery preserves a different unresolved collection key', async () => {
+  const key = 'source-00000000-0000-4000-8000-000000000001';
+  const pending = 'source-00000000-0000-4000-8000-000000000002';
+  const banner = document.createElement('div'); banner.className = 'vka-trial-banner'; banner.dataset.vkaDiscovery = 'trial_catalog_v1'; document.body.append(banner);
+  policyPageVisibility(true);
+  const fetcher = installFetch(path => {
+    if (path.endsWith('/collection-policy')) return response({ policy: progressive() });
+    if (path.includes('/collections/by-key/')) return response({ job: completedOverviewJob });
+  });
+  const api = new Api('synthetic-source-token', vi.fn());
+  api.collectionKeys.set('topic-a', pending);
+  render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={vi.fn()} initialCollectionTaskKey={key} onPrepareOverview={vi.fn()} />);
+  await act(async () => {});
+  expect(api.collectionKeys.get('topic-a')).toBe(pending);
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).includes('/collections/by-key/') && init.method === 'GET')).toHaveLength(0);
+
+  policyPageVisibility(false);
+  await screen.findByText(/当前主题另有待确认任务/);
+  expect(api.collectionKeys.get('topic-a')).toBe(pending);
+  expect((screen.getByLabelText('采集恢复 key') as HTMLInputElement).value).toBe(pending);
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).includes('/collections/by-key/') && init.method === 'GET')).toHaveLength(0);
+
+  fireEvent.click(button('仅查询原采集任务'));
+  await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+  expect(api.collectionKeys.has('topic-a')).toBe(false);
+  expect((screen.getByLabelText('采集恢复 key') as HTMLInputElement).value).toBe(key);
+  await screen.findByText(/首次采集状态尚未确认/);
+  fireEvent.click(button('仅查询原采集任务'));
+  await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).includes(`/collections/by-key/${pending}`) && init.method === 'GET')).toHaveLength(1);
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).includes(`/collections/by-key/${key}`) && init.method === 'GET')).toHaveLength(1);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
+test('initial recovery rejects a wrong known task id without locking and keeps the fallback retry', async () => {
+  const key = 'source-00000000-0000-4000-8000-000000000001';
+  const banner = document.createElement('div'); banner.className = 'vka-trial-banner'; banner.dataset.vkaDiscovery = 'trial_catalog_v1'; document.body.append(banner);
+  policyPageVisibility(true);
+  let recoveryTaskId = otherId;
+  const fetcher = installFetch(path => {
+    if (path.endsWith('/collection-policy')) return response({ policy: progressive() });
+    if (path.includes('/collections/by-key/')) return response({ job: { ...queued, task_id: recoveryTaskId, source_ids: ['overview-01'] } });
+  });
+  const changed = vi.fn();
+  const api = new Api('synthetic-source-token', vi.fn());
+  api.rememberCollectionTask('topic-a', key, taskId);
+  render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={changed} initialCollectionTaskKey={key} onPrepareOverview={vi.fn()} />);
+  await act(async () => {});
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).includes(`/collections/by-key/${key}`) && init.method === 'GET')).toHaveLength(0);
+
+  policyPageVisibility(false);
+  await screen.findByText(/首次采集状态尚未确认/);
+  fireEvent.click(button('仅查询原采集任务'));
+  await screen.findByText(/当前没有该 key 的待确认锁/);
+  expect(api.collectionTask('topic-a', key)?.id).toBe(taskId);
+  expect(api.collectionKeys.has('topic-a')).toBe(false);
+  expect(screen.queryByRole('heading', { name: '索引已完成，可检索本次资料' })).toBeNull();
+  expect(screen.getByText(/首次采集状态尚未确认/)).toBeTruthy();
+  expect(changed).not.toHaveBeenCalled();
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+
+  recoveryTaskId = taskId;
+  fireEvent.click(button('仅查询原采集任务'));
+  await screen.findByRole('heading', { name: '采集排队中' });
+  expect(api.collectionKeys.get('topic-a')).toBe(key);
+  expect(screen.queryByText(/首次采集状态尚未确认/)).toBeNull();
+});
+
+test.each(['late success', 'late failure'] as const)('hiding initial-task recovery aborts and ignores %s before explicit retry', async outcome => {
+  const key = 'source-00000000-0000-4000-8000-000000000001';
+  let resolveLate!: (value: Response) => void; let rejectLate!: (reason: unknown) => void;
+  const late = new Promise<Response>((resolve, reject) => { resolveLate = resolve; rejectLate = reject; });
+  let signal!: AbortSignal; let reads = 0;
+  const changed = vi.fn();
+  const fetcher = installFetch((path, init) => {
+    if (path.endsWith('/collection-policy')) return response({ policy: progressive() });
+    if (path.includes('/collections/by-key/')) {
+      reads++;
+      if (reads === 1) { signal = init.signal!; return late; }
+      return response({ job: completedOverviewJob });
+    }
+  });
+  const api = new Api('synthetic-source-token', vi.fn());
+  render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={changed} initialCollectionTaskKey={key} onPrepareOverview={vi.fn()} />);
+  await waitFor(() => expect(reads).toBe(1));
+  expect(signal.aborted).toBe(false);
+
+  policyPageVisibility(true);
+  expect(api.collectionKeys.get('topic-a')).toBe(key);
+  expect(signal.aborted).toBe(true);
+  expect(screen.queryByRole('heading', { name: '索引已完成，可检索本次资料' })).toBeNull();
+  policyPageVisibility(false);
+  await screen.findByText(/首次采集状态尚未确认/);
+  expect((screen.getByLabelText('采集恢复 key') as HTMLInputElement).value).toBe(key);
+  expect(reads).toBe(1);
+
+  await act(async () => {
+    if (outcome === 'late success') resolveLate(response({ job: completedOverviewJob }));
+    else rejectLate(new TypeError('synthetic late failure'));
+  });
+  expect(screen.queryByRole('heading', { name: '索引已完成，可检索本次资料' })).toBeNull();
+  expect(changed).not.toHaveBeenCalled();
+  expect(reads).toBe(1);
+
+  fireEvent.click(button('仅查询原采集任务'));
+  await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+  expect(reads).toBe(2);
+  expect(changed).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
+test('unmounting initial-task recovery ignores its late terminal result', async () => {
+  const key = 'source-00000000-0000-4000-8000-000000000001';
+  const delayed = deferred<Response>();
+  let signal!: AbortSignal;
+  const changed = vi.fn();
+  const fetcher = installFetch(path => {
+    if (path.endsWith('/collection-policy')) return response({ policy: progressive() });
+    if (path.includes('/collections/by-key/')) return delayed.promise;
+  });
+  const api = new Api('synthetic-source-token', vi.fn());
+  api.collectionKeys.set('topic-a', key);
+  api.rememberCollectionTask('topic-a', key, taskId);
+  const view = render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={changed} initialCollectionTaskKey={key} onPrepareOverview={vi.fn()} />);
+  await waitFor(() => expect(fetcher.mock.calls.some(([path]) => String(path).includes(`/collections/by-key/${key}`))).toBe(true));
+  signal = fetcher.mock.calls.find(([path]) => String(path).includes(`/collections/by-key/${key}`))?.[1].signal!;
+  expect(signal.aborted).toBe(false);
+
+  view.unmount();
+  expect(signal.aborted).toBe(true);
+  await act(async () => delayed.resolve(response({ job: { ...completedOverviewJob, task_id: taskId } })));
+  expect(api.collectionKeys.get('topic-a')).toBe(key);
+  expect(api.collectionTask('topic-a', key)?.id).toBe(taskId);
+  expect(changed).not.toHaveBeenCalled();
+});
+
 test('background initial-task recovery cancellation does not cancel a new collection submit', async () => {
   const key = 'source-00000000-0000-4000-8000-000000000001';
   const delayedRecovery = deferred<Response>();
+  const delayedPost = deferred<Response>();
   const newQueued = { ...queued, task_id: otherId, source_ids: ['new-one'] };
+  let postSignal!: AbortSignal;
   const fetcher = installFetch((path, init) => {
     if (path.endsWith('/collection-policy')) return response({ policy: progressive() });
     if (path.includes('/collections/by-key/')) return delayedRecovery.promise;
-    if (path.endsWith('/collections') && init.method === 'POST') return response({ job: newQueued }, 202);
+    if (path.endsWith('/collections') && init.method === 'POST') { postSignal = init.signal!; return delayedPost.promise; }
   });
   const api = new Api('synthetic-source-token', vi.fn());
   api.rememberCollectionTask('topic-a', key, completedOverviewJob.task_id);
@@ -301,10 +462,20 @@ test('background initial-task recovery cancellation does not cancel a new collec
   fireEvent.click(button('指定 HTTPS 网址'));
   fireEvent.change(screen.getByLabelText(/指定网址（每行/), { target: { value: 'new-one https://docs.example.org/new' } });
   fireEvent.click(button('提交采集资料'));
+  await waitFor(() => expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/collections') && init.method === 'POST')).toHaveLength(1));
+  const submittedKey = api.collectionKeys.get('topic-a');
+  expect(submittedKey).toMatch(/^source-/);
+  expect(postSignal.aborted).toBe(false);
+  policyPageVisibility(true);
+  expect(postSignal.aborted).toBe(false);
+  expect(api.collectionKeys.get('topic-a')).toBe(submittedKey);
+  await act(async () => delayedPost.resolve(response({ job: newQueued }, 202)));
   await screen.findByRole('heading', { name: '采集排队中' });
+  expect(api.collectionKeys.get('topic-a')).toBe(submittedKey);
   expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/collections') && init.method === 'POST')).toHaveLength(1);
   view.unmount();
   delayedRecovery.resolve(response({ job: completedOverviewJob }));
+  policyPageVisibility(false);
 });
 
 test('ordinary mode keeps the new overview action hidden after initial collection', async () => {

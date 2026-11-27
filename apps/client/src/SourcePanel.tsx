@@ -51,6 +51,10 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
   const [initialCollectionPending, setInitialCollectionPending] = useState(!!initialUrls);
   const [submittedInitialKey, setSubmittedInitialKey] = useState('');
   const initialRestoreAttempted = useRef(false);
+  const initialRestoreGeneration = useRef(0);
+  const initialRestoreInFlight = useRef(false);
+  const [initialRestoreNeedsManual, setInitialRestoreNeedsManual] = useState(false);
+  const [initialRestorePageHidden, setInitialRestorePageHidden] = useState(document.hidden);
   const [file, setFile] = useState<File | null>(null);
   const [sourceId, setSourceId] = useState('');
   const [urls, setUrls] = useState(initialUrls ?? '');
@@ -89,6 +93,13 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     setPendingKey(key);
     if (key) { api.collectionKeys.set(topicId, key); setLastKey(key); }
     else api.collectionKeys.delete(topicId);
+  }
+  function requireManualInitialRead(key: string) {
+    initialRestoreAttempted.current = true;
+    // Keep a different unknown submission locked while surfacing this original key for later.
+    if ((!pendingRef.current || pendingRef.current === key) && !api.collectionTask(topicId, key)) remember(key);
+    setManualKey(key);
+    setInitialRestoreNeedsManual(true);
   }
   function cancelPolicyRead() {
     if (!policyReadInFlight.current) return;
@@ -188,12 +199,13 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     }
   }
 
-  function accept(value: CollectionJob, key: string, expectedId?: string) {
+  function accept(value: CollectionJob, key: string, expectedId?: string): boolean {
     if ((expectedId && value.task_id !== expectedId) || (value.index && value.index.scope_id !== topicId)) throw new ApiError(502, 'invalid_response');
     // A historical response can never release a different unresolved key.
-    if (pendingRef.current && pendingRef.current !== key) return;
+    if (pendingRef.current && pendingRef.current !== key) return false;
     // Recovery clears the displayed job; the session remains the identity authority.
     api.rememberCollectionTask(topicId, key, value.task_id);
+    if (!collectionTerminal(value)) remember(key);
     setJob(value);
     if (collectionTerminal(value)) {
       api.finishCollectionTask(topicId, key, value.task_id);
@@ -203,6 +215,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
         notified.current.add(value.task_id); callback.current();
       }
     } else setWatch(current => current?.id === value.task_id && current.key === key ? current : { key, id: value.task_id });
+    return true;
   }
   const receive = useRef(accept);
   receive.current = accept;
@@ -339,31 +352,76 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     event.preventDefault();
     const key = pendingRef.current || manualKey.trim();
     if (inFlight.current || !identifier.test(key)) return;
-    remember(key); pausePolling(); inFlight.current = true; setBusy(true); setJob(null); setError(''); setMessage('');
+    const initialKeyLookup = key === initialKey;
+    const initialFallback = initialKeyLookup && initialRestoreNeedsManual;
+    const expectedId = key === initialKey ? api.collectionTask(topicId, key)?.id : undefined;
+    if (!pendingRef.current && (!initialFallback || !expectedId)) remember(key);
+    pausePolling(); inFlight.current = true; setBusy(true); setJob(null); setError(''); setMessage('');
     try {
       const value = envelope(await actions.get<unknown>(`${path}/collections/by-key/${encodeURIComponent(key)}`), 'job', isCollectionJob);
-      accept(value, key); setMessage('已按原 key 找回采集任务。'); setManualKey('');
+      if (accept(value, key, expectedId)) {
+        setMessage('已按原 key 找回采集任务。');
+        if (initialKeyLookup) { setManualKey(''); setInitialRestoreNeedsManual(false); }
+        else if (manualKey.trim() === key) setManualKey('');
+      }
     } catch (cause) {
       if (aborted(cause)) return;
-      setError(`${sourceError(cause)} 恢复键已保留，404 也不能证明原提交未发生；新提交仍已停用。`);
+      const lockRetained = pendingRef.current === key || api.collectionKeys.get(topicId) === key;
+      setError(`${sourceError(cause)} ${lockRetained ? '恢复键已保留，404 也不能证明原提交未发生；新提交仍已停用。' : '当前没有该 key 的待确认锁，响应身份未能核验；请确认 key 后重试。'}`);
     }
     inFlight.current = false; setBusy(false);
   }
   useEffect(() => {
-    if (!initialKey || busy || (pendingKey && pendingKey !== initialKey) || initialRestoreAttempted.current) return;
+    if (!initialKey) return;
+    function visibility() {
+      const hidden = document.hidden;
+      setInitialRestorePageHidden(hidden);
+      if (!hidden) return;
+      if (initialRestoreInFlight.current) {
+        initialRestoreInFlight.current = false;
+        initialRestoreGeneration.current++;
+        initialRestoration.cancel();
+        setJob(null); setError(''); setMessage('');
+        requireManualInitialRead(initialKey);
+      } else if (!initialRestoreAttempted.current) requireManualInitialRead(initialKey);
+    }
+    document.addEventListener('visibilitychange', visibility);
+    visibility();
+    return () => document.removeEventListener('visibilitychange', visibility);
+  }, [initialKey, initialRestoration]);
+  useEffect(() => {
+    if (!initialKey) return;
+    if (busy || (pendingKey && pendingKey !== initialKey) || initialRestoreAttempted.current) return;
     const task = api.collectionTask(topicId, initialKey);
     if (task && job?.task_id === task.id) { initialRestoreAttempted.current = true; return; }
     initialRestoreAttempted.current = true;
     let live = true;
+    if (document.hidden) {
+      requireManualInitialRead(initialKey);
+      return () => { live = false; };
+    }
+    const current = ++initialRestoreGeneration.current;
+    initialRestoreInFlight.current = true;
     void initialRestoration.get<unknown>(`${path}/collections/by-key/${encodeURIComponent(initialKey)}`).then(raw => {
-      if (!live) return;
+      if (!live || current !== initialRestoreGeneration.current || document.hidden) return;
+      initialRestoreInFlight.current = false;
       const value = envelope(raw, 'job', isCollectionJob);
-      receive.current(value, initialKey, task?.id);
-      setError('');
+      if (!receive.current(value, initialKey, task?.id)) return;
+      setError(''); setInitialRestoreNeedsManual(false);
     }).catch(cause => {
-      if (live && !aborted(cause)) setError(`${sourceError(cause)} 已保存的首次采集任务未能恢复；可按原 key 显式查询。`);
+      if (!live || current !== initialRestoreGeneration.current || aborted(cause)) return;
+      initialRestoreInFlight.current = false;
+      requireManualInitialRead(initialKey);
+      setError(`${sourceError(cause)} 已保存的首次采集任务未能恢复；可按原 key 显式查询。`);
     });
-    return () => { live = false; initialRestoration.cancel(); };
+    return () => {
+      live = false;
+      if (current === initialRestoreGeneration.current) {
+        initialRestoreInFlight.current = false;
+        initialRestoreGeneration.current++;
+        initialRestoration.cancel();
+      }
+    };
   }, [api, busy, initialKey, initialRestoration, job?.task_id, path, pendingKey, topicId]);
   async function cancel() {
     if (!job || collectionTerminal(job) || inFlight.current) return;
@@ -425,6 +483,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     </fieldset><button className="button-primary full" disabled={!canSubmit}>{preparing ? '正在读取文件…' : busy ? '请求处理中…' : kind === 'supplement' ? '提交本轮问题补采' : initialCollectionPending && kind === 'urls' ? '开始首次浅采集' : '提交采集资料'}</button></form>
     {preparing && <Notice>正在读取本机文件，尚未发送。超过 15 秒将放弃读取；页面暂停时提示会延后。</Notice>}
     {pendingKey && <Notice>此主题有待确认任务，确认终态前已停用新提交。请记下恢复 key（仅在本次登录内存保留）：<code className="recovery-key">{pendingKey}</code>切换主题或关闭面板会停止查询，不会取消服务端任务。</Notice>}
+    {initialRestoreNeedsManual && !initialRestorePageHidden && <Notice>{pendingKey && pendingKey !== manualKey ? '当前主题另有待确认任务。请先用当前 key 查询到终态，再按预填 key 查询首次采集；不会重新提交采集。' : '首次采集状态尚未确认。请用原 key 点击“仅查询原采集任务”确认状态；不会重新提交采集。'}</Notice>}
     {error && <Notice error>{error}</Notice>}{message && <Notice>{message}</Notice>}
     {job && <div className="source-result"><h3>{phases[job.phase]}</h3><p className="field-help mono">任务 {job.task_id} · 已发出 {job.request_count} / {job.supplement?.request_limit ?? 20} 次网页请求</p><p className="field-help">来源：{job.source_ids.join(' / ')}</p>
       {job.supplement && <><p className="evidence-text">补采问题：{job.supplement.question}</p><p className="field-help">用户说明：{gapKinds[job.supplement.gap_kind]} · 本轮总耗时上限 {job.supplement.run_seconds} 秒。</p>
