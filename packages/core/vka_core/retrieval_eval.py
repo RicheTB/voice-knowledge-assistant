@@ -157,7 +157,8 @@ def score(dataset: LoadedDataset, run: RetrievalRun, k: int = 5) -> dict:
     if set(run.rankings) != {q.id for q in dataset.data.queries}:
         raise ValueError("run must include every query exactly once")
     known = {e.id for e in dataset.data.evidence}
-    per_query, recalls, reciprocal_ranks, abstentions = [], [], [], []
+    per_query, recalls, reciprocal_ranks = [], [], []
+    answerable_empty, abstentions = [], []
     for query in dataset.data.queries:
         ranked = run.rankings[query.id]
         if len(set(ranked)) != len(ranked) or not set(ranked) <= known:
@@ -169,15 +170,21 @@ def score(dataset: LoadedDataset, run: RetrievalRun, k: int = 5) -> dict:
             rr = next((1 / rank for rank, item in enumerate(top, 1) if item in gold), 0.0)
             recalls.append(recall)
             reciprocal_ranks.append(rr)
+            answerable_empty.append(not ranked)
             per_query.append({"query_id": query.id, "recall_at_k": recall, "mrr_at_k": rr})
         else:
             abstentions.append(not ranked)
             per_query.append({"query_id": query.id, "empty_result": not ranked})
     recall = sum(recalls) / len(recalls) if recalls else None
     mrr = sum(reciprocal_ranks) / len(reciprocal_ranks) if reciprocal_ranks else None
+    answerable_empty_count = sum(answerable_empty)
+    answerable_empty_rate = (
+        answerable_empty_count / len(answerable_empty) if answerable_empty else None
+    )
+    unanswerable_empty_count = sum(abstentions)
     empty_rate = sum(abstentions) / len(abstentions) if abstentions else None
     return {
-        "report_version": "retrieval-smoke-report-v1",
+        "report_version": "retrieval-smoke-report-v2",
         "dataset_version": dataset.data.version,
         "dataset_sha256": dataset.sha256,
         "profile_id": run.profile_id,
@@ -187,6 +194,9 @@ def score(dataset: LoadedDataset, run: RetrievalRun, k: int = 5) -> dict:
         "unanswerable_count": len(abstentions),
         "recall_at_k": recall,
         "mrr_at_k": mrr,
+        "answerable_empty_count": answerable_empty_count,
+        "answerable_empty_rate": answerable_empty_rate,
+        "unanswerable_empty_count": unanswerable_empty_count,
         "unanswerable_empty_rate": empty_rate,
         "screen": {
             "version": "engineering-prescreen-v1",

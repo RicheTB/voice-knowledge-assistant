@@ -66,6 +66,9 @@ def test_hand_calculated_metrics_and_separate_denominators(tmp_path, fixture_dat
     report = score(dataset, run_for(dataset), k=2)
     assert report["recall_at_k"] == 0.75  # (1/2 + 1)/2, not divided by all four questions
     assert report["mrr_at_k"] == 0.75  # (1/2 + 1)/2
+    assert report["answerable_empty_count"] == 0
+    assert report["answerable_empty_rate"] == 0
+    assert report["unanswerable_empty_count"] == 1
     assert report["unanswerable_empty_rate"] == 0.5
     assert report["answerable_count"] == report["unanswerable_count"] == 2
     assert report["screen"]["passed"] is None  # Frozen prescreen is only defined at K=5
@@ -76,6 +79,11 @@ def test_empty_answerable_results_and_perfect_prescreen_not_approval(tmp_path, f
     dataset = write_dataset(tmp_path, fixture_data)
     empty = run_for(dataset, rankings={q.id: [] for q in dataset.data.queries})
     assert score(dataset, empty)["recall_at_k"] == 0
+    empty_report = score(dataset, empty)
+    assert empty_report["answerable_empty_count"] == 2
+    assert empty_report["answerable_empty_rate"] == 1.0
+    assert empty_report["unanswerable_empty_count"] == 2
+    assert empty_report["unanswerable_empty_rate"] == 1.0
     perfect = run_for(
         dataset,
         stage="reranked",
@@ -98,7 +106,20 @@ def test_no_answerable_queries_report_null_not_perfect(tmp_path, fixture_data):
     result = score(dataset, run_for(dataset, rankings={"q3": [], "q4": []}))
     assert result["recall_at_k"] is None
     assert result["mrr_at_k"] is None
+    assert result["answerable_empty_count"] == 0
+    assert result["answerable_empty_rate"] is None
+    assert result["unanswerable_empty_count"] == 2
     assert result["screen"]["passed"] is None
+
+
+def test_no_unanswerable_queries_report_null_empty_rate(tmp_path, fixture_data):
+    fixture_data["queries"] = fixture_data["queries"][:2]
+    dataset = write_dataset(tmp_path, fixture_data)
+    result = score(dataset, run_for(dataset, rankings={"q1": ["a"], "q2": []}))
+    assert result["answerable_empty_count"] == 1
+    assert result["answerable_empty_rate"] == 0.5
+    assert result["unanswerable_empty_count"] == 0
+    assert result["unanswerable_empty_rate"] is None
 
 
 @pytest.mark.parametrize("mutation", ["hash", "missing", "extra", "duplicate", "unknown"])
