@@ -1,10 +1,10 @@
 # MVP验收入口
 
-版本v2.46.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.47.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-071修复首次采集初次恢复by-key GET的后台生命周期：初始隐藏不读，读取中隐藏取消专用GET并拒绝迟到回执，前台恢复需显式查询。不同待确认key和已知task ID保持归属；待确认key B结束后仍可查询初次key A；普通重查锁语义不变，GET取消不影响在途POST。16 passed/59 deselected，TypeScript/diff通过；Beauvoir最终独立复核P0–P3=0。代码[019bfe8](https://github.com/RicheTB/voice-knowledge-assistant/commit/019bfe89db9ea0f8218d53060d3911582be431a7)已推送Draft PR #42。仅合成UI/API；未跑完整套件、生产构建或真实浏览器。R-077/T-077及整体MVP仍开放。详见[DEV-071](tasks/DEV-071.md)。
 
-DEV-070修复SourcePanel来源溯源详情GET的后台可见性：隐藏取消读取、清除已展示元数据和旧错误；即使fetch忽略abort，迟到成功/失败也不能写回。返回前台不自动重读，提示用户显式点击；覆盖隐藏首次挂载后、监听注册前恢复可见的竞态。最终聚焦7 passed/62 deselected，TypeScript/diff通过；Carver两轮独立复核首轮P3修复后终审P0–P3=0。仅合成数据，未跑生产构建或真实浏览器；by-key恢复GET与T-077/R-077、整体MVP仍开放。详见[DEV-070](tasks/DEV-070.md)。
+DEV-070修复SourcePanel来源溯源详情GET的后台可见性：隐藏取消读取、清除已展示元数据和旧错误；即使fetch忽略abort，迟到成功/失败也不能写回。返回前台不自动重读，提示用户显式点击；覆盖隐藏首次挂载后、监听注册前恢复可见的竞态。最终聚焦7 passed/62 deselected，TypeScript/diff通过；Carver两轮独立复核首轮P3修复后终审P0–P3=0。DEV-071随后补齐初次by-key恢复GET后台取消与显式核对；其他T-077/R-077路径仍部分覆盖，整体MVP仍开放。详见[DEV-070](tasks/DEV-070.md)。
 
 DEV-069补齐SourcePanel网页采集授权GET的后台可见性门禁：页面隐藏时取消GET、清除旧授权并清空排队刷新；回到前台不自动重读，只有手动GET成功才恢复采集与授权修改。读与授权写入分离；pending POST跨后台继续运行，但回执不能跳过显式核验。另取消挂起的本地文件准备，避免后台周期后旧提交绕过授权门禁；即使FileReader迟到也不发上传POST。最终定向6 passed/58 skipped，TypeScript/diff通过，Copernicus独立终审P0–P3=0。合成数据，无生产构建/浏览器验收；T-077/R-077和整体MVP仍开放。详见[DEV-069](tasks/DEV-069.md)。
 
@@ -122,4 +122,5 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |v2.43.0|2026-11-27|Codex · gpt-6-luna；Hooke · gpt-6.2-sol（独立终审）|DEV-068来源目录GET后台取消/显式恢复、恢复期间来源变化跟进读取、隐私页门禁保留；6项回归通过、TypeScript/diff通过，终审P0–P3=0；代码提交274caf1及交付文档已同步PR #42，Basic Memory测试/需求/参与记录v1.49.0/v1.41.0/v1.198.0；T-077/R-077及整体MVP仍开放|
 |v2.45.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol（实现）；Carver · gpt-6.2-astra（两轮独立终审）|DEV-070来源溯源详情GET后台取消/显式恢复、旧元数据清除和订阅前可见性同步；返修后7项定向回归、TypeScript/diff通过；终审P0–P3=0；by-key/T-077与整体MVP仍开放|
 |v2.46.0|2026-11-27|Codex · gpt-6-luna；James/Faraday/Dewey/Locke（多轮只读复核）；Beauvoir · gpt-6-astra（终审）|DEV-071初次恢复GET后台取消/显式核对、pending key与task ID归属保护；16项定向回归、TypeScript/diff通过；五轮返修后终审P0–P3=0；代码提交019bfe8已推送PR #42；T-077/R-077及整体MVP仍开放|
+|v2.47.0|2026-11-27|Codex · gpt-6-luna|校正DEV-070历史状态：DEV-071已完成初次by-key恢复GET工程切片；其他R-077/T-077路径和MVP整体仍开放|
 |v2.44.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol（实现）；Copernicus · gpt-6.2-astra（独立终审）|DEV-069分离授权GET与POST、后台清除授权门禁并阻止跨后台的旧文件提交上传；首轮P2/P3已修复，最终6项定向回归通过、TypeScript/diff通过，终审P0–P3=0；T-077/R-077及整体MVP仍开放|

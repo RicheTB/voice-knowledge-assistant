@@ -20,7 +20,8 @@ DEV-071已通过最终独立复核并推送PR #42：初次采集by-key GET按页
 |DEV060 自动补采列表并发加载|旧响应详情读取被新列表刷新取消后，不得提前解除新列表busy或误报空列表|新增回归先复现旧finally提前解除busy，补齐取消/完成态断言后1 passed/108 skipped；TypeScript/diff通过，Euclid终审P0–P3=0；实现及文档已同步至Draft PR #42|
 |DEV061 模型授权保存等待态|保存授权请求未返回时锁定刷新/保存按钮、预算和同意字段，回执后提交新授权状态|合成UI定向回归1 passed/25 skipped，TypeScript/diff通过，Rawls终审P0–P3=0；未改生产代码；T-077其他读取面和后台暂停仍开放|
 |DEV062 首采跨主题恢复|首次浅采集回执未知时在登录Session按topic ID保留key；切换到B不泄漏A的key，回A只读恢复，登出清除|合成A→B→A定向回归2 passed/16 skipped，TypeScript、Vite生产构建、diff检查通过；Ampere最终只读复核P0–P3=0；提交bace24b已同步Draft PR #42，R-008/M3整体仍开放|
-|DEV-070 来源溯源详情GET后台恢复|隐藏时取消详情读取并清除旧元数据/错误；丢弃迟到成功/失败；恢复前台不自动GET，订阅前恢复可见也提示手动重读|返修后7 passed/62 deselected，TypeScript/diff通过；Carver两轮独立终审P0–P3=0；只关闭本票切片，by-key GET、T-077/R-077及整体MVP仍开放|
+|DEV-071 初次采集恢复by-key GET后台取消|初始隐藏不读；隐藏/卸载/主题切换取消专用GET、拒绝迟到回执；前台由用户显式按原key核对，保护pending key/task ID和POST边界|16 passed/59 skipped，TypeScript/diff通过；五轮复核返修后Beauvoir终审P0–P3=0；代码019bfe8、交付文档c65b2ed、任务票收口0ff833d已推送PR #42；T-077/R-077仍部分覆盖|
+|DEV-070 来源溯源详情GET后台恢复|隐藏时取消详情读取并清除旧元数据/错误；丢弃迟到成功/失败；恢复前台不自动GET，订阅前恢复可见也提示手动重读|返修后7 passed/62 deselected，TypeScript/diff通过；Carver两轮独立终审P0–P3=0；DEV-071随后补齐初次by-key GET；只关闭本票切片，T-077/R-077及整体MVP仍开放|
 |DEV-069 来源授权GET后台恢复|隐藏时取消`collection-policy` GET、清空快照并要求显式刷新；POST继续运行且不得绕过核验；挂起文件准备跨后台周期不发上传|返修后6项定向回归通过/58 deselected，TypeScript/diff通过；Copernicus终审P0–P3=0；只关闭本票切片，T-077/R-077及整体MVP仍开放|
 |已交付 DEV021|来源/会话逻辑移除、剩余索引与只读恢复|版本隔离、旧任务迟到栅栏、独立key冲突复验、真实浏览器合成闭环、SQL005升级/回退|
 |已交付 DEV022|隐私清除、保留策略和恢复后的删除对账|与逻辑移除明确区分；原件/事实/索引/对话/缓存范围、不可逆确认、备份删除义务、迟到写回及恢复重放证据|
@@ -260,6 +261,7 @@ flowchart LR
 |v5.31.0|2026-11-27|Codex · gpt-6-luna|DEV-067实现提交769c523已推送到Draft PR #42并同步PR描述；Basic Memory测试/需求/开发者记录已同步至v1.48.0/v1.40.0/v1.197.0；T-077/R-077与MVP仍开放|
 |v5.34.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol；Carver · gpt-6.2-astra（两轮独立终审）|DEV-070来源溯源详情GET后台取消/显式恢复、旧元数据清除与订阅前可见性同步；首轮P3返修后7项回归、TypeScript/diff通过，终审P0–P3=0；by-key GET及T-077/R-077、MVP仍开放|
 |v5.35.0|2026-11-27|Codex · gpt-6-luna；James/Faraday/Dewey/Locke；Beauvoir · gpt-6-astra（最终终审）|DEV-071初次恢复by-key GET后台取消与显式核对；五轮复核返修后P0–P3=0，16项定向回归、TypeScript/diff通过；代码提交019bfe8已推送，R-077/T-077与整体MVP仍部分覆盖|
+|v5.36.0|2026-11-27|Codex · gpt-6-luna|交叉校正DEV-070/071连续交付状态：by-key恢复GET已由DEV-071完成；其余R-077/T-077路径及整体MVP仍开放|
 |v5.33.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol；Copernicus · gpt-6.2-astra（独立终审）|DEV-069授权GET后台取消/显式恢复、POST隔离及隐藏期间本地文件准备取消；首轮P2/P3返修后最终6项定向回归、TypeScript/diff通过，终审P0–P3=0；T-077/R-077与MVP仍开放|
 |v5.32.0|2026-11-27|Codex · gpt-6-luna；Hooke · gpt-6.2-sol（独立终审）|DEV-068来源GET取消/恢复及并发跟进读取；6项定向回归、TypeScript/diff通过，终审P0–P3=0；代码提交274caf1与交付文档已推送PR #42并同步描述，Basic Memory测试/需求/参与记录v1.49.0/v1.41.0/v1.198.0；T-077/R-077/MVP仍开放|
 
