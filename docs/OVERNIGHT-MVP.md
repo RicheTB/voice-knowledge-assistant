@@ -1,6 +1,10 @@
 # 最小可验证MVP连续交付计划
 
-版本v5.34.0；2026-11-27（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准。DEV-070补齐SourceProvenance详情GET后台取消/显式恢复、旧元数据清理与迟到回执隔离；返修后7项定向回归和TypeScript/diff通过，Carver两轮终审P0–P3=0。DEV-069补齐来源网页授权GET后台取消与显式恢复，分离授权POST并在隐藏时取消本地文件准备，防止旧提交在授权恢复前/后迟到上传；最终6项定向回归、TypeScript/diff通过，Copernicus独立终审P0–P3=0。T-077/R-077和整体MVP仍开放；DEV-068及更早历史见下文。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：冻结排名离线交替回放使q10 gold到第4位，但Recall@5 0.9333→1.0时MRR@5 0.9333→0.9167，无答案空结果仍0/2；拒绝该规则生产化，不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。DEV061新增授权保存等待态回归1 passed/25 skipped，TypeScript/diff通过，Rawls独立终审P0–P3=0；覆盖按钮/字段锁定与无重复刷新，T-077仍开放。DEV062首采跨主题恢复回归2 passed/16 skipped，TypeScript/生产构建/diff通过，Ampere终审P0–P3=0；实现提交bace24b已推送并核实于Draft PR #42。全程使用合成数据；DEV063只下载固定revision公开HF模型并在本机CPU推理，未外发查询/用户材料、未调用付费供应商或真实网站、无费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。DEV063粗排/精排与INT8部分结果、资源门禁和未完成项见本文件对应章节。独立复核发现的profile/manifest绑定、模型快照校验、下载/量化/watchdog门槛、直接INT8入口绕过和量化器初始磁盘读取异常均已返修；56项唯一相关回归、Ruff、compileall、diff通过；Boole第四轮终审P0–P3=0、无回归。当前约5.6GiB可用，small+rereanker重下载需约6.15GiB，INT8评测需9GiB。
+## 当前交付状态（v5.35.0）
+
+DEV-071已通过最终独立复核并推送PR #42：初次采集by-key GET按页面可见性取消/显式恢复；pending key、task ID、POST隔离和卸载迟到回执均有回归。16项定向回归、TypeScript及diff检查通过，最终复核P0–P3=0。R-077/T-077仍部分覆盖；本票不代表M8或最小MVP用户验收通过。后续继续优先解决剩余MVP阻断项，并保持每个代码切片独立验收。
+
+历史摘要v5.34.0；2026-11-27（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准。DEV-070补齐SourceProvenance详情GET后台取消/显式恢复、旧元数据清理与迟到回执隔离；返修后7项定向回归和TypeScript/diff通过，Carver两轮终审P0–P3=0。DEV-069补齐来源网页授权GET后台取消与显式恢复，分离授权POST并在隐藏时取消本地文件准备，防止旧提交在授权恢复前/后迟到上传；最终6项定向回归、TypeScript/diff通过，Copernicus独立终审P0–P3=0。T-077/R-077和整体MVP仍开放；DEV-068及更早历史见下文。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：冻结排名离线交替回放使q10 gold到第4位，但Recall@5 0.9333→1.0时MRR@5 0.9333→0.9167，无答案空结果仍0/2；拒绝该规则生产化，不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。DEV061新增授权保存等待态回归1 passed/25 skipped，TypeScript/diff通过，Rawls独立终审P0–P3=0；覆盖按钮/字段锁定与无重复刷新，T-077仍开放。DEV062首采跨主题恢复回归2 passed/16 skipped，TypeScript/生产构建/diff通过，Ampere终审P0–P3=0；实现提交bace24b已推送并核实于Draft PR #42。全程使用合成数据；DEV063只下载固定revision公开HF模型并在本机CPU推理，未外发查询/用户材料、未调用付费供应商或真实网站、无费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。DEV063粗排/精排与INT8部分结果、资源门禁和未完成项见本文件对应章节。独立复核发现的profile/manifest绑定、模型快照校验、下载/量化/watchdog门槛、直接INT8入口绕过和量化器初始磁盘读取异常均已返修；56项唯一相关回归、Ruff、compileall、diff通过；Boole第四轮终审P0–P3=0、无回归。当前约5.6GiB可用，small+rereanker重下载需约6.15GiB，INT8评测需9GiB。
 
 ## 当前阶段与后续顺序
 
@@ -255,8 +259,16 @@ flowchart LR
 |v5.30.0|2026-11-27|Codex · gpt-6-luna；Wegener · model inherited（独立终审）|DEV-067补采后台读取取消/手动恢复与4项ResearchPanel、1项Workspace生产路径回归；研究测试112项此前全量通过，新增用例通过；TypeScript/diff通过；Wegener终审P0–P3=0，PR同步待完成|
 |v5.31.0|2026-11-27|Codex · gpt-6-luna|DEV-067实现提交769c523已推送到Draft PR #42并同步PR描述；Basic Memory测试/需求/开发者记录已同步至v1.48.0/v1.40.0/v1.197.0；T-077/R-077与MVP仍开放|
 |v5.34.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol；Carver · gpt-6.2-astra（两轮独立终审）|DEV-070来源溯源详情GET后台取消/显式恢复、旧元数据清除与订阅前可见性同步；首轮P3返修后7项回归、TypeScript/diff通过，终审P0–P3=0；by-key GET及T-077/R-077、MVP仍开放|
+|v5.35.0|2026-11-27|Codex · gpt-6-luna；James/Faraday/Dewey/Locke；Beauvoir · gpt-6-astra（最终终审）|DEV-071初次恢复by-key GET后台取消与显式核对；五轮复核返修后P0–P3=0，16项定向回归、TypeScript/diff通过；代码提交019bfe8已推送，R-077/T-077与整体MVP仍部分覆盖|
 |v5.33.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol；Copernicus · gpt-6.2-astra（独立终审）|DEV-069授权GET后台取消/显式恢复、POST隔离及隐藏期间本地文件准备取消；首轮P2/P3返修后最终6项定向回归、TypeScript/diff通过，终审P0–P3=0；T-077/R-077与MVP仍开放|
 |v5.32.0|2026-11-27|Codex · gpt-6-luna；Hooke · gpt-6.2-sol（独立终审）|DEV-068来源GET取消/恢复及并发跟进读取；6项定向回归、TypeScript/diff通过，终审P0–P3=0；代码提交274caf1与交付文档已推送PR #42并同步描述，Basic Memory测试/需求/参与记录v1.49.0/v1.41.0/v1.198.0；T-077/R-077/MVP仍开放|
+
+## DEV-071 — 初次采集恢复GET后台取消与显式核对
+
+- 初次隐藏不发by-key GET；读取中隐藏仅取消专用GET、清除该读取展示状态、忽略迟到回执。返回前台不自动重读，提示用原key显式查询。
+- 对pending key B保持锁定；B终态后仍显示初次key A供显式恢复。已知task ID和topic scope在写入状态前校验；普通手动恢复锁不因初次fallback例外退化，错误文案匹配实际锁状态。隐藏GET不会取消在途POST。
+- 聚焦回归16 passed/59 deselected；客户端TypeScript与`git diff --check`通过。五轮只读复核返修后，Beauvoir最终P0–P3=0。仅合成UI/API；未跑完整套件、生产构建或真实浏览器。
+- 代码提交[019bfe8](https://github.com/RicheTB/voice-knowledge-assistant/commit/019bfe89db9ea0f8218d53060d3911582be431a7)已推送到[Draft PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)。任务票：[DEV-071](tasks/DEV-071.md)。仅关闭本票；T-077/R-077与MVP验收仍开放。
 
 ## DEV-070 — 来源溯源详情GET后台取消与显式恢复
 

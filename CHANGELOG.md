@@ -1,5 +1,12 @@
 # 版本记录
 
+## DEV-071 — 初次采集恢复 GET 的后台取消与显式核对
+
+- 初次按 key 自动恢复只在前台运行；隐藏时取消专用 GET、清除本次展示状态并丢弃迟到回执。回前台不自动重读，用户显式核对原 key。
+- 保持 topic pending key 与已知 task ID 的归属：不同未知提交 key 不被覆盖，终态后仍可查询首次 key；错误历史回执不能解锁或错误加锁。普通手动恢复锁语义保留，GET 取消不影响在途提交 POST。
+- 最终聚焦回归16 passed/59 deselected；TypeScript与`git diff --check`通过。五轮独立只读复核返修后，Beauvoir最终P0–P3=0。仅合成UI/API；未运行完整套件、生产构建或真实浏览器。
+- 代码提交[019bfe8](https://github.com/RicheTB/voice-knowledge-assistant/commit/019bfe89db9ea0f8218d53060d3911582be431a7)已推送到[Draft PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)。本票仅关闭DEV-071切片；R-077/T-077及整体MVP仍部分覆盖/未验收。任务票：[DEV-071](docs/tasks/DEV-071.md)。
+
 ## DEV-070 — 来源溯源详情读取后台恢复
 
 - `SourceProvenance`隐藏时取消详情GET、清除标题/地址等旧元数据、错误与加载态；忽略AbortSignal的迟到成功/失败不能写回。回到前台不自动读取，用户显式点击后才恢复。
