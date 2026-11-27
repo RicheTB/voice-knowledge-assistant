@@ -16,9 +16,9 @@ function setVisibility(hidden: boolean) {
 test('complete-snapshot import is opt-in, remains mounted, and pending recovery opens it', async () => {
   installFetch(); const p = props(); const view = render(<Workspace {...p} />);
   await screen.findByText('暂无来源，可以开始第一批导入。');
-  const details = screen.getByText('高级操作：完整 TXT 快照导入').closest('details')!;
+  const details = screen.getByText('高级操作：完整 TXT / Markdown 快照导入').closest('details')!;
   expect(details.open).toBe(false);
-  expect(screen.getByLabelText(/选择 TXT 完整批次/)).toBeTruthy();
+  expect(screen.getByLabelText(/选择 TXT \/ Markdown 文件批次/)).toBeTruthy();
   view.rerender(<Workspace {...p} recoveryKey="import-unknown" />);
   await waitFor(() => expect(details.open).toBe(true));
   expect((screen.getByLabelText('原提交 key') as HTMLInputElement).value).toBe('import-unknown');
@@ -107,8 +107,8 @@ test('hidden Workspace does not read the source list until an explicit refresh',
   const view = render(<Workspace {...props()} />);
   await screen.findByText(/来源列表需要重新核对/);
   expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/sources'))).toHaveLength(0);
-  fireEvent.click(screen.getByText('高级操作：完整 TXT 快照导入'));
-  fireEvent.change(screen.getByLabelText(/选择 TXT 完整批次/), { target: { files: [syntheticFile('source-visible.txt')] } });
+  fireEvent.click(screen.getByText('高级操作：完整 TXT / Markdown 快照导入'));
+  fireEvent.change(screen.getByLabelText(/选择 TXT \/ Markdown 文件批次/), { target: { files: [syntheticFile('source-visible.txt')] } });
   const sourceId = await screen.findByLabelText('来源 ID · 1');
   fireEvent.change(sourceId, { target: { value: 'source-visible' } });
   expect((screen.getByRole('button', { name: '提交完整批次' }) as HTMLButtonElement).disabled).toBe(true);
@@ -162,8 +162,8 @@ test('a source change during explicit recovery forces a follow-up read before un
   });
   const view = render(<Workspace {...props()} />);
   await screen.findByRole('button', { name: '移除来源 source-current' });
-  fireEvent.click(screen.getByText('高级操作：完整 TXT 快照导入'));
-  fireEvent.change(screen.getByLabelText(/选择 TXT 完整批次/), { target: { files: [syntheticFile('source-stale.txt')] } });
+  fireEvent.click(screen.getByText('高级操作：完整 TXT / Markdown 快照导入'));
+  fireEvent.change(screen.getByLabelText(/选择 TXT \/ Markdown 文件批次/), { target: { files: [syntheticFile('source-stale.txt')] } });
   const sourceId = await screen.findByLabelText('来源 ID · 1');
   fireEvent.change(sourceId, { target: { value: 'source-stale' } });
   setVisibility(true); setVisibility(false);

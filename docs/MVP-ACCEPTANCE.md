@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.68.0；2026-11-28；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.72.0；2026-11-28；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-076完成评测器双向空结果指标与独立v4合成留出集；盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重的离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案空结果0/8、model_approval=false，筛选失败。BGE-small/reranker未在v4运行；T-031仍红，生产默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff与diff检查通过。详见[DEV-076](tasks/DEV-076.md)。
 
@@ -9,6 +9,8 @@ DEV-077开放正式渐进式主题的首采概览问题入口：索引完成后�
 DEV-078在回答引用卡片增加显式原文复核：严格验证坐标类型、引用身份、当前快照、分块区间、来源版本和精确引文；后台取消清除旧内容，旧请求不会解锁新核验。前两轮复核发现的6项问题均已修复，12项定向UI回归、TypeScript、Vite生产构建和diff检查通过；Laplace最终独立复核P0–P3=0，工程切片完成。T-031、R-008/M3和整体MVP验收仍开放。DEV-078提交[16b2559](https://github.com/RicheTB/voice-knowledge-assistant/commit/16b255932bf2f6e2a6518a91af2a505fd59f330d)已同步并核实于open/Draft PR #42。详见[DEV-078](tasks/DEV-078.md)。
 
 DEV-079在冻结v4上完成BGE-small与reranker的真实本机离线诊断：Recall@5/10、MRR@5均为1.0，但无答案题空结果0/8，三种探索分数范围均重叠；43项定向测试、Ruff和diff检查通过。四项代码finding及文档计数冲突均已返修，McClintock最终只读复核P0–P3=0，DEV-079工程切片关闭。模型未经审批、生产默认不变，T-031保持红色。详见[DEV-079](tasks/DEV-079.md)及[v4评测记录](../evals/chinese-smoke-v4/README.md)。
+
+DEV-080工程切片已完成：有界Obsidian Markdown文件夹导入，忽略 `.obsidian`、`.trash` 和附件，来源ID为去根目录相对路径SHA-256，且请求不含路径；保留完整快照与16来源/64KiB/64块门槛。API 228项、客户端两文件20项及最终竞态单文件9项、TypeScript/Ruff/diff通过；Halley最终复核P0–P3=0。原生OS目录选择器、任意规模整库同步及M2/MVP整体验收仍未完成。详见[DEV-080](tasks/DEV-080.md)。
 
 DEV-075为SearchPanel三类与EntityRelations一类POST只读查询加入后台取消、迟到回执隔离和显式恢复；隐藏清空候选/核验原文/关系结果并保留输入。返修后8 passed/34 skipped，Client TypeScript/diff通过，Fermat最终独立只读复核P0–P3=0。仅关闭工程切片，R-077/T-077和MVP仍开放。详见[DEV-075](tasks/DEV-075.md)。
 
@@ -68,7 +70,7 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |阶段|操作入口|需要的证据|
 |---|---|---|
 |M1 本机准备|[首次试用](FIRST-TRIAL.md)和[正式本机手册](LOCAL-RUNBOOK.md)|环境检查、登录和模型/外发配置；缺条件明确失败|
-|M2 资料|上传TXT/Markdown/文本PDF，或已授权指定URL|任务、原件、版本、索引与引用定位一致；搜索发现另验|
+|M2 资料|上传TXT/Markdown/文本PDF、受限Obsidian Markdown批次，或已授权指定URL|任务、原件、版本、索引与引用定位一致；搜索发现另验|
 |M3 渐进补采|[有界自动补采](automatic-research.md)|创建主题时可选择仅本机或渐进网页授权；DEV048校验精确host/期限/同意。DEV049可预填最多3个host内的首采URL；DEV051问题补采可从本机模拟目录追加纯URL到草稿；DEV052模拟主题可预览最多3个首采候选，显式采集/索引后把概览问题带入可编辑草稿；DEV-077将首采完成后的概览草稿入口开放给正式渐进主题。只在用户显式发送时创建持久回答；DEV-062验证首次浅采集key跨主题切换后按原主题只读恢复，登出后清除且不重发采集/响应POST。候选逐项反馈重复/容量状态；候选不提交、建题不采集、完成Worker不自动调用模型；既有授权、数据范围和预算门禁保持有效。临时PG+MockTransport浏览器流程已走通，回答只引用合成证据。集中研究、真实搜索、自动研究规划、真实答案质量和整体M3仍待验。|
 |M4 问答质量|[授权对话](authorized-chat.md)、冻结主题评测|DEV046要求缺证子问逐字绑定原问题、完整有效引用/assessment/current snapshot，history作为审计文本与当前响应/snapshot/SSE按各自契约校验。旧DEV042根先SQL006审计，再执行receipt绑定的`migrate-chat`证明；缺少证明不得激活。最新迁移兼容回归覆盖source/target effect后崩溃续行、journal恢复前报告SHA/marker门禁、旧无报告根接管、report-before-step与开放准入保留、两处smart shutdown的连接竞态：重点PG17组合4 passed/99.75s；扩展后的连接竞态用例复跑1 passed/8.50s；迁移单测195 passed，Ruff/py_compile/diff通过。Maxwell对迁移恢复差异独立只读复核P0–P3=0，不代表完整DEV046或M4签收。receipt格式4写入后，旧CLI（仅支持formats 1–3）不可直接回滚使用。普通0.38本机根由`migrate-chat-local`显式inspect、确认baseline hash后升级，并拒绝额外DB客户端。结构契约不证明真实模型会正确拆问；语义评测与M4用户验收仍待进行|
 |M5 多轮记忆|同会话追问、跨主题个人偏好、更正/忘记|有效链头、作用域、有限历史/摘录、依赖版本失效|
@@ -160,4 +162,8 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |v2.66.0|2026-11-28|Codex · gpt-6-luna；McClintock · gpt-6-luna（最终复核中）|修复DEV-079缓存挂载卷监控与已校验HF符号链接复用；43项定向测试及静态检查通过；T-031和整体MVP仍开放|
 |v2.67.0|2026-11-28|Codex · gpt-6-luna；McClintock · gpt-6-luna（最终独立复核）|DEV-079终审P0–P3=0，工程切片完成；43项定向测试和静态检查通过。T-031仍红、R-008/M3和整体MVP仍开放|
 |v2.68.0|2026-11-28|Codex · gpt-6-luna|校正DEV-079入口摘要为终审P0–P3=0、工程切片已关闭；模型未批准，T-031与整体MVP仍开放|
+|v2.69.0|2026-11-28|Codex · gpt-6-luna|记录DEV-080受限Obsidian Markdown导入、相对路径身份及容量/完整快照门槛；M2部分流程可用，整体MVP仍开放|
+|v2.70.0|2026-11-28|Codex · gpt-6-luna|修复DEV-080路径信息进入来源ID与不可执行超限提示；完成控制字符校验及聚焦回归，独立终审/验收范围见任务票，MVP整体仍开放|
+|v2.71.0|2026-11-28|Codex · gpt-6-luna；Kierkegaard · gpt-6.2-astra（二轮只读复核）|修正排除目录根选择、C1文件名过滤、完整快照成功后忽略计数；API 228、客户端20项及静态检查通过，最终终审待回，整体MVP仍开放|
+|v2.72.0|2026-11-28|Codex · gpt-6-luna；Halley · gpt-6.2-astra（最终只读复核）|关闭DEV-080工程切片，终审P0–P3=0；API 228、前端两文件20及竞态单文件9项、TypeScript/Ruff/diff通过；原生浏览器及整体MVP用户验收仍开放|
 |v2.44.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol（实现）；Copernicus · gpt-6.2-astra（独立终审）|DEV-069分离授权GET与POST、后台清除授权门禁并阻止跨后台的旧文件提交上传；首轮P2/P3已修复，最终6项定向回归通过、TypeScript/diff通过，终审P0–P3=0；T-077/R-077及整体MVP仍开放|

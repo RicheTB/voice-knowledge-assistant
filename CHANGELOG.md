@@ -1,4 +1,10 @@
 # 版本记录
+## DEV-080 — 受限 Obsidian Markdown 批次导入
+
+- 现有完整快照导入支持 `.md` / `.markdown`；网页可选择 Obsidian 文件夹，按去掉 vault 根目录的相对路径计算SHA-256来源ID，不暴露可读路径片段。
+- 只导入 Markdown 正文；整个 vault 或直接选择 `.obsidian`、`.trash` 时都忽略配置/回收站内容，并忽略附件。API只收basename和来源ID，不接收路径；双链、Frontmatter、附件与任意规模整库同步不在范围内。
+- 保持完整快照、1–16来源、原始/归一化各≤64KiB、总计≤64块与原key恢复门禁；超限提示不建议拆增量批次，C0/C1控制字符文件名拒绝，导入/恢复成功后清空忽略计数，并隔离恢复成功后的迟到文件读取。API 228 passed、两个客户端文件20 passed，强化异步竞态后客户端单文件9 passed；TypeScript/Ruff/diff通过。Halley最终独立复核P0–P3=0；原生浏览器选择器和整库用户验收仍待进行。详见[DEV-080](docs/tasks/DEV-080.md)。
+
 ## DEV-079 — v4 BGE-small + reranker 拒答信号诊断（T-031仍红）
 
 - 固定权重完成本机离线评测，候选与reranked Recall@5/10、MRR@5均为1.0；无答案题仍0/8空结果。cosine、reranker raw logit及top1-top2差值在可答/无答案组间均重叠，未校准分数不构成拒答阈值，`model_approval=false`，生产默认不变。

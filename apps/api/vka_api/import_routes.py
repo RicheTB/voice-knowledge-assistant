@@ -36,12 +36,19 @@ class _StrictModel(BaseModel):
 
 class ImportDocumentUpload(_StrictModel):
     source_id: Identifier
-    filename: str = Field(min_length=1, max_length=255, pattern=r"(?i)^[^/\\\x00]+\.txt$")
+    filename: str = Field(
+        min_length=1,
+        max_length=255,
+        pattern=r"(?i)^[^/\\\x00-\x1f\x7f-\x9f]+\.(?:txt|md|markdown)$",
+    )
     content_base64: str = Field(
         min_length=4,
         max_length=87384,
         pattern=r"^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
-        description="Canonical standard base64 of nonempty UTF-8 TXT bytes (at most 64 KiB).",
+        description=(
+            "Canonical standard base64 of nonempty UTF-8 TXT or Markdown bytes "
+            "(at most 64 KiB per batch)."
+        ),
     )
 
     @field_validator("source_id")
@@ -52,8 +59,11 @@ class ImportDocumentUpload(_StrictModel):
     @field_validator("filename")
     @classmethod
     def valid_filename(cls, value):
-        if any(c in value for c in ("/", "\\", "\0")) or not value.lower().endswith(".txt"):
-            raise ValueError("invalid TXT filename")
+        has_path_separator = any(c in value for c in ("/", "\\"))
+        has_control_character = any(ord(c) < 32 or 0x7F <= ord(c) <= 0x9F for c in value)
+        supported_text_extension = value.lower().endswith((".txt", ".md", ".markdown"))
+        if has_path_separator or has_control_character or not supported_text_extension:
+            raise ValueError("invalid TXT or Markdown filename")
         value.encode("utf-8")
         return value
 

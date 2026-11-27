@@ -3,7 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { Api, aborted, errorMessage, outcomeUnknown } from './api';
 import { identifier, topicPath } from './contracts';
 import type { Job, Source } from './contracts';
-import { prepareFiles, validateBatch } from './files';
+import { filterObsidianVaultFiles, prepareFiles, validateBatch } from './files';
 import type { PreparedFile } from './files';
 import { Notice, shortHash, useRequests } from './ui';
 
@@ -20,13 +20,16 @@ export function ImportPanel({ api, topicId, sources, sourcesReady, hasMore, reco
   const [pageHidden, setPageHidden] = useState(document.hidden);
   const [recoveryPaused, setRecoveryPaused] = useState(false);
   const [files, setFiles] = useState<PreparedFile[]>([]);
+  const [ignoredVaultFiles, setIgnoredVaultFiles] = useState(0);
   const [reading, setReading] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [manualKey, setManualKey] = useState('');
   const [lastKey, setLastKey] = useState('');
+  const vaultPicker = useRef<HTMLInputElement>(null);
   useEffect(() => () => { reads.current++; }, []);
+  useEffect(() => { vaultPicker.current?.setAttribute('webkitdirectory', ''); }, []);
   useEffect(() => {
     const visibility = () => {
       setPageHidden(document.hidden);
@@ -45,15 +48,22 @@ export function ImportPanel({ api, topicId, sources, sourcesReady, hasMore, reco
       recoveryReads.cancel();
     };
   }, [recoveryReads]);
-  async function choose(event: ChangeEvent<HTMLInputElement>) {
+  async function choose(event: ChangeEvent<HTMLInputElement>, vaultFolder = false) {
     const selection = Array.from(event.target.files ?? []);
     event.target.value = '';
     const revision = ++reads.current;
-    setFiles([]); setError(''); setMessage('');
+    setFiles([]); setError(''); setMessage(''); setIgnoredVaultFiles(0);
     if (!selection.length) { setReading(false); return; }
+    const filtered = vaultFolder ? filterObsidianVaultFiles(selection) : { files: selection, ignoredCount: 0 };
+    setIgnoredVaultFiles(filtered.ignoredCount);
+    if (!filtered.files.length) {
+      setReading(false);
+      setError(vaultFolder ? '所选文件夹中没有可导入的 Markdown 笔记。' : '请选择 TXT / Markdown 文件。');
+      return;
+    }
     setReading(true);
     try {
-      const result = await prepareFiles(selection);
+      const result = await prepareFiles(filtered.files, { vaultRelativePaths: vaultFolder });
       if (reads.current !== revision) return;
       setFiles(result); setReading(false);
     } catch (cause) {
@@ -73,7 +83,7 @@ export function ImportPanel({ api, topicId, sources, sourcesReady, hasMore, reco
         key, documents: files.map(({ source_id, filename, content_base64 }) => ({ source_id, filename, content_base64 })),
       });
       if (!result.job?.task_id) throw new Error('invalid receipt');
-      rememberKey(''); setFiles([]); setWorking(false);
+      rememberKey(''); setFiles([]); setIgnoredVaultFiles(0); setWorking(false);
       setMessage(`批次已受理，任务 ${result.job.task_id}。排队不表示 Worker 已健康运行。`); onJob();
     } catch (cause) {
       if (aborted(cause)) return;
@@ -94,7 +104,8 @@ export function ImportPanel({ api, topicId, sources, sourcesReady, hasMore, reco
       const result = await recoveryReads.get<{ job: Job }>(`${topicPath(topicId)}/imports?key=${encodeURIComponent(key)}`);
       if (generation !== recoveryGeneration.current || requestRevision !== recoveryReads.revision) return;
       if (!result.job?.task_id) throw new Error('invalid receipt');
-      setRecoveryPaused(false); rememberKey(''); setFiles([]); setManualKey(''); setWorking(false);
+      reads.current++;
+      setRecoveryPaused(false); rememberKey(''); setFiles([]); setIgnoredVaultFiles(0); setReading(false); setManualKey(''); setWorking(false);
       setMessage(`已按原 key 找回任务 ${result.job.task_id}，当前状态见任务列表。`); onJob();
     } catch (cause) {
       if (generation !== recoveryGeneration.current || requestRevision !== recoveryReads.revision || aborted(cause)) return;
@@ -107,13 +118,16 @@ export function ImportPanel({ api, topicId, sources, sourcesReady, hasMore, reco
     }
   }
   return <>
-    <div className="batch-guide"><strong>完整批次，不是增量追加</strong><p>每批 1–16 个 UTF-8 TXT；原始/归一化总和各 ≤64 KiB，最多 64 块。必须包含当前全部来源，遗漏不会删除资料。</p></div>
+    <div className="batch-guide"><strong>完整批次，不是增量追加</strong><p>每批 1–16 个 UTF-8 TXT / Markdown；原始/归一化总和各 ≤64 KiB，最多 64 块。必须包含当前全部来源，遗漏不会删除资料。</p></div>
     {sourcesReady && <details className="source-details" open={sources.length > 0}><summary>当前来源 · {sources.length}{hasMore ? '+' : ''} 个</summary>{sources.length ? <ul className="sources">{sources.map(source => <li key={source.source_id}><strong className="mono">{source.source_id}</strong><span>{source.char_count} 字 · <abbr title={source.version_sha256}>{shortHash(source.version_sha256)}</abbr></span></li>)}</ul> : <p className="muted">暂无来源，可以开始第一批导入。</p>}</details>}
     {hasMore && <Notice error>当前来源超过目录展示上限，无法确认完整批次；此页面已停用上传。</Notice>}
     {sources.length > 16 && <Notice error>当前主题超过 16 个来源，已超出本机批次上限；请先在受控管理工具中处理。</Notice>}
-    <form onSubmit={submit}><label className="file-label" htmlFor="txt-files"><span className="upload-symbol" aria-hidden="true">↥</span><strong>{reading ? '正在校验文件…' : '选择 TXT 完整批次'}</strong><span>文件仅在提交时发送至本机 API</span></label><input id="txt-files" className="file-input" type="file" accept=".txt,text/plain" multiple onChange={event => void choose(event)} disabled={working || !!recoveryKey} aria-describedby="source-id-help" />
-      <p id="source-id-help" className="field-help">来源 ID 根据文件名稳定生成，可编辑为已有 ID。替换同一来源请保留原 ID。</p>
-      {files.length > 0 && <div className="file-list">{files.map((file, index) => <div className="file-row" key={`${file.filename}-${index}`}><div className="file-title"><strong>{file.filename}</strong><span>{file.rawSize} B · {file.chunks} 块</span></div><label htmlFor={`source-${index}`}>来源 ID · {index + 1}</label><input id={`source-${index}`} value={file.source_id} maxLength={128} spellCheck={false} autoCapitalize="off" disabled={working || !!recoveryKey} onChange={event => setFiles(current => current.map((item, number) => number === index ? { ...item, source_id: event.target.value } : item))} /></div>)}<p className="field-help">已选 {files.length} 个文件 / {files.reduce((sum, file) => sum + file.rawSize, 0).toLocaleString()} B</p></div>}
+    <form onSubmit={submit}><label className="file-label" htmlFor="txt-files"><span className="upload-symbol" aria-hidden="true">↥</span><strong>{reading ? '正在校验文件…' : '选择 TXT / Markdown 文件批次'}</strong><span>文件仅在提交时发送至本机 API</span></label><input id="txt-files" className="file-input" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" multiple onChange={event => void choose(event)} disabled={working || !!recoveryKey} aria-describedby="source-id-help" />
+      <label className="file-label" htmlFor="vault-folder"><span className="upload-symbol" aria-hidden="true">▱</span><strong>选择 Obsidian vault 文件夹</strong><span>仅导入 Markdown 笔记；不上传绝对路径、附件或 Obsidian 配置</span></label><input id="vault-folder" ref={vaultPicker} className="file-input" type="file" accept=".md,.markdown,text/markdown" multiple onChange={event => void choose(event, true)} disabled={working || !!recoveryKey} aria-describedby="vault-import-help" />
+      <p id="source-id-help" className="field-help">来源 ID 根据文件名生成，可编辑为已有 ID。vault 导入使用相对路径并去除 vault 根目录，重命名根目录后 ID 保持不变。替换同一来源请保留原 ID。</p>
+      <p id="vault-import-help" className="field-help">仅保留 `.md` / `.markdown`，自动忽略 `.obsidian`、`.trash` 和其他附件。双链、Frontmatter 与嵌入语法按 Markdown 原文保存，不解析；单批上限 16 篇 / 64 KiB / 64 块。绝对本机路径不会上传。</p>
+      {ignoredVaultFiles > 0 && <p className="field-help">文件夹选择中已忽略 {ignoredVaultFiles} 个配置、回收站或非 Markdown 文件。</p>}
+      {files.length > 0 && <div className="file-list">{files.map((file, index) => <div className="file-row" key={`${file.filename}-${index}`}><div className="file-title"><strong>{file.displayPath}</strong><span>{file.rawSize} B · {file.chunks} 块</span></div><label htmlFor={`source-${index}`}>来源 ID · {index + 1}</label><input id={`source-${index}`} value={file.source_id} maxLength={128} spellCheck={false} autoCapitalize="off" disabled={working || !!recoveryKey} onChange={event => setFiles(current => current.map((item, number) => number === index ? { ...item, source_id: event.target.value } : item))} /></div>)}<p className="field-help">已选 {files.length} 个文件 / {files.reduce((sum, file) => sum + file.rawSize, 0).toLocaleString()} B</p></div>}
       {files.length > 0 && batchError && <Notice error>{batchError}</Notice>}
       <button className="button-primary full" disabled={working || reading || !!batchError || !sourcesReady || hasMore || !!recoveryKey}>{working ? '请求处理中…' : '提交完整批次'}</button>
     </form>

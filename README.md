@@ -214,7 +214,7 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 
 ## 本机Web工作区（DEV011）
 
-先构建apps/client，再用既有强token、数据库和本地模型配置显式开启workspace；浏览器打开同源/app/。操作与启动见[API工作区指南](apps/api/README.md#本机web工作区dev011)和[前端说明](apps/client/README.md)。主题元数据与任务历史存PG，凭据只在页面内存。支持TXT完整批次、未知提交按key恢复、取消、候选检索与引用前重验；没有生成回答或自动外呼。
+先构建apps/client，再用既有强token、数据库和本地模型配置显式开启workspace；浏览器打开同源/app/。操作与启动见[API工作区指南](apps/api/README.md#本机web工作区dev011)和[前端说明](apps/client/README.md)。主题元数据与任务历史存PG，凭据只在页面内存。支持TXT/Markdown完整批次、受限Obsidian vault文件夹导入、未知提交按key恢复、取消、候选检索与引用前重验；没有生成回答或自动外呼。
 
 真实浏览器验证使用自有临时PG/API与合成TXT，命令与已执行结果见[DEV011](docs/tasks/DEV-011.md)及[验证证据](evals/workspace-v1/README.md)。独立安装的Python wheel不包含前端dist，必须另行构建并配置绝对路径。
 

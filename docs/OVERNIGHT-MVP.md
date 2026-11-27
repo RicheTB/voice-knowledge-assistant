@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v5.57.0）
+## 当前交付状态（v5.61.0）
 DEV-076的v4题集盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案空结果0/8、model_approval=false，质量筛选失败。未运行BGE-small/reranker v4；生产dense FP32默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff/diff通过。仅关闭评测工程切片，T-031仍红、整体MVP未验收。详见[DEV-076](tasks/DEV-076.md)。
 
 DEV-077已让正式渐进式主题在首采索引完成后准备可编辑的主题概览问题；跨主题恢复后选中会话，概览已进入可编辑输入框，2项定向UI回归和TypeScript通过，Ramanujan最终独立复核P0–P3=0。该动作不自动请求模型；仅关闭正式工作区入口切片，R-008/M3/T-031及MVP整体验收仍开放。详见[DEV-077](tasks/DEV-077.md)。
@@ -8,6 +8,8 @@ DEV-077已让正式渐进式主题在首采索引完成后准备可编辑的主�
 DEV-078在聊天引用卡片增加按回答快照显式重新核验原文分块，并隔离引用/快照/topic变化、拒绝小数坐标、验证分块边界和阻止旧取消请求改变新忙碌态。前两轮复核共6项问题已返修，12项定向UI回归、TypeScript、Vite生产构建和diff检查通过；Laplace最终独立复核P0–P3=0，工程切片完成。此功能不代表答案充分性、T-031、R-008/M3或整体MVP验收通过。提交[16b2559](https://github.com/RicheTB/voice-knowledge-assistant/commit/16b255932bf2f6e2a6518a91af2a505fd59f330d)已推送并核验为open/Draft PR #42 head。详见[DEV-078](tasks/DEV-078.md)。
 
 DEV-079已在冻结v4上完成BGE-small与reranker的本机离线诊断：Recall@5/10、MRR@5均为1.0，但无答案题空结果0/8，cosine/raw logit/margin范围均重叠。43项定向回归、Ruff及diff检查通过；缓存卷监控与已校验HF符号链接复用已修，McClintock终审P0–P3=0。T-031仍红，`model_approval=false`，生产默认不变；仅关闭诊断工程切片。详见[DEV-079](tasks/DEV-079.md)和[v4报告](../evals/chinese-smoke-v4/README.md)。
+
+DEV-080工程切片完成：受限Obsidian Markdown文件夹导入使用不透明相对路径SHA-256来源ID，过滤配置/回收站/附件，拒绝C0/C1文件名，维持完整快照和容量门槛，并隔离恢复成功后的迟到读取。API 228项、两文件20项及最终竞态单文件9项、TypeScript/Ruff/diff通过，Halley终审P0–P3=0。原生OS选择器、任意规模整库与M2/MVP整体验收仍开放。详见[DEV-080](tasks/DEV-080.md)。
 
 DEV-075完成SearchPanel三类POST只读查询与EntityRelations实体关系查询的后台暂停：隐藏时取消/隔离迟到回执，清空候选、已核验原文和关系结果，保留输入；前台不自动重读。最终8 passed/34 skipped，Client TypeScript/diff通过；Fermat终审P0–P3=0。仅关闭该工程切片。R-077/T-077与T-031仍开放；本票不代表M8或最小MVP用户验收通过。
 
@@ -85,7 +87,7 @@ flowchart LR
 |项|现有工程入口|仍需补齐/确认|
 |---|---|---|
 |M1 本机安装与配置|DEV024运行工具、全新Python环境wheel安装/初始化、锁定依赖；DEV028模拟准备检查；0.38.0支持新数据根；DEV042 E及F2 run生命周期实现|0.37.0→0.38.0隔离迁移、激活/中止、F2有序启停与run-reconcile已有PG17/Linux工程证据；M1产品流程和用户验收仍待完成；系统依赖需预先准备|
-|M2 来源与溯源|DEV014网页/URL/文本PDF/上传|最终操作脚本与隐私清除范围；不加入视频|
+|M2 来源与溯源|DEV014网页/URL/文本PDF/上传；DEV080受限Obsidian Markdown批次|最终操作脚本与隐私清除范围；不加入视频|
 |M3 渐进采集|DEV048建立主题时选择本机/渐进授权；DEV049预填最多3个首采网址并由用户显式启动；DEV051在问题补采中从固定模拟目录追加草稿；DEV052从固定目录选择最多3条首采候选，显式授权/采集/索引后手动准备概览草稿，并由用户显式发送；DEV062验证跨主题后按原key只读恢复概览入口、登出清除会话key；DEV019指定URL补采、DEV040分歧核对草稿|候选选择/概览准备不发起采集或聊天POST；沿用精确授权、期限、请求/耗时限额、unknown恢复、数据范围/费用门禁。合成回答仅取当前证据且无证据拒答；无搜索/爬链，Worker不自动调用模型。集中研究、自动Planner、真实搜索/语义质量与整体M3仍开放|
 |M4 中文证据回答|DEV016固定语料/检索/SDK替身、DEV018拒答分类、DEV039两来源分歧、DEV046部分可答契约|DEV046还验证缺证项绑定锁定问题、有效assessment/current snapshot、旧根迁移与旧API wire shape兼容；只证实结构契约和合成证据，真实生成、拆问、冲突识别、过时识别与忠实度仍待评测。DEV016原错误位置反例由DEV038限定关闭|
 |M5 多轮记忆|DEV017指代、DEV020最近6轮+较早最多12轮摘录、显式偏好|完整流程跨会话/纠错/删除；有限摘录不等于无限历史语义召回|
@@ -299,6 +301,10 @@ flowchart LR
 |v5.55.0|2026-11-27|Codex · gpt-6-luna；Copernicus · gpt-6-luna；Mendel · gpt-6-luna；Harvey · gpt-6-luna；Bohr · gpt-6-luna|DEV-079固定权重BGE-small/reranker在v4完成本机离线诊断；拒答信号重叠、无答案空结果0/8，T-031仍红。|
 |v5.56.0|2026-11-28|Codex · gpt-6-luna；McClintock · gpt-6-luna（最终复核前返修）|补缓存挂载卷空间监控与经完整校验后复用HF权重符号链接；43项回归、Ruff和diff通过；T-031与MVP仍开放。|
 |v5.57.0|2026-11-28|Codex · gpt-6-luna；McClintock · gpt-6-luna（最终独立复核）|DEV-079终审P0–P3=0，修复闭环并完成工程切片；T-031、R-008/M3和整体MVP验收仍开放。|
+|v5.58.0|2026-11-28|Codex · gpt-6-luna|DEV-080增加受限Obsidian Markdown批量导入；更新文件夹过滤、相对路径身份、API扩展和容量边界说明；M2其他验收仍开放。|
+|v5.59.0|2026-11-28|Codex · gpt-6-luna|根据独立复核改为不透明路径SHA-256 ID、修正完整快照超限提示并加入文件名控制字符校验；记录聚焦验证与验收限制。|
+|v5.60.0|2026-11-28|Codex · gpt-6-luna；Kierkegaard · gpt-6.2-astra（二轮只读复核）|排除根目录过滤、C1校验、忽略数成功后清理及稳定ID断言返修；API 228项、前端20项通过，最终独立复核待回。|
+|v5.61.0|2026-11-28|Codex · gpt-6-luna；Kierkegaard · gpt-6.2-astra；Halley · gpt-6.2-astra（最终只读复核）|修复恢复GET与迟到文件读取竞态并强化测试时序；API 228项、两文件20项/最终单文件9项、TypeScript/Ruff/diff通过，终审P0–P3=0；原生浏览器验收仍待用户。|
 |v5.33.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol；Copernicus · gpt-6.2-astra（独立终审）|DEV-069授权GET后台取消/显式恢复、POST隔离及隐藏期间本地文件准备取消；首轮P2/P3返修后最终6项定向回归、TypeScript/diff通过，终审P0–P3=0；T-077/R-077与MVP仍开放|
 |v5.32.0|2026-11-27|Codex · gpt-6-luna；Hooke · gpt-6.2-sol（独立终审）|DEV-068来源GET取消/恢复及并发跟进读取；6项定向回归、TypeScript/diff通过，终审P0–P3=0；代码提交274caf1与交付文档已推送PR #42并同步描述，Basic Memory测试/需求/参与记录v1.49.0/v1.41.0/v1.198.0；T-077/R-077/MVP仍开放|
 

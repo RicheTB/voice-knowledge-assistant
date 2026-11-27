@@ -168,9 +168,31 @@ def test_identifiers_are_strict_before_database_access(routes, value, field):
         "a\0.txt",
         "a.txt\n",
         "a" * 252 + ".txt",
+        "note\n.md",
+        "note\u009f.md",
+        "note\u0085.md",
     ],
 )
-def test_filename_is_only_a_bounded_txt_hint(routes, filename):
+def test_filename_is_only_a_bounded_text_hint(routes, filename):
+    _, client, repo = routes
+    body = submission()
+    body["documents"][0]["filename"] = filename
+    assert_error(client.post(BASE, json=body), 422, "invalid_body")
+    assert not repo.mock_calls
+
+
+@pytest.mark.parametrize("filename", ["note.md", "中文.markdown", "folder.txt"])
+def test_markdown_and_txt_basenames_are_accepted_without_paths(routes, filename):
+    _, client, repo = routes
+    body = submission()
+    body["documents"][0]["filename"] = filename
+    response = client.post(BASE, json=body)
+    assert response.status_code == 202
+    assert repo.submit.call_args.args[2][0]["normalized_text"] == "hello"
+
+
+@pytest.mark.parametrize("filename", ["../note.md", "folder/note.md", "note.html", "note.pdf"])
+def test_markdown_filename_still_rejects_paths_and_non_text_extensions(routes, filename):
     _, client, repo = routes
     body = submission()
     body["documents"][0]["filename"] = filename
