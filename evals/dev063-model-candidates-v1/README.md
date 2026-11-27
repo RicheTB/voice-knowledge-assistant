@@ -1,6 +1,6 @@
 # DEV-063：检索候选模型对照
 
-版本 v0.6.2；2026-11-27。**状态：候选评测运行已完成，任务仍部分完成；BGE-M3 INT8无答案筛选门禁未通过，生产模型仍未审批。** 仅用冻结合成题集，不触碰生产模型默认值。
+版本 v0.6.5；2026-11-28。**状态：v3历史对照与DEV-079的v4 BGE-small/reranker诊断均已运行；候选拒答门禁未通过，生产模型仍未审批。** 仅用冻结合成题集，不触碰生产模型默认值。
 
 ## 目的与输入
 
@@ -17,6 +17,12 @@
 候选权重使用既有授权下载的 Hugging Face 固定revision资产；本次评测环境另从PyPI下载锁定的推理依赖wheel。不把题集、查询、用户资料或任何回答发送到外部。推理子进程强制离线、无供应商调用、无费用；未做系统级网络抓包，不能据此声称机器层零网络。下载器固定模型清单SHA、仓库、revision、文件白名单、官方size及Git/LFS hash；下载前预留5GiB加本轮全部文件体积，执行期间每0.25秒监控磁盘、进程RSS与15分钟总时限。候选文件总量不得超过2GiB。
 
 固定资产清单见 [`model-assets.json`](model-assets.json)。小模型查询instruction按官方模型卡建议，只加在query、不加在passage；若需要比较有/无instruction，必须另开冻结评测，不得混合该结果。
+
+大权重由 `scripts/download_dev063_models.py` 以固定revision的1 MiB HTTP Range分块下载，最多32并发；逐块核对HTTP 206、精确`Content-Range`及长度，完成后核对每个文件的size、SHA-256与Git blob SHA。非权重配置/tokenizer文件仍通过固定revision的Hugging Face snapshot接口获取。监督器保留900秒、RSS 2 GiB和至少5 GiB剩余空间门禁；本轮两个模型资产共1,231,006,038 bytes。权重残片使用flock和归属标记，只有归属与固定manifest/revision/path完全相符时才允许重试清理；标记先完整写入临时文件再原子发布。下载失败不会覆盖未知或不属于本任务的文件。
+
+watchdog对已存在的缓存目录采样其实际所在卷；仅在目标目录尚不存在时回退采样其父目录。已存在的Hugging Face权重符号链接只在目标文件size、SHA-256及Git blob SHA都符合固定manifest时复用；错误或断链保留原样并拒绝覆盖。
+
+DEV-079在冻结v4上使用这些固定资产完成了BGE-small与reranker的额外诊断，收据、分组原始分数范围和拒答门槛结论见[v4评测记录](../chinese-smoke-v4/README.md)。它没有改动此处的v3历史结果，也没有批准生产使用。
 
 选择 `bge-reranker-base` 是受磁盘预算约束的轻量首候选：其官方模型卡标注中英；更大的v2-m3约2.27GB，且标为多语言，当前不下载。该决定不等于生产选型或其质量优于/劣于v2-m3。
 
@@ -118,3 +124,6 @@ PYTHONPATH="$PWD/packages/core" /path/to/python scripts/watch_dev063_candidate.p
 |v0.6.0|2026-11-27|Codex · gpt-6-luna|完成BGE-M3 INT8本机离线评测，记录题集/profile/manifest、排名、时延和RSS；无答案筛选未过、model_approval=false，生产FP32保持不变。|
 |v0.6.1|2026-11-27|Codex · gpt-6-luna；Carson · gpt-6-luna（只读复核）|收口评测报告的P2状态过时与P3网络审计证据边界；未改动推理结果或模型决策。|
 |v0.6.2|2026-11-27|Codex · gpt-6-luna|明确INT8结果复用了先前生成的候选、没有重跑量化器；保留历史转换回执，并新增与实际评测环境一致的锁定依赖清单。|
+|v0.6.3|2026-11-27|Codex · gpt-6-luna；Mendel · gpt-6-luna；Harvey · gpt-6-luna；Bohr · gpt-6-luna|记录固定revision并行Range下载、归属标记原子发布与DEV-079 v4诊断；T-031仍未通过，生产模型审批保持关闭。|
+|v0.6.4|2026-11-28|Codex · gpt-6-luna；McClintock · gpt-6-luna（最终只读复核中）|补缓存卷磁盘监控、只复用完整校验通过的HF权重符号链接；43项相关回归及静态检查通过，候选拒答门槛仍未通过。|
+|v0.6.5|2026-11-28|Codex · gpt-6-luna；McClintock · gpt-6-luna（最终独立复核）|终审P0–P3=0，确认下载器恢复/缓存兼容边界和脱敏回归；T-031拒答门禁仍失败，不批准模型切换。|

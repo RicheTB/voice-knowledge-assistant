@@ -71,6 +71,36 @@
 
 该模型排序找回了全部正例，但同主题硬负例也都返回候选。它没有学会拒答；不得据此改阈值或生产默认。v4未运行BGE-M3 FP32、BGE-small或reranker，因此暂不能比较这些模型在留出集上的表现。题集依然是两类虚构场景，不能代表真实用户主题或回答忠实度。
 
+## BGE-small + reranker拒答信号诊断（DEV-079；仅探索）
+
+在同一冻结v4上用固定revision的BGE-small召回，再用BGE-reranker-base重排；权重只在本机加载，推理强制离线。数据SHA保持`70395eaefb00a7d683744f7a51c48121522bec5f8e8cc1e55dd827cb93ee4238`。BGE-small revision `7999e1d3359715c523056ef9478215996d62a620`，主权重SHA-256 `354763b9b1357bc9c44f62c6be2276321081ed2567773608c0d0785b61d5a026`；reranker revision `2cfc18c9415c912f9d8155881c133215df768a70`，ONNX SHA-256 `15b9a8c3da82eddf263df571281166e00e9308fe19d077084b642ebfcaf06d2b`。
+
+|指标|BGE-small候选|BGE-small + reranker|
+|---|---:|---:|
+|Recall@5 / Recall@10|1.0000 / 1.0000|1.0000 / 1.0000|
+|MRR@5|1.0000|1.0000|
+|无答案题空结果|0/8|0/8|
+
+排序能找回全部gold，但无答案题仍都有候选。探索信号的可答/无答案范围也相互重叠：
+
+|信号|可答范围|无答案范围|严格分离|
+|---|---:|---:|---|
+|BGE-small top-1 cosine|0.627820–0.902165|0.698602–0.900210|否|
+|reranker最高raw logit|4.665854–10.282259|8.046535–10.256939|否|
+|reranker top1-top2 raw logit差|0.562363–10.938828|3.180158–8.748150|否|
+
+raw logit和排序差不是校准概率；此20题合成集上没有可支持的单一拒答门限。因此T-031仍红、`model_approval=false`，生产默认和拒答行为不变。本结果不能证明真实主题质量或答案忠实度。
+
+Watchdog完成且exit=0，23.811秒；采样峰值RSS 2,244,608,000 bytes，评测内部峰值RSS 2,304,049,152 bytes。结果[`bge-small-reranker-result.json`](bge-small-reranker-result.json) SHA-256 `5ce7659eb8f68b8338ff9ce51831d858ea66992d74a23172a84a8186b051f178`；[`bge-small-reranker-watch.json`](bge-small-reranker-watch.json) SHA-256 `f744ca427f4acc2ee2b77b4c3d2256ec33060d59fc11a82f280c9036c1d0acc8`。逐题输出未包含查询/证据原文，泄漏检查query 0、quote 0。执行命令：
+
+```sh
+/private/tmp/dev063-model-env/bin/python scripts/watch_dev063_candidate.py \
+  --candidate-dataset v4 \
+  --cache-dir /private/tmp/dev079-hf-cache \
+  --output evals/chinese-smoke-v4/bge-small-reranker-result.json \
+  --watch-output evals/chinese-smoke-v4/bge-small-reranker-watch.json
+```
+
 ## 版本记录
 
 | 版本 | 日期 | 作者 | 内容 |
@@ -79,3 +109,6 @@
 | v4.0.1 | 2026-11-27 | Meitner · gpt-6.2-sol；Confucius · gpt-6.2-astra；Codex · gpt-6-luna | 20/20独立盲审通过；冻结SHA并记录字符bigram协议基线，指标失败不改变模型默认或题集标签 |
 | v4.0.2 | 2026-11-27 | Codex · gpt-6-luna；Lorentz · gpt-6.2-astra（只读复核） | 复用本机INT8资产完成v4离线候选评测；排序全命中但无答案仍返回候选，model_approval=false；记录资源/摘要哈希，生产默认不变 |
 | v4.0.3 | 2026-11-27 | Codex · gpt-6-luna；Lorentz · gpt-6.2-astra（最终只读复核） | 补齐watchdog真实CLI默认/显式数据集入口回归和结果状态；复核P0–P3=0，T-031依旧质量未通过 |
+| v4.0.4 | 2026-11-27 | Codex · gpt-6-luna；Mendel · gpt-6-luna；Harvey · gpt-6-luna；Bohr · gpt-6-luna | DEV-079完成BGE-small/reranker在v4上的本机离线诊断；排序全命中但无答案空结果0/8、各raw信号范围重叠；T-031与模型审批保持未通过 |
+| v4.0.5 | 2026-11-28 | Codex · gpt-6-luna；McClintock · gpt-6-luna（最终复核中） | 下载器增加缓存挂载卷监控和验证后复用HF权重符号链接；43项相关回归通过；诊断结论及未审批状态不变 |
+| v4.0.6 | 2026-11-28 | Codex · gpt-6-luna；McClintock · gpt-6-luna（最终独立复核） | DEV-079终审P0–P3=0；确认下载器返修和43项定向回归证据；T-031质量门仍未通过 |

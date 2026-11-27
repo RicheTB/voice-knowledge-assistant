@@ -85,6 +85,11 @@ def main(argv=None) -> int:
     parser.add_argument("--model-root", type=Path)
     parser.add_argument("--assets", type=Path)
     parser.add_argument(
+        "--candidate-dataset",
+        choices=("v3", "v4"),
+        help="frozen small/reranker dataset (defaults to v3)",
+    )
+    parser.add_argument(
         "--dataset", type=Path, help="INT8 evaluation dataset (defaults to frozen v3)"
     )
     args = parser.parse_args(argv)
@@ -95,6 +100,8 @@ def main(argv=None) -> int:
         parser.error("INT8 mode requires local model-root/assets and does not support --mock")
     if args.dataset is not None and not args.bge_m3_int8:
         parser.error("--dataset is supported only with --bge-m3-int8")
+    if args.candidate_dataset is not None and args.bge_m3_int8:
+        parser.error("--candidate-dataset is supported only with small/reranker evaluation")
     required_free = MIN_FREE_BYTES + RSS_LIMIT_BYTES if args.bge_m3_int8 else MIN_FREE_BYTES
     if shutil.disk_usage(ROOT).free < required_free:
         parser.error("insufficient disk reserve")
@@ -111,6 +118,8 @@ def main(argv=None) -> int:
             "--output",
             str(outputs[0]),
         ]
+        if args.candidate_dataset:
+            command.extend(("--dataset", args.candidate_dataset))
         if args.cache_dir:
             command.extend(("--cache-dir", str(args.cache_dir.absolute())))
         if args.mock:
@@ -118,7 +127,7 @@ def main(argv=None) -> int:
     env = dict(
         os.environ,
         PYTHONPATH=os.pathsep.join(
-            [str(ROOT / "packages/core"), os.environ.get("PYTHONPATH", "")]
+            [str(ROOT), str(ROOT / "packages/core"), os.environ.get("PYTHONPATH", "")]
         ).rstrip(os.pathsep),
         HF_HUB_OFFLINE="1",
         TRANSFORMERS_OFFLINE="1",
@@ -138,6 +147,7 @@ def main(argv=None) -> int:
         "system": platform.system(),
         "machine": platform.machine(),
         "mode": "bge_m3_int8" if args.bge_m3_int8 else "mock" if args.mock else "local_model",
+        "candidate_dataset": args.candidate_dataset or ("v3" if not args.bge_m3_int8 else None),
     }
     child = None
     reason = "completed"

@@ -70,6 +70,56 @@ def test_stage_metrics_use_gold_counts_and_exclude_unknown_from_recall(dataset):
     assert fine["answerable_count"] == fine["unanswerable_count"] == 1
 
 
+def test_answerability_diagnostic_uses_candidate_ids_and_keeps_raw_scores_exploratory(dataset):
+    queries = dataset.data.queries
+    evidence = {item.id: item for item in dataset.data.evidence}
+    candidates = {query.id: list(evidence)[:10] for query in queries}
+    captured = {}
+
+    def observed(query, quotes):
+        captured[query] = quotes
+        return [float(index) for index in range(len(quotes))]
+
+    ranked, _, reranker_signals = benchmark.reranker_stage_with_scores(
+        dataset, candidates, observed
+    )
+    candidate_signals = {
+        query.id: {"top1_evidence_id": candidates[query.id][0], "top1_cosine": 0.8}
+        for query in queries
+    }
+    report = benchmark.answerability_diagnostic(
+        dataset, candidate_signals, reranker_signals, ranked, mock=False
+    )
+    first = report["rows"][0]
+    assert first["reranker_top1_evidence_id"] == candidates[queries[0].id][-1]
+    assert first["reranker_top1_raw_logit"] == 9.0
+    assert first["reranker_top1_top2_logit_gap"] == 1.0
+    assert first["reranker_top1_is_gold"] == (
+        candidates[queries[0].id][-1] in queries[0].relevant_ids
+    )
+    assert report["status"] == "exploratory_only"
+    assert report["production_threshold"] is None
+    assert report["signals"]["reranker_top1_raw_logit"]["interpretation"] == (
+        "exploratory_on_this_frozen_dataset_only"
+    )
+    assert all(query.text not in json.dumps(report) for query in queries)
+    assert all(item.quote not in json.dumps(report) for item in evidence.values())
+    assert len(captured) == len(queries)
+
+
+def test_score_ranges_report_overlap_without_fitting_a_threshold():
+    rows = [
+        {"answerable": True, "score": 0.8},
+        {"answerable": True, "score": 0.9},
+        {"answerable": False, "score": 0.75},
+        {"answerable": False, "score": 0.85},
+    ]
+    report = benchmark.signal_summary(rows, "score")
+    assert report["answerable"] == {"count": 2, "min": 0.8, "max": 0.9}
+    assert report["unanswerable"] == {"count": 2, "min": 0.75, "max": 0.85}
+    assert report["observed_ranges_strictly_separated"] is False
+
+
 def test_only_candidate_quotes_reach_reranker(dataset):
     evidence = {e.id: e.quote for e in dataset.data.evidence}
     ids = list(evidence)[-10:]
@@ -122,6 +172,7 @@ def test_mock_cli_writes_only_ids_and_metrics_without_model_imports(
     assert report["dataset_sha256"] == benchmark.DATASET_SHA256
     assert report["model_approval"] is False
     assert report["answerability_threshold"] is None
+    assert report["answerability_diagnostic"]["status"] == "mock_not_a_quality_measurement"
     assert report["assets"] == {}
     assert report["watchdog"]["limits_enforced_by_evaluator"] is False
     assert report["watchdog"]["requested_wall_limit_seconds"] == 90
@@ -139,6 +190,24 @@ def test_mock_cli_writes_only_ids_and_metrics_without_model_imports(
     with pytest.raises(SystemExit, match="2"):
         benchmark.main(argv)
     assert result.read_text(encoding="utf-8") == raw
+
+
+def test_mock_cli_explicitly_selects_only_the_frozen_v4_dataset(tmp_path):
+    result = tmp_path / "v4-result.json"
+    assert benchmark.main(["--mock", "--dataset", "v4", "--output", str(result)]) == 0
+    report = json.loads(result.read_text(encoding="utf-8"))
+    assert report["dataset_version"] == "chinese-smoke-v4"
+    assert report["dataset_sha256"] == benchmark.V4_DATASET_SHA256
+    assert len(report["answerability_diagnostic"]["rows"]) == 20
+    assert report["answerability_diagnostic"]["status"] == "mock_not_a_quality_measurement"
+
+
+def test_cli_rejects_any_non_allowlisted_dataset(tmp_path):
+    result = tmp_path / "result.json"
+    with pytest.raises(SystemExit) as exc:
+        benchmark.main(["--mock", "--dataset", str(benchmark.V4_DATASET), "--output", str(result)])
+    assert exc.value.code == 2
+    assert not result.exists()
 
 
 def test_rejects_replaced_frozen_dataset(dataset, tmp_path, monkeypatch, capsys):

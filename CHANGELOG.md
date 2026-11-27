@@ -1,4 +1,10 @@
 # 版本记录
+## DEV-079 — v4 BGE-small + reranker 拒答信号诊断（T-031仍红）
+
+- 固定权重完成本机离线评测，候选与reranked Recall@5/10、MRR@5均为1.0；无答案题仍0/8空结果。cosine、reranker raw logit及top1-top2差值在可答/无答案组间均重叠，未校准分数不构成拒答阈值，`model_approval=false`，生产默认不变。
+- 下载器改用最多32并发的固定Range分块和逐块校验，并以flock/归属标记控制中断重试；43项定向回归、Ruff、diff检查通过。Mendel/Harvey/Bohr提出的四项P2与两项P3均已修复；McClintock最终只读复核P0–P3=0。
+- DEV-079工程切片完成，但T-031仍红（无答案空结果0/8、原始拒答分数范围重叠，`model_approval=false`）；R-008/M3和整体MVP仍开放。结果与资源回执见[v4评测记录](evals/chinese-smoke-v4/README.md)及[任务票](docs/tasks/DEV-079.md)。
+
 ## DEV-078 — 会话内引用原文复核
 
 - 回答引用卡片新增“重新核验原文”按钮；只在用户点击时按已保存回答快照调用现有resolve接口。

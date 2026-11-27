@@ -24,6 +24,12 @@ from scripts.download_dev063_models import verify_snapshot
 
 DATASET = Path(__file__).resolve().parents[1] / "evals/chinese-smoke-v3/dataset.json"
 DATASET_SHA256 = "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36"
+V4_DATASET = Path(__file__).resolve().parents[1] / "evals/chinese-smoke-v4/dataset.json"
+V4_DATASET_SHA256 = "70395eaefb00a7d683744f7a51c48121522bec5f8e8cc1e55dd827cb93ee4238"
+FROZEN_DATASETS = {
+    "v3": (DATASET, DATASET_SHA256),
+    "v4": (V4_DATASET, V4_DATASET_SHA256),
+}
 MODEL_ASSETS = (
     Path(__file__).resolve().parents[1]
     / "evals/dev063-model-candidates-v1/model-assets.json"
@@ -75,12 +81,19 @@ def unit_vector(values: Sequence[float]) -> tuple[float, ...]:
     return tuple(value / norm for value in values)
 
 
-def top_candidates(query: tuple[float, ...], corpus: dict[str, tuple[float, ...]]) -> list[str]:
+def score_candidates(
+    query: tuple[float, ...], corpus: dict[str, tuple[float, ...]]
+) -> tuple[list[str], dict[str, float]]:
     similarities = {
         key: math.fsum(a * b for a, b in zip(query, vector, strict=True))
         for key, vector in corpus.items()
     }
-    return sorted(similarities, key=lambda key: (-similarities[key], key))[:TOP_K]
+    ranked = sorted(similarities, key=lambda key: (-similarities[key], key))[:TOP_K]
+    return ranked, similarities
+
+
+def top_candidates(query: tuple[float, ...], corpus: dict[str, tuple[float, ...]]) -> list[str]:
+    return score_candidates(query, corpus)[0]
 
 
 def reorder_candidates(candidates: list[str], logits: Sequence[float]) -> list[str]:
@@ -121,8 +134,8 @@ def latency(samples: list[float]) -> dict:
     }
 
 
-def candidate_stage(dataset: LoadedDataset, encode: Encode) -> tuple[dict, dict]:
-    corpus, evidence_times, query_times, rankings = {}, [], [], {}
+def candidate_stage(dataset: LoadedDataset, encode: Encode) -> tuple[dict, dict, dict]:
+    corpus, evidence_times, query_times, rankings, diagnostics = {}, [], [], {}, {}
     for item in dataset.data.evidence:
         started = time.perf_counter()
         corpus[item.id] = unit_vector(encode(item.quote, False))
@@ -131,25 +144,127 @@ def candidate_stage(dataset: LoadedDataset, encode: Encode) -> tuple[dict, dict]
         started = time.perf_counter()
         vector = unit_vector(encode(query.text, True))
         query_times.append(time.perf_counter() - started)
-        rankings[query.id] = top_candidates(vector, corpus)
-    return rankings, {
-        "evidence_encode": latency(evidence_times),
-        "query_encode": latency(query_times),
-    }
+        ranked, similarities = score_candidates(vector, corpus)
+        rankings[query.id] = ranked
+        diagnostics[query.id] = {
+            "top1_evidence_id": ranked[0] if ranked else None,
+            "top1_cosine": similarities[ranked[0]] if ranked else None,
+        }
+    return (
+        rankings,
+        {
+            "evidence_encode": latency(evidence_times),
+            "query_encode": latency(query_times),
+        },
+        diagnostics,
+    )
 
 
-def reranker_stage(
+def reranker_stage_with_scores(
     dataset: LoadedDataset, candidates: dict[str, list[str]], rerank: Rerank
-) -> tuple[dict, dict]:
+) -> tuple[dict, dict, dict]:
     quotes = {item.id: item.quote for item in dataset.data.evidence}
-    rankings, timings = {}, []
+    rankings, timings, diagnostics = {}, [], {}
     for query in dataset.data.queries:
         ids = candidates[query.id]
         started = time.perf_counter()
         logits = rerank(query.text, [quotes[key] for key in ids])
         timings.append(time.perf_counter() - started)
         rankings[query.id] = reorder_candidates(ids, logits)
-    return rankings, latency(timings)
+        ordered_logits = sorted(logits, reverse=True)
+        best_id = rankings[query.id][0] if rankings[query.id] else None
+        diagnostics[query.id] = {
+            "top1_evidence_id": best_id,
+            "top1_raw_logit": ordered_logits[0] if ordered_logits else None,
+            "top1_top2_logit_gap": (
+                ordered_logits[0] - ordered_logits[1] if len(ordered_logits) > 1 else None
+            ),
+        }
+    return rankings, latency(timings), diagnostics
+
+
+def reranker_stage(
+    dataset: LoadedDataset, candidates: dict[str, list[str]], rerank: Rerank
+) -> tuple[dict, dict]:
+    rankings, timings, _ = reranker_stage_with_scores(dataset, candidates, rerank)
+    return rankings, timings
+
+
+def score_range(values: list[float]) -> dict:
+    return {
+        "count": len(values),
+        "min": min(values) if values else None,
+        "max": max(values) if values else None,
+    }
+
+
+def signal_summary(rows: list[dict], key: str) -> dict:
+    grouped = {
+        "answerable": [row[key] for row in rows if row["answerable"] and row[key] is not None],
+        "unanswerable": [
+            row[key] for row in rows if not row["answerable"] and row[key] is not None
+        ],
+    }
+    answerable, unanswerable = grouped["answerable"], grouped["unanswerable"]
+    disjoint = bool(answerable and unanswerable) and (
+        max(answerable) < min(unanswerable) or max(unanswerable) < min(answerable)
+    )
+    return {
+        "answerable": score_range(answerable),
+        "unanswerable": score_range(unanswerable),
+        "observed_ranges_strictly_separated": disjoint,
+        "interpretation": "exploratory_on_this_frozen_dataset_only",
+    }
+
+
+def answerability_diagnostic(
+    dataset: LoadedDataset,
+    candidate_diagnostics: dict[str, dict],
+    reranker_diagnostics: dict[str, dict],
+    reranked: dict[str, list[str]],
+    *,
+    mock: bool,
+) -> dict:
+    query_by_id = {query.id: query for query in dataset.data.queries}
+    evidence_by_id = {item.id for item in dataset.data.evidence}
+    rows = []
+    for query in dataset.data.queries:
+        coarse = candidate_diagnostics[query.id]
+        fine = reranker_diagnostics[query.id]
+        fine_id = fine["top1_evidence_id"]
+        rows.append(
+            {
+                "query_id": query.id,
+                "answerable": bool(query.relevant_ids),
+                "small_top1_evidence_id": coarse["top1_evidence_id"],
+                "small_top1_cosine": coarse["top1_cosine"],
+                "reranker_top1_evidence_id": fine_id,
+                "reranker_top1_is_gold": bool(fine_id and fine_id in query.relevant_ids),
+                "reranker_top1_raw_logit": fine["top1_raw_logit"],
+                "reranker_top1_top2_logit_gap": fine["top1_top2_logit_gap"],
+                "reranked_count": len(reranked[query.id]),
+            }
+        )
+    # Ensure diagnostics are bound to the exact loaded dataset and do not leak text.
+    if len(rows) != len(query_by_id) or any(
+        row["small_top1_evidence_id"] not in evidence_by_id
+        or row["reranker_top1_evidence_id"] not in evidence_by_id
+        for row in rows
+    ):
+        raise ValueError("answerability diagnostics do not match the loaded dataset")
+    return {
+        "status": "mock_not_a_quality_measurement" if mock else "exploratory_only",
+        "calibrated_probability": False,
+        "production_threshold": None,
+        "rows": rows,
+        "signals": {
+            "small_top1_cosine": signal_summary(rows, "small_top1_cosine"),
+            "reranker_top1_raw_logit": signal_summary(rows, "reranker_top1_raw_logit"),
+            "reranker_top1_top2_logit_gap": signal_summary(
+                rows, "reranker_top1_top2_logit_gap"
+            ),
+        },
+    }
 
 
 def offline_snapshot(repo: str, revision: str, cache_dir: Path | None) -> Path:
@@ -311,14 +426,16 @@ def evaluate(dataset: LoadedDataset, args: argparse.Namespace) -> dict:
         encode = load_small(small)
         assets["small"]["load_seconds"] = time.perf_counter() - started
 
-    candidates, encode_times = candidate_stage(dataset, encode)
+    candidates, encode_times, candidate_diagnostics = candidate_stage(dataset, encode)
     del encode
 
     if not args.mock:
         started = time.perf_counter()
         rerank = load_reranker(reranker)
         assets["reranker"]["load_seconds"] = time.perf_counter() - started
-    ranked, rerank_times = reranker_stage(dataset, candidates, rerank)
+    ranked, rerank_times, reranker_diagnostics = reranker_stage_with_scores(
+        dataset, candidates, rerank
+    )
     del rerank
 
     if not args.mock:
@@ -334,6 +451,13 @@ def evaluate(dataset: LoadedDataset, args: argparse.Namespace) -> dict:
         "model_approval": False,
         "answerability_threshold": None,
         "rerank_scope": "permutation_of_candidates_only",
+        "answerability_diagnostic": answerability_diagnostic(
+            dataset,
+            candidate_diagnostics,
+            reranker_diagnostics,
+            ranked,
+            mock=args.mock,
+        ),
         "candidate": stage_report(dataset, candidates, "candidate", mock=args.mock),
         "reranked": stage_report(dataset, ranked, "reranked", mock=args.mock),
         "assets": assets,
@@ -376,6 +500,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mock", action="store_true", help="exercise logic without model weights")
     parser.add_argument("--cache-dir", type=Path, help="existing local Hugging Face Hub cache")
     parser.add_argument(
+        "--dataset",
+        choices=tuple(FROZEN_DATASETS),
+        default="v3",
+        help="frozen evaluation dataset (default: v3)",
+    )
+    parser.add_argument(
         "--wall-limit-seconds", type=positive_int, default=600, help="external watchdog only"
     )
     parser.add_argument(
@@ -385,8 +515,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.output.exists() or args.output.is_symlink():
         parser.error("--output must name a new file")
     try:
-        dataset = load_dataset(DATASET)
-        if dataset.sha256 != DATASET_SHA256:
+        dataset_path, expected_digest = FROZEN_DATASETS[args.dataset]
+        dataset = load_dataset(dataset_path)
+        if dataset.sha256 != expected_digest:
             raise ValueError("frozen dataset digest mismatch")
         report = (
             json.dumps(evaluate(dataset, args), indent=2, ensure_ascii=False, allow_nan=False)

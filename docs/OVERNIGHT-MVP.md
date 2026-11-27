@@ -1,11 +1,13 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v5.54.0）
+## 当前交付状态（v5.57.0）
 DEV-076的v4题集盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案空结果0/8、model_approval=false，质量筛选失败。未运行BGE-small/reranker v4；生产dense FP32默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff/diff通过。仅关闭评测工程切片，T-031仍红、整体MVP未验收。详见[DEV-076](tasks/DEV-076.md)。
 
 DEV-077已让正式渐进式主题在首采索引完成后准备可编辑的主题概览问题；跨主题恢复后选中会话，概览已进入可编辑输入框，2项定向UI回归和TypeScript通过，Ramanujan最终独立复核P0–P3=0。该动作不自动请求模型；仅关闭正式工作区入口切片，R-008/M3/T-031及MVP整体验收仍开放。详见[DEV-077](tasks/DEV-077.md)。
 
 DEV-078在聊天引用卡片增加按回答快照显式重新核验原文分块，并隔离引用/快照/topic变化、拒绝小数坐标、验证分块边界和阻止旧取消请求改变新忙碌态。前两轮复核共6项问题已返修，12项定向UI回归、TypeScript、Vite生产构建和diff检查通过；Laplace最终独立复核P0–P3=0，工程切片完成。此功能不代表答案充分性、T-031、R-008/M3或整体MVP验收通过。提交[16b2559](https://github.com/RicheTB/voice-knowledge-assistant/commit/16b255932bf2f6e2a6518a91af2a505fd59f330d)已推送并核验为open/Draft PR #42 head。详见[DEV-078](tasks/DEV-078.md)。
+
+DEV-079已在冻结v4上完成BGE-small与reranker的本机离线诊断：Recall@5/10、MRR@5均为1.0，但无答案题空结果0/8，cosine/raw logit/margin范围均重叠。43项定向回归、Ruff及diff检查通过；缓存卷监控与已校验HF符号链接复用已修，McClintock终审P0–P3=0。T-031仍红，`model_approval=false`，生产默认不变；仅关闭诊断工程切片。详见[DEV-079](tasks/DEV-079.md)和[v4报告](../evals/chinese-smoke-v4/README.md)。
 
 DEV-075完成SearchPanel三类POST只读查询与EntityRelations实体关系查询的后台暂停：隐藏时取消/隔离迟到回执，清空候选、已核验原文和关系结果，保留输入；前台不自动重读。最终8 passed/34 skipped，Client TypeScript/diff通过；Fermat终审P0–P3=0。仅关闭该工程切片。R-077/T-077与T-031仍开放；本票不代表M8或最小MVP用户验收通过。
 
@@ -32,6 +34,7 @@ DEV-074完成聊天页父级会话目录/config GET后台暂停、迟到结果�
 |DEV-074 聊天页父级目录/config GET后台暂停|隐藏时取消/隔离迟到结果；前台显式刷新；旧目录失败锁定；已选会话在配置未核验时保持禁发；创建POST/未知ID保持|5 passed/21 skipped，TypeScript/diff通过；Godel最终只读复核P0–P3=0；仅关闭本工程切片，R-077/T-077与MVP验收仍开放|
 |DEV-075 检索证据与实体关系POST只读查询后台暂停|SearchPanel三类与EntityRelations一类只读查询隐藏取消并拒绝迟到回执，清除已有结果、保留输入；回到前台不自动请求，显式新检索不恢复旧关系|8 passed/34 skipped，Client TypeScript/diff通过；Fermat最终独立只读复核P0–P3=0；仅关闭本工程切片，R-077/T-077与MVP验收仍开放|
 |DEV-076 检索拒答独立合成留出集|双向空结果指标、盲审通过的20题合成留出集、v3排名回放及v4字符bigram/BGE-M3 INT8候选|评测器33项、3项既有watchdog回归+2项新增CLI回归及Ruff/diff通过；盲审20/20；INT8 Recall@5/10=1.0、MRR@5=1.0，但无答案空结果0/8且model_approval=false；T-031保持红色|
+|DEV-079 v4拒答信号候选诊断|在冻结v4运行固定revision BGE-small粗排与reranker精排；比较可答/无答案分数范围并保留watchdog回执|43项定向回归、Ruff、diff通过；Recall@5/10和MRR@5均1.0，但无答案空结果0/8、三种raw信号区间重叠；缓存卷监控和合法HF符号链接复用已修；T-031仍红、生产模型未批准|
 |DEV-077 正式首采概览交接|正式渐进主题的首采索引完成后可显式准备概览问题；选择会话后填入可编辑聊天草稿；复用现有授权/预算门禁|正式路径跨主题恢复回归断言输入框可编辑，另有SourcePanel入口回归；2 passed/93 skipped、TypeScript通过，未发响应POST或运行模型推理；首轮3项P3及测试标题P3均修复，Ramanujan终审P0–P3=0|
 |DEV-071 初次采集恢复by-key GET后台取消|初始隐藏不读；隐藏/卸载/主题切换取消专用GET、拒绝迟到回执；前台由用户显式按原key核对，保护pending key/task ID和POST边界|16 passed/59 skipped，TypeScript/diff通过；五轮复核返修后Beauvoir终审P0–P3=0；代码019bfe8、交付文档c65b2ed、任务票收口0ff833d已推送PR #42；T-077/R-077仍部分覆盖|
 |DEV-070 来源溯源详情GET后台恢复|隐藏时取消详情读取并清除旧元数据/错误；丢弃迟到成功/失败；恢复前台不自动GET，订阅前恢复可见也提示手动重读|返修后7 passed/62 deselected，TypeScript/diff通过；Carver两轮独立终审P0–P3=0；DEV-071随后补齐初次by-key GET；只关闭本票切片，T-077/R-077及整体MVP仍开放|
@@ -293,6 +296,9 @@ flowchart LR
 |v5.52.0|2026-11-27|Codex · gpt-6-luna；Laplace · gpt-6.1-sol（最终独立复核）|DEV-078最终P0–P3=0；12项定向回归、TypeScript和diff检查通过；工程切片关闭，T-031/R-008/M3和整体MVP仍开放。|
 |v5.53.0|2026-11-27|Codex · gpt-6-luna|DEV-078补记Vite生产构建通过；12项回归、TypeScript与diff检查结果不变，整体MVP仍开放。|
 |v5.54.0|2026-11-27|Codex · gpt-6-luna|DEV-078交付提交16b2559已推送并核验于open/Draft PR #42；仅文档状态同步，未重跑代码测试；T-031与整体MVP仍开放。|
+|v5.55.0|2026-11-27|Codex · gpt-6-luna；Copernicus · gpt-6-luna；Mendel · gpt-6-luna；Harvey · gpt-6-luna；Bohr · gpt-6-luna|DEV-079固定权重BGE-small/reranker在v4完成本机离线诊断；拒答信号重叠、无答案空结果0/8，T-031仍红。|
+|v5.56.0|2026-11-28|Codex · gpt-6-luna；McClintock · gpt-6-luna（最终复核前返修）|补缓存挂载卷空间监控与经完整校验后复用HF权重符号链接；43项回归、Ruff和diff通过；T-031与MVP仍开放。|
+|v5.57.0|2026-11-28|Codex · gpt-6-luna；McClintock · gpt-6-luna（最终独立复核）|DEV-079终审P0–P3=0，修复闭环并完成工程切片；T-031、R-008/M3和整体MVP验收仍开放。|
 |v5.33.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol；Copernicus · gpt-6.2-astra（独立终审）|DEV-069授权GET后台取消/显式恢复、POST隔离及隐藏期间本地文件准备取消；首轮P2/P3返修后最终6项定向回归、TypeScript/diff通过，终审P0–P3=0；T-077/R-077与MVP仍开放|
 |v5.32.0|2026-11-27|Codex · gpt-6-luna；Hooke · gpt-6.2-sol（独立终审）|DEV-068来源GET取消/恢复及并发跟进读取；6项定向回归、TypeScript/diff通过，终审P0–P3=0；代码提交274caf1与交付文档已推送PR #42并同步描述，Basic Memory测试/需求/参与记录v1.49.0/v1.41.0/v1.198.0；T-077/R-077/MVP仍开放|
 

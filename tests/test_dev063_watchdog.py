@@ -40,6 +40,58 @@ def test_int8_watchdog_uses_explicit_dataset_without_changing_asset_binding(tmp_
     )
 
 
+def test_small_reranker_watchdog_forwards_frozen_dataset_and_offline_mode(
+    monkeypatch, tmp_path
+):
+    import scripts.watch_dev063_candidate as watchdog
+
+    output = tmp_path / "result.json"
+    watch_output = tmp_path / "watch.json"
+    captured = {}
+
+    class CompletedChild:
+        returncode = 0
+
+        def poll(self):
+            return self.returncode
+
+        def __init__(self, command, **kwargs):
+            captured["command"] = command
+            captured["env"] = kwargs["env"]
+            Path(command[command.index("--output") + 1]).write_text(
+                json.dumps({"measurement": {"peak_rss_bytes": 1024}}),
+                encoding="utf-8",
+            )
+
+    monkeypatch.setattr(watchdog.subprocess, "Popen", CompletedChild)
+    monkeypatch.setattr(
+        watchdog.shutil,
+        "disk_usage",
+        lambda _path: SimpleNamespace(free=20 * 1024**3),
+    )
+    assert main(
+        [
+            "--candidate-dataset",
+            "v4",
+            "--output",
+            str(output),
+            "--watch-output",
+            str(watch_output),
+        ]
+    ) == 0
+
+    command = captured["command"]
+    assert command[command.index("--dataset") + 1] == "v4"
+    assert captured["env"]["HF_HUB_OFFLINE"] == "1"
+    assert captured["env"]["TRANSFORMERS_OFFLINE"] == "1"
+    import_path = captured["env"]["PYTHONPATH"].split(watchdog.os.pathsep)
+    assert str(watchdog.ROOT) in import_path
+    assert str(watchdog.ROOT / "packages/core") in import_path
+    receipt = json.loads(watch_output.read_text(encoding="utf-8"))
+    assert receipt["candidate_dataset"] == "v4"
+    assert receipt["output_complete"] is True
+
+
 @pytest.mark.parametrize("explicit_dataset", [False, True])
 def test_int8_watchdog_cli_forwards_explicit_or_default_dataset(
     monkeypatch, tmp_path, explicit_dataset
