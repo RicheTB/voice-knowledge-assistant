@@ -29,6 +29,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
   const policyReads = useSourceRequests(api);
   const policyWrites = useSourceRequests(api);
   const actions = useSourceRequests(api);
+  const manualRecoveryReads = useSourceRequests(api);
   const initialRestoration = useSourceRequests(api);
   const polls = useSourceRequests(api);
   const path = topicPath(topicId);
@@ -67,6 +68,10 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
   const pendingRef = useRef(pendingKey);
   const [lastKey, setLastKey] = useState(pendingKey);
   const [manualKey, setManualKey] = useState('');
+  const [manualRecoveryPageHidden, setManualRecoveryPageHidden] = useState(document.hidden);
+  const [manualRecoveryNeedsManual, setManualRecoveryNeedsManual] = useState(false);
+  const manualRecoveryGeneration = useRef(0);
+  const manualRecoveryInFlight = useRef(false);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const uploadRead = useRef<AbortController | null>(null);
@@ -93,6 +98,14 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     setPendingKey(key);
     if (key) { api.collectionKeys.set(topicId, key); setLastKey(key); }
     else api.collectionKeys.delete(topicId);
+  }
+  function suspendManualRecovery() {
+    if (!manualRecoveryInFlight.current) return;
+    manualRecoveryGeneration.current++;
+    manualRecoveryInFlight.current = false;
+    manualRecoveryReads.cancel();
+    setJob(null); setError(''); setMessage(''); setManualRecoveryNeedsManual(true);
+    inFlight.current = false; setBusy(false);
   }
   function requireManualInitialRead(key: string) {
     initialRestoreAttempted.current = true;
@@ -351,25 +364,37 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
   async function recover(event: FormEvent) {
     event.preventDefault();
     const key = pendingRef.current || manualKey.trim();
-    if (inFlight.current || !identifier.test(key)) return;
+    if (document.hidden || manualRecoveryPageHidden || inFlight.current || !identifier.test(key)) return;
     const initialKeyLookup = key === initialKey;
     const initialFallback = initialKeyLookup && initialRestoreNeedsManual;
     const expectedId = key === initialKey ? api.collectionTask(topicId, key)?.id : undefined;
     if (!pendingRef.current && (!initialFallback || !expectedId)) remember(key);
     pausePolling(); inFlight.current = true; setBusy(true); setJob(null); setError(''); setMessage('');
+    const current = ++manualRecoveryGeneration.current;
+    manualRecoveryInFlight.current = true;
     try {
-      const value = envelope(await actions.get<unknown>(`${path}/collections/by-key/${encodeURIComponent(key)}`), 'job', isCollectionJob);
+      const raw = await manualRecoveryReads.get<unknown>(`${path}/collections/by-key/${encodeURIComponent(key)}`);
+      if (current !== manualRecoveryGeneration.current) return;
+      if (document.hidden) { suspendManualRecovery(); return; }
+      const value = envelope(raw, 'job', isCollectionJob);
       if (accept(value, key, expectedId)) {
         setMessage('已按原 key 找回采集任务。');
+        setManualRecoveryNeedsManual(false);
         if (initialKeyLookup) { setManualKey(''); setInitialRestoreNeedsManual(false); }
         else if (manualKey.trim() === key) setManualKey('');
       }
     } catch (cause) {
+      if (current !== manualRecoveryGeneration.current) return;
+      if (document.hidden) { suspendManualRecovery(); return; }
       if (aborted(cause)) return;
       const lockRetained = pendingRef.current === key || api.collectionKeys.get(topicId) === key;
       setError(`${sourceError(cause)} ${lockRetained ? '恢复键已保留，404 也不能证明原提交未发生；新提交仍已停用。' : '当前没有该 key 的待确认锁，响应身份未能核验；请确认 key 后重试。'}`);
+    } finally {
+      if (current === manualRecoveryGeneration.current) {
+        manualRecoveryInFlight.current = false;
+        inFlight.current = false; setBusy(false);
+      }
     }
-    inFlight.current = false; setBusy(false);
   }
   useEffect(() => {
     if (!initialKey) return;
@@ -423,6 +448,20 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
       }
     };
   }, [api, busy, initialKey, initialRestoration, job?.task_id, path, pendingKey, topicId]);
+  useEffect(() => {
+    function visibility() {
+      setManualRecoveryPageHidden(document.hidden);
+      if (document.hidden) suspendManualRecovery();
+    }
+    document.addEventListener('visibilitychange', visibility);
+    visibility();
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      manualRecoveryGeneration.current++;
+      manualRecoveryInFlight.current = false;
+      manualRecoveryReads.cancel();
+    };
+  }, [manualRecoveryReads]);
   async function cancel() {
     if (!job || collectionTerminal(job) || inFlight.current) return;
     const key = pendingRef.current || lastKey;
@@ -484,6 +523,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     {preparing && <Notice>正在读取本机文件，尚未发送。超过 15 秒将放弃读取；页面暂停时提示会延后。</Notice>}
     {pendingKey && <Notice>此主题有待确认任务，确认终态前已停用新提交。请记下恢复 key（仅在本次登录内存保留）：<code className="recovery-key">{pendingKey}</code>切换主题或关闭面板会停止查询，不会取消服务端任务。</Notice>}
     {initialRestoreNeedsManual && !initialRestorePageHidden && <Notice>{pendingKey && pendingKey !== manualKey ? '当前主题另有待确认任务。请先用当前 key 查询到终态，再按预填 key 查询首次采集；不会重新提交采集。' : '首次采集状态尚未确认。请用原 key 点击“仅查询原采集任务”确认状态；不会重新提交采集。'}</Notice>}
+    {manualRecoveryNeedsManual && !manualRecoveryPageHidden && !initialRestoreNeedsManual && <Notice>页面切到后台时已暂停本次恢复查询；原 key 已保留。请点击“仅查询原采集任务”显式核对，不会自动重查或重新提交。</Notice>}
     {error && <Notice error>{error}</Notice>}{message && <Notice>{message}</Notice>}
     {job && <div className="source-result"><h3>{phases[job.phase]}</h3><p className="field-help mono">任务 {job.task_id} · 已发出 {job.request_count} / {job.supplement?.request_limit ?? 20} 次网页请求</p><p className="field-help">来源：{job.source_ids.join(' / ')}</p>
       {job.supplement && <><p className="evidence-text">补采问题：{job.supplement.question}</p><p className="field-help">用户说明：{gapKinds[job.supplement.gap_kind]} · 本轮总耗时上限 {job.supplement.run_seconds} 秒。</p>
@@ -498,8 +538,8 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
       {job.index && <SourceProvenance key={job.task_id} api={api} topicId={topicId} inputs={job.index.inputs} />}
     </div>}
     <details className="recovery-details" open={!!pendingKey}><summary>按恢复 key 查询采集</summary><p className="field-help">只查询原任务，不会重复提交。刷新或重新登录后可粘贴此前记下的 key；404 不会解除未知提交锁。</p><form onSubmit={recover}>
-      <label htmlFor="collection-key">采集恢复 key</label><input id="collection-key" value={pendingKey || manualKey} onChange={event => setManualKey(event.target.value)} disabled={busy || !!pendingKey} maxLength={128} autoCapitalize="off" spellCheck={false} placeholder="source-…" />
-      <button className="button-outline" disabled={busy || !identifier.test(pendingKey || manualKey.trim())}>仅查询原采集任务</button></form>{lastKey && !pendingKey && <p className="field-help">最近采集恢复 key：<code>{lastKey}</code></p>}
+      <label htmlFor="collection-key">采集恢复 key</label><input id="collection-key" value={pendingKey || manualKey} onChange={event => setManualKey(event.target.value)} disabled={busy || manualRecoveryPageHidden || !!pendingKey} maxLength={128} autoCapitalize="off" spellCheck={false} placeholder="source-…" />
+      <button className="button-outline" disabled={busy || manualRecoveryPageHidden || !identifier.test(pendingKey || manualKey.trim())}>仅查询原采集任务</button></form>{lastKey && !pendingKey && <p className="field-help">最近采集恢复 key：<code>{lastKey}</code></p>}
     </details>
   </section>;
 }

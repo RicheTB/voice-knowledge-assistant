@@ -1,5 +1,11 @@
 # 版本记录
 
+## DEV-072 — 手动恢复 key 查询的后台取消
+
+- 手动按 key 查询使用独立 GET 通道；隐藏时取消读取、丢弃迟到回执并保留 key，前台需显式重查。
+- 两条合成回归覆盖旧请求迟到与新查询仍 pending（2 passed/75 skipped）；客户端 TypeScript 与 `git diff --check` 通过。Godel最终只读复核确认首轮P2与文档P3关闭，P0–P3=0；本工程切片关闭，T-077/R-077和整体MVP仍开放。
+
+
 ## DEV-063 — BGE-M3 INT8候选评测完成
 
 - 在固定chinese-smoke-v3合成集上完成本机离线ONNX INT8推理；Recall@5/10=1.0、MRR@5=0.8889，无答案空结果0/2。质量筛选未通过，model_approval=false，生产FP32不变。

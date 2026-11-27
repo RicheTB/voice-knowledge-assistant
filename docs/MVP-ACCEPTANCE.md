@@ -1,6 +1,8 @@
 # MVP验收入口
 
-版本v2.48.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.50.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+
+DEV-072修复SourcePanel手动恢复key查询的后台生命周期：独立by-key GET在页面隐藏时取消并拒绝迟到成功/失败；返回前台不自动重查，显式点击才按原key重试。新增两条定向回归（2 passed/75 skipped），客户端TypeScript与diff检查通过；Godel最终只读复核P0–P3=0，首轮P2并发缺口与文档P3均关闭。本票仅关闭该工程切片；仅合成UI/API，T-077/R-077与MVP整体仍开放。详见[DEV-072](tasks/DEV-072.md)。
 
 DEV-071修复首次采集初次恢复by-key GET的后台生命周期：初始隐藏不读，读取中隐藏取消专用GET并拒绝迟到回执，前台恢复需显式查询。不同待确认key和已知task ID保持归属；待确认key B结束后仍可查询初次key A；普通重查锁语义不变，GET取消不影响在途POST。16 passed/59 deselected，TypeScript/diff通过；Beauvoir最终独立复核P0–P3=0。代码[019bfe8](https://github.com/RicheTB/voice-knowledge-assistant/commit/019bfe89db9ea0f8218d53060d3911582be431a7)已推送Draft PR #42。仅合成UI/API；未跑完整套件、生产构建或真实浏览器。R-077/T-077及整体MVP仍开放。详见[DEV-071](tasks/DEV-071.md)。
 
@@ -123,4 +125,7 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |v2.45.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol（实现）；Carver · gpt-6.2-astra（两轮独立终审）|DEV-070来源溯源详情GET后台取消/显式恢复、旧元数据清除和订阅前可见性同步；返修后7项定向回归、TypeScript/diff通过；终审P0–P3=0；by-key/T-077与整体MVP仍开放|
 |v2.46.0|2026-11-27|Codex · gpt-6-luna；James/Faraday/Dewey/Locke（多轮只读复核）；Beauvoir · gpt-6-astra（终审）|DEV-071初次恢复GET后台取消/显式核对、pending key与task ID归属保护；16项定向回归、TypeScript/diff通过；五轮返修后终审P0–P3=0；代码提交019bfe8已推送PR #42；T-077/R-077及整体MVP仍开放|
 |v2.47.0|2026-11-27|Codex · gpt-6-luna|校正DEV-070历史状态：DEV-071已完成初次by-key恢复GET工程切片；其他R-077/T-077路径和MVP整体仍开放|
+|v2.48.0|2026-11-27|Codex · gpt-6-luna；Carson · gpt-6-luna（独立只读复核）|DEV-063 BGE-M3 INT8离线候选评测完成；no-answer门槛0/2失败、model_approval=false，FP32生产基线不变；指标及网络审计边界经复核修订并推送commit 98659ff至Draft PR #42|
+|v2.49.0|2026-11-27|Codex · gpt-6-luna；Godel · gpt-6.2-astra（首轮独立复核）|DEV-072手动恢复by-key GET后台取消与显式重试实现；2项定向回归、TypeScript/diff通过；首轮P2并发覆盖及任务记录状态待返修确认|
+|v2.50.0|2026-11-27|Codex · gpt-6-luna；Godel · gpt-6.2-astra（最终独立复核）|DEV-072 P2并发覆盖与文档P3均关闭、最终P0–P3=0；本工程切片关闭，T-077/R-077及整体MVP仍开放|
 |v2.44.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol（实现）；Copernicus · gpt-6.2-astra（独立终审）|DEV-069分离授权GET与POST、后台清除授权门禁并阻止跨后台的旧文件提交上传；首轮P2/P3已修复，最终6项定向回归通过、TypeScript/diff通过，终审P0–P3=0；T-077/R-077及整体MVP仍开放|

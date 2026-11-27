@@ -764,6 +764,63 @@ test('switching topics aborts a pending upload, retains its original key, ignore
   expect(fetcher.mock.calls.some(([path, init]) => path === `/v1/topics/topic-a/collections/by-key/${original}` && init.method === 'GET' && init.body === undefined)).toBe(true);
 });
 
+test.each(['late success', 'late failure'] as const)('hiding manual by-key recovery cancels and ignores %s until explicit retry', async outcome => {
+  const key = 'manual-recovery-key';
+  let resolveLate!: (value: Response) => void; let rejectLate!: (reason: unknown) => void;
+  const late = new Promise<Response>((resolve, reject) => { resolveLate = resolve; rejectLate = reject; });
+  const retry = deferred<Response>();
+  let signal!: AbortSignal; let retrySignal!: AbortSignal; let reads = 0;
+  const changed = vi.fn();
+  const fetcher = installFetch((path, init) => {
+    if (path.endsWith('/collection-policy')) return response({ policy: local });
+    if (path.endsWith(`/collections/by-key/${key}`)) {
+      reads++;
+      if (reads === 1) { signal = init.signal!; return late; }
+      retrySignal = init.signal!; return retry.promise;
+    }
+  });
+  const api = new Api('synthetic-source-token', vi.fn());
+  render(<SourcePanel api={api} topicId="topic-a" onFactsChanged={changed} />);
+  await screen.findByText('精确主机：无');
+  recover(key);
+  await waitFor(() => expect(reads).toBe(1));
+  expect(api.collectionKeys.get('topic-a')).toBe(key);
+  expect(signal.aborted).toBe(false);
+
+  policyPageVisibility(true);
+  expect(signal.aborted).toBe(true);
+  expect(api.collectionKeys.get('topic-a')).toBe(key);
+  expect(button('仅查询原采集任务').disabled).toBe(true);
+  policyPageVisibility(false);
+  await screen.findByText(/页面切到后台时已暂停本次恢复查询/);
+  expect((screen.getByLabelText('采集恢复 key') as HTMLInputElement).value).toBe(key);
+  expect(button('仅查询原采集任务').disabled).toBe(false);
+  expect(reads).toBe(1);
+
+  fireEvent.click(button('仅查询原采集任务'));
+  await waitFor(() => expect(reads).toBe(2));
+  expect(retrySignal.aborted).toBe(false);
+  expect(button('仅查询原采集任务').disabled).toBe(true);
+  await act(async () => {
+    if (outcome === 'late success') resolveLate(response({ job: complete }));
+    else rejectLate(new TypeError('synthetic late failure'));
+  });
+  expect(screen.queryByRole('heading', { name: '索引已完成，可检索本次资料' })).toBeNull();
+  expect(screen.getByText(/页面切到后台时已暂停本次恢复查询/)).toBeTruthy();
+  expect(api.collectionKeys.get('topic-a')).toBe(key);
+  expect(button('仅查询原采集任务').disabled).toBe(true);
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(changed).not.toHaveBeenCalled();
+  expect(reads).toBe(2);
+
+  await act(async () => retry.resolve(response({ job: complete })));
+  await screen.findByRole('heading', { name: '索引已完成，可检索本次资料' });
+  expect(reads).toBe(2);
+  expect(api.collectionKeys.has('topic-a')).toBe(false);
+  expect(changed).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
 test('a historical successful task cannot unlock a newer unknown key or change its GET target', async () => {
   let posts = 0; let newer = '';
   const { fetcher, api, changed } = await mount(path => {
