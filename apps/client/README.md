@@ -12,6 +12,7 @@ React + TypeScript + Vite 的中文优先页面，完成主题目录、TXT / Mar
 |v0.23.0|2026-11-28|Codex · gpt-6-luna|vault ID改为SHA-256不透明标识，修正超限提示并拒绝文件名控制字符；定向API/UI、TypeScript、Ruff与diff验证记录见DEV-080。|
 |v0.24.0|2026-11-28|Codex · gpt-6-luna；Kierkegaard · gpt-6.2-astra（二轮只读复核）|直接选中 `.trash/.obsidian` 时同样过滤；拒绝C1控制字符；成功提交/恢复清空忽略数，并补充身份/恢复回归。DEV-080最终独立复核待回。|
 |v0.25.0|2026-11-28|Codex · gpt-6-luna；Halley · gpt-6.2-astra（最终只读复核）|修复恢复GET与迟到文件读取竞态；文件读取与SHA-256 digest受控的最终9项回归、TypeScript/diff通过；DEV-080终审P0–P3=0。真实浏览器选择器仍待用户验收。|
+|v0.26.0|2026-11-28|Codex · gpt-6-luna|DEV-080实现提交e753880已推送Draft PR #42并确认远端head一致；仅交付记录更新，不重跑测试。|
 
 ## 安装与构建
 

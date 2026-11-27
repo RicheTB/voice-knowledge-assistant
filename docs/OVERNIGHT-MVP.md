@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v5.61.0）
+## 当前交付状态（v5.62.0）
 DEV-076的v4题集盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案空结果0/8、model_approval=false，质量筛选失败。未运行BGE-small/reranker v4；生产dense FP32默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff/diff通过。仅关闭评测工程切片，T-031仍红、整体MVP未验收。详见[DEV-076](tasks/DEV-076.md)。
 
 DEV-077已让正式渐进式主题在首采索引完成后准备可编辑的主题概览问题；跨主题恢复后选中会话，概览已进入可编辑输入框，2项定向UI回归和TypeScript通过，Ramanujan最终独立复核P0–P3=0。该动作不自动请求模型；仅关闭正式工作区入口切片，R-008/M3/T-031及MVP整体验收仍开放。详见[DEV-077](tasks/DEV-077.md)。
@@ -305,6 +305,7 @@ flowchart LR
 |v5.59.0|2026-11-28|Codex · gpt-6-luna|根据独立复核改为不透明路径SHA-256 ID、修正完整快照超限提示并加入文件名控制字符校验；记录聚焦验证与验收限制。|
 |v5.60.0|2026-11-28|Codex · gpt-6-luna；Kierkegaard · gpt-6.2-astra（二轮只读复核）|排除根目录过滤、C1校验、忽略数成功后清理及稳定ID断言返修；API 228项、前端20项通过，最终独立复核待回。|
 |v5.61.0|2026-11-28|Codex · gpt-6-luna；Kierkegaard · gpt-6.2-astra；Halley · gpt-6.2-astra（最终只读复核）|修复恢复GET与迟到文件读取竞态并强化测试时序；API 228项、两文件20项/最终单文件9项、TypeScript/Ruff/diff通过，终审P0–P3=0；原生浏览器验收仍待用户。|
+|v5.62.0|2026-11-28|Codex · gpt-6-luna|DEV-080提交e753880已推送PR #42并确认远端head一致；维持open/Draft，不合并，不重跑测试。|
 |v5.33.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol；Copernicus · gpt-6.2-astra（独立终审）|DEV-069授权GET后台取消/显式恢复、POST隔离及隐藏期间本地文件准备取消；首轮P2/P3返修后最终6项定向回归、TypeScript/diff通过，终审P0–P3=0；T-077/R-077与MVP仍开放|
 |v5.32.0|2026-11-27|Codex · gpt-6-luna；Hooke · gpt-6.2-sol（独立终审）|DEV-068来源GET取消/恢复及并发跟进读取；6项定向回归、TypeScript/diff通过，终审P0–P3=0；代码提交274caf1与交付文档已推送PR #42并同步描述，Basic Memory测试/需求/参与记录v1.49.0/v1.41.0/v1.198.0；T-077/R-077/MVP仍开放|
 
