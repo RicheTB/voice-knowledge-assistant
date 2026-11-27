@@ -1,4 +1,9 @@
 # 版本记录
+## DEV-075 — 检索与实体关系只读查询后台暂停
+
+- SearchPanel 的候选搜索、原文核验、候选关系和 EntityRelations 实体查询均在页面隐藏时取消 POST 只读查询并隔离迟到回执；清空本轮结果、保留输入，返回前台不自动请求。
+- 新增在途与已显示结果场景回归，包含核验原文/候选关系清理、incoming方向及候选数量保留、前台无自动读取和显式新检索不恢复旧关系。8 passed/34 skipped，Client TypeScript 与 `git diff --check` 通过；Fermat最终独立只读复核 P0–P3=0。
+- 仅关闭该工程切片；R-077/T-077与整体MVP验收仍开放。任务票：[DEV-075](docs/tasks/DEV-075.md)。
 
 ## DEV-074 — 聊天页父级读取后台暂停
 

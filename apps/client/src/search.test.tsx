@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import { Api } from './api';
@@ -9,6 +9,12 @@ function mount() { render(<SearchPanel api={new Api('synthetic', () => {})} topi
 function search(text = '研究问题') {
   fireEvent.change(screen.getByLabelText('检索内容'), { target: { value: text } });
   fireEvent.click(screen.getByRole('button', { name: /检索候选/ }));
+}
+function pageVisibility(hidden: boolean) {
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
 }
 test('empty state describes all supported source paths and waits for indexing', () => {
   installFetch(); mount();
@@ -90,4 +96,123 @@ test('query change during slow resolve clears the selected excerpt and rejects l
   await act(async () => old.resolve(response({ schema_version: 1, snapshot: searchResult.snapshot, evidence: [evidence], missing_chunk_ids: [] })));
   expect(screen.queryByText('合成原文')).toBe(null);
   expect(screen.queryByRole('heading', { name: '本次核验通过的原文' })).toBe(null);
+});
+
+test('hiding during search clears candidates, ignores late success, and requires explicit search', async () => {
+  const pending = deferred<Response>(); let searches = 0;
+  const fetcher = installFetch(path => {
+    if (!path.endsWith('/search')) return;
+    searches++;
+    return searches === 1 ? pending.promise : response(searchResult);
+  });
+  mount(); search('后台搜索');
+  expect(fetcher.mock.calls).toHaveLength(1);
+  const signal = fetcher.mock.calls[0][1].signal!;
+  pageVisibility(true);
+  expect(signal.aborted).toBe(true);
+  expect((screen.getByLabelText('检索内容') as HTMLTextAreaElement).value).toBe('后台搜索');
+  expect(screen.queryByText('合成原文')).toBe(null);
+  expect(screen.getByText(/请返回前台后显式重新检索/)).toBeTruthy();
+  await act(async () => pending.resolve(response(searchResult)));
+  expect(screen.queryByText('合成原文')).toBe(null);
+  pageVisibility(false);
+  expect(searches).toBe(1);
+  fireEvent.click(screen.getByRole('button', { name: /检索候选/ }));
+  await screen.findByText('合成原文');
+  expect(searches).toBe(2);
+  pageVisibility(false);
+});
+
+test.each(['resolve', 'relations'] as const)('hiding during candidate %s clears the snapshot and ignores late replies', async operation => {
+  const pending = deferred<Response>();
+  const fetcher = installFetch(path => path.endsWith('/search') ? response(searchResult) : pending.promise);
+  mount(); search(); await screen.findByText('合成原文');
+  if (operation === 'resolve') fireEvent.click(screen.getByRole('button', { name: '核验并选用此证据' }));
+  else fireEvent.click(screen.getByRole('button', { name: '查看候选原文声明的关系' }));
+  await waitFor(() => expect(fetcher.mock.calls).toHaveLength(2));
+  const signal = fetcher.mock.calls[1][1].signal!;
+  pageVisibility(true);
+  expect(signal.aborted).toBe(true);
+  expect(screen.queryByText('合成原文')).toBe(null);
+  expect(screen.getByText(/请返回前台后显式重新检索/)).toBeTruthy();
+  if (operation === 'resolve') {
+    await act(async () => pending.resolve(response({ schema_version: 1, snapshot: searchResult.snapshot, evidence: [evidence], missing_chunk_ids: [] })));
+  } else {
+    await act(async () => pending.resolve(response({ error: { code: 'synthetic_late_failure' } }, 503)));
+  }
+  expect(screen.queryByText('合成原文')).toBe(null);
+  expect(screen.queryByRole('alert')).toBe(null);
+  pageVisibility(false);
+  expect(fetcher.mock.calls).toHaveLength(2);
+  pageVisibility(false);
+});
+
+test('hiding while verified excerpt is visible clears candidates and verified text while preserving inputs', async () => {
+  const quote = '【关系：甲｜连接｜乙】';
+  const candidate = { ...evidence, text: quote, end: quote.length, score: 0.8 };
+  const verified = { ...evidence, text: quote, end: quote.length };
+  const fetcher = installFetch(path => path.endsWith('/search') ? response({ ...searchResult, evidence: [candidate] })
+    : response({ schema_version: 1, snapshot: searchResult.snapshot, evidence: [verified], missing_chunk_ids: [] }));
+  mount();
+  fireEvent.change(screen.getByLabelText('候选数量'), { target: { value: '7' } });
+  search('后台前结果');
+  await screen.findByText(quote);
+  fireEvent.click(screen.getByRole('button', { name: '核验并选用此证据' }));
+  await screen.findByRole('heading', { name: '本次核验通过的原文' });
+  expect(fetcher).toHaveBeenCalledTimes(2);
+
+  pageVisibility(true);
+  expect(screen.queryByText(quote)).toBeNull();
+  expect(screen.queryByRole('heading', { name: '本次核验通过的原文' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: '1 条候选证据' })).toBeNull();
+  expect((screen.getByLabelText('检索内容') as HTMLTextAreaElement).value).toBe('后台前结果');
+  expect((screen.getByLabelText('候选数量') as HTMLInputElement).value).toBe('7');
+  pageVisibility(false);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(screen.getByText(/请返回前台后显式重新检索/)).toBeTruthy();
+  pageVisibility(false);
+});
+
+test('hiding visible candidate relations clears them and a fresh search cannot restore stale relations', async () => {
+  const quote = '【关系：甲｜连接｜乙】';
+  const candidate = { ...evidence, text: quote, end: quote.length, score: 0.8 };
+  const edge = { subject: '甲', predicate: '连接', object: '乙', quote, start: 0, end: quote.length, chunk_id: evidence.chunk_id, source_id: evidence.source_id, version_sha256: evidence.version_sha256 };
+  const relationReceipt = { schema_version: 1, topic_id: 'topic-a', snapshot: searchResult.snapshot, edges: [edge], paths: [], truncated: false };
+  let searches = 0;
+  const fetcher = installFetch(path => {
+    if (path.endsWith('/search')) return response({ ...searchResult, evidence: searches++ === 0 ? [candidate] : [{ ...evidence, text: '新的候选原文', end: '新的候选原文'.length, score: 0.6 }] });
+    return response(relationReceipt);
+  });
+  mount();
+  fireEvent.change(screen.getByLabelText('候选数量'), { target: { value: '7' } });
+  search('旧关系');
+  await screen.findByText(quote);
+  fireEvent.click(screen.getByRole('button', { name: '查看候选原文声明的关系' }));
+  const region = await screen.findByRole('region', { name: '候选原文声明的关系' });
+  expect(region.textContent).toContain(quote);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+
+  pageVisibility(true);
+  expect(screen.queryByRole('region', { name: '候选原文声明的关系' })).toBeNull();
+  expect(screen.queryByText(quote)).toBeNull();
+  expect((screen.getByLabelText('检索内容') as HTMLTextAreaElement).value).toBe('旧关系');
+  expect((screen.getByLabelText('候选数量') as HTMLInputElement).value).toBe('7');
+  pageVisibility(false);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+
+  search('更新后查询');
+  await screen.findByText('新的候选原文');
+  expect(screen.queryByText(quote)).toBeNull();
+  expect(screen.queryByRole('region', { name: '候选原文声明的关系' })).toBeNull();
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  pageVisibility(false);
+});
+
+test('initially hidden search starts no request and does not auto-search when visible', () => {
+  const fetcher = installFetch(); pageVisibility(true); mount();
+  expect(fetcher).not.toHaveBeenCalled();
+  expect((screen.getByRole('button', { name: /检索候选/ }) as HTMLButtonElement).disabled).toBe(true);
+  pageVisibility(false);
+  expect(fetcher).not.toHaveBeenCalled();
+  pageVisibility(false);
 });

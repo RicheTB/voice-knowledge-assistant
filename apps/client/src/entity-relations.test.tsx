@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { Api } from './api';
 import { SearchPanel } from './SearchPanel';
@@ -13,6 +13,12 @@ const edges = [edge('甲', '连接', '乙', q1, 11), edge('乙', '属于', '丙'
 const receipt = { schema_version: 1, topic_id: 'topic-a', entity: '甲', direction: 'outgoing', snapshot: searchResult.snapshot, edges, paths: [[0, 1]], truncated: false, evidence: [fragment] };
 const api = () => new Api('synthetic', () => {});
 function request(name = '甲') { fireEvent.change(screen.getByLabelText('实体名称'), { target: { value: name } }); fireEvent.click(screen.getByRole('button', { name: '查询实体关系' })); }
+function pageVisibility(hidden: boolean) {
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
 
 test('explicit independent query displays evidence and path, and supports incoming', async () => {
   const fetcher = installFetch(() => response(receipt)); render(<SearchPanel api={api()} topicId="topic-a" />); expect(fetcher).not.toHaveBeenCalled(); request(' 甲 ');
@@ -81,4 +87,57 @@ test('direction change clears displayed result and sends incoming query only on 
   expect(screen.queryByText(q1)).toBeNull(); expect(fetcher).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole('button', { name: '查询实体关系' })); await screen.findByText(q1);
   expect(JSON.parse(String(fetcher.mock.calls[1][1].body))).toEqual({ entity: '丙', direction: 'incoming' });
+});
+
+test('initially hidden entity query waits; hidden in-flight query clears and requires explicit retry', async () => {
+  const pending = deferred<Response>(); let calls = 0;
+  const fetcher = installFetch(() => { calls++; return calls === 1 ? pending.promise : response(receipt); });
+  pageVisibility(true); render(<SearchPanel api={api()} topicId="topic-a" />);
+  expect(fetcher).not.toHaveBeenCalled();
+  expect((screen.getByRole('button', { name: '查询实体关系' }) as HTMLButtonElement).disabled).toBe(true);
+  pageVisibility(false);
+  expect(fetcher).not.toHaveBeenCalled();
+
+  request('甲');
+  await waitFor(() => expect(calls).toBe(1));
+  const signal = fetcher.mock.calls[0][1].signal!;
+  pageVisibility(true);
+  expect(signal.aborted).toBe(true);
+  expect((screen.getByLabelText('实体名称') as HTMLInputElement).value).toBe('甲');
+  expect(screen.getByText(/请返回前台后显式重新查询/)).toBeTruthy();
+  await act(async () => pending.resolve(response(receipt)));
+  expect(screen.queryByText(q1)).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
+  pageVisibility(false);
+  expect(calls).toBe(1);
+
+  fireEvent.click(screen.getByRole('button', { name: '查询实体关系' }));
+  await screen.findByText(q1);
+  expect(calls).toBe(2);
+  pageVisibility(false);
+});
+
+test('hiding after entity results are visible clears the snapshot and preserves incoming query inputs', async () => {
+  const incoming = { ...receipt, entity: '丙', direction: 'incoming' };
+  const fetcher = installFetch(() => response(incoming));
+  render(<SearchPanel api={api()} topicId="topic-a" />);
+  fireEvent.change(screen.getByLabelText('实体名称'), { target: { value: '丙' } });
+  fireEvent.change(screen.getByLabelText('关系方向'), { target: { value: 'incoming' } });
+  fireEvent.click(screen.getByRole('button', { name: '查询实体关系' }));
+  await screen.findByText(q1);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+
+  pageVisibility(true);
+  expect(screen.queryByText(q1)).toBeNull();
+  expect(screen.queryByText(/查询快照/)).toBeNull();
+  expect((screen.getByLabelText('实体名称') as HTMLInputElement).value).toBe('丙');
+  expect((screen.getByLabelText('关系方向') as HTMLSelectElement).value).toBe('incoming');
+  pageVisibility(false);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(/请返回前台后显式重新查询/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '查询实体关系' }));
+  await screen.findByText(q1);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(String(fetcher.mock.calls[1][1].body))).toEqual({ entity: '丙', direction: 'incoming' });
+  pageVisibility(false);
 });
