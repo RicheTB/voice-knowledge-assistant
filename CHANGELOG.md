@@ -3,7 +3,7 @@
 
 - 回答引用卡片新增“重新核验原文”按钮；只在用户点击时按已保存回答快照调用现有resolve接口。
 - 校验快照、chunk、来源、版本、Unicode码点字符范围和引文精确匹配；不匹配或快照过期时不显示核验正文，页面后台时取消请求并清除正文。
-- 前两轮独立复核发现并返修1项P1、3项P2、6项P3；修复后12项定向UI回归通过（70项按名跳过），TypeScript、Vite生产构建和diff检查通过。Laplace最终独立复核P0–P3=0；工程切片完成，不证明答案正确性或可跳转原始网页/PDF位置。任务票：[DEV-078](docs/tasks/DEV-078.md)。
+- 前两轮独立复核发现并返修1项P1、3项P2、6项P3；修复后12项定向UI回归通过（70项按名跳过），TypeScript、Vite生产构建和diff检查通过。Laplace最终独立复核P0–P3=0；工程切片完成，不证明答案正确性或可跳转原始网页/PDF位置。提交[16b2559](https://github.com/RicheTB/voice-knowledge-assistant/commit/16b255932bf2f6e2a6518a91af2a505fd59f330d)已推送到保持open/Draft的[PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)，远端head一致。任务票：[DEV-078](docs/tasks/DEV-078.md)。
 
 ## DEV-077 — 正式首采概览交接
 
