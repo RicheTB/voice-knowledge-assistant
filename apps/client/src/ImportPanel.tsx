@@ -13,7 +13,12 @@ type Props = {
 };
 export function ImportPanel({ api, topicId, sources, sourcesReady, hasMore, recoveryKey, rememberKey, onJob }: Props) {
   const requests = useRequests(api);
+  const recoveryReads = useRequests(api);
   const reads = useRef(0);
+  const recoveryGeneration = useRef(0);
+  const recoveryInFlight = useRef(false);
+  const [pageHidden, setPageHidden] = useState(document.hidden);
+  const [recoveryPaused, setRecoveryPaused] = useState(false);
   const [files, setFiles] = useState<PreparedFile[]>([]);
   const [reading, setReading] = useState(false);
   const [working, setWorking] = useState(false);
@@ -22,6 +27,24 @@ export function ImportPanel({ api, topicId, sources, sourcesReady, hasMore, reco
   const [manualKey, setManualKey] = useState('');
   const [lastKey, setLastKey] = useState('');
   useEffect(() => () => { reads.current++; }, []);
+  useEffect(() => {
+    const visibility = () => {
+      setPageHidden(document.hidden);
+      if (!document.hidden || !recoveryInFlight.current) return;
+      recoveryInFlight.current = false;
+      recoveryGeneration.current++;
+      recoveryReads.cancel();
+      setWorking(false); setError(''); setMessage(''); setRecoveryPaused(true);
+    };
+    document.addEventListener('visibilitychange', visibility);
+    if (document.hidden) visibility();
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      recoveryGeneration.current++;
+      recoveryInFlight.current = false;
+      recoveryReads.cancel();
+    };
+  }, [recoveryReads]);
   async function choose(event: ChangeEvent<HTMLInputElement>) {
     const selection = Array.from(event.target.files ?? []);
     event.target.value = '';
@@ -62,14 +85,26 @@ export function ImportPanel({ api, topicId, sources, sourcesReady, hasMore, reco
   async function recover(event: FormEvent) {
     event.preventDefault();
     const key = recoveryKey || manualKey.trim();
-    if (!identifier.test(key) || working) return;
+    if (document.hidden || pageHidden || !identifier.test(key) || working) return;
+    const generation = ++recoveryGeneration.current;
+    const requestRevision = recoveryReads.revision;
+    recoveryInFlight.current = true;
     setWorking(true); setError(''); setMessage(''); rememberKey(key); setLastKey(key);
     try {
-      const result = await requests.get<{ job: Job }>(`${topicPath(topicId)}/imports?key=${encodeURIComponent(key)}`);
+      const result = await recoveryReads.get<{ job: Job }>(`${topicPath(topicId)}/imports?key=${encodeURIComponent(key)}`);
+      if (generation !== recoveryGeneration.current || requestRevision !== recoveryReads.revision) return;
       if (!result.job?.task_id) throw new Error('invalid receipt');
-      rememberKey(''); setFiles([]); setManualKey(''); setWorking(false);
+      setRecoveryPaused(false); rememberKey(''); setFiles([]); setManualKey(''); setWorking(false);
       setMessage(`已按原 key 找回任务 ${result.job.task_id}，当前状态见任务列表。`); onJob();
-    } catch (cause) { if (!aborted(cause)) { setWorking(false); setError(`${errorMessage(cause)} 恢复键已保留，不会发起新提交。`); } }
+    } catch (cause) {
+      if (generation !== recoveryGeneration.current || requestRevision !== recoveryReads.revision || aborted(cause)) return;
+      setRecoveryPaused(false); setError(`${errorMessage(cause)} 恢复键已保留，不会发起新提交。`);
+    } finally {
+      if (generation === recoveryGeneration.current && requestRevision === recoveryReads.revision) {
+        recoveryInFlight.current = false;
+        setWorking(false);
+      }
+    }
   }
   return <>
     <div className="batch-guide"><strong>完整批次，不是增量追加</strong><p>每批 1–16 个 UTF-8 TXT；原始/归一化总和各 ≤64 KiB，最多 64 块。必须包含当前全部来源，遗漏不会删除资料。</p></div>
@@ -83,8 +118,9 @@ export function ImportPanel({ api, topicId, sources, sourcesReady, hasMore, reco
       <button className="button-primary full" disabled={working || reading || !!batchError || !sourcesReady || hasMore || !!recoveryKey}>{working ? '请求处理中…' : '提交完整批次'}</button>
     </form>
     {recoveryKey && <Notice>有一笔待确认的提交。请按原 key 查询；确认前已停用新批次提交。<code className="recovery-key">{recoveryKey}</code>该 key 只保留在本次页面内存；刷新前请自行记下。</Notice>}
+    {recoveryPaused && <Notice>页面切到后台时已暂停本次导入任务核对；恢复键已保留，请使用相同 key 显式重查。</Notice>}
     {error && <Notice error>{error}</Notice>}{message && <Notice>{message}</Notice>}
     {lastKey && !recoveryKey && <p className="field-help">最近恢复键：<code className="break-word">{lastKey}</code></p>}
-    <details className="recovery-details" open={!!recoveryKey}><summary>按 key 找回提交</summary><p className="field-help">回执丢失时无需重新选择文件。刷新后也可查看下面的最近任务。</p><form onSubmit={recover}><label htmlFor="recover-key">原提交 key</label><input id="recover-key" className="mono" value={recoveryKey || manualKey} onChange={event => setManualKey(event.target.value)} disabled={working || !!recoveryKey} placeholder="import-…" maxLength={128} autoCapitalize="off" spellCheck={false} /><button className="button-outline full" disabled={working || !identifier.test(recoveryKey || manualKey.trim())}>{working ? '查询中…' : '仅查询原任务'}</button></form></details>
+    <details className="recovery-details" open={!!recoveryKey}><summary>按 key 找回提交</summary><p className="field-help">回执丢失时无需重新选择文件。刷新后也可查看下面的最近任务。</p><form onSubmit={recover}><label htmlFor="recover-key">原提交 key</label><input id="recover-key" className="mono" value={recoveryKey || manualKey} onChange={event => setManualKey(event.target.value)} disabled={pageHidden || working || !!recoveryKey} placeholder="import-…" maxLength={128} autoCapitalize="off" spellCheck={false} /><button className="button-outline full" disabled={pageHidden || working || !identifier.test(recoveryKey || manualKey.trim())}>{working ? '查询中…' : '仅查询原任务'}</button></form></details>
   </>;
 }

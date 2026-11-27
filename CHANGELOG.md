@@ -1,5 +1,10 @@
 # 版本记录
 
+## DEV-073 — TXT 导入恢复 GET 的后台取消
+
+- 恢复 GET 使用独立读取通道；页面隐藏时取消并忽略迟到结果，保留原 key 和导入 POST 边界；回到前台后由用户显式用同一 topic/key 重查。
+- 定向合成回归 2 passed / 4 skipped，覆盖迟到成功/失败、固定 topic/key URL、忙碌锁、无 POST；TypeScript 与 `git diff --check` 通过。Godel 最终只读复核 P0–P3=0。本工程切片关闭，R-077/T-077 与整体 MVP 仍开放。任务票：[DEV-073](docs/tasks/DEV-073.md)。
+
 ## DEV-072 — 手动恢复 key 查询的后台取消
 
 - 手动按 key 查询使用独立 GET 通道；隐藏时取消读取、丢弃迟到回执并保留 key，前台需显式重查。
