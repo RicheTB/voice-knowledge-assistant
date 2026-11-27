@@ -1,5 +1,11 @@
 # 版本记录
 
+## DEV-063 — BGE-M3 INT8候选评测完成
+
+- 在固定chinese-smoke-v3合成集上完成本机离线ONNX INT8推理；Recall@5/10=1.0、MRR@5=0.8889，无答案空结果0/2。质量筛选未通过，model_approval=false，生产FP32不变。
+- 六个模型文件与manifest SHA校验通过；权重587,023,534 bytes。评测墙钟3.972秒，峰值RSS约1.69GB；watchdog通过9GiB预检并completed。
+- 评测复用此前生成的INT8候选，没有重跑修正后的量化器；结果与监控回执保存在evals/dev063-model-candidates-v1/bge-m3-int8-result.json及bge-m3-int8-watch.json。环境使用锁定的精简依赖清单requirements-int8.txt；T-031和MVP整体验收仍开放。
+
 ## DEV-071 — 初次采集恢复 GET 的后台取消与显式核对
 
 - 初次按 key 自动恢复只在前台运行；隐藏时取消专用 GET、清除本次展示状态并丢弃迟到回执。回前台不自动重读，用户显式核对原 key。

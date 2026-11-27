@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.47.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.48.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-071修复首次采集初次恢复by-key GET的后台生命周期：初始隐藏不读，读取中隐藏取消专用GET并拒绝迟到回执，前台恢复需显式查询。不同待确认key和已知task ID保持归属；待确认key B结束后仍可查询初次key A；普通重查锁语义不变，GET取消不影响在途POST。16 passed/59 deselected，TypeScript/diff通过；Beauvoir最终独立复核P0–P3=0。代码[019bfe8](https://github.com/RicheTB/voice-knowledge-assistant/commit/019bfe89db9ea0f8218d53060d3911582be431a7)已推送Draft PR #42。仅合成UI/API；未跑完整套件、生产构建或真实浏览器。R-077/T-077及整体MVP仍开放。详见[DEV-071](tasks/DEV-071.md)。
 
@@ -24,9 +24,9 @@ DEV061为授权保存请求增加等待态回归：pending时刷新/保存按钮
 
 DEV-062修复首次浅采集未知回执后切换主题会丢失恢复入口：恢复key在登录Session内按topic ID保存；A→B不向B发送A的key，返回A时只用原key GET恢复，登出后状态清除。新增合成跨主题回归2 passed/16 skipped，TypeScript检查、Vite生产构建及diff检查通过；Ampere独立终审P0–P3=0；实现提交[bace24b](https://github.com/RicheTB/voice-knowledge-assistant/commit/bace24b1f6fec9600f1cff58e628d0fa0c258664)已推送并在[Draft PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)核实。该工程切片不代表R-008/M3或M1–M9验收通过。
 
-DEV-063完成BGE-small-zh-v1.5粗排 + bge-reranker-base本机CPU候选评测：冻结17条合成查询上Recall@5/10=1.0、MRR@5从粗排0.9556到rerank 1.0；两条无答案题仍都返回候选，T-031仍红。BGE-M3动态INT8权重已生成但未推理；转换时资源压力促使量化器改为4GiB RSS/5GiB持续磁盘余量门禁。当前磁盘低于余量下限，INT8质量结果缺失；FP32继续为生产基线，未审批候选。证据见[DEV-063](tasks/DEV-063.md)与[候选评测报告](../evals/dev063-model-candidates-v1/README.md)。
+DEV-063完成冻结17条合成查询的候选模型对照：BGE-small粗排Recall@5/10=1.0、MRR@5=.9556，reranker后MRR@5=1.0；BGE-M3 INT8 Recall@5/10=1.0、MRR@5=.8889。两条无答案题仍返回候选（0/2空结果），T-031保持未通过；质量筛选未通过，model_approval=false，BGE-M3 FP32仍是生产基线。INT8模型587,023,534 bytes，评测墙钟3.972s，峰值RSS约1.69GB；结果SHA256=46e41c0ab4216e334f47667b42abde0fea26537bb7498b9fca9aa20e4e05720e。详见[DEV-063](tasks/DEV-063.md)与[候选评测报告](../evals/dev063-model-candidates-v1/README.md)。
 
-DEV-063复核返修将FP32/INT8 profile与精确manifest SHA固定配对；评测前重验small/reranker全部tokenizer/config/权重哈希；下载由15分钟/2GiB RSS/磁盘余量监督器执行；量化器要求9GiB预检、4GiB采样RSS、2GiB总产物，INT8评测器本身也检查9GiB启动余量并在推理中监控磁盘，专用watchdog另检查报告内RSS high-water。旧评测入口拒绝INT8，量化器在初始磁盘读取失败时不会启动子进程。56项唯一相关测试、Ruff、compileall和diff通过；Boole第四轮终审P0–P3=0、无回归。模型未重跑；当前约5.6GiB可用，small+reranker下载需约6.15GiB，INT8需9GiB。原small+reranker结果保留原始回执，不伪造补入新资产hash。
+DEV-063复核返修将FP32/INT8 profile与精确manifest SHA固定配对；评测前重验模型快照；量化/推理均执行磁盘及RSS硬门槛。56项唯一相关测试、Ruff、compileall、diff通过；Boole第四轮终审P0–P3=0。此后保留本机INT8候选并在10,997,776,384 bytes可用空间时通过9GiB预检，完成真实离线推理，watchdog completed；T-031仍红且未批准候选切换生产FP32。
 
 DEV-064补上聊天历史读取的后台取消：隐藏页面取消专用history GET并释放加载态；返回前台不自动重读，迟到回执不进入消息列表或解锁首次发送，用户需显式刷新。合成定向回归1 passed/15 skipped，TypeScript与diff检查通过；Ramanujan最终只读终审P0–P3=0。实现提交[461028e](https://github.com/RicheTB/voice-knowledge-assistant/commit/461028e1c5a70018da11ba21fa1718d47ba4aa7c)已推送Draft PR #42；任务票区分实现提交和后续交付文档，PR当前head以GitHub实时状态为准。T-077/R-077仍部分覆盖，M8与整体MVP验收仍开放。详情见[DEV-064](tasks/DEV-064.md)。
 

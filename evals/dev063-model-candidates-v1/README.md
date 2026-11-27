@@ -1,6 +1,6 @@
 # DEV-063：检索候选模型对照
 
-版本 v0.5.0；2026-11-27。**状态：BGE-small + reranker本机实测完成；BGE-M3 INT8已转换但未推理。** 仅用冻结合成题集，不触碰生产模型默认值。
+版本 v0.6.2；2026-11-27。**状态：候选评测运行已完成，任务仍部分完成；BGE-M3 INT8无答案筛选门禁未通过，生产模型仍未审批。** 仅用冻结合成题集，不触碰生产模型默认值。
 
 ## 目的与输入
 
@@ -14,7 +14,7 @@
 
 ## 资产来源与授权边界
 
-唯一允许的外部流量是用户已授权的 Hugging Face 公共模型文件下载与其必要的Hub元数据请求；不把题集、查询、用户资料或任何回答发送到外部。推理运行强制离线、无供应商调用、无费用。下载器固定模型清单SHA、仓库、revision、文件白名单、官方size及Git/LFS hash；下载前预留5GiB加本轮全部文件体积，执行期间每0.25秒监控磁盘、进程RSS与15分钟总时限。候选文件总量不得超过2GiB。
+候选权重使用既有授权下载的 Hugging Face 固定revision资产；本次评测环境另从PyPI下载锁定的推理依赖wheel。不把题集、查询、用户资料或任何回答发送到外部。推理子进程强制离线、无供应商调用、无费用；未做系统级网络抓包，不能据此声称机器层零网络。下载器固定模型清单SHA、仓库、revision、文件白名单、官方size及Git/LFS hash；下载前预留5GiB加本轮全部文件体积，执行期间每0.25秒监控磁盘、进程RSS与15分钟总时限。候选文件总量不得超过2GiB。
 
 固定资产清单见 [`model-assets.json`](model-assets.json)。小模型查询instruction按官方模型卡建议，只加在query、不加在passage；若需要比较有/无instruction，必须另开冻结评测，不得混合该结果。
 
@@ -27,7 +27,7 @@
 | BGE-M3 FP32历史基线 | 1.0000 | 1.0000 | 0.9222 | 0/2 | 复用既有报告，未重跑 |
 | BGE-small粗排 | 1.0000 | 1.0000 | 0.9556 | 0/2 | 本机权重实测 |
 | BGE-small + reranker-base | 1.0000 | 1.0000 | 1.0000 | 0/2 | 本机权重实测 |
-| BGE-M3 INT8 | — | — | — | — | 转换已完成；未做推理 |
+| BGE-M3 INT8 | 1.0000 | 1.0000 | 0.8889 | 0/2 | 实际本机ONNX CPU推理；no-answer门禁失败，未批准生产使用 |
 
 small + reranker在Apple M4 arm64 CPU上耗时17.08秒，watchdog采样峰值RSS为2,335,686,656 bytes（约2.18 GiB）。粗排evidence/query编码总计0.282秒，17个query的rerank总计2.436秒、p95为0.196秒。small与reranker加载分别约10.44秒和2.35秒。完整ID排序和模型收据见`small-reranker-result.json`与`small-reranker-watch.json`；watchdog回执绑定结果SHA256 `d99c6c19ce70ecd736aa6d1e8f6c36a3cd0d0561a7512e4b38207c4a96d837f2`。
 
@@ -35,11 +35,13 @@ small + reranker在Apple M4 arm64 CPU上耗时17.08秒，watchdog采样峰值RSS
 
 17条冻结合成题不能说明真实主题表现。三条可运行路径的两条无答案题都返回候选，所以T-031继续未通过；reranker不是拒答阈值。结果没有批准模型，也没有切换生产默认，当前BGE-M3 FP32仍为生产基线。
 
-INT8转换报告`bge-m3-int8-quantization.json`记录了源与派生manifest SHA、资产体积及转换资源。转换得到587,023,534 bytes（约缩小74.3%），但采样RSS到7,193,755,648 bytes，之后系统出现明显swap/磁盘压力；转换期间当时的工具只做了5GiB预检，未连续监控磁盘，RSS门限也为8GiB。已修正量化器为4GiB采样RSS上限、启动前需至少9GiB余量、每0.1秒检查且始终保留5GiB、聚合产物上限2GiB。修正后真实量化未重跑；最新本机检查约有5.6GiB可用空间，swap约3,843MiB。small与reranker下载资产缓存已清理，重新下载需5GiB保留量加1,231,006,038 bytes固定资产（约6.15GiB）；INT8评测需至少9GiB。因此两种重跑当前都不能启动。评测器本身也执行INT8 9GiB预检，并在推理过程中持续检查磁盘；旧包装器和专用watchdog同样保留保护。INT8推理尚未完成，不得猜测其性能或质量。FP32/INT8 profile ID、精度与资产manifest SHA仍固定配对，不能把FP32文件标成INT8。
+INT8转换报告`bge-m3-int8-quantization.json`记录了源与派生manifest SHA、资产体积及转换资源。原转换得到587,023,534 bytes（约缩小74.3%），但采样RSS到7,193,755,648 bytes，之后系统出现明显swap/磁盘压力；该历史转换只做了5GiB预检，未连续监控磁盘，RSS门限为8GiB。量化器后来修正为4GiB采样RSS上限、启动前需至少9GiB余量、每0.1秒检查且始终保留5GiB、聚合产物上限2GiB；本轮没有重跑量化器，而是复用已存在候选。候选六个文件的size/SHA均匹配manifest，并在2026-11-27 05:16 UTC通过9GiB预检后完成实际INT8推理。watchdog运行4.256秒、采样峰值RSS 1,689,976,832 bytes，运行前/后磁盘余量分别为10,997,776,384/10,996,584,448 bytes。该次结果提供了INT8质量与延迟指标；此前5.6GiB门槛不足是历史停点，不再是当前推理评测状态。FP32/INT8 profile ID、精度与资产manifest SHA仍固定配对，不能把FP32文件标成INT8。
 
-外部请求仅用于固定revision的公开Hugging Face模型文件/元数据；从未发送合成问题、用户内容或答案。无DeepSeek、其它付费供应商、真实站点、用户资料或费用调用。
+模型文件来自此前固定revision的公开Hugging Face资产；本次为环境安装从PyPI下载锁定运行依赖。推理进程强制离线、本机CPU执行且provider_inference_calls=0。无系统级网络审计，故不宣称系统层零网络请求；未向模型provider发送合成查询、答案或用户资料，不访问真实研究网站，不产生费用。
 
 ## 本机运行
+
+INT8-only复现使用 [`requirements-int8.txt`](requirements-int8.txt) 中的锁定运行依赖子集，避免安装small/reranker路径不需要的PyTorch。该次安装从PyPI下载锁定wheel；推理子进程设置HF_HUB_OFFLINE/TRANSFORMERS_OFFLINE并调用本机ONNX CPU，provider_inference_calls=0。未进行系统级抓包/网络审计，不据此声称系统层零网络；没有把题集/查询/用户内容发送给模型provider。
 
 从仓库根目录执行；模型环境放在仓库外，避免改变产品运行依赖：
 
@@ -75,7 +77,15 @@ cp -c "$VKA_DEV063_FP32_ROOT"/onnx/Constant_7_attr__value \
   /private/tmp/dev063-m3-source/onnx
 ```
 
-使用新克隆根目录运行 `scripts/quantize_bge_m3_int8.py`。量化器要求启动前至少9GiB可用空间（5GiB保留+4GiB RSS峰值缓冲），执行中每0.1秒检查并在剩余空间低于5GiB或采样RSS超过4GiB时停止，单个及聚合产物都不能超过2GiB。完成后将manifest SHA与回执填入报告。INT8推理需由专用模式启动：
+使用新克隆根目录运行 `scripts/quantize_bge_m3_int8.py`。量化器要求启动前至少9GiB可用空间（5GiB保留+4GiB RSS峰值缓冲），执行中每0.1秒检查并在剩余空间低于5GiB或采样RSS超过4GiB时停止，单个及聚合产物都不能超过2GiB。完成后将manifest SHA与回执填入报告。仅运行INT8时，可新建Python 3.11环境并安装精简锁定依赖：
+
+```sh
+uv venv --python 3.11 /private/tmp/dev063-int8-env
+uv pip install --no-cache --python /private/tmp/dev063-int8-env/bin/python \
+  -r evals/dev063-model-candidates-v1/requirements-int8.txt
+```
+
+INT8推理需由专用模式启动：
 
 ```sh
 PYTHONPATH="$PWD/packages/core" /path/to/python scripts/watch_dev063_candidate.py \
@@ -105,3 +115,6 @@ PYTHONPATH="$PWD/packages/core" /path/to/python scripts/watch_dev063_candidate.p
 |v0.3.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，独立复核)|修复FP32/INT8 profile错标、补齐推理前全文件hash复核与下载超时/磁盘守卫，量化器限9GiB预检/4GiB RSS/2GiB聚合输出，watchdog校验高水位。真实模型运行不重复；新格式报告与INT8推理仍待资源满足。|
 |v0.4.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，第四轮复核)|直接INT8评测入口执行9GiB预检和推理期间磁盘检查；旧入口拒绝INT8；修复量化器预检异常时子进程泄漏；拒绝布尔RSS高水位。56项唯一定向回归、Ruff/compileall/diff通过；当前约5.6GiB空间、约6.15GiB下载预检与9GiB INT8门槛一致。|
 |v0.5.0|2026-11-27|Codex · gpt-6-luna；Boole · GPT-6 (Codex，第四轮终审)|P0–P3=0，无回归；56项唯一相关回归和静态检查通过。原small+reranker与INT8推理状态不变，未批准生产模型切换。|
+|v0.6.0|2026-11-27|Codex · gpt-6-luna|完成BGE-M3 INT8本机离线评测，记录题集/profile/manifest、排名、时延和RSS；无答案筛选未过、model_approval=false，生产FP32保持不变。|
+|v0.6.1|2026-11-27|Codex · gpt-6-luna；Carson · gpt-6-luna（只读复核）|收口评测报告的P2状态过时与P3网络审计证据边界；未改动推理结果或模型决策。|
+|v0.6.2|2026-11-27|Codex · gpt-6-luna|明确INT8结果复用了先前生成的候选、没有重跑量化器；保留历史转换回执，并新增与实际评测环境一致的锁定依赖清单。|
