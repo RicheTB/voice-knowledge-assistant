@@ -52,7 +52,24 @@
 
 ## 词法基线（仅验证协议，不代表生产模型）
 
-冻结题集后运行了现有 `vka-eval --baseline` 字符bigram余弦基线。结果在 [`baseline.json`](baseline.json)，其SHA-256为 `2fb398960cffd0a8197812f80aa5a8afffdbaaf2c0825a098e83f26de1209cd1`：Recall@5=1.0、MRR@5=0.9583、可回答题空结果0/12、无答案题空结果0/8，筛选失败且 `model_approval=false`。它能找回相关段落，却没有对任一难负例拒答。BGE-M3 FP32、INT8及reranker均未在v4上运行；本结果不能用于生产配置或真实质量结论。
+冻结题集后运行了现有 `vka-eval --baseline` 字符bigram余弦基线。结果在 [`baseline.json`](baseline.json)，其SHA-256为 `2fb398960cffd0a8197812f80aa5a8afffdbaaf2c0825a098e83f26de1209cd1`：Recall@5=1.0、MRR@5=0.9583、可回答题空结果0/12、无答案题空结果0/8，筛选失败且 `model_approval=false`。它能找回相关段落，却没有对任一难负例拒答；该词法基线不代表生产质量。
+
+## BGE-M3 INT8本机候选（离线）
+
+题集盲审与SHA冻结后，复用本机已存在的ONNX INT8资产（manifest SHA-256 `2de903160eef39d0cf80f0e873752e175db958206487a2d01623f9450fcc7783`），由DEV063 watchdog在Darwin arm64 CPU上运行；没有下载模型或调用provider/网站。结果在[`bge-m3-int8-result.json`](bge-m3-int8-result.json)，SHA-256为`52c39d8ebbc1ae8088afa3b9aae153afca58e76f3764bd7eaff7bc6e1e92313e`；watchdog回执[`bge-m3-int8-watch.json`](bge-m3-int8-watch.json)，SHA-256为`d86997b9089a98277fdb324d74ed1262a891c94c8001b500adfbe737c5d11b07`。
+
+|指标|结果|
+|---|---:|
+|Recall@5 / Recall@10|1.0000 / 1.0000|
+|MRR@5|1.0000|
+|可回答题空结果|0/12|
+|无答案题空结果|0/8|
+|模型筛选|失败；`no_answer_empty=false`、`model_approval=false`|
+|推理墙钟 / watchdog墙钟|3.586s / 3.984s|
+|暖查询p95 / 进程峰值RSS|0.0494s / 1,300,135,936 bytes|
+|watchdog采样峰值RSS|1,389,248,512 bytes|
+
+该模型排序找回了全部正例，但同主题硬负例也都返回候选。它没有学会拒答；不得据此改阈值或生产默认。v4未运行BGE-M3 FP32、BGE-small或reranker，因此暂不能比较这些模型在留出集上的表现。题集依然是两类虚构场景，不能代表真实用户主题或回答忠实度。
 
 ## 版本记录
 
@@ -60,3 +77,5 @@
 |---|---|---|---|
 | v4.0.0 | 2026-11-27 | Codex | 创建合成留出集与逐题标注说明，待独立语义复核 |
 | v4.0.1 | 2026-11-27 | Meitner · gpt-6.2-sol；Confucius · gpt-6.2-astra；Codex · gpt-6-luna | 20/20独立盲审通过；冻结SHA并记录字符bigram协议基线，指标失败不改变模型默认或题集标签 |
+| v4.0.2 | 2026-11-27 | Codex · gpt-6-luna；Lorentz · gpt-6.2-astra（只读复核） | 复用本机INT8资产完成v4离线候选评测；排序全命中但无答案仍返回候选，model_approval=false；记录资源/摘要哈希，生产默认不变 |
+| v4.0.3 | 2026-11-27 | Codex · gpt-6-luna；Lorentz · gpt-6.2-astra（最终只读复核） | 补齐watchdog真实CLI默认/显式数据集入口回归和结果状态；复核P0–P3=0，T-031依旧质量未通过 |

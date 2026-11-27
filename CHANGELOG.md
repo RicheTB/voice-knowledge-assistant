@@ -2,7 +2,7 @@
 ## DEV-076 — 检索拒答独立合成留出集
 
 - 新增冻结的中文v4合成留出集（20题，Meitner编写，Confucius独立盲审20/20通过），并扩展评测报告分别展示可答/无答案题的空结果计数和比例。
-- 复用保存的v3排名回放；v4仅跑字符bigram协议基线，Recall@5=1.0、MRR@5=0.9583、无答案空结果0/8，筛选失败且model_approval=false。BGE/reranker未在v4运行；不改生产默认。33项定向单测、Ruff与diff检查通过。
+- 复用保存的v3排名回放；v4字符bigram基线Recall@5=1.0、MRR@5=0.9583。盲审并冻结SHA后，复用本机INT8资产离线评测v4：Recall@5/10=1.0、MRR@5=1.0，但无答案空结果0/8、筛选失败、model_approval=false。未运行FP32/small/reranker；不改生产默认。33项评测器单测、3项既有watchdog用例和2项新增CLI回归、Ruff与diff检查通过；Lorentz最终独立只读复核P0–P3=0。
 - 仅关闭本工程评测切片；T-031与整体MVP验收仍开放。任务票：[DEV-076](docs/tasks/DEV-076.md)。
 
 ## DEV-075 — 检索与实体关系只读查询后台暂停

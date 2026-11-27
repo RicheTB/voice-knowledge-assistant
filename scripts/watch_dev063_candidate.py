@@ -53,6 +53,28 @@ def result_peak_rss(path: Path) -> int | None:
     return peak if type(peak) is int and peak >= 0 else None
 
 
+def build_int8_command(dataset: Path, assets: Path, model_root: Path, output: Path) -> list[str]:
+    return [
+        sys.executable,
+        "-m",
+        "vka_core.embedding_eval",
+        "--dataset",
+        str(dataset.absolute()),
+        "--assets",
+        str(assets.absolute()),
+        "--model-root",
+        str(model_root.absolute()),
+        "--output",
+        str(output.absolute()),
+        "--profile-id",
+        "bge-m3-5617a9f-onnx-int8-cpu-dev063",
+        "--precision",
+        "int8",
+        "--expected-assets-sha256",
+        "2de903160eef39d0cf80f0e873752e175db958206487a2d01623f9450fcc7783",
+    ]
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
@@ -62,36 +84,26 @@ def main(argv=None) -> int:
     parser.add_argument("--bge-m3-int8", action="store_true")
     parser.add_argument("--model-root", type=Path)
     parser.add_argument("--assets", type=Path)
+    parser.add_argument(
+        "--dataset", type=Path, help="INT8 evaluation dataset (defaults to frozen v3)"
+    )
     args = parser.parse_args(argv)
     outputs = (args.output.absolute(), args.watch_output.absolute())
     if outputs[0] == outputs[1] or any(path.exists() or path.is_symlink() for path in outputs):
         parser.error("output paths must be distinct new files")
     if args.bge_m3_int8 and (args.mock or args.model_root is None or args.assets is None):
         parser.error("INT8 mode requires local model-root/assets and does not support --mock")
+    if args.dataset is not None and not args.bge_m3_int8:
+        parser.error("--dataset is supported only with --bge-m3-int8")
     required_free = MIN_FREE_BYTES + RSS_LIMIT_BYTES if args.bge_m3_int8 else MIN_FREE_BYTES
     if shutil.disk_usage(ROOT).free < required_free:
         parser.error("insufficient disk reserve")
 
     if args.bge_m3_int8:
-        command = [
-            sys.executable,
-            "-m",
-            "vka_core.embedding_eval",
-            "--dataset",
-            str(ROOT / "evals/chinese-smoke-v3/dataset.json"),
-            "--assets",
-            str(args.assets.absolute()),
-            "--model-root",
-            str(args.model_root.absolute()),
-            "--output",
-            str(outputs[0]),
-            "--profile-id",
-            "bge-m3-5617a9f-onnx-int8-cpu-dev063",
-            "--precision",
-            "int8",
-            "--expected-assets-sha256",
-            "2de903160eef39d0cf80f0e873752e175db958206487a2d01623f9450fcc7783",
-        ]
+        dataset = args.dataset or ROOT / "evals/chinese-smoke-v3/dataset.json"
+        if not dataset.is_file():
+            parser.error("INT8 dataset must be an existing file")
+        command = build_int8_command(dataset, args.assets, args.model_root, outputs[0])
     else:
         command = [
             sys.executable,

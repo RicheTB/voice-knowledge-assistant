@@ -1,0 +1,20 @@
+{
+  "started_at": "2026-11-27T10:00:33.860027+00:00",
+  "wall_limit_seconds": 600,
+  "rss_limit_bytes": 4294967296,
+  "sample_interval_seconds": 0.1,
+  "minimum_disk_free_bytes": 5368709120,
+  "preflight_disk_free_bytes": 9663676416,
+  "disk_free_before": 11407278080,
+  "system": "Darwin",
+  "machine": "arm64",
+  "mode": "bge_m3_int8",
+  "reason": "completed",
+  "exit_code": 0,
+  "wall_seconds": 3.9838843750185333,
+  "sampled_peak_rss_bytes": 1389248512,
+  "result_sha256": "52c39d8ebbc1ae8088afa3b9aae153afca58e76f3764bd7eaff7bc6e1e92313e",
+  "child_detail_tail": "Local embedding measurements saved; model approval remains false.\n",
+  "output_complete": true,
+  "disk_free_after": 11407118336
+}

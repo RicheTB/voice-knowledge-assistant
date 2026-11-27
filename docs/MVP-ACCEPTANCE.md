@@ -1,8 +1,8 @@
 # MVP验收入口
 
-版本v2.54.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.56.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
-DEV-076完成评测器双向空结果指标与独立v4合成留出集；盲审20/20通过。字符bigram协议基线Recall@5=1.0、MRR@5=0.9583，但无答案题空结果仍0/8，筛选失败；没有运行BGE/reranker v4候选，T-031仍红，生产默认不变。33项评测器单测、Ruff与diff检查通过。详见[DEV-076](tasks/DEV-076.md)。
+DEV-076完成评测器双向空结果指标与独立v4合成留出集；盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重的离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案空结果0/8、model_approval=false，筛选失败。BGE-small/reranker未在v4运行；T-031仍红，生产默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff与diff检查通过。详见[DEV-076](tasks/DEV-076.md)。
 
 DEV-075为SearchPanel三类与EntityRelations一类POST只读查询加入后台取消、迟到回执隔离和显式恢复；隐藏清空候选/核验原文/关系结果并保留输入。返修后8 passed/34 skipped，Client TypeScript/diff通过，Fermat最终独立只读复核P0–P3=0。仅关闭工程切片，R-077/T-077和MVP仍开放。详见[DEV-075](tasks/DEV-075.md)。
 
@@ -140,4 +140,6 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |v2.52.0|2026-11-27|Codex · gpt-6-luna；Godel · gpt-6.2-astra（最终独立复核）|DEV-074聊天页父级目录/config读取后台暂停及显式刷新；补齐已选会话发送门禁回归；5项定向回归、TypeScript/diff通过；最终P0–P3=0；T-077/R-077与MVP仍开放|
 |v2.53.0|2026-11-27|Codex · gpt-6-luna；Fermat · gpt-6.2-astra（最终独立复核）|DEV-075四类POST只读查询后台取消和显式恢复；已显示结果隐藏清理与状态保留回归；8 passed/34 skipped、TypeScript/diff通过；最终P0–P3=0；R-077/T-077与MVP仍开放|
 |v2.54.0|2026-11-27|Codex · gpt-6-luna；Meitner · gpt-6.2-sol（题集作者）；Confucius · gpt-6.2-astra（独立盲审）|DEV-076评测器双向空结果指标、v4合成留出集与协议基线；盲审20/20通过、定向33项单测/Ruff/diff通过；基线拒答筛选失败，T-031与MVP验收仍开放|
+|v2.55.0|2026-11-27|Codex · gpt-6-luna；Meitner · gpt-6.2-sol（题集作者）；Confucius · gpt-6.2-astra（独立盲审）；Lorentz · gpt-6.2-astra（复核）|DEV-076复用本机BGE-M3 INT8资产完成v4离线评测；无答案空结果0/8、筛选失败；watchdog CLI扩展，3项既有+2项新增回归/Ruff通过；T-031保持红色|
+|v2.56.0|2026-11-27|Codex · gpt-6-luna；Meitner · gpt-6.2-sol；Confucius · gpt-6.2-astra；Lorentz · gpt-6.2-astra（最终独立复核）|DEV-076 watchdog CLI覆盖与v4 INT8评测结果/收据校正完成；3项既有watchdog测试+2项新CLI回归通过；Lorentz终审P0–P3=0；T-031仍红|
 |v2.44.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol（实现）；Copernicus · gpt-6.2-astra（独立终审）|DEV-069分离授权GET与POST、后台清除授权门禁并阻止跨后台的旧文件提交上传；首轮P2/P3已修复，最终6项定向回归通过、TypeScript/diff通过，终审P0–P3=0；T-077/R-077及整体MVP仍开放|

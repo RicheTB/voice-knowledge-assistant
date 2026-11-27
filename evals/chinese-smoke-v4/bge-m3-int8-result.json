@@ -1,0 +1,1459 @@
+{
+  "run": {
+    "dataset_sha256": "70395eaefb00a7d683744f7a51c48121522bec5f8e8cc1e55dd827cb93ee4238",
+    "profile_id": "bge-m3-5617a9f-onnx-int8-cpu-dev063",
+    "stage": "candidate",
+    "rankings": {
+      "v4-q01": [
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p3",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-rain-p4",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4",
+        "doc-xieyu-forms-p1"
+      ],
+      "v4-q02": [
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p1",
+        "doc-luxian-entry-p2",
+        "doc-xieyu-forms-p2"
+      ],
+      "v4-q03": [
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2"
+      ],
+      "v4-q04": [
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p1",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p3",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p1"
+      ],
+      "v4-q05": [
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p3",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-rain-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p2"
+      ],
+      "v4-q06": [
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p2",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p1"
+      ],
+      "v4-q07": [
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p4",
+        "doc-xieyu-forms-p1",
+        "doc-luxian-entry-p1",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-rain-p3"
+      ],
+      "v4-q08": [
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p2"
+      ],
+      "v4-q09": [
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p2",
+        "doc-luxian-workshop-p4",
+        "doc-xieyu-forms-p3",
+        "doc-luxian-workshop-p3"
+      ],
+      "v4-q10": [
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p2",
+        "doc-xieyu-forms-p2",
+        "doc-luxian-workshop-p4",
+        "doc-xieyu-forms-p1"
+      ],
+      "v4-q11": [
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2"
+      ],
+      "v4-q12": [
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-workshop-p1",
+        "doc-xieyu-forms-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p2",
+        "doc-xieyu-forms-p1"
+      ],
+      "v4-q13": [
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p4"
+      ],
+      "v4-q14": [
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p2",
+        "doc-luxian-entry-p2",
+        "doc-xieyu-forms-p3",
+        "doc-luxian-workshop-p4"
+      ],
+      "v4-q15": [
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p2",
+        "doc-xieyu-rain-p3",
+        "doc-luxian-entry-p1",
+        "doc-xieyu-forms-p1"
+      ],
+      "v4-q16": [
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p1",
+        "doc-xieyu-forms-p3"
+      ],
+      "v4-q17": [
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-rain-p2",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p4"
+      ],
+      "v4-q18": [
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p3"
+      ],
+      "v4-q19": [
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p4"
+      ],
+      "v4-q20": [
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-rain-p3"
+      ]
+    }
+  },
+  "reports": {
+    "5": {
+      "report_version": "retrieval-smoke-report-v2",
+      "dataset_version": "chinese-smoke-v4",
+      "dataset_sha256": "70395eaefb00a7d683744f7a51c48121522bec5f8e8cc1e55dd827cb93ee4238",
+      "profile_id": "bge-m3-5617a9f-onnx-int8-cpu-dev063",
+      "stage": "candidate",
+      "k": 5,
+      "answerable_count": 12,
+      "unanswerable_count": 8,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 1.0,
+      "answerable_empty_count": 0,
+      "answerable_empty_rate": 0.0,
+      "unanswerable_empty_count": 0,
+      "unanswerable_empty_rate": 0.0,
+      "screen": {
+        "version": "engineering-prescreen-v1",
+        "scope": "synthetic_development_only",
+        "thresholds": {
+          "k": 5,
+          "recall": 0.9,
+          "mrr": 0.8,
+          "empty_rate": 1.0
+        },
+        "passed": false,
+        "model_approval": false
+      },
+      "not_measured": [
+        "answer_faithfulness",
+        "generated_citation_accuracy",
+        "real_topic_generalization",
+        "reranker_quality",
+        "hardware_energy_cost"
+      ],
+      "per_query": [
+        {
+          "query_id": "v4-q01",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q02",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q03",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q04",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q05",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q06",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q07",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q08",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q09",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q10",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q11",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q12",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q13",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q14",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q15",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q16",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q17",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q18",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q19",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q20",
+          "empty_result": false
+        }
+      ]
+    },
+    "10": {
+      "report_version": "retrieval-smoke-report-v2",
+      "dataset_version": "chinese-smoke-v4",
+      "dataset_sha256": "70395eaefb00a7d683744f7a51c48121522bec5f8e8cc1e55dd827cb93ee4238",
+      "profile_id": "bge-m3-5617a9f-onnx-int8-cpu-dev063",
+      "stage": "candidate",
+      "k": 10,
+      "answerable_count": 12,
+      "unanswerable_count": 8,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 1.0,
+      "answerable_empty_count": 0,
+      "answerable_empty_rate": 0.0,
+      "unanswerable_empty_count": 0,
+      "unanswerable_empty_rate": 0.0,
+      "screen": {
+        "version": "engineering-prescreen-v1",
+        "scope": "synthetic_development_only",
+        "thresholds": {
+          "k": 5,
+          "recall": 0.9,
+          "mrr": 0.8,
+          "empty_rate": 1.0
+        },
+        "passed": null,
+        "model_approval": false
+      },
+      "not_measured": [
+        "answer_faithfulness",
+        "generated_citation_accuracy",
+        "real_topic_generalization",
+        "reranker_quality",
+        "hardware_energy_cost"
+      ],
+      "per_query": [
+        {
+          "query_id": "v4-q01",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q02",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q03",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q04",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q05",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q06",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q07",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q08",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q09",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q10",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q11",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q12",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q13",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q14",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q15",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q16",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q17",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q18",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "v4-q19",
+          "empty_result": false
+        },
+        {
+          "query_id": "v4-q20",
+          "empty_result": false
+        }
+      ]
+    }
+  },
+  "similarities": {
+    "v4-q01": [
+      {
+        "evidence_id": "doc-luxian-entry-p1",
+        "cosine": 0.856043909561359
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.7083112290434903
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p4",
+        "cosine": 0.6534194579249772
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p1",
+        "cosine": 0.6221686970372796
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p3",
+        "cosine": 0.6213979418411435
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.4474383773656732
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p4",
+        "cosine": 0.4363757693665968
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p2",
+        "cosine": 0.43521218544256557
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.43132321355637243
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.43020586169975483
+      }
+    ],
+    "v4-q02": [
+      {
+        "evidence_id": "doc-luxian-workshop-p2",
+        "cosine": 0.8277212714635656
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.6455623355735718
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p3",
+        "cosine": 0.6289297880203454
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p1",
+        "cosine": 0.5923269291653197
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p4",
+        "cosine": 0.4949288508982609
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p3",
+        "cosine": 0.4551383867564372
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.4227683935937708
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.4192703768084141
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.41103382307639447
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.4022698289659024
+      }
+    ],
+    "v4-q03": [
+      {
+        "evidence_id": "doc-xieyu-rain-p1",
+        "cosine": 0.8463561785244231
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.752971377408772
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p4",
+        "cosine": 0.6842980824664221
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.6324421570481865
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p2",
+        "cosine": 0.6109088852116781
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p4",
+        "cosine": 0.5907140503726201
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.5395235712867009
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p3",
+        "cosine": 0.4903927141052781
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p1",
+        "cosine": 0.41422656906511457
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.3693252131497522
+      }
+    ],
+    "v4-q04": [
+      {
+        "evidence_id": "doc-luxian-entry-p4",
+        "cosine": 0.8016977527642652
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p1",
+        "cosine": 0.7945673461590262
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p3",
+        "cosine": 0.6778779628775997
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p1",
+        "cosine": 0.6574271140461453
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p2",
+        "cosine": 0.6158035680150874
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.608396186010704
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.6039690057824152
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p3",
+        "cosine": 0.5997585344067102
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.48310876773414385
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.4698952849098202
+      }
+    ],
+    "v4-q05": [
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.7677814151145076
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p1",
+        "cosine": 0.6110055190991928
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.589766952948001
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p3",
+        "cosine": 0.5411669203096732
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.5374432968211
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p4",
+        "cosine": 0.5238416087884912
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p4",
+        "cosine": 0.49188443284452754
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p2",
+        "cosine": 0.47003964068766374
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.4239395429528499
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.42337370260037416
+      }
+    ],
+    "v4-q06": [
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.8187401645843816
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p1",
+        "cosine": 0.755435590966641
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p4",
+        "cosine": 0.6869498194155352
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p3",
+        "cosine": 0.6853953699391282
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p1",
+        "cosine": 0.6087726935830828
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p3",
+        "cosine": 0.47389224970215826
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.45611475320107775
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p2",
+        "cosine": 0.4555112212651549
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.44596684788396496
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.42591978048925405
+      }
+    ],
+    "v4-q07": [
+      {
+        "evidence_id": "doc-luxian-workshop-p3",
+        "cosine": 0.8172539599616468
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p2",
+        "cosine": 0.613288785406402
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.576928040402077
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p1",
+        "cosine": 0.5637162148791991
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p3",
+        "cosine": 0.45408479408882113
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p4",
+        "cosine": 0.4492051166017897
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.4125330754205037
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p1",
+        "cosine": 0.4023240130947608
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p4",
+        "cosine": 0.3999919102387639
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.3938736232910263
+      }
+    ],
+    "v4-q08": [
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.8790682076572071
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.8261061611728608
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p1",
+        "cosine": 0.8140426416623262
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p4",
+        "cosine": 0.7038374255749699
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p4",
+        "cosine": 0.6987144211568912
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p2",
+        "cosine": 0.6595839720641246
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.6515709939983008
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p3",
+        "cosine": 0.5661658301866594
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.4949262206370777
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.4915526648900548
+      }
+    ],
+    "v4-q09": [
+      {
+        "evidence_id": "doc-xieyu-forms-p4",
+        "cosine": 0.823247705832614
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.688189554603162
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p1",
+        "cosine": 0.680614116290728
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.5577632029370889
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p2",
+        "cosine": 0.5509036894122968
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p4",
+        "cosine": 0.5279584258154827
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.44578403445026255
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.4071793152193197
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p3",
+        "cosine": 0.39456715611924237
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p3",
+        "cosine": 0.3848744683373104
+      }
+    ],
+    "v4-q10": [
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.8446615509004323
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p1",
+        "cosine": 0.7805274009863631
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p4",
+        "cosine": 0.687565841880981
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p3",
+        "cosine": 0.6762213903756535
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p1",
+        "cosine": 0.6250026868996523
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p3",
+        "cosine": 0.47322033286326753
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p2",
+        "cosine": 0.47266291621902773
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.46648454636158576
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.46186859235290567
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.4594908917223438
+      }
+    ],
+    "v4-q11": [
+      {
+        "evidence_id": "doc-xieyu-rain-p1",
+        "cosine": 0.8400171630285342
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.7256436186438211
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p4",
+        "cosine": 0.6510563979021345
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.603269726270666
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p4",
+        "cosine": 0.6017649510281944
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p2",
+        "cosine": 0.5760886979977831
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.5354672017561812
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p3",
+        "cosine": 0.4857313002814334
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p1",
+        "cosine": 0.3941893945569571
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.35225189332585705
+      }
+    ],
+    "v4-q12": [
+      {
+        "evidence_id": "doc-luxian-entry-p1",
+        "cosine": 0.8641578661981915
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.7184960758491489
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p4",
+        "cosine": 0.6306007338112237
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p3",
+        "cosine": 0.6048202719892236
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p1",
+        "cosine": 0.5985114453591083
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.42592758872500164
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.41493746135483767
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p3",
+        "cosine": 0.40765415199869204
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p2",
+        "cosine": 0.3984038666607788
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.3952633915932115
+      }
+    ],
+    "v4-q13": [
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.6904569170809152
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p1",
+        "cosine": 0.6780428712273174
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p2",
+        "cosine": 0.6380409753584582
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p3",
+        "cosine": 0.6054613361919515
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p4",
+        "cosine": 0.5140889185192166
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p3",
+        "cosine": 0.5048888582696958
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p4",
+        "cosine": 0.47455164771167846
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.4652046189088976
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.456110044919254
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p4",
+        "cosine": 0.4291649685409125
+      }
+    ],
+    "v4-q14": [
+      {
+        "evidence_id": "doc-xieyu-rain-p2",
+        "cosine": 0.772178556318495
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p1",
+        "cosine": 0.6892163236666873
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.6738970298284289
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p4",
+        "cosine": 0.6552614001113382
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.5906524079674008
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p4",
+        "cosine": 0.5448380208612736
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.46778845916128625
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.393251323222545
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p3",
+        "cosine": 0.3928169251920153
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.35572152391548606
+      }
+    ],
+    "v4-q15": [
+      {
+        "evidence_id": "doc-luxian-workshop-p2",
+        "cosine": 0.7997118335164034
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p1",
+        "cosine": 0.6656948254129397
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.6604893704977884
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p3",
+        "cosine": 0.638393358596528
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p4",
+        "cosine": 0.520868517319924
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p3",
+        "cosine": 0.485253230856121
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.43928737026974535
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.4278480204570726
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p1",
+        "cosine": 0.4254392854985077
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.4225346766542725
+      }
+    ],
+    "v4-q16": [
+      {
+        "evidence_id": "doc-xieyu-forms-p4",
+        "cosine": 0.8201099472644284
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.6871517705165917
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p1",
+        "cosine": 0.6785824375816847
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p2",
+        "cosine": 0.5515930978330481
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.549370471015224
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p4",
+        "cosine": 0.5203599321640107
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.4482428287532945
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.405669256728393
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p1",
+        "cosine": 0.3859316219858751
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p3",
+        "cosine": 0.38392288947707565
+      }
+    ],
+    "v4-q17": [
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.7590810757441575
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p3",
+        "cosine": 0.6161603709275536
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p1",
+        "cosine": 0.5940826188487787
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.5908645726212967
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.5587028287057543
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p4",
+        "cosine": 0.5162626476784353
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p4",
+        "cosine": 0.5101739402135731
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p2",
+        "cosine": 0.47784538032336693
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.4629903976586502
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.43656933270561665
+      }
+    ],
+    "v4-q18": [
+      {
+        "evidence_id": "doc-luxian-entry-p3",
+        "cosine": 0.8138526263376185
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p4",
+        "cosine": 0.8033324468721577
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p1",
+        "cosine": 0.7360216738116967
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p1",
+        "cosine": 0.6963598550239757
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.6273622663741504
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p3",
+        "cosine": 0.5883936299191233
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p2",
+        "cosine": 0.5496425040841828
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.5364988878202599
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.47596146407314704
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.46973651312455494
+      }
+    ],
+    "v4-q19": [
+      {
+        "evidence_id": "doc-xieyu-rain-p2",
+        "cosine": 0.7667279768013273
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p1",
+        "cosine": 0.7126986156944275
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.7119484897856008
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p4",
+        "cosine": 0.6654136271391156
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.6351098851370602
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p4",
+        "cosine": 0.576977620705939
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p2",
+        "cosine": 0.5190235622493417
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p3",
+        "cosine": 0.4458585796440345
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p2",
+        "cosine": 0.43880464742574377
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p4",
+        "cosine": 0.4013812730015067
+      }
+    ],
+    "v4-q20": [
+      {
+        "evidence_id": "doc-luxian-workshop-p3",
+        "cosine": 0.8081157784785422
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p2",
+        "cosine": 0.6483851683118167
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p1",
+        "cosine": 0.5915556853299819
+      },
+      {
+        "evidence_id": "doc-luxian-workshop-p4",
+        "cosine": 0.5769169401616362
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p3",
+        "cosine": 0.49324401016250385
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p4",
+        "cosine": 0.4586235265883571
+      },
+      {
+        "evidence_id": "doc-luxian-entry-p1",
+        "cosine": 0.4245127767611727
+      },
+      {
+        "evidence_id": "doc-xieyu-forms-p1",
+        "cosine": 0.4094598978828535
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p4",
+        "cosine": 0.40508571653327996
+      },
+      {
+        "evidence_id": "doc-xieyu-rain-p3",
+        "cosine": 0.38529825601412016
+      }
+    ]
+  },
+  "per_tag": {
+    "single_hop": {
+      "count": 8,
+      "recall_at_5": 1.0
+    },
+    "multi_evidence": {
+      "count": 4,
+      "recall_at_5": 1.0
+    },
+    "negation": {
+      "count": 4,
+      "recall_at_5": 1.0
+    },
+    "entity": {
+      "count": 12,
+      "recall_at_5": 1.0
+    },
+    "mixed_language": {
+      "count": 1,
+      "recall_at_5": 1.0
+    }
+  },
+  "measurement": {
+    "first_inference_seconds": 0.04646120796678588,
+    "document_encode_seconds": 0.9340862919925712,
+    "documents_per_second": 17.12903843805391,
+    "warm_query_seconds": [
+      0.034609291004016995,
+      0.03446649998659268,
+      0.037483083026017994,
+      0.048180292011238635,
+      0.0406925409915857,
+      0.04091687500476837,
+      0.03496966598322615,
+      0.05225824995432049,
+      0.03851104201748967,
+      0.040199375012889504,
+      0.03625379200093448,
+      0.03446887497557327,
+      0.04117325000697747,
+      0.04166545905172825,
+      0.03423745895270258,
+      0.03880220896098763,
+      0.04936358303530142,
+      0.04904412501491606,
+      0.044929875002708286,
+      0.036207249970175326
+    ],
+    "warm_query_p95_seconds": 0.04936358303530142,
+    "max_input_tokens": 50,
+    "total_evidence_query_tokens": 1200,
+    "peak_rss_bytes": 1300135936,
+    "repeat_query_max_abs_difference": 0.0,
+    "load_seconds": 1.2444125000038184,
+    "wall_seconds": 3.585644374950789
+  },
+  "quality_gate": {
+    "recall_at_5": true,
+    "mrr_at_5": true,
+    "recall_at_10": true,
+    "per_tag_recall": true,
+    "no_answer_empty": false,
+    "model_approval": false
+  },
+  "resource_gate": {
+    "peak_rss": true,
+    "document_seconds": true,
+    "document_throughput": true,
+    "warm_query_p95": true
+  },
+  "artifact_version": "bge-m3-local-eval-v1",
+  "started_at": "2026-11-27T10:00:33.965534+00:00",
+  "execution": "real_local_onnx_inference",
+  "model": {
+    "repo_id": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "profile_id": "bge-m3-5617a9f-onnx-int8-cpu-dev063",
+    "assets_sha256": "2de903160eef39d0cf80f0e873752e175db958206487a2d01623f9450fcc7783",
+    "weights": {
+      "file_count": 6,
+      "total_bytes": 587023534
+    },
+    "provider": "CPUExecutionProvider",
+    "precision": "int8",
+    "batch_size": 1,
+    "intra_op_threads": 2,
+    "graph_optimization": "ORT_ENABLE_BASIC",
+    "prepacking": false,
+    "cpu_mem_arena": false,
+    "mem_pattern": false,
+    "max_tokens": 512,
+    "truncation": false,
+    "query_instruction": "",
+    "pooling": "official_ONNX_sentence_embedding_CLS_L2",
+    "dimension": 1024,
+    "preprocessing": "NFC_LF_v1"
+  },
+  "environment": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "python": "3.11.16",
+    "packages": {
+      "onnxruntime": "1.31.1",
+      "tokenizers": "0.23.3",
+      "numpy": "2.4.6"
+    }
+  },
+  "provider_inference_calls": 0
+}
