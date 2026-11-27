@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { App } from './App';
+import { config as enabledChatConfig, conversation as sampleConversation } from './chat-test-utils';
 import { chooseTopic, connect, deferred, installFetch, job, response, topicA, topicB } from './test-utils';
 import type { CollectionJob, CollectionPolicy } from './source-contracts';
 
@@ -47,10 +48,9 @@ describe('session boundary', () => {
     await act(async () => old.resolve(response({ topics: [topicA], next_after: null })));
     expect(screen.queryByRole('button', { name: /主题甲/ })).toBe(null);
   });
-  test('first shallow collection recovery survives topic switches within one session only', async () => {
+  test('formal first shallow collection recovery survives topic switches and opens an overview draft', async () => {
     const storageWrite = vi.spyOn(Storage.prototype, 'setItem');
     const storageRead = vi.spyOn(Storage.prototype, 'getItem');
-    const banner = document.createElement('div'); banner.className = 'vka-trial-banner'; banner.dataset.vkaDiscovery = 'trial_catalog_v1'; document.body.append(banner);
     let createdTopic: typeof topicA | null = null;
     let firstCollectionKey = '';
     const policy: CollectionPolicy = {
@@ -84,8 +84,15 @@ describe('session boundary', () => {
         };
         return response({ job: completed });
       }
-      if (path === '/v1/chat/config') return response({ enabled: false, provider: 'none', configured: false, model_id: null, max_output_tokens: 512, profile: null });
-      if (path.endsWith('/conversations')) return response({ conversations: [], next_after: null });
+      if (path === '/v1/chat/config') return response(enabledChatConfig);
+      if (path.endsWith('/history')) {
+        const currentTopicId = String(path).split('/')[3];
+        return response({ conversation: { ...sampleConversation, topic_id: currentTopicId }, messages: [], next_after: null });
+      }
+      if (path.endsWith('/conversations')) {
+        const currentTopicId = String(path).split('/')[3];
+        return response({ conversations: [{ ...sampleConversation, topic_id: currentTopicId }], next_after: null });
+      }
     });
     const recoveryRequests = () => fetcher.mock.calls
       .filter(([path]) => String(path).includes('/collections/by-key/'))
@@ -121,7 +128,10 @@ describe('session boundary', () => {
       const expectedRecovery = [{ path: `/v1/topics/${topicId}/collections/by-key/${firstCollectionKey}`, method: 'GET' }];
       expect(recoveryRequests()).toEqual(expectedRecovery);
       fireEvent.click(screen.getByRole('button', { name: '准备主题概览问题' }));
-      await screen.findByText(/概览问题已准备好/);
+      fireEvent.click(await screen.findByRole('button', { name: sampleConversation.title }));
+      const overviewDraft = await screen.findByLabelText('你的问题') as HTMLTextAreaElement;
+      await waitFor(() => expect(overviewDraft.value).toContain('请概览当前主题已索引的资料'));
+      expect(overviewDraft.readOnly).toBe(false);
       expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/responses') && init.method === 'POST')).toHaveLength(0);
       expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/collections') && init.method === 'POST')).toHaveLength(1);
       expect(storageRead).not.toHaveBeenCalled(); expect(storageWrite).not.toHaveBeenCalled();
@@ -133,7 +143,7 @@ describe('session boundary', () => {
       expect(recoveryRequests()).toEqual(expectedRecovery);
       expect(storageRead).not.toHaveBeenCalled(); expect(storageWrite).not.toHaveBeenCalled();
     } finally {
-      banner.remove(); storageRead.mockRestore(); storageWrite.mockRestore();
+      storageRead.mockRestore(); storageWrite.mockRestore();
     }
   });
   test('does not let old topic source reads overwrite the selected topic', async () => {

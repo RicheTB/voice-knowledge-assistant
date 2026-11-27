@@ -530,7 +530,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
         {job.phase === 'no_new_information' && <Notice>本轮指定的全部网址在当前主题中的规范化文字版本均未变化，未重复构建索引。这只比较相同网址的文字版本，不证明语义知识没有增益，也不证明问题已回答。</Notice>}
       </>}
       {job.phase === 'index_stale' && <Notice>资料事实版本已变化，本轮结果已过期。请刷新当前资料；不能据此认为索引已完成或问题已解决。</Notice>}
-      {job.phase === 'complete' && <Notice>本次资料的索引已完成。这不证明资料已足以回答问题；不会自动发起模型调用或收费重答。{initialTask?.id === job.task_id && trialDiscoveryEnabled && onPrepareOverview
+      {job.phase === 'complete' && <Notice>本次资料的索引已完成。这不证明资料已足以回答问题；不会自动发起模型调用或收费重答。{initialTask?.id === job.task_id && onPrepareOverview
         ? <button type="button" onClick={onPrepareOverview}>准备主题概览问题</button>
         : onOpenChat && <button type="button" onClick={onOpenChat}>返回会话，手动重新提问</button>}</Notice>}
       {(job.error_code || job.index?.error_code) && <Notice error>{sourceError(new ApiError(422, job.error_code || job.index!.error_code!))}</Notice>}

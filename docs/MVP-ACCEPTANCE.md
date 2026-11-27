@@ -1,8 +1,10 @@
 # MVP验收入口
 
-版本v2.56.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.58.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-076完成评测器双向空结果指标与独立v4合成留出集；盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重的离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案空结果0/8、model_approval=false，筛选失败。BGE-small/reranker未在v4运行；T-031仍红，生产默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff与diff检查通过。详见[DEV-076](tasks/DEV-076.md)。
+
+DEV-077开放正式渐进式主题的首采概览问题入口：索引完成后，用户显式准备可编辑草稿，复用已有聊天授权/发送门禁。两项定向UI回归和TypeScript通过；Ramanujan最终独立复核P0–P3=0。仅关闭首采到可编辑概览问题入口切片；真实回答质量、T-031、R-008/M3和整体MVP验收仍开放。详见[DEV-077](tasks/DEV-077.md)。
 
 DEV-075为SearchPanel三类与EntityRelations一类POST只读查询加入后台取消、迟到回执隔离和显式恢复；隐藏清空候选/核验原文/关系结果并保留输入。返修后8 passed/34 skipped，Client TypeScript/diff通过，Fermat最终独立只读复核P0–P3=0。仅关闭工程切片，R-077/T-077和MVP仍开放。详见[DEV-075](tasks/DEV-075.md)。
 
@@ -63,7 +65,7 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |---|---|---|
 |M1 本机准备|[首次试用](FIRST-TRIAL.md)和[正式本机手册](LOCAL-RUNBOOK.md)|环境检查、登录和模型/外发配置；缺条件明确失败|
 |M2 资料|上传TXT/Markdown/文本PDF，或已授权指定URL|任务、原件、版本、索引与引用定位一致；搜索发现另验|
-|M3 渐进补采|[有界自动补采](automatic-research.md)|创建主题时可选择仅本机或渐进网页授权；DEV048校验精确host/期限/同意。DEV049可预填最多3个host内的首采URL；DEV051问题补采可从本机模拟目录追加纯URL到草稿；DEV052可在模拟主题中预览最多3个首采候选，显式采集/索引后把概览问题带入可编辑草稿，只有用户显式发送才生成持久回答；DEV-062验证首次浅采集key跨主题切换后按原主题只读恢复，登出后清除且不重发采集/响应POST。候选逐项反馈重复/容量状态；候选不提交、建题不采集、完成Worker不自动调用模型；既有授权、数据范围和预算门禁保持有效。临时PG+MockTransport浏览器流程已走通，回答只引用合成证据。集中研究、真实搜索、自动研究规划与整体M3仍待验。|
+|M3 渐进补采|[有界自动补采](automatic-research.md)|创建主题时可选择仅本机或渐进网页授权；DEV048校验精确host/期限/同意。DEV049可预填最多3个host内的首采URL；DEV051问题补采可从本机模拟目录追加纯URL到草稿；DEV052模拟主题可预览最多3个首采候选，显式采集/索引后把概览问题带入可编辑草稿；DEV-077将首采完成后的概览草稿入口开放给正式渐进主题。只在用户显式发送时创建持久回答；DEV-062验证首次浅采集key跨主题切换后按原主题只读恢复，登出后清除且不重发采集/响应POST。候选逐项反馈重复/容量状态；候选不提交、建题不采集、完成Worker不自动调用模型；既有授权、数据范围和预算门禁保持有效。临时PG+MockTransport浏览器流程已走通，回答只引用合成证据。集中研究、真实搜索、自动研究规划、真实答案质量和整体M3仍待验。|
 |M4 问答质量|[授权对话](authorized-chat.md)、冻结主题评测|DEV046要求缺证子问逐字绑定原问题、完整有效引用/assessment/current snapshot，history作为审计文本与当前响应/snapshot/SSE按各自契约校验。旧DEV042根先SQL006审计，再执行receipt绑定的`migrate-chat`证明；缺少证明不得激活。最新迁移兼容回归覆盖source/target effect后崩溃续行、journal恢复前报告SHA/marker门禁、旧无报告根接管、report-before-step与开放准入保留、两处smart shutdown的连接竞态：重点PG17组合4 passed/99.75s；扩展后的连接竞态用例复跑1 passed/8.50s；迁移单测195 passed，Ruff/py_compile/diff通过。Maxwell对迁移恢复差异独立只读复核P0–P3=0，不代表完整DEV046或M4签收。receipt格式4写入后，旧CLI（仅支持formats 1–3）不可直接回滚使用。普通0.38本机根由`migrate-chat-local`显式inspect、确认baseline hash后升级，并拒绝额外DB客户端。结构契约不证明真实模型会正确拆问；语义评测与M4用户验收仍待进行|
 |M5 多轮记忆|同会话追问、跨主题个人偏好、更正/忘记|有效链头、作用域、有限历史/摘录、依赖版本失效|
 |M6 持久交付|按原key/事件游标恢复，正常重开|先存后发、快照/全文一致；未知写入不重发|
@@ -142,4 +144,6 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |v2.54.0|2026-11-27|Codex · gpt-6-luna；Meitner · gpt-6.2-sol（题集作者）；Confucius · gpt-6.2-astra（独立盲审）|DEV-076评测器双向空结果指标、v4合成留出集与协议基线；盲审20/20通过、定向33项单测/Ruff/diff通过；基线拒答筛选失败，T-031与MVP验收仍开放|
 |v2.55.0|2026-11-27|Codex · gpt-6-luna；Meitner · gpt-6.2-sol（题集作者）；Confucius · gpt-6.2-astra（独立盲审）；Lorentz · gpt-6.2-astra（复核）|DEV-076复用本机BGE-M3 INT8资产完成v4离线评测；无答案空结果0/8、筛选失败；watchdog CLI扩展，3项既有+2项新增回归/Ruff通过；T-031保持红色|
 |v2.56.0|2026-11-27|Codex · gpt-6-luna；Meitner · gpt-6.2-sol；Confucius · gpt-6.2-astra；Lorentz · gpt-6.2-astra（最终独立复核）|DEV-076 watchdog CLI覆盖与v4 INT8评测结果/收据校正完成；3项既有watchdog测试+2项新CLI回归通过；Lorentz终审P0–P3=0；T-031仍红|
+|v2.57.0|2026-11-27|Codex · gpt-6-luna；Ohm · gpt-6.2-astra（缺口建议）；Ramanujan · gpt-6.2-astra（首轮复核）|DEV-077正式渐进主题首采恢复后，选择会话可见并编辑概览问题；不发送响应；2项定向UI回归通过/93按名跳过、TypeScript通过；首轮3项P3待返修后终审，R-008/M3/T-031仍开放|
+|v2.58.0|2026-11-27|Codex · gpt-6-luna；Ohm · gpt-6.2-astra（缺口建议）；Ramanujan · gpt-6.2-astra（最终复核）|DEV-077正式首采概览问题进入可编辑输入框；2项定向UI回归、TypeScript通过，准备动作无响应POST；最终P0–P3=0；R-008/M3/T-031及整体MVP仍开放|
 |v2.44.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol（实现）；Copernicus · gpt-6.2-astra（独立终审）|DEV-069分离授权GET与POST、后台清除授权门禁并阻止跨后台的旧文件提交上传；首轮P2/P3已修复，最终6项定向回归通过、TypeScript/diff通过，终审P0–P3=0；T-077/R-077及整体MVP仍开放|

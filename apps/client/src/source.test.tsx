@@ -199,7 +199,7 @@ test('URL authorization requires explicit hosts, duration and unchecked consent;
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(2);
 });
 
-test('completed first shallow collection offers a user-triggered overview handoff only in the synthetic trial', async () => {
+test('completed first shallow collection offers a user-triggered overview handoff in the synthetic trial', async () => {
   const banner = document.createElement('div'); banner.className = 'vka-trial-banner'; banner.dataset.vkaDiscovery = 'trial_catalog_v1'; document.body.append(banner);
   const prepareOverview = vi.fn();
   const { api, fetcher, changed, rerender } = await mount((path, init) => {
@@ -478,16 +478,18 @@ test('background initial-task recovery cancellation does not cancel a new collec
   policyPageVisibility(false);
 });
 
-test('ordinary mode keeps the new overview action hidden after initial collection', async () => {
+test('ordinary progressive mode offers a manual overview draft after the initial collection', async () => {
   const fetcher = installFetch((path, init) => {
     if (path.endsWith('/collection-policy')) return response({ policy: progressive() });
     if (path.endsWith('/collections') && init.method === 'POST') return response({ job: completedOverviewJob }, 202);
   });
+  const prepareOverview = vi.fn();
   render(<SourcePanel api={new Api('synthetic-source-token', vi.fn())} topicId="topic-a" onFactsChanged={vi.fn()}
-    initialKind="urls" initialUrls="overview-01 https://docs.example.org/guide" onPrepareOverview={vi.fn()} onOpenChat={vi.fn()} />);
+    initialKind="urls" initialUrls="overview-01 https://docs.example.org/guide" onPrepareOverview={prepareOverview} onOpenChat={vi.fn()} />);
   fireEvent.click(await screen.findByRole('button', { name: '开始首次浅采集' }));
-  await screen.findByRole('button', { name: '返回会话，手动重新提问' });
-  expect(screen.queryByRole('button', { name: '准备主题概览问题' })).toBeNull();
+  fireEvent.click(await screen.findByRole('button', { name: '准备主题概览问题' }));
+  expect(prepareOverview).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/responses') && init.method === 'POST')).toHaveLength(0);
   expect(fetcher.mock.calls.some(([path]) => String(path).startsWith('https://'))).toBe(false);
 });
 

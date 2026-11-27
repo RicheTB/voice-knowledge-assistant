@@ -22,7 +22,7 @@ import type { CollectionPolicy } from './source-contracts';
 type Props = {
   api: Api; topic: Topic; recoveryKey: string; rememberKey: (key: string) => void; onFactsChanged: () => void; onRefreshPolicy?: () => void; policyRefreshVersion?: number; initialCollectionUrls?: string; initialCollectionTaskKey?: string; onInitialCollectionSubmitted?: (key: string) => void; onClearInitialCollectionTaskKey?: () => void;
 };
-const TRIAL_OVERVIEW_QUESTION = '请概览当前主题已索引的资料，列出1–3条有来源支持的要点，每条附引用；再简要列出资料尚未说明的问题。只依据当前资料，不要推断。';
+const FIRST_COLLECTION_OVERVIEW_QUESTION = '请概览当前主题已索引的资料，列出1–3条有来源支持的要点，每条附引用；再简要列出资料尚未说明的问题。只依据当前资料，不要推断。';
 export function Workspace(props: Props) {
   return <ConnectedWorkspace key={`${privacySession(props.api).id}:${props.topic.topic_id}`} {...props} />;
 }
@@ -77,7 +77,7 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
     setJobsVersion(value => value + 1);
     refreshIndexedSources();
   }
-  function prepareOverview() { setOverviewQuestion(TRIAL_OVERVIEW_QUESTION); setView('chat'); }
+  function prepareOverview() { setOverviewQuestion(FIRST_COLLECTION_OVERVIEW_QUESTION); setView('chat'); }
   async function loadSources(explicit = false) {
     if (document.hidden || (sourceReadRequiresRefresh.current && !explicit)) {
       if (document.hidden) {
