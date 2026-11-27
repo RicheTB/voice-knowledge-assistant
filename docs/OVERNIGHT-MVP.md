@@ -1,8 +1,8 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v5.41.0）
+## 当前交付状态（v5.42.0）
 
-DEV-073完成TXT导入恢复GET后台取消与显式同topic/key重查；定向回归2 passed/4 skipped，TypeScript/diff通过，Godel最终只读复核P0–P3=0，本工程切片关闭。DEV-072手动恢复by-key GET后台取消/显式重试也已关闭。DEV-071已通过最终独立复核并推送PR #42；DEV-063候选对照已完成BGE-M3 INT8离线推理：复用已存在候选、未重跑量化器；Recall@5/10=1.0、MRR@5=.8889、无答案空结果0/2，质量筛选未通过，model_approval=false且生产FP32不变。R-077/T-077与T-031仍开放；本票不代表M8或最小MVP用户验收通过。后续继续按剩余交付阻断项推进，每个代码切片独立验收。
+DEV-074完成聊天页父级会话目录/config GET后台暂停、迟到结果门禁和前台显式刷新；失败重查锁住旧目录，迟到配置不解锁已选会话发送，创建POST/未知ID保持。最终5 passed/21 skipped，TypeScript/diff通过，Godel最终只读复核P0–P3=0；仅关闭本工程切片。DEV-073 TXT导入恢复GET与POST隔离、同topic/key显式重查，以及DEV-072手动恢复by-key GET也已关闭。DEV-071已通过最终独立复核并推送PR #42；DEV-063候选对照已完成BGE-M3 INT8离线推理：复用已存在候选、未重跑量化器；Recall@5/10=1.0、MRR@5=.8889、无答案空结果0/2，质量筛选未通过，model_approval=false且生产FP32不变。R-077/T-077与T-031仍开放；本票不代表M8或最小MVP用户验收通过。后续继续按剩余交付阻断项推进，每个代码切片独立验收。
 
 历史摘要v5.34.0；2026-11-27（Asia/Shanghai）。PR #42保持open/Draft；当前head以[GitHub PR状态](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)为准。DEV-070补齐SourceProvenance详情GET后台取消/显式恢复、旧元数据清理与迟到回执隔离；返修后7项定向回归和TypeScript/diff通过，Carver两轮终审P0–P3=0。DEV-069补齐来源网页授权GET后台取消与显式恢复，分离授权POST并在隐藏时取消本地文件准备，防止旧提交在授权恢复前/后迟到上传；最终6项定向回归、TypeScript/diff通过，Copernicus独立终审P0–P3=0。T-077/R-077和整体MVP仍开放；DEV-068及更早历史见下文。DEV053冻结检索诊断经Parfit终审P0–P3=0，但T-031仍红：冻结排名离线交替回放使q10 gold到第4位，但Recall@5 0.9333→1.0时MRR@5 0.9333→0.9167，无答案空结果仍0/2；拒绝该规则生产化，不调小样本阈值，维持dense默认。DEV054合成答复拒答边界44项及Ptolemy终审通过。DEV056隔离PG提案备份/删除回归通过。DEV057实际执行本机`init/backup/restore` CLI端到端1 passed/6.32s，Ptolemy终审P0–P3=0，已同步PR #42。DEV058修正检索空态错误地只提示TXT、未说明等索引完成；Node24.22.2新增空态回归1 passed，Averroes独立上下文终审P0–P3=0。Ego Lite合成浏览器390×844px：核对视口宽度，登录DOM与工作区截图视觉检查无横向溢出；320×740px：登录页和工作区DOM越界列表为空。DEV059三条并发回归3 passed/22 skipped，TypeScript/diff检查通过，Locke独立终审P0–P3=0；提交4ec2a03已推送，Draft PR #42的GitHub head已核对一致。DEV060一条并发回归修复前稳定复现、修复后1 passed/108 skipped，TypeScript/diff检查通过；Lorentz的两个测试断言缺口已返修，Euclid独立终审P0–P3=0；实现提交4872d4d已同步Draft PR #42。DEV061新增授权保存等待态回归1 passed/25 skipped，TypeScript/diff通过，Rawls独立终审P0–P3=0；覆盖按钮/字段锁定与无重复刷新，T-077仍开放。DEV062首采跨主题恢复回归2 passed/16 skipped，TypeScript/生产构建/diff通过，Ampere终审P0–P3=0；实现提交bace24b已推送并核实于Draft PR #42。全程使用合成数据；DEV063推理进程使用离线环境变量和本机CPU。此次隔离环境从PyPI下载锁定运行依赖；没有系统级抓包/网络审计，不声称系统层零网络。未向模型provider发送查询/用户材料，未调用付费供应商或真实网站，无费用。M9正式用户恢复演练、权威费用/删除尾账、RPO/保留和M1–M9用户签收仍开放；M3/R-008、T-031、T-077与整体MVP验收仍开放。DEV063的small/reranker与INT8对照结果、资源门禁及未解决的T-031无答案门禁见本文件对应章节。profile/manifest绑定、模型快照校验、下载/量化/watchdog门槛及直接INT8入口均已通过既有独立复核；56项唯一相关回归、Ruff、compileall、diff通过，Boole终审P0–P3=0。后续实测在可用空间10,997,776,384 bytes时通过9GiB预检，watchdog completed；无需重复FP32基线。
 
@@ -22,6 +22,7 @@ DEV-073完成TXT导入恢复GET后台取消与显式同topic/key重查；定向�
 |DEV062 首采跨主题恢复|首次浅采集回执未知时在登录Session按topic ID保留key；切换到B不泄漏A的key，回A只读恢复，登出清除|合成A→B→A定向回归2 passed/16 skipped，TypeScript、Vite生产构建、diff检查通过；Ampere最终只读复核P0–P3=0；提交bace24b已同步Draft PR #42，R-008/M3整体仍开放|
 |DEV-072 手动恢复by-key GET后台取消|独立GET通道；隐藏时取消和忽略迟到结果，key不变；回前台需显式重查|2 passed/75 skipped，TypeScript/diff通过；Godel最终只读复核P0–P3=0；本工程切片关闭，T-077/R-077仍部分覆盖|
 |DEV-073 TXT导入恢复GET后台取消|恢复GET与提交POST隔离；隐藏时取消并忽略迟到结果，保留key；回前台由用户显式以原topic/key重查|2 passed/4 skipped，TypeScript/diff通过；Godel最终只读复核P0–P3=0；本工程切片关闭，R-077/T-077仍部分覆盖|
+|DEV-074 聊天页父级目录/config GET后台暂停|隐藏时取消/隔离迟到结果；前台显式刷新；旧目录失败锁定；已选会话在配置未核验时保持禁发；创建POST/未知ID保持|5 passed/21 skipped，TypeScript/diff通过；Godel最终只读复核P0–P3=0；仅关闭本工程切片，R-077/T-077与MVP验收仍开放|
 |DEV-071 初次采集恢复by-key GET后台取消|初始隐藏不读；隐藏/卸载/主题切换取消专用GET、拒绝迟到回执；前台由用户显式按原key核对，保护pending key/task ID和POST边界|16 passed/59 skipped，TypeScript/diff通过；五轮复核返修后Beauvoir终审P0–P3=0；代码019bfe8、交付文档c65b2ed、任务票收口0ff833d已推送PR #42；T-077/R-077仍部分覆盖|
 |DEV-070 来源溯源详情GET后台恢复|隐藏时取消详情读取并清除旧元数据/错误；丢弃迟到成功/失败；恢复前台不自动GET，订阅前恢复可见也提示手动重读|返修后7 passed/62 deselected，TypeScript/diff通过；Carver两轮独立终审P0–P3=0；DEV-071随后补齐初次by-key GET；只关闭本票切片，T-077/R-077及整体MVP仍开放|
 |DEV-069 来源授权GET后台恢复|隐藏时取消`collection-policy` GET、清空快照并要求显式刷新；POST继续运行且不得绕过核验；挂起文件准备跨后台周期不发上传|返修后6项定向回归通过/58 deselected，TypeScript/diff通过；Copernicus终审P0–P3=0；只关闭本票切片，T-077/R-077及整体MVP仍开放|
@@ -269,8 +270,16 @@ flowchart LR
 |v5.39.0|2026-11-27|Codex · gpt-6-luna；Godel · gpt-6.2-astra（首轮独立复核）|实现DEV-072手动by-key读取后台取消，补迟到回执与重查忙碌态交错回归；2项通过，首轮P2返修。|
 |v5.40.0|2026-11-27|Codex · gpt-6-luna；Godel · gpt-6.2-astra（最终独立复核）|Godel确认DEV-072的P2并发回归与文档P3关闭、P0–P3=0；仅关闭本工程切片，T-077/R-077和MVP验收仍开放。|
 |v5.41.0|2026-11-27|Codex · gpt-6-luna；Godel · gpt-6.2-astra（三轮独立只读复核）|DEV-073 TXT导入恢复GET后台取消/显式同key重查；2项定向回归、TypeScript/diff通过；最终P0–P3=0，仅关闭本工程切片。|
+|v5.42.0|2026-11-27|Codex · gpt-6-luna；Godel · gpt-6.2-astra（最终独立只读复核）|DEV-074聊天页父级目录/config后台暂停与显式刷新；新增已选会话发送门禁迟到回执回归；5项定向回归、TypeScript/diff通过；最终P0–P3=0；MVP整体仍开放。|
 |v5.33.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol；Copernicus · gpt-6.2-astra（独立终审）|DEV-069授权GET后台取消/显式恢复、POST隔离及隐藏期间本地文件准备取消；首轮P2/P3返修后最终6项定向回归、TypeScript/diff通过，终审P0–P3=0；T-077/R-077与MVP仍开放|
 |v5.32.0|2026-11-27|Codex · gpt-6-luna；Hooke · gpt-6.2-sol（独立终审）|DEV-068来源GET取消/恢复及并发跟进读取；6项定向回归、TypeScript/diff通过，终审P0–P3=0；代码提交274caf1与交付文档已推送PR #42并同步描述，Basic Memory测试/需求/参与记录v1.49.0/v1.41.0/v1.198.0；T-077/R-077/MVP仍开放|
+
+## DEV-074 — 聊天页父级目录与模型配置读取后台暂停
+
+- `ChatPanel` 的会话目录和 `/v1/chat/config` GET 分别使用可取消读取生命周期；初始隐藏跳过读取，页面隐藏时取消并使迟到回执失效，回到前台不自动重读，用户显式刷新才同时恢复核对。
+- 目录重查失败继续锁定旧会话列表；只有成功取得并验证新快照才解锁。配置未核验时已选会话发送禁用。创建 POST不随隐藏取消或重发，未知创建 ID保留。`ChatConversation`子级历史/SSE不在本票范围。
+- 最终定向回归5 passed/21 skipped，Client TypeScript与`git diff --check`通过。Godel独立只读终审P0–P3=0，确认首轮配置迟到回执发送门禁P2已由已选会话回归关闭；复核者未编辑或运行测试。
+- 仅合成UI/API，无模型/provider/网站调用、用户资料或费用；未跑全量、生产构建或浏览器。本工程切片关闭；T-077/R-077、M8和整体MVP仍开放。任务票：[DEV-074](tasks/DEV-074.md)。
 
 ## DEV-073 — TXT导入恢复查询的后台取消与显式重查
 

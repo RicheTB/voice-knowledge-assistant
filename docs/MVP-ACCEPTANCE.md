@@ -1,6 +1,8 @@
 # MVP验收入口
 
-版本v2.51.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.52.0；2026-11-27；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+
+DEV-074治理聊天页父级会话目录与模型配置GET的后台生命周期：隐藏时取消/忽略迟到结果，前台显式刷新才恢复核对；目录重查失败继续锁定旧目录，配置未核对时已有会话发送保持禁用，创建POST及未知ID不受影响。定向回归5 passed/21 skipped，TypeScript/diff通过；Godel最终只读复核P0–P3=0。本工程切片关闭，T-077/R-077与整体MVP仍开放。详见[DEV-074](tasks/DEV-074.md)。
 
 DEV-073修复TXT导入按key恢复GET的后台生命周期：恢复读取与提交POST隔离，隐藏时取消并拒绝迟到回执，原key和未知提交状态保持不变；回前台由用户显式以原topic/key重查。定向回归2 passed/4 skipped，TypeScript与diff检查通过；Godel最终只读复核P0–P3=0。本工程切片关闭；T-077/R-077与整体MVP仍开放。详见[DEV-073](tasks/DEV-073.md)。
 
@@ -131,4 +133,5 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |v2.49.0|2026-11-27|Codex · gpt-6-luna；Godel · gpt-6.2-astra（首轮独立复核）|DEV-072手动恢复by-key GET后台取消与显式重试实现；2项定向回归、TypeScript/diff通过；首轮P2并发覆盖及任务记录状态待返修确认|
 |v2.50.0|2026-11-27|Codex · gpt-6-luna；Godel · gpt-6.2-astra（最终独立复核）|DEV-072 P2并发覆盖与文档P3均关闭、最终P0–P3=0；本工程切片关闭，T-077/R-077及整体MVP仍开放|
 |v2.51.0|2026-11-27|Codex · gpt-6-luna；Godel · gpt-6.2-astra（最终独立复核）|DEV-073 TXT导入恢复GET后台取消/显式同key重查；2项定向回归、TypeScript/diff通过；最终P0–P3=0；仅关闭本工程切片，R-077/T-077和MVP仍开放|
+|v2.52.0|2026-11-27|Codex · gpt-6-luna；Godel · gpt-6.2-astra（最终独立复核）|DEV-074聊天页父级目录/config读取后台暂停及显式刷新；补齐已选会话发送门禁回归；5项定向回归、TypeScript/diff通过；最终P0–P3=0；T-077/R-077与MVP仍开放|
 |v2.44.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol（实现）；Copernicus · gpt-6.2-astra（独立终审）|DEV-069分离授权GET与POST、后台清除授权门禁并阻止跨后台的旧文件提交上传；首轮P2/P3已修复，最终6项定向回归通过、TypeScript/diff通过，终审P0–P3=0；T-077/R-077及整体MVP仍开放|

@@ -14,7 +14,13 @@ import { conversationCreated, conversationHistory, conversationPage } from './co
 
 export function ChatPanel({ api, topicId, recovery, remember, forgetConversation, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed, initialQuestion, onInitialQuestionApplied, drafts = {}, onDraftChange }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; forgetConversation?: (id: string) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onOpenResearch?: () => void; onIndexed?: () => void; initialQuestion?: string; onInitialQuestionApplied?: () => void; drafts?: Record<string, string>; onDraftChange?: (conversationId: string, value: string) => void }) {
   const requests = useRequests(api);
+  const directoryReads = useRequests(api);
   const configuration = useRequests(api);
+  const directoryGeneration = useRef(0);
+  const configurationGeneration = useRef(0);
+  const directoryInFlight = useRef(false);
+  const configurationInFlight = useRef(false);
+  const createInFlight = useRef(false);
   const removalRequests = useRequests(api);
   const removalStore = removalSession(api, topicId);
   const [removals, setRemovals] = useState(removalStore.conversations);
@@ -22,8 +28,12 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
   const [removing, setRemoving] = useState(false);
   const [config, setConfig] = useState<ModelConfig | null>(null);
   const [configNotice, setConfigNotice] = useState('正在核对模型配置，尚不能发送。');
+  const [configBusy, setConfigBusy] = useState(false);
+  const [configurationPaused, setConfigurationPaused] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [after, setAfter] = useState<string | null>(null);
+  const [directoryPaused, setDirectoryPaused] = useState(false);
+  const [pageHidden, setPageHidden] = useState(document.hidden);
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [title, setTitle] = useState('');
   const [createId, setCreateId] = useState('');
@@ -72,44 +82,96 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
     } finally { setRemoving(false); }
   }
   async function load(cursor?: string) {
-    requests.cancel(); setBusy(true); setError('');
+    if (document.hidden || pageHidden) { setDirectoryPaused(true); return; }
+    if (busy || directoryInFlight.current) return;
+    const generation = ++directoryGeneration.current;
+    const requestRevision = directoryReads.revision;
+    directoryInFlight.current = true;
+    setBusy(true); setError('');
     try {
-      const result = conversationPage(await requests.get<unknown>(`${path}${cursor ? `?after=${encodeURIComponent(cursor)}` : ''}`), topicId, cursor);
+      const result = conversationPage(await directoryReads.get<unknown>(`${path}${cursor ? `?after=${encodeURIComponent(cursor)}` : ''}`), topicId, cursor);
+      if (generation !== directoryGeneration.current || requestRevision !== directoryReads.revision) return;
+      setDirectoryPaused(false);
       setConversations(previous => cursor ? [...previous.filter(item => !result.conversations.some(next => next.conversation_id === item.conversation_id)), ...result.conversations] : result.conversations); setAfter(result.next_after);
       const created = result.conversations.find(item => item.conversation_id === createId);
       if (created) { setSelected(created); setCreateId(''); setTitle(''); }
-    } catch (cause) { if (!aborted(cause)) setError(errorMessage(cause)); }
-    finally { setBusy(false); }
-  }
-  async function loadConfig() {
-    configuration.cancel(); setConfig(null); setConfigNotice('正在核对模型配置，尚不能发送。');
-    try {
-      const value = await configuration.get<ModelConfig>('/v1/chat/config');
-      setConfig(value); setConfigNotice(!value.enabled ? '聊天服务尚未启用，请检查服务端配置。' : !value.configured ? '模型未配置，历史与记忆仍可查看；请在“模型与授权”检查服务端配置。' : '');
     } catch (cause) {
-      if (!aborted(cause)) setConfigNotice(cause instanceof ApiError && cause.status === 404 ? '聊天接口尚未启用（404）。整个聊天路由未注册，请在服务端启用后刷新；资料与检索仍可用。' : `模型配置读取失败：${errorMessage(cause)}`);
+      if (generation === directoryGeneration.current && requestRevision === directoryReads.revision && !aborted(cause)) { setDirectoryPaused(true); setError(errorMessage(cause)); }
+    } finally {
+      if (generation === directoryGeneration.current && requestRevision === directoryReads.revision) {
+        directoryInFlight.current = false;
+        setBusy(false);
+      }
     }
   }
-  useEffect(() => { void load(); void loadConfig(); }, []);
+  async function loadConfig() {
+    if (document.hidden || pageHidden) { setConfigurationPaused(true); return; }
+    if (configurationInFlight.current) return;
+    configuration.cancel();
+    const generation = ++configurationGeneration.current;
+    const requestRevision = configuration.revision;
+    configurationInFlight.current = true;
+    setConfigurationPaused(false); setConfigBusy(true); setConfig(null); setConfigNotice('正在核对模型配置，尚不能发送。');
+    try {
+      const value = await configuration.get<ModelConfig>('/v1/chat/config');
+      if (generation !== configurationGeneration.current || requestRevision !== configuration.revision) return;
+      setConfig(value); setConfigNotice(!value.enabled ? '聊天服务尚未启用，请检查服务端配置。' : !value.configured ? '模型未配置，历史与记忆仍可查看；请在“模型与授权”检查服务端配置。' : '');
+    } catch (cause) {
+      if (generation === configurationGeneration.current && requestRevision === configuration.revision && !aborted(cause)) setConfigNotice(cause instanceof ApiError && cause.status === 404 ? '聊天接口尚未启用（404）。整个聊天路由未注册，请在服务端启用后刷新；资料与检索仍可用。' : `模型配置读取失败：${errorMessage(cause)}`);
+    } finally {
+      if (generation === configurationGeneration.current && requestRevision === configuration.revision) {
+        configurationInFlight.current = false;
+        setConfigBusy(false);
+      }
+    }
+  }
+  useEffect(() => {
+    const visibility = () => {
+      setPageHidden(document.hidden);
+      if (!document.hidden) return;
+      directoryGeneration.current++;
+      const cancelledDirectoryRead = directoryInFlight.current;
+      directoryInFlight.current = false;
+      directoryReads.cancel();
+      if (cancelledDirectoryRead && !createInFlight.current) setBusy(false);
+      setDirectoryPaused(true);
+      configurationGeneration.current++;
+      const cancelledConfigurationRead = configurationInFlight.current;
+      configurationInFlight.current = false;
+      configuration.cancel();
+      if (cancelledConfigurationRead) setConfigBusy(false);
+      setConfig(null); setConfigNotice(''); setConfigurationPaused(true);
+      setError('');
+    };
+    document.addEventListener('visibilitychange', visibility);
+    if (document.hidden) visibility();
+    else { void load(); void loadConfig(); }
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      directoryGeneration.current++; directoryInFlight.current = false; directoryReads.cancel();
+      configurationGeneration.current++; configurationInFlight.current = false; configuration.cancel();
+    };
+  }, []);
   async function create(event: FormEvent) {
-    event.preventDefault(); if (!config?.enabled || !validText(title, 128) || createId || busy) return;
-    const id = crypto.randomUUID(); setCreateId(id); setBusy(true); setError('');
+    event.preventDefault(); if (document.hidden || pageHidden || directoryPaused || configurationPaused || configBusy || !config?.enabled || !validText(title, 128) || createId || busy) return;
+    const id = crypto.randomUUID(); createInFlight.current = true; setCreateId(id); setBusy(true); setError('');
     try {
       const normalizedTitle = title.trim().normalize('NFC');
       const result = conversationCreated(await requests.get<unknown>(path, { conversation_id: id, title: normalizedTitle }), topicId, id, normalizedTitle);
       setSelected(result); setConversations(previous => [result, ...previous]); setCreateId(''); setTitle('');
     } catch (cause) { if (!aborted(cause)) setError(`${errorMessage(cause)} 请刷新会话目录核对原 ID，不自动再次创建。`); }
-    finally { setBusy(false); }
+    finally { createInFlight.current = false; setBusy(false); }
   }
-  return <section className="panel"><div className="section-heading"><div><p className="eyebrow">GROUNDED CONVERSATION</p><h2>中文会话</h2></div><button disabled={busy} onClick={() => { void load(); void loadConfig(); }}>刷新会话</button></div>
+  return <section className="panel"><div className="section-heading"><div><p className="eyebrow">GROUNDED CONVERSATION</p><h2>中文会话</h2></div><button disabled={pageHidden || busy || configBusy} onClick={() => { void load(); void loadConfig(); }}>刷新会话</button></div>
     {error && <Notice error>{error}</Notice>}
     {configNotice && <Notice>{configNotice}</Notice>}
-    <form onSubmit={create} className="conversation-create"><label htmlFor="conversation-title">新会话标题</label><div className="inline-controls"><input id="conversation-title" maxLength={128} value={title} disabled={busy || !!createId} onChange={event => setTitle(event.target.value)} placeholder="例如：中文资料问答" /><button disabled={!config?.enabled || busy || !!createId || !validText(title, 128)} className="button-outline">创建会话</button></div></form>
+    {directoryPaused && <Notice>会话目录尚未完成核对；刷新后再选择或创建会话。</Notice>}{configurationPaused && <Notice>模型配置核对已暂停；刷新后再创建或发送。</Notice>}
+    <form onSubmit={create} className="conversation-create"><label htmlFor="conversation-title">新会话标题</label><div className="inline-controls"><input id="conversation-title" maxLength={128} value={title} disabled={pageHidden || directoryPaused || configurationPaused || busy || configBusy || !!createId} onChange={event => setTitle(event.target.value)} placeholder="例如：中文资料问答" /><button disabled={pageHidden || directoryPaused || configurationPaused || !config?.enabled || busy || configBusy || !!createId || !validText(title, 128)} className="button-outline">创建会话</button></div></form>
     {createId && <Notice>待核对的会话 ID：<code>{createId}</code>。刷新目录确认，未找到仍不重复创建。</Notice>}
-    <div className="view-tabs conversation-list" aria-label="会话列表">{conversations.map(conversation => <button key={conversation.conversation_id} disabled={removing || inaccessible(conversation)} aria-pressed={selected?.conversation_id === conversation.conversation_id} onClick={() => { setRemoveSelection(null); setSelected(conversation); }}>{conversation.title || '未命名会话'}</button>)}</div>
-    {after && <button disabled={busy} onClick={() => void load(after)}>加载更多会话</button>}
+    <div className="view-tabs conversation-list" aria-label="会话列表">{conversations.map(conversation => <button key={conversation.conversation_id} disabled={pageHidden || directoryPaused || busy || removing || inaccessible(conversation)} aria-pressed={selected?.conversation_id === conversation.conversation_id} onClick={() => { setRemoveSelection(null); setSelected(conversation); }}>{conversation.title || '未命名会话'}</button>)}</div>
+    {after && <button disabled={pageHidden || directoryPaused || busy} onClick={() => void load(after)}>加载更多会话</button>}
     {!selected && <p className="field-help">{initialQuestion ? '概览问题已准备好。创建或选择会话后会作为可编辑草稿填入；问题尚未发送。' : '选择或创建会话开始。响应和凭据仅留在当前页面内存，刷新后从服务端会话历史定位。'}</p>}
-    {selected && <button className="button-danger" disabled={removing || !!removeSelection || removals.some(item => item.conversation.conversation_id === selected.conversation_id)} onClick={() => setRemoveSelection({ ...selected })}>移除此会话</button>}
+    {selected && <button className="button-danger" disabled={pageHidden || directoryPaused || busy || removing || !!removeSelection || removals.some(item => item.conversation.conversation_id === selected.conversation_id)} onClick={() => setRemoveSelection({ ...selected })}>移除此会话</button>}
     {removeSelection && <div className="removal-confirm" role="group" aria-label="确认移除会话">
       <h3>确认移除会话 {removeSelection.title}</h3><p className="mono break-word">原会话 ID {removeSelection.conversation_id}</p>
       <p>移除会取消在途响应，已派发的调用仍可能收费。当前页面将清除旧回答、请求和该会话恢复 key；服务端审计记录与备份仍保留，不是彻底隐私删除。</p>

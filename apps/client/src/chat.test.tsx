@@ -10,6 +10,17 @@ import { deferred, job, response } from './test-utils';
 const sendButton = () => screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement;
 const sendBlocked = () => sendButton().disabled || sendButton().getAttribute('aria-disabled') === 'true';
 const sendAvailable = () => !sendBlocked();
+function pageVisibility(hidden: boolean) {
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+function deferredResponse() {
+  let resolve!: (value: Response) => void; let reject!: (reason: unknown) => void;
+  const promise = new Promise<Response>((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
+}
 
 test('initial topic overview is an editable draft and creates no response until the user sends it', async () => {
   const overview = '请概览当前主题已索引的资料，列出1–3条有来源支持的要点，每条附引用；再简要列出资料尚未说明的问题。只依据当前资料，不要推断。';
@@ -439,6 +450,139 @@ test('unregistered chat router 404 has a final disabled notice and can be refres
   await screen.findByRole('button', { name: conversation.title });
   expect(screen.queryByText(/聊天接口尚未启用（404）/)).toBe(null);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
+test.each(['late success', 'late failure'] as const)('hiding ChatPanel pauses parent reads and requires explicit refresh after %s', async outcome => {
+  const lateDirectory = deferredResponse(); const lateConfig = deferredResponse();
+  let directoryCalls = 0; let configCalls = 0; let directorySignal!: AbortSignal; let configSignal!: AbortSignal;
+  const fetcher = chatFetch((path, init) => {
+    if (path === '/v1/topics/topic-a/conversations') {
+      directoryCalls++;
+      if (directoryCalls === 2) { directorySignal = init.signal!; return lateDirectory.promise; }
+      return response({ conversations: [conversation], next_after: null });
+    }
+    if (path === '/v1/chat/config') {
+      configCalls++;
+      if (configCalls === 2) { configSignal = init.signal!; return lateConfig.promise; }
+      return response(config);
+    }
+  });
+  render(<ChatPanel api={new Api('synthetic', vi.fn())} topicId="topic-a" recovery={{}} remember={() => {}} />);
+  await waitFor(() => { expect(directoryCalls).toBe(1); expect(configCalls).toBe(1); });
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  await screen.findByText('还没有历史消息。');
+  fireEvent.change(screen.getByLabelText('你的问题'), { target: { value: '中文问题' } });
+  expect(sendAvailable()).toBe(true);
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新会话' }));
+  await waitFor(() => { expect(directoryCalls).toBe(2); expect(configCalls).toBe(2); });
+
+  pageVisibility(true);
+  expect(directorySignal.aborted).toBe(true); expect(configSignal.aborted).toBe(true);
+  pageVisibility(false);
+  await screen.findByText(/会话目录尚未完成核对/);
+  expect(directoryCalls).toBe(2); expect(configCalls).toBe(2);
+
+  await act(async () => {
+    if (outcome === 'late success') {
+      lateDirectory.resolve(response({ conversations: [conversation], next_after: null }));
+      lateConfig.resolve(response(config));
+    } else {
+      lateDirectory.reject(new TypeError('synthetic late directory failure'));
+      lateConfig.reject(new TypeError('synthetic late config failure'));
+    }
+  });
+  expect(screen.getByRole('button', { name: conversation.title })).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBe(null);
+  expect(screen.getByText(/会话目录尚未完成核对/)).toBeTruthy();
+  expect(screen.getByText(/模型配置核对已暂停/)).toBeTruthy();
+  expect(sendBlocked()).toBe(true);
+  expect(directoryCalls).toBe(2); expect(configCalls).toBe(2);
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新会话' }));
+  await screen.findByRole('button', { name: conversation.title });
+  await waitFor(() => expect(configCalls).toBe(3));
+  expect(screen.queryByText(/会话目录尚未完成核对/)).toBe(null);
+  expect(screen.queryByText(/模型配置核对已暂停/)).toBe(null);
+  expect(sendAvailable()).toBe(true);
+  expect(fetcher.mock.calls.filter(([path, init]) => path === '/v1/topics/topic-a/conversations' && init.method === 'GET')).toHaveLength(3);
+  expect(fetcher.mock.calls.filter(([path, init]) => path === '/v1/chat/config' && init.method === 'GET')).toHaveLength(3);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+  pageVisibility(false);
+});
+
+test('initially hidden ChatPanel starts no parent reads and foreground does not auto-refresh', async () => {
+  let directoryCalls = 0; let configCalls = 0;
+  const fetcher = chatFetch((path, init) => {
+    if (path === '/v1/topics/topic-a/conversations' && init.method === 'GET') directoryCalls++;
+    if (path === '/v1/chat/config' && init.method === 'GET') configCalls++;
+  });
+  pageVisibility(true);
+  render(<ChatPanel api={new Api('synthetic', vi.fn())} topicId="topic-a" recovery={{}} remember={() => {}} />);
+  expect(screen.getByRole('button', { name: '刷新会话' }).getAttribute('disabled')).not.toBe(null);
+  expect(screen.getByText(/会话目录尚未完成核对/)).toBeTruthy();
+  expect(directoryCalls).toBe(0); expect(configCalls).toBe(0);
+  pageVisibility(false);
+  expect(directoryCalls).toBe(0); expect(configCalls).toBe(0);
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新会话' }));
+  await screen.findByRole('button', { name: conversation.title });
+  await waitFor(() => { expect(directoryCalls).toBe(1); expect(configCalls).toBe(1); });
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+  pageVisibility(false);
+});
+
+test('failed ChatPanel directory recheck keeps old choices locked until a new snapshot succeeds', async () => {
+  let directoryCalls = 0;
+  const fetcher = chatFetch((path, init) => {
+    if (path !== '/v1/topics/topic-a/conversations' || init.method !== 'GET') return;
+    directoryCalls++;
+    if (directoryCalls === 2) return response({ detail: 'Unavailable' }, 503);
+  });
+  render(<ChatPanel api={new Api('synthetic', vi.fn())} topicId="topic-a" recovery={{}} remember={() => {}} />);
+  const choice = await screen.findByRole('button', { name: conversation.title }) as HTMLButtonElement;
+  expect(choice.disabled).toBe(false);
+  pageVisibility(true); pageVisibility(false);
+  expect(choice.disabled).toBe(true);
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新会话' }));
+  await screen.findByRole('alert');
+  expect(choice.disabled).toBe(true);
+  expect(screen.getByText(/会话目录尚未完成核对/)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新会话' }));
+  await waitFor(() => expect((screen.getByRole('button', { name: conversation.title }) as HTMLButtonElement).disabled).toBe(false));
+  expect(screen.queryByText(/会话目录尚未完成核对/)).toBe(null);
+  expect(directoryCalls).toBe(3);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+  pageVisibility(false);
+});
+
+test('hiding ChatPanel never aborts an uncertain conversation creation or discards its ID', async () => {
+  const pending = deferredResponse(); let createSignal!: AbortSignal;
+  const fetcher = chatFetch((path, init) => {
+    if (path === '/v1/topics/topic-a/conversations' && init.method === 'POST') { createSignal = init.signal!; return pending.promise; }
+  });
+  render(<ChatPanel api={new Api('synthetic', vi.fn())} topicId="topic-a" recovery={{}} remember={() => {}} />);
+  await screen.findByRole('button', { name: conversation.title });
+  fireEvent.change(screen.getByLabelText('新会话标题'), { target: { value: '新的中文会话' } });
+  fireEvent.click(screen.getByRole('button', { name: '创建会话' }));
+  const receipt = await screen.findByText(/待核对的会话 ID/);
+  const originalId = receipt.textContent!.match(/[0-9a-f-]{36}/i)?.[0];
+  expect(originalId).toBeTruthy();
+
+  pageVisibility(true);
+  expect(createSignal.aborted).toBe(false);
+  expect(receipt.textContent).toContain(originalId);
+  await act(async () => pending.reject(new TypeError('synthetic lost receipt')));
+  expect(screen.getByText(/待核对的会话 ID/).textContent).toContain(originalId);
+  expect(screen.getByRole('alert').textContent).toMatch(/不自动再次创建/);
+  pageVisibility(false);
+  fireEvent.click(screen.getByRole('button', { name: '刷新会话' }));
+  await waitFor(() => expect((screen.getByRole('button', { name: '刷新会话' }) as HTMLButtonElement).disabled).toBe(false));
+  expect(screen.getByText(/待核对的会话 ID/).textContent).toContain(originalId);
+  expect(fetcher.mock.calls.filter(([path, init]) => path === '/v1/topics/topic-a/conversations' && init.method === 'POST')).toHaveLength(1);
+  pageVisibility(false);
 });
 
 test('malformed successful receipt remains unknown instead of crashing or exposing object fields', async () => {

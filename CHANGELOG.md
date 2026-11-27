@@ -1,5 +1,10 @@
 # 版本记录
 
+## DEV-074 — 聊天页父级读取后台暂停
+
+- 会话目录与模型配置 GET 在页面隐藏时暂停并隔离迟到回执；返回前台由用户显式刷新。目录核对失败继续锁定旧列表；创建 POST 与未知创建 ID保持不变。
+- 最终定向回归 5 passed/21 skipped，Client TypeScript 与 `git diff --check` 通过；Godel独立只读复核 P0–P3=0。仅关闭本工程切片，T-077/R-077与MVP验收仍开放。任务票：[DEV-074](docs/tasks/DEV-074.md)。
+
 ## DEV-073 — TXT 导入恢复 GET 的后台取消
 
 - 恢复 GET 使用独立读取通道；页面隐藏时取消并忽略迟到结果，保留原 key 和导入 POST 边界；回到前台后由用户显式用同一 topic/key 重查。
