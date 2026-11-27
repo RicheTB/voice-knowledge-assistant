@@ -1,15 +1,22 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { App } from './App';
+import { Api } from './api';
 import { ChatResult } from './ChatResult';
 import { isChatResponse } from './chat-contracts';
 import type { ChatResponse, EvidenceAssessment } from './chat-contracts';
 import { answer, ask, chatFetch, conversation, conversationPath, openChat, responsePath } from './chat-test-utils';
-import { chooseTopic, connect, response, topicA, topicB } from './test-utils';
+import { chooseTopic, connect, deferred, installFetch, response, topicA, topicB } from './test-utils';
 
 type Result = NonNullable<ChatResponse['result']>;
 const result = (overrides: Partial<Result> = {}): ChatResponse => ({ ...answer, result: { ...answer.result!, ...overrides } });
 const partialCitation = { source_id: 'source-1', chunk_id: 'a'.repeat(64), version_sha256: 'b'.repeat(64), quote: '合成原文', start: 0, end: 4 };
+function citationPageVisibility(hidden: boolean) {
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
 // Exact backend INSUFFICIENT_ANSWERS; legacy fixtures deliberately keep their old text.
 const refusalAnswers = {
   no_candidates: '本次检索没有返回可用资料片段。请补充资料，或明确问题中的对象和时间范围后重试。',
@@ -111,6 +118,152 @@ test('DEV039 displays both quotes once with locations and only explicit navigati
   fireEvent.click(screen.getByRole('button', { name: '前往当前主题“资料与检索”' }));
   fireEvent.click(screen.getByRole('button', { name: '为此问题补采指定网址' }));
   expect(onOpenMaterials).toHaveBeenCalledTimes(1); expect(onOpenSupplement).toHaveBeenCalledWith(value.question);
+});
+
+test('DEV-078 re-resolves a citation against its saved snapshot and checks Unicode code-point offsets', async () => {
+  const citation = { source_id: 'source-one', chunk_id: 'a'.repeat(64), version_sha256: 'b'.repeat(64), quote: '😀中', start: 2, end: 4 };
+  const snapshot = { generation_id: '12345678-1234-1234-1234-123456789012', index_revision: 2, data_revision: 3 };
+  const current = { chunk_id: citation.chunk_id, source_id: citation.source_id, version_sha256: citation.version_sha256, chunker: 'test-chunker', ordinal: 0, start: 0, end: 5, text: '甲乙😀中丙' };
+  const fetcher = installFetch(path => path === '/v1/topics/topic-a/evidence/resolve'
+    ? response({ schema_version: 1, snapshot: { ...snapshot, profile_id: 'test-profile' }, evidence: [current], missing_chunk_ids: [] })
+    : undefined);
+  render(<ChatResult api={new Api('synthetic', () => {})} response={result({ citations: [citation], snapshot })} />);
+
+  const resolveCalls = () => fetcher.mock.calls.filter(([path]) => String(path).includes('/evidence/resolve'));
+  expect(resolveCalls()).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: '重新核验原文' }));
+  expect(await screen.findByText('当前资料快照已重新核验：引用文字与原文位置一致。')).toBeTruthy();
+  expect(screen.getByText(current.text)).toBeTruthy();
+  const request = resolveCalls()[0];
+  expect(resolveCalls()).toHaveLength(1);
+  expect(String(request?.[0])).toBe('/v1/topics/topic-a/evidence/resolve');
+  expect(request?.[1].method).toBe('POST');
+  expect(JSON.parse(String(request?.[1].body))).toEqual({ snapshot, chunk_ids: [citation.chunk_id] });
+});
+
+test.each([
+  ['source ID', { source_id: 'source-two' }],
+  ['source version', { version_sha256: 'c'.repeat(64) }],
+])('DEV-078 clears prior excerpt when the resolved %s no longer matches', async (_label, mismatch) => {
+  const citation = { source_id: 'source-one', chunk_id: 'a'.repeat(64), version_sha256: 'b'.repeat(64), quote: '合成原文', start: 0, end: 4 };
+  const snapshot = { generation_id: '12345678-1234-1234-1234-123456789012', index_revision: 2, data_revision: 3 };
+  const valid = { chunk_id: citation.chunk_id, source_id: citation.source_id, version_sha256: citation.version_sha256, chunker: 'test-chunker', ordinal: 0, start: 0, end: 4, text: '合成原文' };
+  const changed = { ...valid, ...mismatch };
+  let calls = 0;
+  installFetch(path => path.endsWith('/evidence/resolve')
+    ? (++calls === 1
+      ? response({ schema_version: 1, snapshot: { ...snapshot, profile_id: 'test-profile' }, evidence: [valid], missing_chunk_ids: [] })
+      : response({ schema_version: 1, snapshot: { ...snapshot, profile_id: 'test-profile' }, evidence: [changed], missing_chunk_ids: [] }))
+    : undefined);
+  render(<ChatResult api={new Api('synthetic', () => {})} response={result({ citations: [citation], snapshot })} />);
+
+  fireEvent.click(screen.getByRole('button', { name: '重新核验原文' }));
+  expect(await screen.findByText('当前资料快照已重新核验：引用文字与原文位置一致。')).toBeTruthy();
+  expect(document.querySelector('.resolved-evidence')).not.toBe(null);
+  fireEvent.click(screen.getByRole('button', { name: '重新核验原文' }));
+  expect(await screen.findByText('当前资料快照中的引用或原文位置不匹配，已清除核验正文；请刷新响应后再检查。')).toBeTruthy();
+  expect(document.querySelector('.resolved-evidence')).toBe(null);
+});
+
+test('DEV-078 does not expose an excerpt when the saved evidence snapshot has expired', async () => {
+  const citation = { source_id: 'source-one', chunk_id: 'a'.repeat(64), version_sha256: 'b'.repeat(64), quote: '合成原文', start: 0, end: 4 };
+  const snapshot = { generation_id: '12345678-1234-1234-1234-123456789012', index_revision: 2, data_revision: 3 };
+  const current = { chunk_id: citation.chunk_id, source_id: citation.source_id, version_sha256: citation.version_sha256, chunker: 'test-chunker', ordinal: 0, start: 0, end: 4, text: '合成原文' };
+  let calls = 0;
+  installFetch(path => path.endsWith('/evidence/resolve')
+    ? (++calls === 1
+      ? response({ schema_version: 1, snapshot: { ...snapshot, profile_id: 'test-profile' }, evidence: [current], missing_chunk_ids: [] })
+      : response({ error: { code: 'snapshot_changed' } }, 409))
+    : undefined);
+  render(<ChatResult api={new Api('synthetic', () => {})} response={result({ citations: [citation], snapshot })} />);
+
+  fireEvent.click(screen.getByRole('button', { name: '重新核验原文' }));
+  expect(await screen.findByText('当前资料快照已重新核验：引用文字与原文位置一致。')).toBeTruthy();
+  expect(document.querySelector('.resolved-evidence')).not.toBe(null);
+  fireEvent.click(screen.getByRole('button', { name: '重新核验原文' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('资料快照已变化，核验正文已清除；请刷新响应后再检查。');
+  expect(document.querySelector('.resolved-evidence')).toBe(null);
+});
+
+test.each([
+  ['non-integer citation coordinates', { quote: '😀中', start: 2.5, end: 4.5 }, { start: 0, end: 5, text: '甲乙😀中丙' }],
+  ['resolved text/code-point length mismatch', { quote: '😀中', start: 2, end: 4 }, { start: 0, end: 4, text: '甲乙😀中丙' }],
+  ['citation outside the declared chunk range', { quote: '😀中', start: 2, end: 4 }, { start: 0, end: 2, text: '甲乙' }],
+])('DEV-078 rejects %s independently', async (_label, range, chunk) => {
+  const citation = { source_id: 'source-one', chunk_id: 'a'.repeat(64), version_sha256: 'b'.repeat(64), ...range };
+  const snapshot = { generation_id: '12345678-1234-1234-1234-123456789012', index_revision: 2, data_revision: 3 };
+  const current = { chunk_id: citation.chunk_id, source_id: citation.source_id, version_sha256: citation.version_sha256, chunker: 'test-chunker', ordinal: 0, ...chunk };
+  installFetch(path => path.endsWith('/evidence/resolve')
+    ? response({ schema_version: 1, snapshot: { ...snapshot, profile_id: 'test-profile' }, evidence: [current], missing_chunk_ids: [] })
+    : undefined);
+  render(<ChatResult api={new Api('synthetic', () => {})} response={result({ citations: [citation], snapshot })} />);
+
+  fireEvent.click(screen.getByRole('button', { name: '重新核验原文' }));
+  expect(await screen.findByText('当前资料快照中的引用或原文位置不匹配，已清除核验正文；请刷新响应后再检查。')).toBeTruthy();
+  expect(document.querySelector('.resolved-evidence')).toBe(null);
+});
+
+test.each([
+  ['citation only', 'topic-a', { data_revision: 3 }, true],
+  ['snapshot only', 'topic-a', { data_revision: 4 }, false],
+  ['topic only', 'topic-b', { data_revision: 3 }, false],
+])('DEV-078 resets prior verification when %s changes', async (_label, updatedTopic, updatedSnapshot, changeCitation) => {
+  const first = { source_id: 'source-one', chunk_id: 'a'.repeat(64), version_sha256: 'b'.repeat(64), quote: '第一引文', start: 0, end: 4 };
+  const second = { ...first, quote: '第二引文', start: 4, end: 8 };
+  const snapshot = { generation_id: '12345678-1234-1234-1234-123456789012', index_revision: 2, data_revision: 3 };
+  const current = { chunk_id: first.chunk_id, source_id: first.source_id, version_sha256: first.version_sha256, chunker: 'test-chunker', ordinal: 0, start: 0, end: 8, text: '第一引文第二引文' };
+  const api = new Api('synthetic', () => {});
+  const fetcher = installFetch(path => path.endsWith('/evidence/resolve')
+    ? response({ schema_version: 1, snapshot: { ...snapshot, profile_id: 'test-profile' }, evidence: [current], missing_chunk_ids: [] })
+    : undefined);
+  const view = render(<ChatResult api={api} response={{ ...result({ citations: [first], snapshot }), topic_id: 'topic-a' }} />);
+  fireEvent.click(screen.getByRole('button', { name: '重新核验原文' }));
+  expect(await screen.findByText('当前资料快照已重新核验：引用文字与原文位置一致。')).toBeTruthy();
+  expect(document.querySelector('.resolved-evidence')).not.toBe(null);
+  view.rerender(<ChatResult api={api} response={{ ...result({ citations: [changeCitation ? second : first], snapshot: { ...snapshot, ...updatedSnapshot } }), topic_id: updatedTopic }} />);
+  expect(screen.queryByText('当前资料快照已重新核验：引用文字与原文位置一致。')).toBe(null);
+  expect(document.querySelector('.resolved-evidence')).toBe(null);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/evidence/resolve'))).toHaveLength(1);
+});
+
+test('DEV-078 ignores an old resolve reply after the topic alone changes', async () => {
+  const first = { source_id: 'source-one', chunk_id: 'a'.repeat(64), version_sha256: 'b'.repeat(64), quote: '第一引文', start: 0, end: 4 };
+  const snapshot = { generation_id: '12345678-1234-1234-1234-123456789012', index_revision: 2, data_revision: 3 };
+  const current = { chunk_id: first.chunk_id, source_id: first.source_id, version_sha256: first.version_sha256, chunker: 'test-chunker', ordinal: 0, start: 0, end: 8, text: '第一引文第二引文' };
+  const old = deferred<Response>();
+  const fetcher = installFetch(path => path.endsWith('/evidence/resolve') ? old.promise : undefined);
+  const api = new Api('synthetic', () => {});
+  const view = render(<ChatResult api={api} response={result({ citations: [first], snapshot })} />);
+  fireEvent.click(screen.getByRole('button', { name: '重新核验原文' }));
+  view.rerender(<ChatResult api={api} response={{ ...result({ citations: [first], snapshot }), topic_id: 'topic-b' }} />);
+  expect((fetcher.mock.calls[0][1].signal as AbortSignal).aborted).toBe(true);
+  await act(async () => old.resolve(response({ schema_version: 1, snapshot: { ...snapshot, profile_id: 'test-profile' }, evidence: [current], missing_chunk_ids: [] })));
+  expect(screen.queryByText('当前资料快照已重新核验：引用文字与原文位置一致。')).toBe(null);
+  expect(document.querySelector('.resolved-evidence')).toBe(null);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/evidence/resolve'))).toHaveLength(1);
+});
+
+test('DEV-078 stale cancelled requests cannot unlock a newer verification', async () => {
+  const citation = { source_id: 'source-one', chunk_id: 'a'.repeat(64), version_sha256: 'b'.repeat(64), quote: '合成原文', start: 0, end: 4 };
+  const snapshot = { generation_id: '12345678-1234-1234-1234-123456789012', index_revision: 2, data_revision: 3 };
+  const current = { chunk_id: citation.chunk_id, source_id: citation.source_id, version_sha256: citation.version_sha256, chunker: 'test-chunker', ordinal: 0, start: 0, end: 4, text: '合成原文' };
+  const old = deferred<Response>(); const latest = deferred<Response>(); let calls = 0;
+  const fetcher = installFetch(path => path.endsWith('/evidence/resolve')
+    ? (++calls === 1 ? old.promise : latest.promise)
+    : undefined);
+  render(<ChatResult api={new Api('synthetic', () => {})} response={result({ citations: [citation], snapshot })} />);
+  const button = screen.getByRole('button', { name: '重新核验原文' }) as HTMLButtonElement;
+  fireEvent.click(button);
+  citationPageVisibility(true);
+  expect((fetcher.mock.calls[0][1].signal as AbortSignal).aborted).toBe(true);
+  citationPageVisibility(false);
+  fireEvent.click(button);
+  expect(button.disabled).toBe(true);
+  await act(async () => old.resolve(response({ schema_version: 1, snapshot: { ...snapshot, profile_id: 'test-profile' }, evidence: [current], missing_chunk_ids: [] })));
+  expect(button.disabled).toBe(true);
+  await act(async () => latest.resolve(response({ schema_version: 1, snapshot: { ...snapshot, profile_id: 'test-profile' }, evidence: [current], missing_chunk_ids: [] })));
+  expect(await screen.findByText('当前资料快照已重新核验：引用文字与原文位置一致。')).toBeTruthy();
+  citationPageVisibility(false);
 });
 
 test('DEV038 location_unverified strictly decodes the new refusal', () => {
