@@ -1,6 +1,8 @@
 # MVP验收入口
 
-版本v3.0.8；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v3.1.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+
+DEV-092已从DEV-091干净检出准备入口走通临时合成浏览器路径：登录种子主题、使用固定夹具向量的本机dense检索（页面显示的BGE-M3 profile仅为元数据）、当前原文核验、明确模拟预算/数据授权、MockTransport回答与引用重新核验，最后`stop`删除临时根并释放端口。只证明工程流程和引用闭环，不证明真实模型语义质量/费用，也不替代M1–M9用户签收；详见[DEV-092](tasks/DEV-092.md)。
 
 DEV-076完成评测器双向空结果指标与独立v4合成留出集；盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重的离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案题候选列表非空8/8（空列表0/8）；旧预筛失败仅说明排名未空，不测最终回答拒答。model_approval=false。DEV-076当时未运行BGE-small/reranker（DEV-079随后单独诊断）；T-031生成阶段拒答质量未测，生产默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff与diff检查通过。详见[DEV-076](tasks/DEV-076.md)。
 
@@ -225,3 +227,5 @@ DEV-091为干净Git检出增加单命令本机合成试用准备器，覆盖锁�
 |v3.0.6|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第四、五轮返修复核）|DEV-091修复dist/.npmrc、平台optional包局部损坏及大小写变体文件检查；23项聚焦测试与隔离实跑通过；不替代T-031或M1–M9|
 |v3.0.7|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第六轮返修复核）|DEV-091修复大写PUBLIC目录绕过和平台包可执行位完整性；25项聚焦测试及隔离恢复实跑通过；不替代T-031或M1–M9|
 |v3.0.8|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第七轮最终窄范围终审）|DEV-091工程切片完成；独立终审P0–P3=0、25项聚焦测试及隔离恢复证据齐全；T-031与M1–M9仍开放|
+|v3.0.9|2026-11-29|Codex · gpt-6-luna|新增DEV-092从干净检出到模拟回答/引用核验的浏览器工程证据；T-031语义质量和M1–M9用户验收仍开放|
+|v3.1.0|2026-11-29|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol（只读复核）|更正DEV-092检索表述为固定夹具向量，注明BGE-M3 profile仅是元数据；补齐复核与执行追溯入口|

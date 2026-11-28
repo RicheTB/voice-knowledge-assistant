@@ -1,6 +1,6 @@
 # 用模拟资料试一遍
 
-版本v1.59.0；2026-11-29；DEV091干净检出准备入口已终审，见[任务票](tasks/DEV-091.md)。DEV030保留模拟工作区的开发和签收见[任务票](tasks/DEV-030.md)，DEV043–049相关交付路径见[DEV043](tasks/DEV-043.md)、[DEV044](tasks/DEV-044.md)、[DEV045](tasks/DEV-045.md)、[DEV046](tasks/DEV-046.md)、[DEV047](tasks/DEV-047.md)、[DEV048](tasks/DEV-048.md)、[DEV049](tasks/DEV-049.md)，M8键盘路径见[DEV050](tasks/DEV-050.md)，问题补采模拟候选见[DEV051](tasks/DEV-051.md)，渐进主题首轮概览见[DEV052](tasks/DEV-052.md)，提案备份/删除回归见[DEV056](tasks/DEV-056.md)，正式本机backup/restore CLI合成闭环见[DEV057](tasks/DEV-057.md)，检索空态与窄屏工程切片见[DEV058](tasks/DEV-058.md)，首采跨主题恢复见[DEV062](tasks/DEV-062.md)；DEV052工程切片与最终UX复核已完成，不代表R-008/M3或M1–M9整体验收；DEV042固定profile迁移门禁已通过但仍属Draft PR；本手册记录模拟试用步骤，不代替M1–M9整体验收。
+版本v1.61.0；2026-11-29；DEV-091干净检出准备入口已终审，见[任务票](tasks/DEV-091.md)；DEV-092已记录其后的临时合成浏览器端到端路径，见[任务票](tasks/DEV-092.md)。DEV030保留模拟工作区的开发和签收见[任务票](tasks/DEV-030.md)，DEV043–049相关交付路径见[DEV043](tasks/DEV-043.md)、[DEV044](tasks/DEV-044.md)、[DEV045](tasks/DEV-045.md)、[DEV046](tasks/DEV-046.md)、[DEV047](tasks/DEV-047.md)、[DEV048](tasks/DEV-048.md)、[DEV049](tasks/DEV-049.md)，M8键盘路径见[DEV050](tasks/DEV-050.md)，问题补采模拟候选见[DEV051](tasks/DEV-051.md)，渐进主题首轮概览见[DEV052](tasks/DEV-052.md)，提案备份/删除回归见[DEV056](tasks/DEV-056.md)，正式本机backup/restore CLI合成闭环见[DEV057](tasks/DEV-057.md)，检索空态与窄屏工程切片见[DEV058](tasks/DEV-058.md)，首采跨主题恢复见[DEV062](tasks/DEV-062.md)；DEV052工程切片与最终UX复核已完成，不代表R-008/M3或M1–M9整体验收；DEV042固定profile迁移门禁已通过但仍属Draft PR；本手册记录模拟试用步骤，不代替M1–M9整体验收。
 
 ## 准备环境
 
@@ -149,6 +149,8 @@ M4评测入口DEV-088已补齐：离线报告现在同时显示最终部分回�
 
 ## 版本记录
 
+DEV-092首次从全新worktree按准备入口启动临时模式，并经浏览器完成登录、青岚种子主题、使用固定夹具向量的dense检索（BGE-M3 profile仅为元数据）、原文核验、仅发送问题/证据的模拟授权、mock回答和响应引用核验。status的78 microUSD是模拟账本，未发生实际供应商费用；正常stop后临时根删除、端口释放。此工程证据不替代M1–M9用户签收或T-031真实模型质量评测。
+
 |版本|日期|成员|内容|
 |---|---|---|---|
 |v0.1.0|2026-11-06|Codex|建立临时模拟启动、授权、资料/对话/补采/记忆/清除操作顺序与数据生命周期说明|
@@ -211,3 +213,5 @@ M4评测入口DEV-088已补齐：离线报告现在同时显示最终部分回�
 |v1.57.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第四、五轮返修复核）|修复dist/.npmrc、平台可选包缓存损坏和大小写变体环境文件；23项测试、依赖损坏重装及敏感文件拒绝实跑通过|
 |v1.58.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第六轮返修复核）|覆盖大写PUBLIC/.NPMRC拒绝，并把权限位纳入平台包完整性回执；25项测试及隔离恢复实跑通过|
 |v1.59.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第七轮最终终审）|终审P0–P3=0；准备器工程切片完成。整体M1–M9仍由用户验收|
+|v1.60.0|2026-11-29|Codex · gpt-6-luna|记录DEV-092干净检出后临时合成浏览器端到端：dense检索/引用复核/模拟问答通过；不宣称语义质量或M1–M9签收|
+|v1.61.0|2026-11-29|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol（只读复核）|校正DEV-092检索配置元数据与固定向量夹具的区别，补全任务追溯和证据留存边界|
