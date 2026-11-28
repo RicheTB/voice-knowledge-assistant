@@ -22,6 +22,7 @@ INSUFFICIENT_ANSWERS = {
     "location_unverified": (
         "回答中的位置陈述没有得到所引原文的逐句支持。请核对资料中的地点、时间或限定条件后再问。"
     ),
+    "time_unverified": "所引原文未包含回答中的全部时刻。请核对原文中的具体时间后再问。",
     "model_abstained": (
         "已检索到资料片段，但模型未能据此给出有证据支持的回答。"
         "请补充相关资料，或缩小问题范围后重试。"
@@ -118,7 +119,58 @@ def conflict_answer(citations):
     return "\n\n".join(lines)
 
 
-def assess_evidence(result, provided_count, *, evidence=()):
+# Recognize direct clock questions and short schedule queries. Bare mentions of
+# time (duration, complexity, etc.) do not by themselves request a clock time.
+_CLOCK_QUESTION = re.compile(
+    r"(?<!任)何时|什么时候|什么时间(?!段|内|范围|复杂度)|"
+    r"(?<![这那哪])几点(?!建议|意见|原因|理由|要求|说明|注意|看法|区别)"
+)
+_WHICH_CLOCK_QUESTION = re.compile(
+    r"哪几点.{0,8}(?:发车|发船|离港|出发|起飞|到达|到站|抵达|开门|关门|营业|开放|"
+    r"开始|结束|截止|停运|停业|集合|检票|入场|闭馆|开馆|下班|上班|报到|上映|"
+    r"启用|到期|送达|降落|发售|发放|收车|上课|开课|下课)"
+)
+_SCHEDULE_QUESTION = re.compile(
+    r"(?:^(?:请问)?时间|(?:开放|开门|关门|营业|开始|结束|截止|发车|发船|到站|出发|到达|预约|报名|"
+    r"检票|入场|闭馆|开馆)(?:的)?时间)(?:是(?:多少|什么)|为多少)?[呢啊]?$"
+)
+_TIME_CHANGE_QUESTION = re.compile(
+    r"(?:怎么|如何)(?:修改|更改|延长|缩短|调整|变更|设定|设置)|"
+    r"(?:能否|可否|能不能|可不可以|是否能|是否可以|是否可)(?:直接)?"
+    r"(?:延长|缩短|修改|更改|调整|变更|提前|推迟|设定|设置)(?!后)"
+    r"(?:(?!后)[^，。！？?]{1,8}的)?"
+    r"(?:开放|营业|发车|发船|闭馆|报名|入场|工作)?时间|"
+    r"(?:能否|可否|可以|能不能|可不可以|是否能|是否可以|是否可).{0,6}(?:把|将).{0,10}"
+    r"(?:时间|开放|营业|发车|发船|闭馆|报名|入场|工作).{0,6}"
+    r"(?:延长|缩短|修改|更改|调整|变更|提前|推迟|设定|设置)"
+)
+_CLOCK = re.compile(r"(?<!\d)(?<!\d:)(?:[01][0-9]|2[0-3]):[0-5][0-9](?!\d|:\d)")
+
+
+def _clock_times_supported(question, answer, evidence, citations):
+    claimed = set(_CLOCK.findall(answer))
+    if not claimed:
+        return True
+    if not _CLOCK_QUESTION.search(question):
+        clauses = [part.strip() for part in re.split(r"[？?。！!，,；;\n]", question)]
+        if not any(_WHICH_CLOCK_QUESTION.search(c) for c in clauses) and not any(
+            _SCHEDULE_QUESTION.search(c) and not _TIME_CHANGE_QUESTION.search(c) for c in clauses
+        ):
+            return True
+
+    # Match whole tokens in the original supplied chunk, then require containment
+    # in one validated span. Slicing the quote first could turn 110:00 into 10:00.
+    rows = {row["chunk_id"]: row for row in evidence}
+    for citation in citations:
+        row = rows[citation["chunk_id"]]
+        start, end = citation["start"] - row["start"], citation["end"] - row["start"]
+        for match in _CLOCK.finditer(row["text"]):
+            if start <= match.start() and match.end() <= end:
+                claimed.discard(match.group())
+    return not claimed
+
+
+def assess_evidence(result, provided_count, *, evidence=(), question=""):
     """Describe the executed path, never semantic confidence or model accuracy.
 
     Called only after validating the model's original response. Refusal text is
@@ -127,10 +179,13 @@ def assess_evidence(result, provided_count, *, evidence=()):
     if type(provided_count) is not int or not 0 <= provided_count <= 5:
         raise AnswerError("invalid_evidence")
     if result["status"] in ("answered", "partially_answered"):
-        if location_claims_supported(result["answer"], evidence, result["citations"]):
-            outcome = "citations_validated"
-        else:
+        if not location_claims_supported(result["answer"], evidence, result["citations"]):
             outcome = "location_unverified"
+        elif not _clock_times_supported(question, result["answer"], evidence, result["citations"]):
+            outcome = "time_unverified"
+        else:
+            outcome = "citations_validated"
+        if outcome in INSUFFICIENT_ANSWERS:
             result = {**result, "status": "insufficient_evidence", "citations": []}
             result.pop("unanswered_questions", None)
     elif result["status"] == "conflicting_evidence":

@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.77.0；2026-11-28；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.78.0；2026-11-28；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-076完成评测器双向空结果指标与独立v4合成留出集；盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重的离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案空结果0/8、model_approval=false，筛选失败。BGE-small/reranker未在v4运行；T-031仍红，生产默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff与diff检查通过。详见[DEV-076](tasks/DEV-076.md)。
 
@@ -13,6 +13,8 @@ DEV-079在冻结v4上完成BGE-small与reranker的真实本机离线诊断：Rec
 DEV-080工程切片已完成：有界Obsidian Markdown文件夹导入，忽略 `.obsidian`、`.trash` 和附件，来源ID为去根目录相对路径SHA-256，且请求不含路径；保留完整快照与16来源/64KiB/64块门槛。API 228项、客户端两文件20项及最终竞态单文件9项、TypeScript/Ruff/diff通过；Halley最终复核P0–P3=0。原生OS目录选择器、任意规模整库同步及M2/MVP整体验收仍未完成。详见[DEV-080](tasks/DEV-080.md)。
 
 DEV-081实现回答引用的按需定位：点击/键盘激活后仅按原回答快照解析对应chunk，严格校验resolve响应结构、profile/source/version与Unicode码点跨度，成功时在规范化证据文本中高亮精确引文。返修后聊天46 passed、API 16 passed、DEV-078快照过期回归1 passed/81 skipped，TypeScript和diff检查通过；Zeno最终独立静态复核P0–P3=0。代码及交付文档提交[db2b88c](https://github.com/RicheTB/voice-knowledge-assistant/commit/db2b88cbf2091a330b09eded71156e5a1bf7c693)已推送并核实为open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42) head。此切片定位索引保存文本，不表示跳转原网页或PDF页；真实浏览器/读屏及整体MVP验收仍开放。详见[DEV-081](tasks/DEV-081.md)。
+
+DEV-082完成回答明确时刻的窄范围引文支持校验：回答中的ASCII `HH:MM` 必须出现在本次实际引用跨度中，否则以 `time_unverified` 拒答并清空引用；非时刻问题、时间变更请求及清单语境保持原行为。核心回归28 passed，隔离PG持久化/历史/API/SSE回归1 passed，客户端回归2 passed/81 skipped，TypeScript/Ruff/diff通过。Huygens最终独立盲测6/6符合预期，P0–P3=0；错对象同时间仍可能漏判，且这不是真实模型质量评测，T-031保持红色。详见[DEV-082](tasks/DEV-082.md)。
 
 DEV-075为SearchPanel三类与EntityRelations一类POST只读查询加入后台取消、迟到回执隔离和显式恢复；隐藏清空候选/核验原文/关系结果并保留输入。返修后8 passed/34 skipped，Client TypeScript/diff通过，Fermat最终独立只读复核P0–P3=0。仅关闭工程切片，R-077/T-077和MVP仍开放。详见[DEV-075](tasks/DEV-075.md)。
 

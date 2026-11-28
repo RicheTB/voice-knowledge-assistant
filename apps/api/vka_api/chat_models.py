@@ -81,6 +81,7 @@ class EvidenceAssessment(_StrictModel):
         "no_candidates",
         "model_abstained",
         "location_unverified",
+        "time_unverified",
         "citations_validated",
         "possible_conflict",
     ]

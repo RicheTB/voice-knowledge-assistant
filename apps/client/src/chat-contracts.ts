@@ -2,7 +2,7 @@ import { identifier, type Snapshot } from './contracts';
 export type Conversation = { conversation_id: string; topic_id: string; title: string; created_at: string; updated_at: string };
 export type Message = { seq: number; role: string; text: string; response_id: string };
 export type Citation = { chunk_id: string; quote: string; source_id: string; version_sha256: string; start: number; end: number };
-export type EvidenceAssessment = { outcome: 'no_candidates' | 'model_abstained' | 'citations_validated' | 'location_unverified' | 'possible_conflict'; provided_count: number };
+export type EvidenceAssessment = { outcome: 'no_candidates' | 'model_abstained' | 'citations_validated' | 'location_unverified' | 'time_unverified' | 'possible_conflict'; provided_count: number };
 export type ChatResponse = {
   response_id: string; conversation_id: string; topic_id: string; state: string; question: string;
   result: null | { status: string; answer: string; citations: Citation[]; unanswered_questions?: string[] | null; snapshot: Omit<Snapshot, 'profile_id'> | null; context_revision: number; context_limited: boolean; model_id: string | null; usage: { input_tokens?: number; output_tokens?: number } | null; evidence_assessment?: EvidenceAssessment | null };
@@ -81,6 +81,9 @@ export function isChatResponse(value: unknown): value is ChatResponse {
         break;
       case 'model_abstained':
         if (result.status !== 'insufficient_evidence' || count < 1) return false;
+        break;
+      case 'time_unverified':
+        if (result.status !== 'insufficient_evidence' || count < 1 || result.answer !== '所引原文未包含回答中的全部时刻。请核对原文中的具体时间后再问。') return false;
         break;
       case 'location_unverified':
         if (result.status !== 'insufficient_evidence' || count < 1 || result.citations.length !== 0 || result.answer !== '回答中的位置陈述没有得到所引原文的逐句支持。请核对资料中的地点、时间或限定条件后再问。') return false;

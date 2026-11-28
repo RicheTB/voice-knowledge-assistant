@@ -625,3 +625,17 @@ test('a contradictory successful receipt is hidden and keeps its original key pe
   fireEvent.submit(screen.getByLabelText('你的问题').closest('form')!);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
 });
+
+test('DEV082 decodes and displays a canonical time refusal', () => {
+  const text = '所引原文未包含回答中的全部时刻。请核对原文中的具体时间后再问。';
+  const value = result({ ...locationRefusal().result!, answer: text, evidence_assessment: { outcome: 'time_unverified', provided_count: 1 } });
+  expect(isChatResponse(value)).toBe(true);
+  for (const change of [
+    { answer: '08:05。' }, { status: 'answered' }, { citations: answer.result!.citations },
+    { evidence_assessment: { outcome: 'time_unverified', provided_count: 0 } },
+    { unanswered_questions: ['周日呢？'] },
+  ]) expect(isChatResponse({ ...value, result: { ...value.result, ...change } })).toBe(false);
+  render(<ChatResult response={value} />);
+  expect(screen.getByText(text)).toBeTruthy();
+  expect(screen.getByText('证据分类：时刻缺少引文支持，已拒答')).toBeTruthy();
+});

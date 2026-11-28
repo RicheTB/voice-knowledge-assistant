@@ -634,3 +634,108 @@ def test_conflict_answer_replays_archived_two_source_booking_disagreement():
         row = next(item for item in search.evidence if item["chunk_id"] == c.chunk_id)
         assert c.quote == row["text"][c.start - row["start"] : c.end - row["start"]]
         assert c.version_sha256 == row["version_sha256"]
+
+
+@pytest.mark.parametrize(
+    "question,answer,quotes,expected",
+    [
+        ("东线几点发车？", "东线 08:05 发车。", ["东线 08:05"], "citations_validated"),
+        ("哪几点发车？", "东线 08:05 发车。", ["东线 08:05"], "citations_validated"),
+        ("哪几点发车？", "东线 08:05 发车。", ["西线 19:30"], "time_unverified"),
+        (
+            "巡检要记录哪几点？",
+            "记录温度和压力，例如 09:20 的读数。",
+            ["记录温度和压力"],
+            "citations_validated",
+        ),
+        ("能否告知闭馆时间？", "闭馆时间为 21:40。", ["闭馆前清场"], "time_unverified"),
+        ("能否告知调整后的闭馆时间？", "闭馆时间为 21:40。", ["闭馆前清场"], "time_unverified"),
+        ("能否延长开放时间？", "延长至 08:05。", ["西线 19:30"], "citations_validated"),
+        (
+            "是否能延长陶艺室的开放时间？",
+            "可以申请延长至 20:46。",
+            ["陶艺室的申请由前台处理"],
+            "citations_validated",
+        ),
+        (
+            "能否延长陶艺室的开放时间？",
+            "可以申请延长至 20:46。",
+            ["陶艺室的申请由前台处理"],
+            "citations_validated",
+        ),
+        (
+            "调整后的渡船发船时间是什么？",
+            "调整后 12:47 发船。",
+            ["新班表写明 12:37 发船"],
+            "time_unverified",
+        ),
+        ("如何查询开放时间？", "开放时间为 08:05。", ["西线 19:30"], "time_unverified"),
+        (
+            "巡检要记录哪几点？发车前要签字吗？",
+            "记录温度和压力，例如 09:20 的读数。",
+            ["记录温度和压力"],
+            "citations_validated",
+        ),
+        ("东线何时发车？", "东线 08:05 发车。", ["西线 19:30"], "time_unverified"),
+        (
+            "首末班发车时间？",
+            "08:05 和 19:30。",
+            ["东线 08:05", "西线 19:30"],
+            "citations_validated",
+        ),
+        ("首末班发车时间？", "08:05 和 19:30。", ["东线 08:05"], "time_unverified"),
+        ("东线几点发车？", "08:05。", ["东线 08:", "05 发车"], "time_unverified"),
+        ("东线几点发车？", "10:00。", ["10:00"], "time_unverified"),  # cropped from 110:00
+        ("东线几点发车？", "08:59。", ["东线 08:05"], "time_unverified"),
+        ("东线几点发车？", "早上八点零五分。", ["西线 19:30"], "citations_validated"),
+        ("东线几点发车？", "８：０５ 或 8:05。", ["西线 19:30"], "citations_validated"),
+        ("东线几点发车？", "编号 108:05，记录 12:30:45。", ["西线 19:30"], "citations_validated"),
+        ("东线在哪里？", "东线 08:05 发车。", ["西线 19:30"], "citations_validated"),
+        ("这几点建议有什么用？", "08:05 发车。", ["西线 19:30"], "citations_validated"),
+        ("怎么修改开放时间？", "08:05 发车。", ["西线 19:30"], "citations_validated"),
+        ("时间？", "08:05 发车。", ["西线 19:30"], "time_unverified"),
+        ("需要多长时间？", "08:05 发车。", ["西线 19:30"], "citations_validated"),
+        ("东线几点发车？", "资料室位于东厅。08:59 发车。", ["西线 19:30"], "location_unverified"),
+    ],
+)
+def test_dev082_cited_clock_times(question, answer, quotes, expected):
+    from vka_core.chat_contracts import assess_evidence
+
+    source = (
+        "🚌东线 08:05 发车。西线 19:30 发车。编号 110:00。闭馆前清场。"
+        "记录温度和压力。陶艺室的申请由前台处理。新班表写明 12:37 发船。"
+    )
+    row = EVIDENCE | {"text": source, "end": EVIDENCE["start"] + len(source)}
+    prompt = build_prompt(question, {"revision": 0, "messages": [], "memories": []}, [row])
+    raw = model_answer(
+        answer=answer, citations=[{"chunk_id": row["chunk_id"], "quote": q} for q in quotes]
+    )
+    checked = validate_answer(raw, prompt)
+    result = assess_evidence(checked, 1, evidence=prompt.evidence, question=question)
+    assert result["evidence_assessment"] == {"outcome": expected, "provided_count": 1}
+    if expected == "citations_validated":
+        assert result["status"] == "answered" and result["answer"] == answer
+        for citation in result["citations"]:
+            assert (
+                source[citation["start"] - row["start"] : citation["end"] - row["start"]]
+                == citation["quote"]
+            )
+    else:
+        assert result["status"] == "insufficient_evidence" and result["citations"] == []
+        assert result["answer"] != answer
+
+
+def test_dev082_partial_refusal_discards_unanswered_questions():
+    from vka_core.chat_contracts import assess_evidence
+
+    question = "几点开放？周日呢？"
+    prompt = build_prompt(question, {"revision": 0, "messages": [], "memories": []}, [EVIDENCE])
+    raw = model_answer(
+        status="partially_answered", answer="10:15 开放。", unanswered_questions=["周日呢？"]
+    )
+    result = assess_evidence(
+        validate_answer(raw, prompt), 1, evidence=prompt.evidence, question=question
+    )
+    assert result["evidence_assessment"]["outcome"] == "time_unverified"
+    assert result["status"] == "insufficient_evidence" and result["citations"] == []
+    assert "unanswered_questions" not in result

@@ -7,6 +7,7 @@ import { useRequests } from './ui';
 const assessmentLabels: Record<EvidenceAssessment['outcome'], string> = {
   no_candidates: '未返回片段',
   model_abstained: '模型未能据资料作答',
+  time_unverified: '时刻缺少引文支持，已拒答',
   location_unverified: '位置陈述未通过校验，已拒答',
   citations_validated: '引用位置已核验',
   possible_conflict: '两份资料可能存在分歧',

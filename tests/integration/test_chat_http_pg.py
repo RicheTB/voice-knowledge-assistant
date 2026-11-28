@@ -69,6 +69,8 @@ def api(pg_dsn):
             "answer": "项目资料由PostgreSQL保存。",
             "citations": [{"chunk_id": ev["chunk_id"], "quote": "用于保存项目资料"}],
         }
+        if behavior["mode"] == "unsupported_time":
+            content["answer"] = "资料于 19:35 开放。"
         if behavior["mode"] == "bad_quote":
             content["citations"][0]["quote"] = "不存在的原文"
         if behavior["mode"] == "abstained":
@@ -141,10 +143,10 @@ def grant(api, *, data=None, call_limit=400_000):
     return spec
 
 
-def ask(api, key="question-1"):
+def ask(api, key="question-1", *, question="项目资料存在哪里？"):
     return api[1].post(
         f"{BASE}/conversations/{api[2]}/responses",
-        json={"key": key, "question": "项目资料存在哪里？"},
+        json={"key": key, "question": question},
     )
 
 
