@@ -4,7 +4,7 @@
 
 - 将无答案题空排名率明确限定为检索候选诊断；新报告的Recall/MRR预筛不再要求排名列表为空才算通过。
 - 报告新增 `answerability_abstention=not_measured`，模型审批继续固定为false。历史v4排名/哈希不重写，不调用真实provider，不改生产运行时或模型默认。
-- 66项定向测试、Ruff、diff检查通过；Ampere三轮独立只读复核最终P0–P3=0。仅关闭此工程切片，T-031生成阶段拒答质量仍未测；验收证据见[DEV-085](docs/tasks/DEV-085.md)。
+- 66项定向测试、Ruff、diff检查通过；Ampere三轮独立只读复核最终P0–P3=0。实现提交[7ca664d](https://github.com/RicheTB/voice-knowledge-assistant/commit/7ca664ddb802fce1d97c9214574dec5d619d16f1)已推送到open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)。仅关闭此工程切片，T-031生成阶段拒答质量仍未测；验收证据见[DEV-085](docs/tasks/DEV-085.md)。
 
 ## DEV-084 — 地点与时刻绑定校验（工程切片完成；T-031及整体MVP仍开放）
 
