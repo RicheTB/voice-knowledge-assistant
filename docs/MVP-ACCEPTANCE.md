@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.97.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v3.0.1；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-076完成评测器双向空结果指标与独立v4合成留出集；盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重的离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案题候选列表非空8/8（空列表0/8）；旧预筛失败仅说明排名未空，不测最终回答拒答。model_approval=false。DEV-076当时未运行BGE-small/reranker（DEV-079随后单独诊断）；T-031生成阶段拒答质量未测，生产默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff与diff检查通过。详见[DEV-076](tasks/DEV-076.md)。
 
@@ -96,6 +96,7 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 DEV-088补齐M4离线部分回答报告：最终用户可见文本包含缺答子问，逐题SHA绑定展示文本和结构化缺答项；只用合成双子问回归，不修改冻结v4，不测真实模型质量。详见[DEV-088](tasks/DEV-088.md)。
 
 DEV-089完成本机合成资料到聊天的整合走查，并修复上传成功后文件框仍显示旧文件的问题：只有受理回执校验成功才清空原生文件输入；读取失败或提交状态未知时保留文件。新增一项定向UI回归通过；走查使用本地MockTransport，无真实provider/费用。该证据不替代T-031真实答案质量或M1–M9用户验收。详见[DEV-089](tasks/DEV-089.md)。
+DEV-090为v4回答criteria增加逐子问到必需事实的显式映射及加载校验，修正q08遗漏的晨读卡标识位置并保留v1/冻结题集；17项定向测试、Ruff、compileall及20题mock负控通过（可答误拒12/12、明确不可答拒答7/7、q19歧义排除1题）。review-v3将q19标N/A并排除出人工pending/完成门禁；criteria-v1/report-v2/review-v2保持兼容。Noether返审发现的P2/P3实现缺口已修复，最终只读复核P0–P3=0；真实模型质量未测，T-031和整体MVP仍开放。详见[DEV-090](tasks/DEV-090.md)。
 
 每次验收记录版本/源hash、输入和模型/策略版本、执行人、命令、通过/失败/跳过、原件路径及剩余限制。历史失败保留，修复后的结果另写；不同票/重跑次数不能累加为全量测试数。实际命令应从对应任务和证据报告取，不直接盲跑可能包含被拒异常生命周期探针的旧全套脚本。
 
@@ -211,4 +212,7 @@ DEV-089完成本机合成资料到聊天的整合走查，并修复上传成功�
 |v2.94.0|2026-11-29|Codex · gpt-6-luna|DEV-087实现提交496d8c2已推送到open/Draft PR #42并核实为远端head；工程切片交付，T-031/整体MVP仍开放|
 |v2.95.0|2026-11-29|Codex · gpt-6-luna|DEV-088补齐部分回答最终展示/缺答项与SHA绑定；新增合成回归，真实T-031质量和整体MVP仍开放|
 |v2.96.0|2026-11-29|Codex · gpt-6-luna|DEV-086修复后合成浏览器验收通过；明确授权门禁、部分回答和未答草稿行为；零provider请求，T-031和整体MVP仍开放|
-|v2.97.0|2026-11-29|Codex · gpt-6-luna|DEV-089本机合成整合走查通过；修复上传受理后旧文件框残留，新增一项定向回归；未调用真实provider，T-031/M1–M9仍开放|
+|v2.98.0|2026-11-29|Codex · gpt-6-luna|DEV-089本机合成整合走查通过；修复上传受理后旧文件框残留，新增一项定向回归；未调用真实provider，T-031/M1–M9仍开放|
+|v2.99.0|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（独立语义复核首轮）|DEV-090新增criteria v2逐子问-事实映射与缺失映射拒绝；显式排除1道歧义题；首轮复核发现人工pending与v1标签限制缺口|
+|v3.0.0|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（返审发现P2/P3）|DEV-090修复人工review完成门禁及v1 ambiguous标签绕过；17项定向测试、静态检查和mock负控通过|
+|v3.0.1|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终只读复核）|Noether确认DEV-090两项返修均关闭，P0–P3=0；不代表真实模型质量或整体MVP验收|

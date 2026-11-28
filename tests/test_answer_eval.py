@@ -94,6 +94,133 @@ def test_frozen_v4_all_refusal_is_not_a_quality_pass(tmp_path):
     assert report["model_approval"] is False
 
 
+def test_v2_criteria_explicitly_cover_every_requested_part_with_minimum_facts():
+    dataset = load_dataset(ROOT / "evals/chinese-smoke-v4/dataset.json")
+    criteria, criteria_sha = load_criteria(
+        ROOT / "evals/chinese-smoke-v4/answer-criteria-v2.json"
+    )
+    run = _all_refusal_run(dataset, criteria_sha)
+    run_bytes = json.dumps(run.model_dump(), ensure_ascii=False).encode()
+    report = score_answers(
+        dataset, run, hashlib.sha256(run_bytes).hexdigest(), criteria, criteria_sha
+    )
+
+    assert criteria.schema_version == "chinese-smoke-v4-answer-criteria-v2"
+    assert report["query_count"] == 20
+    assert report["report_version"] == "answer-eval-report-v3"
+    assert report["semantic_scoring_eligible_count"] == 19
+    assert report["ambiguous_question_excluded_count"] == 1
+    assert report["unanswerable_final_abstention"] == {"count": 7, "denominator": 7}
+    assert report["answerable_final_refusal"] == {"count": 12, "denominator": 12}
+    assert report["model_quality"] == "not_measured"
+    assert report["model_approval"] is False
+    q08 = next(row for row in report["per_query"] if row["query_id"] == "v4-q08")
+    assert q08["review_criteria"]["part_coverage"] == [
+        {"requested_part": "补登记表领取位置", "fact_ids": ["fact-1"]},
+        {
+            "requested_part": "需要从晨读卡哪个位置抄录什么",
+            "fact_ids": ["fact-2", "fact-3"],
+        },
+    ]
+    assert [fact["text"] for fact in q08["review_criteria"]["facts"]] == [
+        "东坡量雨点的漏抄补登记表从二号抽屉领取",
+        "东坡量雨点的晨读卡右上角印有一枚测点章",
+        "要把测点章上的文字录入补登记表",
+    ]
+    q19 = next(row for row in report["per_query"] if row["query_id"] == "v4-q19")
+    assert q19["expected_answerability"] == "ambiguous"
+    assert not q19["semantic_scoring_eligible"]
+    assert q19["review_criteria"]["scoring_note"].startswith("冻结题目同时涉及")
+    assert report["manual_review"]["metrics"]["factual_correctness"]["pending"] == 19
+
+
+def test_v2_review_template_excludes_ambiguous_question_from_completion():
+    dataset = load_dataset(ROOT / "evals/chinese-smoke-v4/dataset.json")
+    criteria, criteria_sha = load_criteria(
+        ROOT / "evals/chinese-smoke-v4/answer-criteria-v2.json"
+    )
+    run = _all_refusal_run(dataset, criteria_sha)
+    run_bytes = json.dumps(run.model_dump(), ensure_ascii=False).encode()
+    run_sha = hashlib.sha256(run_bytes).hexdigest()
+    report = score_answers(dataset, run, run_sha, criteria, criteria_sha)
+    template = review_template(report)
+
+    assert template["schema_version"] == "answer-eval-review-v3"
+    q19 = next(row for row in template["reviews"] if row["query_id"] == "v4-q19")
+    assert q19["excluded_from_semantic_scoring"] is True
+    assert q19["exclusion_reason"].startswith("冻结题目同时涉及")
+    assert q19["reviewer_id"] is None
+
+    for row in template["reviews"]:
+        if row["excluded_from_semantic_scoring"]:
+            continue
+        row.update(
+            {
+                "factual_correctness": "not_applicable",
+                "citation_support": "not_applicable",
+                "subquestion_coverage": "not_applicable",
+                "abstention_appropriate": "not_applicable",
+                "reviewer_id": "test-reviewer",
+            }
+        )
+    reviews = ReviewSet.model_validate(template)
+    complete = score_answers(dataset, run, run_sha, criteria, criteria_sha, reviews)
+
+    assert complete["manual_review"]["status"] == "complete"
+    assert complete["manual_review"]["metrics"]["factual_correctness"] == {
+        "pass": 0,
+        "fail": 0,
+        "not_applicable": 19,
+        "pending": 0,
+    }
+
+
+def test_v2_ambiguous_question_cannot_receive_semantic_human_ratings():
+    dataset = load_dataset(ROOT / "evals/chinese-smoke-v4/dataset.json")
+    criteria, criteria_sha = load_criteria(
+        ROOT / "evals/chinese-smoke-v4/answer-criteria-v2.json"
+    )
+    run = _all_refusal_run(dataset, criteria_sha)
+    run_bytes = json.dumps(run.model_dump(), ensure_ascii=False).encode()
+    run_sha = hashlib.sha256(run_bytes).hexdigest()
+    report = score_answers(dataset, run, run_sha, criteria, criteria_sha)
+    review_data = review_template(report)
+    q19_review = next(row for row in review_data["reviews"] if row["query_id"] == "v4-q19")
+    q19_review.update(
+        {
+            "factual_correctness": "pass",
+            "reviewer_id": "test-reviewer",
+            "evidence_notes": ["This ambiguous question must not be semantically scored."],
+        }
+    )
+    with pytest.raises(ValidationError, match="excluded review rows require a reason"):
+        ReviewSet.model_validate(review_data)
+
+
+def test_v2_criteria_reject_uncovered_or_unknown_fact_mapping():
+    criteria, _ = load_criteria(ROOT / "evals/chinese-smoke-v4/answer-criteria-v2.json")
+    payload = criteria.model_dump()
+
+    missing_fact = json.loads(json.dumps(payload))
+    row = next(row for row in missing_fact["criteria"] if row["query_id"] == "v4-q08")
+    row["part_coverage"][1]["fact_ids"].remove("fact-2")
+    with pytest.raises(ValidationError, match="cover every requested part and fact"):
+        CriteriaSet.model_validate(missing_fact)
+
+    unknown_fact = json.loads(json.dumps(payload))
+    row = next(row for row in unknown_fact["criteria"] if row["query_id"] == "v4-q08")
+    row["part_coverage"][1]["fact_ids"].append("fact-unknown")
+    with pytest.raises(ValidationError, match="unknown fact ID"):
+        CriteriaSet.model_validate(unknown_fact)
+
+    legacy, _ = load_criteria(ROOT / "evals/chinese-smoke-v4/answer-criteria-v1.json")
+    legacy_data = legacy.model_dump()
+    row = next(item for item in legacy_data["criteria"] if item["query_id"] == "v4-q19")
+    row["expected_answerability"] = "ambiguous"
+    with pytest.raises(ValidationError, match="v1 criteria cannot contain v2"):
+        CriteriaSet.model_validate(legacy_data)
+
+
 def _load_unit_dataset(tmp_path, data):
     path = tmp_path / "dataset.json"
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")

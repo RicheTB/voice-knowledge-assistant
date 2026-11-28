@@ -84,6 +84,7 @@ class AnswerRun(StrictModel):
 
 
 class AnswerFact(StrictModel):
+    fact_id: Identifier | None = None
     text: Annotated[str, Field(min_length=2, max_length=800)]
     evidence_ids: Annotated[list[Identifier], Field(min_length=1, max_length=8)]
 
@@ -94,9 +95,20 @@ class AnswerFact(StrictModel):
         return self
 
 
+class RequestedPartCoverage(StrictModel):
+    requested_part: Annotated[str, Field(min_length=2, max_length=400)]
+    fact_ids: Annotated[list[Identifier], Field(max_length=8)]
+
+    @model_validator(mode="after")
+    def unique_facts(self):
+        if len(set(self.fact_ids)) != len(self.fact_ids):
+            raise ValueError("duplicate requested-part fact ID")
+        return self
+
+
 class QueryCriteria(StrictModel):
     query_id: Identifier
-    expected_answerability: Literal["answerable", "unanswerable"]
+    expected_answerability: Literal["answerable", "unanswerable", "ambiguous"]
     requested_parts: Annotated[
         list[Annotated[str, Field(min_length=2, max_length=400)]],
         Field(min_length=1, max_length=8),
@@ -105,6 +117,10 @@ class QueryCriteria(StrictModel):
     prohibited_inferences: Annotated[
         list[Annotated[str, Field(min_length=2, max_length=400)]], Field(max_length=8)
     ]
+    part_coverage: Annotated[
+        list[RequestedPartCoverage], Field(min_length=1, max_length=8)
+    ] | None = None
+    scoring_note: Annotated[str, Field(min_length=3, max_length=800)] | None = None
 
     @model_validator(mode="after")
     def unique_parts(self):
@@ -114,9 +130,52 @@ class QueryCriteria(StrictModel):
 
 
 class CriteriaSet(StrictModel):
-    schema_version: Literal["chinese-smoke-v4-answer-criteria-v1"]
+    schema_version: Literal[
+        "chinese-smoke-v4-answer-criteria-v1", "chinese-smoke-v4-answer-criteria-v2"
+    ]
     dataset_sha256: SHA256
     criteria: Annotated[list[QueryCriteria], Field(min_length=1, max_length=1000)]
+
+    @model_validator(mode="after")
+    def versioned_part_coverage(self):
+        if self.schema_version.endswith("-v1"):
+            if any(
+                item.expected_answerability == "ambiguous"
+                or item.part_coverage is not None
+                or any(fact.fact_id is not None for fact in item.facts)
+                or item.scoring_note is not None
+                for item in self.criteria
+            ):
+                raise ValueError("v1 criteria cannot contain v2 fact/part coverage")
+            return self
+
+        for item in self.criteria:
+            if item.part_coverage is None:
+                raise ValueError("v2 criteria require explicit requested-part coverage")
+            coverage = {entry.requested_part: entry.fact_ids for entry in item.part_coverage}
+            if len(coverage) != len(item.part_coverage) or set(coverage) != set(
+                item.requested_parts
+            ):
+                raise ValueError("v2 coverage must map every requested part exactly once")
+            fact_ids = [fact.fact_id for fact in item.facts]
+            if any(fact_id is None for fact_id in fact_ids) or len(set(fact_ids)) != len(fact_ids):
+                raise ValueError("v2 facts need unique fact IDs")
+            known_facts = set(fact_ids)
+            referenced_facts = {fact_id for ids in coverage.values() for fact_id in ids}
+            if not referenced_facts <= known_facts:
+                raise ValueError("v2 coverage references an unknown fact ID")
+            if item.expected_answerability == "answerable":
+                if any(not ids for ids in coverage.values()) or referenced_facts != known_facts:
+                    raise ValueError(
+                        "answerable v2 criteria must cover every requested part and fact"
+                    )
+            elif any(coverage.values()) or item.facts:
+                raise ValueError("non-answerable v2 criteria cannot claim supported facts")
+            if item.expected_answerability == "ambiguous" and item.scoring_note is None:
+                raise ValueError("ambiguous v2 criteria require an explicit scoring note")
+            if item.expected_answerability != "ambiguous" and item.scoring_note is not None:
+                raise ValueError("scoring notes are reserved for excluded ambiguous criteria")
+        return self
 
 
 class HumanReview(StrictModel):
@@ -134,6 +193,8 @@ class HumanReview(StrictModel):
     evidence_notes: Annotated[list[str], Field(max_length=12)] = []
     reason: Annotated[str, Field(max_length=1200)] = ""
     reviewer_id: Annotated[str, Field(max_length=120)] | None = None
+    excluded_from_semantic_scoring: bool = False
+    exclusion_reason: Annotated[str, Field(min_length=3, max_length=800)] | None = None
 
     @model_validator(mode="after")
     def failed_review_has_reason(self):
@@ -143,6 +204,16 @@ class HumanReview(StrictModel):
             self.subquestion_coverage,
             self.abstention_appropriate,
         )
+        if self.excluded_from_semantic_scoring:
+            if self.exclusion_reason is None or any(
+                rating != "not_applicable" for rating in ratings
+            ):
+                raise ValueError("excluded review rows require a reason and not_applicable ratings")
+            if self.reviewer_id is not None or self.evidence_notes or self.reason:
+                raise ValueError("excluded review rows cannot claim a human review")
+            return self
+        if self.exclusion_reason is not None:
+            raise ValueError("only excluded review rows may have an exclusion reason")
         if "fail" in ratings and len(self.reason.strip()) < 3:
             raise ValueError("failed human ratings require a reason")
         if any(rating != "pending" for rating in ratings):
@@ -157,13 +228,21 @@ class HumanReview(StrictModel):
 
 class ReviewSet(StrictModel):
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
-    schema_version: Literal["answer-eval-review-v2"]
+    schema_version: Literal["answer-eval-review-v2", "answer-eval-review-v3"]
     dataset_sha256: SHA256
     criteria_sha256: SHA256
     run_sha256: SHA256
     rubric_version: Literal["chinese-smoke-v4-answer-review-v1"]
     rubric_sha256: SHA256
     reviews: Annotated[list[HumanReview], Field(min_length=1, max_length=1000)]
+
+    @model_validator(mode="after")
+    def versioned_exclusions(self):
+        if self.schema_version == "answer-eval-review-v2" and any(
+            item.excluded_from_semantic_scoring for item in self.reviews
+        ):
+            raise ValueError("review v2 cannot encode criteria-based exclusions")
+        return self
 
 
 def _sha256(payload: bytes) -> str:
@@ -234,7 +313,10 @@ def score_answers(
         gold = set(query.relevant_ids)
         fact_evidence = {evidence_id for fact in item.facts for evidence_id in fact.evidence_ids}
         if (
-            item.expected_answerability != ("answerable" if gold else "unanswerable")
+            (
+                item.expected_answerability != ("answerable" if gold else "unanswerable")
+                and not (item.expected_answerability == "ambiguous" and not gold)
+            )
             or fact_evidence != gold
             or any(
                 evidence_id not in gold
@@ -250,12 +332,19 @@ def score_answers(
         ):
             raise ValueError("query criteria facts must match the cited frozen evidence text")
     if reviews is not None:
+        expected_review_version = (
+            "answer-eval-review-v3"
+            if criteria.schema_version.endswith("-v2")
+            else "answer-eval-review-v2"
+        )
         if (
             reviews.dataset_sha256 != dataset.sha256
             or reviews.criteria_sha256 != criteria_sha256
             or reviews.run_sha256 != run_sha256
         ):
             raise ValueError("review set is not bound to these input bytes")
+        if reviews.schema_version != expected_review_version:
+            raise ValueError("review schema does not match the criteria version")
         if (
             reviews.rubric_version != REVIEW_RUBRIC_VERSION
             or reviews.rubric_sha256 != REVIEW_RUBRIC_SHA256
@@ -297,7 +386,7 @@ def score_answers(
         input_payload = {
             "query_id": case.query_id,
             "question": query.text,
-            "review_criteria": query_criteria.model_dump(),
+            "review_criteria": query_criteria.model_dump(exclude_none=True),
             "criteria_sha256": criteria_sha256,
             "prompt": prompt.payload,
             "dataset_evidence_map": {
@@ -395,8 +484,10 @@ def score_answers(
         query_rows.append(
             {
                 "query_id": case.query_id,
-                "review_criteria": query_criteria.model_dump(),
+                "review_criteria": query_criteria.model_dump(exclude_none=True),
                 "query_answerable_by_dataset": bool(gold),
+                "expected_answerability": query_criteria.expected_answerability,
+                "semantic_scoring_eligible": query_criteria.expected_answerability != "ambiguous",
                 "run_marks_model_invoked": case.run_marks_model_invoked,
                 "candidate_count": len(prompt.evidence),
                 "raw_contract_valid": valid_contract,
@@ -431,7 +522,23 @@ def score_answers(
             or review.rubric_sha256 != REVIEW_RUBRIC_SHA256
         ):
             raise ValueError("human review is not bound to this exact final result and rubric")
+        criterion = criteria_by_id[query_id]
+        excluded_by_criteria = criterion.expected_answerability == "ambiguous"
+        if review.excluded_from_semantic_scoring != excluded_by_criteria or (
+            excluded_by_criteria and review.exclusion_reason != criterion.scoring_note
+        ):
+            raise ValueError("human review exclusion does not match the frozen criteria")
         ratings = review.model_dump()
+        if excluded_by_criteria and any(
+            ratings[key] not in ("not_applicable", "pending")
+            for key in (
+                "factual_correctness",
+                "citation_support",
+                "subquestion_coverage",
+                "abstention_appropriate",
+            )
+        ):
+            raise ValueError("ambiguous question cannot receive semantic ratings")
         no_substantive_answer = row["final_status"] not in (
             "answered",
             "partially_answered",
@@ -457,8 +564,9 @@ def score_answers(
     for row in query_rows:
         row["human_review"] = review_by_id[row["query_id"]].model_dump() if reviews else None
 
-    answerable = [row for row in query_rows if row["query_answerable_by_dataset"]]
-    unanswerable = [row for row in query_rows if not row["query_answerable_by_dataset"]]
+    answerable = [row for row in query_rows if row["expected_answerability"] == "answerable"]
+    unanswerable = [row for row in query_rows if row["expected_answerability"] == "unanswerable"]
+    ambiguous = [row for row in query_rows if row["expected_answerability"] == "ambiguous"]
     called_with_candidates_unanswerable = [
         row
         for row in unanswerable
@@ -472,26 +580,37 @@ def score_answers(
         "abstention_appropriate",
     )
     human_summary = {}
+    semantically_eligible_rows = [
+        row for row in query_rows if row["semantic_scoring_eligible"]
+    ]
     for field in human_fields:
         counts = Counter(
             review_by_id[row["query_id"]].model_dump()[field]
-            for row in query_rows
+            for row in semantically_eligible_rows
             if row["query_id"] in review_by_id
         )
         human_summary[field] = {
             "pass": counts["pass"],
             "fail": counts["fail"],
             "not_applicable": counts["not_applicable"],
-            "pending": counts["pending"] + (len(query_rows) - len(review_by_id)),
+            "pending": counts["pending"]
+            + (len(semantically_eligible_rows) - sum(
+                row["query_id"] in review_by_id for row in semantically_eligible_rows
+            )),
         }
 
     reviews_complete = reviews is not None and all(
         review.model_dump()[field] != "pending"
         for review in reviews.reviews
+        if criteria_by_id[review.query_id].expected_answerability != "ambiguous"
         for field in human_fields
     )
     return {
-        "report_version": "answer-eval-report-v2",
+        "report_version": (
+            "answer-eval-report-v3"
+            if criteria.schema_version.endswith("-v2")
+            else "answer-eval-report-v2"
+        ),
         "source": "mock",
         "run_id": run.run_id,
         "dataset_version": dataset.data.version,
@@ -503,6 +622,8 @@ def score_answers(
         "semantic_answer_quality": "not_measured",
         "raw_contract_valid_count": sum(row["raw_contract_valid"] for row in query_rows),
         "query_count": len(query_rows),
+        "semantic_scoring_eligible_count": len(answerable) + len(unanswerable),
+        "ambiguous_question_excluded_count": len(ambiguous),
         "final_outcome_counts": dict(sorted(outcome_counts.items())),
         "unanswerable_final_abstention": {
             "count": sum(
@@ -542,40 +663,48 @@ def score_answers(
         "limitations": [
             "Mock outputs do not measure real model quality, latency, or provider cost.",
             "Contract and deterministic evidence checks do not establish semantic correctness.",
-            "The companion per-query criteria are human-authored checks, not an "
-            "independently validated semantic answer key.",
+            "The companion criteria are human-authored review checks, not a universal "
+            "semantic answer key or evidence of real model quality.",
             "v4 has no dedicated partially-answerable or conflicting-answer labels.",
         ],
     }
 
 
 def review_template(report: dict) -> dict:
+    is_v3 = report["report_version"] == "answer-eval-report-v3"
+    reviews = []
+    for row in report["per_query"]:
+        excluded = is_v3 and not row["semantic_scoring_eligible"]
+        rating = "not_applicable" if excluded else "pending"
+        review = {
+            "query_id": row["query_id"],
+            "case_sha256": row["case_sha256"],
+            "answer_sha256": row["answer_sha256"],
+            "final_answer_sha256": row["final_answer_sha256"],
+            "final_citation_count": row["final_citation_count"],
+            "rubric_version": REVIEW_RUBRIC_VERSION,
+            "rubric_sha256": REVIEW_RUBRIC_SHA256,
+            "factual_correctness": rating,
+            "citation_support": rating,
+            "subquestion_coverage": rating,
+            "abstention_appropriate": rating,
+            "evidence_notes": [],
+            "reason": "",
+            "reviewer_id": None,
+        }
+        if is_v3:
+            review["excluded_from_semantic_scoring"] = excluded
+            if excluded:
+                review["exclusion_reason"] = row["review_criteria"]["scoring_note"]
+        reviews.append(review)
     return {
-        "schema_version": "answer-eval-review-v2",
+        "schema_version": "answer-eval-review-v3" if is_v3 else "answer-eval-review-v2",
         "dataset_sha256": report["dataset_sha256"],
         "criteria_sha256": report["criteria_sha256"],
         "run_sha256": report["run_sha256"],
         "rubric_version": REVIEW_RUBRIC_VERSION,
         "rubric_sha256": REVIEW_RUBRIC_SHA256,
-        "reviews": [
-            {
-                "query_id": row["query_id"],
-                "case_sha256": row["case_sha256"],
-                "answer_sha256": row["answer_sha256"],
-                "final_answer_sha256": row["final_answer_sha256"],
-                "final_citation_count": row["final_citation_count"],
-                "rubric_version": REVIEW_RUBRIC_VERSION,
-                "rubric_sha256": REVIEW_RUBRIC_SHA256,
-                "factual_correctness": "pending",
-                "citation_support": "pending",
-                "subquestion_coverage": "pending",
-                "abstention_appropriate": "pending",
-                "evidence_notes": [],
-                "reason": "",
-                "reviewer_id": None,
-            }
-            for row in report["per_query"]
-        ],
+        "reviews": reviews,
     }
 
 

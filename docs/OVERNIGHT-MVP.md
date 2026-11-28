@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v5.86.0）
+## 当前交付状态（v5.89.1）
 DEV-076的v4题集盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案题候选列表非空8/8（空列表0/8）；旧筛选结果只反映排名非空，不测最终回答拒答。model_approval=false。DEV-076当时未运行BGE-small/reranker（DEV-079随后单独诊断）；生产dense FP32默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff/diff通过。仅关闭评测工程切片，T-031生成阶段拒答质量未测、整体MVP未验收。详见[DEV-076](tasks/DEV-076.md)。
 
 DEV-077已让正式渐进式主题在首采索引完成后准备可编辑的主题概览问题；跨主题恢复后选中会话，概览已进入可编辑输入框，2项定向UI回归和TypeScript通过，Ramanujan最终独立复核P0–P3=0。该动作不自动请求模型；仅关闭正式工作区入口切片，R-008/M3/T-031及MVP整体验收仍开放。详见[DEV-077](tasks/DEV-077.md)。
@@ -18,6 +18,7 @@ DEV-087加入离线mock回答回放、人工编写并冻结的逐题criteria及S
 DEV-088修复评测报告遗漏最终`unanswered_questions`的缺口：报告保留用户实际看到的部分回答和缺答清单，逐题SHA覆盖展示文本及结构化缺答项；报告/规则/人工回执格式升为v2。新增一条合成双子问回归，不修改冻结v4或生产回答，不调用模型/provider。T-031语义质量和整体MVP仍开放。详见[DEV-088](tasks/DEV-088.md)。
 
 DEV-089完成首版本机合成整合走查：本地资料上传与索引、检索候选和证据核验、模拟授权及聊天缺证据拒答均按预期运行。走查发现上传受理后原生文件框仍保留旧文件名，现仅在受理回执校验成功后清空；未知提交继续保留文件以便恢复。新增一项定向UI回归通过；使用MockTransport，无真实provider/外网请求或实际费用；临时数据已清理。T-031与M1–M9仍开放。详见[DEV-089](tasks/DEV-089.md)。
+DEV-090为冻结v4的回答标准新增criteria v2：显式将每个必答子问映射到所需事实，拒绝漏映射/未知事实ID；修正q08遗漏的晨读卡标识位置、精简q14标准，同时保留v1、冻结数据和历史结果。受影响评测测试17 passed，Ruff、compileall及20题mock负控通过（明确不可答拒答7/7、可答题误拒12/12、歧义题排除1题）；review-v3自动将q19标N/A，人工pending与完成门禁只计算19道适用题；criteria-v1/report-v2/review-v2保持兼容。语义质量仍未测、审批false。Noether首轮发现的实现P2/P3已修复，独立最终返审P0–P3=0，T-031/M1–M9仍开放。详见[DEV-090](tasks/DEV-090.md)。
 
 DEV-080工程切片完成：受限Obsidian Markdown文件夹导入使用不透明相对路径SHA-256来源ID，过滤配置/回收站/附件，拒绝C0/C1文件名，维持完整快照和容量门槛，并隔离恢复成功后的迟到读取。API 228项、两文件20项及最终竞态单文件9项、TypeScript/Ruff/diff通过，Halley终审P0–P3=0。原生OS选择器、任意规模整库与M2/MVP整体验收仍开放。详见[DEV-080](tasks/DEV-080.md)。
 
@@ -357,7 +358,10 @@ flowchart LR
 |v5.83.0|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol|DEV-087工程切片已推送open/Draft PR #42；提交496d8c2经GitHub核实为head；测试与语义质量边界不变，T-031/MVP仍开放|
 |v5.84.0|2026-11-29|Codex · gpt-6-luna|DEV-088补齐部分回答展示文本/缺答项与回执SHA绑定；仅新增合成定向回归，T-031和MVP仍开放|
 |v5.85.0|2026-11-29|Codex · gpt-6-luna|补录DEV-086修复后本机合成浏览器验收通过及临时环境清理；未调用provider，T-031和整体MVP仍开放|
-|v5.86.0|2026-11-29|Codex · gpt-6-luna|DEV-089首版本机合成整合走查及上传受理后旧文件框修复；单项定向回归通过，MockTransport/零provider/零实际费用；T-031与M1–M9仍开放|
+|v5.87.0|2026-11-29|Codex · gpt-6-luna|DEV-089首版本机合成整合走查及上传受理后旧文件框修复；单项定向回归通过，MockTransport/零provider/零实际费用；T-031与M1–M9仍开放|
+|v5.88.0|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（实现返审）|DEV-090 criteria v2逐子问-事实映射、q08/q14修订、q19歧义排除；首轮实现复核发现review待办与v1标签问题|
+|v5.89.0|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（返审发现P2/P3）|review-v3排除q19于人工pending/完成门禁，v1拒绝ambiguous；17项定向测试、静态检查和负控通过|
+|v5.89.1|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终只读复核）|Noether确认DEV-090返修完成，P0–P3=0；T-031及M1–M9仍开放|
 
 ## DEV-075 — 检索证据与实体关系查询后台暂停
 

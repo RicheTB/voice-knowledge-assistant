@@ -16,7 +16,7 @@
 | v4-q11 | v4-q03 | 两个量雨点都有晨读，只有东坡的抄录时间明确 |
 | v4-q15 | v4-q02 | 同一张体验牌，描线板借用规则缺失，圆头剪借用有明确否定 |
 | v4-q17 | v4-q05 | 同一重开操作，已核对但未归档的情形缺失，已归档的情形有明确否定 |
-| v4-q19 | v4-q14 | 同一空白读数，按上一次读数估算的规则缺失，按0计入有明确否定 |
+| v4-q19 | v4-q14 | q19 冻结题存在原始记录/合计估算边界歧义；criteria v2 将其排除于语义分母。v4-q14 明确禁止按0计入 |
 | v4-q20 | v4-q07 | 两处示范台都发压纹纸，只有折角台有每人发放量 |
 
 判断范围是全部四份资料。明确否定可以直接回答问题，保留相应段落为 gold。相关段落没有交代所问事实时，标注 `unanswerable` 且 `relevant_ids` 为空。多证据题所问事实分别落在不同段落，gold 包含各必要段落。
@@ -25,7 +25,7 @@
 
 本目录原有模型/排名JSON及其哈希保留为历史执行产物，不重写。旧报告中的 `unanswerable_empty_rate` / `no_answer_empty` 表示检索排名是否为空。由于检索器会为有候选的语料返回Top-K，该值不是聊天模型最终是否拒答的测量。v4没有执行生成模型；旧预筛因该字段失败的记录只能说明排名未空，不能说明最终回答错误或拒答失败。DEV-085起，新检索预筛只判断Recall/MRR；答案拒答状态标为 `not_measured`，`model_approval`仍固定为false。T-031必须由生成阶段的独立答案质量评测关闭。
 
-DEV-087新增本机离线回答回放：`uv run vka-answer-eval --dataset evals/chinese-smoke-v4/dataset.json --criteria evals/chinese-smoke-v4/answer-criteria-v1.json --run evals/chinese-smoke-v4/mock-no-candidates-run.json --output /tmp/vka-answer-report.json`。逐题评分标准先冻结在 `answer-criteria-v1.json`，并由运行文件与人工回执SHA绑定；其要点列出必答子问、支持事实、gold段落和不可推断项。这些是依据合成资料人工编写的检查要点，不是独立验证的语义答案金标。报告复用 `build_prompt`、`validate_answer` 和 `assess_evidence`，区分最终拒答、样例标记的模型调用/原始拒答、未调用、调用失败及输出契约错误；该mock字段不证明发生了真实模型调用。DEV-088起报告v2额外保留最终 `unanswered_questions`，并复用 `display_answer_text` 展示用户实际看到的完整部分回答；展示文本、缺答项及其摘要纳入逐题SHA。报告/规则/人工回执格式为v2。报告在0700私有暂存目录中完整写入0600文件后以原子、不覆盖硬链接发布；目标符号链接不会被跟随。包含孤立Unicode代理项的原始回答按 `contract_invalid` 计入分母，不会中止整份评测。它不证明模型语义质量；v4语义质量始终为 `not_measured`，模型审批保持 `false`。示例夹具是“20题全部无候选”的负向控制，仅用于验证拒答分母，不是质量通过结果。
+DEV-087新增本机离线回答回放：`uv run vka-answer-eval --dataset evals/chinese-smoke-v4/dataset.json --criteria evals/chinese-smoke-v4/answer-criteria-v2.json --run evals/chinese-smoke-v4/mock-no-candidates-run-v2.json --output /tmp/vka-answer-report.json`。旧`answer-criteria-v1.json`及其运行/报告hash保持为历史基线；DEV-090起使用v2明确映射每个必答子问与必要事实，拒绝缺失或未知事实映射。v4-q08补齐晨读卡右上角位置并关联测点章文字；q14删除与问题无关的必答事实。Noether首轮独立语义复核发现q19原题边界歧义；冻结题集不能改，v2将其标为`ambiguous`并从可答/不可答质量分母排除，人工复核不得给它语义pass/fail。criteria v2 SHA-256为`8bbd2239f79e7bcd166d6c9be063c54c48944e947e995530b7e66ca740e70b63`。报告为v3并显示语义可评分题数及歧义排除数；对应人工回执为review-v3，模板将q19置为排除/N/A，人工指标和完成状态仅按其余19题计算；criteria-v1/report-v2/review-v2兼容旧记录。`mock-no-candidates-run-v2.json`仅为20题负控：明确不可答题拒答7/7、可答题误拒12/12、q19排除1题；不是质量通过结果。模型质量与语义质量仍为`not_measured`，`model_approval=false`；Noether返审待回。
 
 报告内含固定版本的通用rubric和逐题预判要点；要点文件哈希绑定至运行、最终答案/引用及人工回执。评审人按预先冻结的必答事实/子问、gold段落与不可推断项核对最终回答；报告直接显示实际回答及引文。复制报告中的 `review_template` 对象为独立JSON并填写后，可通过 `--reviews` 导入；缺评审人、缺依据、无答案却通过事实/覆盖、无引用却通过引用支持、调用失败却通过拒答恰当性、评分要点/最终结果哈希不匹配均拒绝计入。人工回执也不会自动批准模型。
 
@@ -51,7 +51,7 @@ DEV-087新增本机离线回答回放：`uv run vka-answer-eval --dataset evals/
 | `v4-q16` | `doc-xieyu-forms-p4` | 表单 p4 给出月报封签为橘色。 |
 | `v4-q17` | ∅ | 表单 p2 否定对已归档读数的修改，p3 解释 CHECKED。全库没有说明已核对且未归档的记录能否重开。 |
 | `v4-q18` | `doc-luxian-entry-p3`, `doc-luxian-entry-p4` | 入口 p3 给出回廊里的取签小桌，p4 给出票背右下角的位置。 |
-| `v4-q19` | ∅ | 量雨 p2 分别规定了抄录时保留空格和日合计不能按0计入。抄录时保留空白并未交代日合计能否按前次读数估算。 |
+| `v4-q19` | ∅（criteria v2 标为 ambiguous，不计入质量分母） | 量雨 p2 分别规定了抄录时保留空格和日合计不能按0计入；没有区分原始记录与另行估算。因原题无法唯一判定允许/禁止，保留冻结问题但排除语义评分。 |
 | `v4-q20` | ∅ | 工坊 p3 给出剪影台的领取地点，只给出折角台的发放数量。 |
 
 ## 复核与限制
@@ -129,3 +129,6 @@ Watchdog完成且exit=0，23.811秒；采样峰值RSS 2,244,608,000 bytes，评�
 | v4.0.13 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终返修复核） | Noether确认孤立代理项的P2已关闭；12项测试覆盖异常Unicode CLI、20题分母及0600输出，冻结题集/数据SHA/历史排名产物不变 |
 | v4.0.14 | 2026-11-29 | Codex · gpt-6-luna | DEV-087提交496d8c2已推送并核实于open/Draft PR #42；冻结题集与历史评测结果未修改 |
 | v4.0.15 | 2026-11-29 | Codex · gpt-6-luna | DEV-088增加部分回答最终展示文本与缺答项SHA绑定，报告/规则/回执格式升为v2；冻结题集与语义质量状态不变 |
+| v4.0.16 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（返审待回） | DEV-090 criteria v2逐子问-事实映射，修正q08、q14并将歧义q19排除于语义及人工完成分母；review-v3与旧review-v2兼容，17项定向测试、静态检查和20题mock负控通过；v1/冻结题集/历史结果不变，T-031仍未测 |
+| v4.0.17 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终只读复核P0–P3=0） | DEV-090修复被排除q19仍阻塞人工评审状态和v1接受ambiguous的问题；review-v3自动排除模板/统计/完成门禁，17项定向测试通过；真实语义质量仍未测 |
+| v4.0.18 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终只读复核） | DEV-090返修终审P0–P3=0；q19排除不再阻塞人工评审完成，v1拒绝ambiguous旁路；17项定向测试通过；T-031仍未测 |

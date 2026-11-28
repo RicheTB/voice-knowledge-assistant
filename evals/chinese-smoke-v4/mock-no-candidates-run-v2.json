@@ -1,0 +1,109 @@
+{
+  "schema_version": "answer-eval-run-v1",
+  "source": "mock",
+  "run_id": "all-no-candidates-negative-control-v1",
+  "dataset_sha256": "70395eaefb00a7d683744f7a51c48121522bec5f8e8cc1e55dd827cb93ee4238",
+  "cases": [
+    {
+      "query_id": "v4-q01",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q02",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q03",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q04",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q05",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q06",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q07",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q08",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q09",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q10",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q11",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q12",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q13",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q14",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q15",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q16",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q17",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q18",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q19",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    },
+    {
+      "query_id": "v4-q20",
+      "evidence": [],
+      "run_marks_model_invoked": false
+    }
+  ],
+  "criteria_sha256": "8bbd2239f79e7bcd166d6c9be063c54c48944e947e995530b7e66ca740e70b63"
+}
