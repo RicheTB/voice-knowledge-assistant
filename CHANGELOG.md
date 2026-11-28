@@ -1,4 +1,16 @@
 # 版本记录
+## DEV-081 — 回答引用点击定位（终审通过，PR交付收口）
+
+- Pauli/Turing独立复核发现并返修：残缺异快照200不得触发全局失效；409/410正文读取超时保留已收到的HTTP状态；请求中保持键盘焦点；迟到成功回归在同一挂载实例释放请求。前序跨引用失效及U+0085 whitespace差异一并保留修复。
+- 返修后`src/chat.test.tsx` 46 passed、`src/api.test.ts` 16 passed、DEV-078快照过期聚焦回归1 passed/81 skipped；`npm run typecheck`、`git diff --check`通过。Zeno最终独立只读复核P0–P3=0，未运行测试。真实浏览器/读屏未验证；PR #42同步进行中。
+- 只读、按原回答快照定位，显示当前规范化证据文本，不声称跳转PDF页或原始网页；全MVP仍开放。详见[DEV-081](docs/tasks/DEV-081.md)。
+
+## DEV-081 — 回答引用点击定位（前三轮历史记录）
+
+- 点击或键盘激活引用后，仅按原回答快照调用只读 resolve，严格验证返回schema、profile、chunk/source/version、hash、Unicode码点坐标和精确引文；成功后在当前规范化证据文本中高亮目标。
+- 两轮独立复核发现的P2回执schema/末尾换行匹配问题和P3只读超时/无效JSON提示误报均已返修。返修后聊天定向回归38 passed、TypeScript与`git diff --check`通过；第三轮最终独立复核仍进行中。实现尚未推送至PR #42。
+- 不读取来源路径或请求外站/模型，不产生费用；高亮的是索引文本，不保证跳转原网页/PDF页。真实浏览器/读屏验收与整体MVP用户签收仍开放。详见[DEV-081](docs/tasks/DEV-081.md)。
+
 ## DEV-080 — 受限 Obsidian Markdown 批次导入
 
 - 现有完整快照导入支持 `.md` / `.markdown`；网页可选择 Obsidian 文件夹，按去掉 vault 根目录的相对路径计算SHA-256来源ID，不暴露可读路径片段。

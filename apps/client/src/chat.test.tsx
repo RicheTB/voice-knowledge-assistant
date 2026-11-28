@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import { Api } from './api';
+import { ChatResult } from './ChatResult';
 import { ChatPanel } from './ChatPanel';
 import { answer, ask, chatFetch, config, conversation, conversationPath, inProgress, openChat, responsePath, workspace } from './chat-test-utils';
-import { deferred, job, response } from './test-utils';
+import { deferred, installFetch, job, response } from './test-utils';
 
 const sendButton = () => screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement;
 const sendBlocked = () => sendButton().disabled || sendButton().getAttribute('aria-disabled') === 'true';
@@ -732,4 +733,288 @@ test('memory data-scope denial explains the next action without expanding consen
   await screen.findByText(/问题或上下文包含未授权的数据类别/);
   expect(screen.getByText(/问题或上下文包含未授权的数据类别/).textContent).toContain('不会自动扩大授权或重发');
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST').map(([path]) => path)).toEqual([`${conversationPath}/responses`]);
+});
+
+const locatorCitation = { ...answer.result!.citations[0], chunk_id: 'b'.repeat(64), source_id: 'source-one', quote: '😀中', start: 44, end: 46 };
+const locatorFirstCitation = {
+  ...answer.result!.citations[0], chunk_id: 'c'.repeat(64), source_id: 'source-two', version_sha256: 'c'.repeat(64),
+  quote: '合成原文', start: 0, end: 4,
+};
+const locatorSnapshot = { generation_id: '92345678-1234-4234-8234-123456789012', index_revision: 7, data_revision: 11 };
+const locatorAnswer = { ...answer, result: { ...answer.result!, snapshot: locatorSnapshot, citations: [locatorFirstCitation, locatorCitation] } };
+const locatorFirstReceipt = {
+  schema_version: 1, snapshot: { ...locatorSnapshot, profile_id: 'synthetic' }, missing_chunk_ids: [],
+  evidence: [{ chunk_id: locatorFirstCitation.chunk_id, source_id: locatorFirstCitation.source_id,
+    version_sha256: locatorFirstCitation.version_sha256, chunker: 'synthetic', ordinal: 0,
+    start: 0, end: 4, text: '合成原文' }],
+};
+const locatorReceipt = {
+  schema_version: 1, snapshot: { ...locatorSnapshot, profile_id: 'synthetic' }, missing_chunk_ids: [],
+  evidence: [{ chunk_id: locatorCitation.chunk_id, source_id: locatorCitation.source_id,
+    version_sha256: locatorCitation.version_sha256, chunker: 'synthetic', ordinal: 1,
+    start: 40, end: 47, text: '😀中｜🧭😀中。' }],
+};
+
+test('clicking a quote resolves just its saved chunk and highlights the exact code-point occurrence', async () => {
+  pageVisibility(false);
+  const fetcher = installFetch(() => response(locatorReceipt));
+  const api = new Api('synthetic', vi.fn());
+  const view = render(<ChatResult api={api} response={locatorAnswer} />);
+  const [first, second] = screen.getAllByRole('listitem');
+  const locate = within(second).getByRole('button', { name: '定位原文：😀中' });
+  expect(fetcher).not.toHaveBeenCalled();
+  await userEvent.click(within(locate).getByText('😀中'));
+  const excerpt = await within(second).findByRole('region', { name: '重新核验的原文' });
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  const [path, init] = fetcher.mock.calls[0];
+  expect([path, init.method, JSON.parse(String(init.body))]).toEqual([
+    '/v1/topics/topic-a/evidence/resolve', 'POST', { snapshot: locatorSnapshot, chunk_ids: [locatorCitation.chunk_id] },
+  ]);
+  const mark = within(excerpt).getByRole('mark');
+  expect(mark.textContent).toBe('😀中');
+  expect(mark.previousSibling?.textContent).toBe('😀中｜🧭');
+  expect(mark.nextSibling?.textContent).toBe('。');
+  expect(locate.getAttribute('aria-expanded')).toBe('true');
+  expect(within(first).queryByRole('region')).toBeNull();
+
+  view.rerender(<ChatResult api={api} response={{ ...locatorAnswer, response_id: 'another-saved-answer' }} />);
+  expect(screen.queryByRole('mark')).toBeNull();
+  expect(screen.queryByRole('region', { name: '重新核验的原文' })).toBeNull();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+test.each(['changed snapshot', 'expired snapshot'])('activating a quote again clears its excerpt on %s', async failure => {
+  pageVisibility(false);
+  let attempt = 0;
+  const fetcher = installFetch(() => {
+    if (++attempt === 1) return response(locatorReceipt);
+    return failure === 'changed snapshot'
+      ? response({ ...locatorReceipt, snapshot: { ...locatorReceipt.snapshot, data_revision: 12 } })
+      : response({ error: { code: 'snapshot_changed' } }, 410);
+  });
+  render(<ChatResult api={new Api('synthetic', vi.fn())} response={locatorAnswer} />);
+  const card = within(screen.getAllByRole('listitem')[1]);
+  const locate = card.getByRole('button', { name: '定位原文：😀中' });
+  await userEvent.click(locate);
+  await card.findByRole('mark');
+  locate.focus();
+  await userEvent.keyboard('{Enter}');
+  expect((await screen.findByRole('alert')).textContent).toContain('资料快照已变化');
+  const currentCard = within(screen.getAllByRole('listitem')[1]);
+  const currentLocate = currentCard.getByRole('button', { name: '定位原文：😀中' }) as HTMLButtonElement;
+  expect(currentCard.queryByRole('region')).toBeNull();
+  expect(currentCard.queryByRole('mark')).toBeNull();
+  expect(currentLocate.getAttribute('aria-disabled')).toBe('true');
+  expect(currentLocate.getAttribute('aria-expanded')).toBe('false');
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+test('snapshot expiry on one citation clears every resolved excerpt and disables the answer citations', async () => {
+  pageVisibility(false);
+  const fetcher = installFetch((_path, init) => {
+    const [chunkId] = JSON.parse(String(init.body)).chunk_ids as string[];
+    return chunkId === locatorFirstCitation.chunk_id
+      ? response(locatorFirstReceipt)
+      : response({ error: { code: 'snapshot_changed' } }, 410);
+  });
+  render(<ChatResult api={new Api('synthetic', vi.fn())} response={locatorAnswer} />);
+  const [first, second] = screen.getAllByRole('listitem').map(item => within(item));
+  await userEvent.click(first.getByRole('button', { name: '定位原文：合成原文' }));
+  await first.findByRole('region', { name: '重新核验的原文' });
+  expect(await first.findByRole('mark')).toBeTruthy();
+
+  await userEvent.click(second.getByRole('button', { name: '定位原文：😀中' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('资料快照已变化');
+  expect(screen.queryByRole('region', { name: '重新核验的原文' })).toBeNull();
+  expect(screen.queryByRole('mark')).toBeNull();
+  expect(screen.getAllByRole('button', { name: /^定位原文：/ }).map(button => button.getAttribute('aria-disabled'))).toEqual(['true', 'true']);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+test('a successful resolve for a different snapshot expires every citation in the answer', async () => {
+  pageVisibility(false);
+  const changedSnapshotReceipt = {
+    ...locatorReceipt,
+    snapshot: { ...locatorReceipt.snapshot, data_revision: locatorSnapshot.data_revision + 1 },
+  };
+  const fetcher = installFetch((_path, init) => {
+    const [chunkId] = JSON.parse(String(init.body)).chunk_ids as string[];
+    return chunkId === locatorFirstCitation.chunk_id
+      ? response(locatorFirstReceipt)
+      : response(changedSnapshotReceipt);
+  });
+  render(<ChatResult api={new Api('synthetic', vi.fn())} response={locatorAnswer} />);
+  const [first, second] = screen.getAllByRole('listitem').map(item => within(item));
+  await userEvent.click(first.getByRole('button', { name: '定位原文：合成原文' }));
+  await first.findByRole('region', { name: '重新核验的原文' });
+  await first.findByRole('mark');
+
+  await userEvent.click(second.getByRole('button', { name: '定位原文：😀中' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('资料快照已变化');
+  expect(screen.queryByRole('region', { name: '重新核验的原文' })).toBeNull();
+  expect(screen.queryByRole('mark')).toBeNull();
+  expect(screen.getAllByRole('button', { name: /^定位原文：/ }).every(button => button.getAttribute('aria-disabled') === 'true')).toBe(true);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+test('a late citation receipt cannot restore another excerpt after snapshot expiry', async () => {
+  pageVisibility(false);
+  const firstReply = deferred<Response>();
+  const fetcher = installFetch((_path, init) => {
+    const [chunkId] = JSON.parse(String(init.body)).chunk_ids as string[];
+    return chunkId === locatorFirstCitation.chunk_id
+      ? firstReply.promise
+      : response({ error: { code: 'snapshot_changed' } }, 410);
+  });
+  render(<ChatResult api={new Api('synthetic', vi.fn())} response={locatorAnswer} />);
+  const [first, second] = screen.getAllByRole('listitem').map(item => within(item));
+  await userEvent.click(first.getByRole('button', { name: '定位原文：合成原文' }));
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+  await userEvent.click(second.getByRole('button', { name: '定位原文：😀中' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('资料快照已变化');
+
+  await act(async () => { firstReply.resolve(response(locatorFirstReceipt)); });
+  expect(screen.queryByRole('region', { name: '重新核验的原文' })).toBeNull();
+  expect(screen.queryByRole('mark')).toBeNull();
+  expect(screen.queryByText('当前资料快照已重新核验：引用文字与原文位置一致。')).toBeNull();
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+test('a malformed receipt for another snapshot does not invalidate an already verified citation', async () => {
+  pageVisibility(false);
+  const malformedChangedSnapshot = structuredClone(locatorReceipt);
+  malformedChangedSnapshot.snapshot.data_revision += 1;
+  delete (malformedChangedSnapshot.evidence[0] as Partial<typeof malformedChangedSnapshot.evidence[number]>).chunker;
+  const fetcher = installFetch((_path, init) => {
+    const [chunkId] = JSON.parse(String(init.body)).chunk_ids as string[];
+    return chunkId === locatorFirstCitation.chunk_id
+      ? response(locatorFirstReceipt)
+      : response(malformedChangedSnapshot);
+  });
+  render(<ChatResult api={new Api('synthetic', vi.fn())} response={locatorAnswer} />);
+  const [first, second] = screen.getAllByRole('listitem').map(item => within(item));
+  await userEvent.click(first.getByRole('button', { name: '定位原文：合成原文' }));
+  await first.findByRole('mark');
+
+  await userEvent.click(second.getByRole('button', { name: '定位原文：😀中' }));
+  expect((await second.findByRole('status')).textContent).toContain('不匹配');
+  expect(await first.findByRole('mark')).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+test('keyboard location keeps focus on the quote button while resolving and after success', async () => {
+  pageVisibility(false);
+  const pending = deferred<Response>();
+  const fetcher = installFetch(() => pending.promise);
+  render(<ChatResult api={new Api('synthetic', vi.fn())} response={locatorAnswer} />);
+  const locate = screen.getByRole('button', { name: '定位原文：😀中' });
+  locate.focus();
+  await userEvent.keyboard('{Enter}');
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+  expect(document.activeElement).toBe(locate);
+  expect(locate.getAttribute('aria-disabled')).toBe('true');
+  await act(async () => { pending.resolve(response(locatorReceipt)); });
+  await screen.findByRole('region', { name: '重新核验的原文' });
+  expect(document.activeElement).toBe(locate);
+  expect(locate.getAttribute('aria-expanded')).toBe('true');
+});
+
+test('a 410 whose error body times out still invalidates every citation', async () => {
+  pageVisibility(false);
+  vi.useFakeTimers();
+  try {
+    const fetcher = installFetch((_path, init) => {
+      const [chunkId] = JSON.parse(String(init.body)).chunk_ids as string[];
+      if (chunkId === locatorFirstCitation.chunk_id) return response(locatorFirstReceipt);
+      return Promise.resolve({
+        status: 410,
+        ok: false,
+        json: () => new Promise((_resolve, reject) => {
+          (init.signal as AbortSignal).addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true });
+        }),
+      } as Response);
+    });
+    render(<ChatResult api={new Api('synthetic', vi.fn())} response={locatorAnswer} />);
+    const [first, second] = screen.getAllByRole('listitem').map(item => within(item));
+    fireEvent.click(first.getByRole('button', { name: '定位原文：合成原文' }));
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(first.getByRole('mark')).toBeTruthy();
+    fireEvent.click(second.getByRole('button', { name: '定位原文：😀中' }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(45_000); });
+    expect(screen.getByRole('alert').textContent).toContain('资料快照已变化');
+    expect(screen.queryByRole('region', { name: '重新核验的原文' })).toBeNull();
+    expect(screen.queryByRole('mark')).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^定位原文：/ }).every(button => button.getAttribute('aria-disabled') === 'true')).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test.each([
+  'missing profile_id', 'missing chunker', 'invalid ordinal',
+  'newline generation_id', 'newline chunk_id', 'newline source_id', 'newline version_sha256',
+  'blank profile_id with U+0085', 'blank chunker with U+0085',
+])('rejects resolve receipts with %s', async defect => {
+  pageVisibility(false);
+  const malformed = structuredClone(locatorReceipt);
+  let responseForTest = locatorAnswer;
+  if (defect === 'missing profile_id') delete (malformed.snapshot as Partial<typeof malformed.snapshot>).profile_id;
+  if (defect === 'missing chunker') delete (malformed.evidence[0] as Partial<typeof malformed.evidence[number]>).chunker;
+  if (defect === 'invalid ordinal') malformed.evidence[0].ordinal = -1;
+  if (defect === 'blank profile_id with U+0085') malformed.snapshot.profile_id = '\u0085';
+  if (defect === 'blank chunker with U+0085') malformed.evidence[0].chunker = '\u0085';
+  if (defect === 'newline generation_id') {
+    const generationId = `${locatorSnapshot.generation_id}\n`;
+    malformed.snapshot.generation_id = generationId;
+    responseForTest = { ...locatorAnswer, result: { ...locatorAnswer.result!, snapshot: { ...locatorSnapshot, generation_id: generationId } } };
+  }
+  if (defect === 'newline chunk_id' || defect === 'newline source_id' || defect === 'newline version_sha256') {
+    const invalidCitation = { ...locatorCitation };
+    if (defect === 'newline chunk_id') invalidCitation.chunk_id += '\n';
+    if (defect === 'newline source_id') invalidCitation.source_id += '\n';
+    if (defect === 'newline version_sha256') invalidCitation.version_sha256 += '\n';
+    malformed.evidence[0].chunk_id = invalidCitation.chunk_id;
+    malformed.evidence[0].source_id = invalidCitation.source_id;
+    malformed.evidence[0].version_sha256 = invalidCitation.version_sha256;
+    responseForTest = { ...locatorAnswer, result: { ...locatorAnswer.result!, citations: [locatorAnswer.result!.citations[0], invalidCitation] } };
+  }
+  const fetcher = installFetch(() => response(malformed));
+  render(<ChatResult api={new Api('synthetic', vi.fn())} response={responseForTest} />);
+  const second = within(screen.getAllByRole('listitem')[1]);
+  const locate = second.getByRole('button', { name: '定位原文：😀中' });
+  await userEvent.click(locate);
+  expect((await second.findByRole('status')).textContent).toContain('不匹配');
+  expect(second.queryByRole('region', { name: '重新核验的原文' })).toBeNull();
+  expect(second.queryByRole('mark')).toBeNull();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+test('read-only citation timeout does not report an unknown write outcome', async () => {
+  pageVisibility(false);
+  const fetcher = installFetch(() => response({ error: { code: 'request_timeout' } }, 408));
+  render(<ChatResult api={new Api('synthetic', vi.fn())} response={locatorAnswer} />);
+  const locate = screen.getByRole('button', { name: '定位原文：😀中' }) as HTMLButtonElement;
+  expect(document.hidden).toBe(false);
+  expect(locate.disabled).toBe(false);
+  await userEvent.click(locate);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toContain('核验请求超时');
+  expect(alert.textContent).not.toContain('写入结果未知');
+  expect(screen.queryByRole('region', { name: '重新核验的原文' })).toBeNull();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+test('read-only citation invalid JSON does not report an unknown write outcome', async () => {
+  pageVisibility(false);
+  const fetcher = installFetch(() => new Response('not-json', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  render(<ChatResult api={new Api('synthetic', vi.fn())} response={locatorAnswer} />);
+  await userEvent.click(screen.getByRole('button', { name: '定位原文：😀中' }));
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toContain('核验响应无效');
+  expect(alert.textContent).not.toContain('写入结果未知');
+  expect(screen.queryByRole('region', { name: '重新核验的原文' })).toBeNull();
 });

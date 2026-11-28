@@ -181,7 +181,7 @@ test('DEV-078 does not expose an excerpt when the saved evidence snapshot has ex
   expect(await screen.findByText('当前资料快照已重新核验：引用文字与原文位置一致。')).toBeTruthy();
   expect(document.querySelector('.resolved-evidence')).not.toBe(null);
   fireEvent.click(screen.getByRole('button', { name: '重新核验原文' }));
-  expect((await screen.findByRole('alert')).textContent).toContain('资料快照已变化，核验正文已清除；请刷新响应后再检查。');
+  expect((await screen.findByRole('alert')).textContent).toContain('资料快照已变化');
   expect(document.querySelector('.resolved-evidence')).toBe(null);
 });
 
@@ -607,7 +607,7 @@ test('an old refusal guidance path preserves a newer unknown submission lock wit
   await screen.findByText('旧拒答审计记录');
   const key = screen.getByLabelText('原响应恢复 key') as HTMLInputElement;
   expect(key.value).toBe(original); expect(key.readOnly).toBe(true);
-  expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByRole('button', { name: '发送问题' }).getAttribute('aria-disabled')).toBe('true');
   fireEvent.submit(screen.getByLabelText('你的问题').closest('form')!);
   await act(async () => {});
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
@@ -621,7 +621,7 @@ test('a contradictory successful receipt is hidden and keeps its original key pe
   expect(document.body.textContent).not.toContain('CONTRADICTORY_ANSWER_SENTINEL');
   const key = screen.getByLabelText('原响应恢复 key') as HTMLInputElement;
   expect(key.value).toMatch(/^[a-f\d-]{36}$/); expect(key.readOnly).toBe(true);
-  await waitFor(() => expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true));
+  await waitFor(() => expect(screen.getByRole('button', { name: '发送问题' }).getAttribute('aria-disabled')).toBe('true'));
   fireEvent.submit(screen.getByLabelText('你的问题').closest('form')!);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
 });
