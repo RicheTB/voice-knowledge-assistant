@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v5.77.0）
+## 当前交付状态（v5.82.0）
 DEV-076的v4题集盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案题候选列表非空8/8（空列表0/8）；旧筛选结果只反映排名非空，不测最终回答拒答。model_approval=false。DEV-076当时未运行BGE-small/reranker（DEV-079随后单独诊断）；生产dense FP32默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff/diff通过。仅关闭评测工程切片，T-031生成阶段拒答质量未测、整体MVP未验收。详见[DEV-076](tasks/DEV-076.md)。
 
 DEV-077已让正式渐进式主题在首采索引完成后准备可编辑的主题概览问题；跨主题恢复后选中会话，概览已进入可编辑输入框，2项定向UI回归和TypeScript通过，Ramanujan最终独立复核P0–P3=0。该动作不自动请求模型；仅关闭正式工作区入口切片，R-008/M3/T-031及MVP整体验收仍开放。详见[DEV-077](tasks/DEV-077.md)。
@@ -12,6 +12,8 @@ DEV-079已在冻结v4上完成BGE-small与reranker的本机离线诊断：Recall
 DEV-085完成DEV-076/079的评测语义校正：历史 `unanswerable_empty_rate` 是排名器是否返回候选，不测聊天模型是否拒答。新报告的检索预筛只看Recall/MRR，最终拒答明确未测、模型审批保持false、生产行为不变。66项定向测试、Ruff/diff通过；Ampere最终独立复核P0–P3=0。实现提交[7ca664d](https://github.com/RicheTB/voice-knowledge-assistant/commit/7ca664ddb802fce1d97c9214574dec5d619d16f1)已推送到open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)。只关闭评测工程切片，T-031答案质量与整体MVP仍开放。详见[DEV-085](tasks/DEV-085.md)。
 
 DEV-086修正模拟试用把MockTransport usage/费用标成“真实”的界面文案，明确这些值由运行时回报且模拟试用数值为模拟值。返修后聊天结果回归1 passed/46 skipped；TypeScript、Vite生产构建和diff通过；Euler最终独立复核P0–P3=0。修复前浏览器合成流程验证部分回答/引用和未答问题只填草稿、不自动发送；修复后浏览器复验被Ego轮次间后台可见性门禁阻断，未完成。实现提交[9a28202](https://github.com/RicheTB/voice-knowledge-assistant/commit/9a2820227bb98086e4dafca895cb3d15d0e77840)已推送至open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)。不调用真实模型、网站或产生费用。详见[DEV-086](tasks/DEV-086.md)。
+
+DEV-087加入离线mock回答回放、人工编写并冻结的逐题criteria及SHA绑定人工复核。gold映射验证source/document/span/quote，调用失败不能记为拒答通过，报告展示最终引用；报告在0700私有暂存目录完整写入，再以0600权限原子不覆盖发布；拒绝目标符号链接。Noether发现孤立Unicode代理项会中止整份评测，已修复为逐题 `contract_invalid` 并保留分母；Noether返修确认该P2已关闭。12项定向测试、Ruff、compileall、diff和20题负控CLI通过；Basic Memory/GitHub同步待完成。报告仍强制 `model_quality=not_measured`、`model_approval=false`；T-031与整体MVP继续开放。详见[DEV-087](tasks/DEV-087.md)。
 
 DEV-080工程切片完成：受限Obsidian Markdown文件夹导入使用不透明相对路径SHA-256来源ID，过滤配置/回收站/附件，拒绝C0/C1文件名，维持完整快照和容量门槛，并隔离恢复成功后的迟到读取。API 228项、两文件20项及最终竞态单文件9项、TypeScript/Ruff/diff通过，Halley终审P0–P3=0。原生OS选择器、任意规模整库与M2/MVP整体验收仍开放。详见[DEV-080](tasks/DEV-080.md)。
 
@@ -53,6 +55,7 @@ DEV-074完成聊天页父级会话目录/config GET后台暂停、迟到结果�
 |DEV-079 v4排名信号诊断|在冻结v4运行固定revision BGE-small粗排与reranker精排；比较可答/无答案分数范围并保留watchdog回执|43项定向回归、Ruff、diff通过；Recall@5/10和MRR@5均1.0；无答案题候选非空8/8（空列表0/8），三种raw分数范围重叠；均为检索诊断、未执行生成模型；缓存卷监控与合法HF符号链接复用已修；模型未批准，T-031答案质量未测|
 |DEV-085 检索排名与答案拒答评测分层|无答案空排名率仅作候选检索诊断；新报告明确最终答案拒答未测，Recall/MRR预筛不等于模型审批|66项定向测试、Ruff、diff通过；Ampere最终只读复核P0–P3=0；仅关闭本工程切片，T-031与整体MVP仍开放；不调用provider、不改冻结数据或生产行为|
 |DEV-086 模拟试用usage文案准确性|运行时usage与模拟试用usage/费用在结果、操作和授权页中准确标注|定向UI回归1 passed/46 skipped，TypeScript/Vite构建和diff通过；Euler终审P0–P3=0；修复后E2E未完成（后台可见性门禁）；实现提交9a28202已推送至open/Draft PR #42；不调用真实provider|
+|DEV-087 离线回答回放与人工判定|冻结v4逐题重放证据/原始回答；使用人工编写的伴随criteria文件固定逐题预期事实/子问/gold/禁止推断项；报告显示最终答案及引用且权限0600，回执绑定评分标准和最终结果|复核发现的gold映射、回执绑定、调用失败评分、引用显示、报告权限和孤立Unicode输出问题均已修复；12项定向测试、Ruff/compileall/diff与CLI负控通过，返修确认待回；仅mock，语义质量未测且模型审批false|
 |DEV-082 明确时刻引文支持校验|回答中的ASCII `HH:MM` 必须出现在当前引用跨度；新增`time_unverified`并贯通存储、历史、SSE、API与客户端|核心28项、隔离PG持久化/历史/API/SSE 1项、客户端2项定向回归通过，TypeScript/Ruff/diff通过；Huygens独立盲审6/6、P0–P3=0。错对象时刻仍漏判，T-031未通过|
 |DEV-077 正式首采概览交接|正式渐进主题的首采索引完成后可显式准备概览问题；选择会话后填入可编辑聊天草稿；复用现有授权/预算门禁|正式路径跨主题恢复回归断言输入框可编辑，另有SourcePanel入口回归；2 passed/93 skipped、TypeScript通过，未发响应POST或运行模型推理；首轮3项P3及测试标题P3均修复，Ramanujan终审P0–P3=0|
 |DEV-071 初次采集恢复by-key GET后台取消|初始隐藏不读；隐藏/卸载/主题切换取消专用GET、拒绝迟到回执；前台由用户显式按原key核对，保护pending key/task ID和POST边界|16 passed/59 skipped，TypeScript/diff通过；五轮复核返修后Beauvoir终审P0–P3=0；代码019bfe8、交付文档c65b2ed、任务票收口0ff833d已推送PR #42；T-077/R-077仍部分覆盖|
@@ -106,7 +109,7 @@ flowchart LR
 |M1 本机安装与配置|DEV024运行工具、全新Python环境wheel安装/初始化、锁定依赖；DEV028模拟准备检查；0.38.0支持新数据根；DEV042 E及F2 run生命周期实现|0.37.0→0.38.0隔离迁移、激活/中止、F2有序启停与run-reconcile已有PG17/Linux工程证据；M1产品流程和用户验收仍待完成；系统依赖需预先准备|
 |M2 来源与溯源|DEV014网页/URL/文本PDF/上传；DEV080受限Obsidian Markdown批次|最终操作脚本与隐私清除范围；不加入视频|
 |M3 渐进采集|DEV048建立主题时选择本机/渐进授权；DEV049预填最多3个首采网址并由用户显式启动；DEV051在问题补采中从固定模拟目录追加草稿；DEV052从固定目录选择最多3条首采候选，显式授权/采集/索引后手动准备概览草稿，并由用户显式发送；DEV062验证跨主题后按原key只读恢复概览入口、登出清除会话key；DEV019指定URL补采、DEV040分歧核对草稿|候选选择/概览准备不发起采集或聊天POST；沿用精确授权、期限、请求/耗时限额、unknown恢复、数据范围/费用门禁。合成回答仅取当前证据且无证据拒答；无搜索/爬链，Worker不自动调用模型。集中研究、自动Planner、真实搜索/语义质量与整体M3仍开放|
-|M4 中文证据回答|DEV016固定语料/检索/SDK替身、DEV018拒答分类、DEV039两来源分歧、DEV046部分可答契约|DEV046还验证缺证项绑定锁定问题、有效assessment/current snapshot、旧根迁移与旧API wire shape兼容；只证实结构契约和合成证据，真实生成、拆问、冲突识别、过时识别与忠实度仍待评测。DEV016原错误位置反例由DEV038限定关闭|
+|M4 中文证据回答|DEV016固定语料/检索/SDK替身、DEV018拒答分类、DEV039两来源分歧、DEV046部分可答契约、DEV087离线mock回放/人工评审模板|DEV087复用现有契约复算执行路径并绑定人工复核SHA，不调用模型；v4缺逐题参考答案、拆问、部分可答和冲突判定标准。真实生成的事实正确性、引文忠实度、拆问、冲突/过时识别仍待授权执行与完整人工评审；整体T-031仍未通过|
 |M5 多轮记忆|DEV017指代、DEV020最近6轮+较早最多12轮摘录、显式偏好|完整流程跨会话/纠错/删除；有限摘录不等于无限历史语义召回|
 |M6 持久交付|DEV012/013完整文本/事件、断线恢复、unknown费用不重发；DEV030合成资料正常重开已测|DEV024正常启停/同版恢复已测；不伪造被拒信号探针通过，异常现场不自动续用|
 |M7 安全与删除|本机鉴权/授权、SSRF与输入限制、版本栅栏|DEV024恢复保留unknown并重放删除已测；DEV027可核对有界投影差异；参考尾账是否权威/完整和解除hold仍需明确|
@@ -342,6 +345,11 @@ flowchart LR
 |v5.75.0|2026-11-28|Codex · gpt-6-luna|记录DEV-086模拟usage误标修复及真实验证边界；独立复核与PR推送待确认|
 |v5.76.0|2026-11-28|Codex · gpt-6-luna；Euler · gpt-6.2-astra|DEV-086返修后独立终审P0–P3=0，定向测试/生产构建/diff通过；修复后浏览器端到端仍未完成|
 |v5.77.0|2026-11-28|Codex · gpt-6-luna；Euler · gpt-6.2-astra|DEV-086实现提交9a28202已推送至open/Draft PR #42；E2E限制及T-031/整体MVP未关闭状态保留|
+|v5.78.0|2026-11-28|Codex · gpt-6-luna；Einstein · gpt-6.2-astra（设计只读评议）；Boyle · gpt-6.2-astra（首轮独立复核）|DEV-087新增8项定向测试；首审5项finding已修，8/8与12/12负控CLI、Ruff、compileall、diff通过；最终复核/PR同步待完成，T-031/MVP仍开放|
+|v5.79.0|2026-11-28|Codex · gpt-6-luna；Einstein · gpt-6.2-astra；Boyle · gpt-6.2-astra；Descartes · gpt-6.2-sol；Tesla · gpt-5.6-sol|DEV-087返修终审P2报告文件权限问题，新增安全回归；逐题criteria表述、测试计数与人工标签边界校正；安全回归及复核/PR同步待完成|
+|v5.80.0|2026-11-28|Codex · gpt-6-luna；Einstein · gpt-6.2-astra；Boyle · gpt-6.2-astra；Descartes · gpt-6.2-sol；Tesla · gpt-5.6-sol；Sagan · gpt-6.2-astra（用量限制，未完成复核）|DEV-087安全输出改为私有暂存和原子发布；后续测试11 passed、Ruff/compileall/diff及CLI负控通过，最终独立复核待Noether完成|
+|v5.81.0|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（发现P2，返修确认待回）|DEV-087稳健处理孤立Unicode代理项，维持无效回答分母；12项定向测试、静态检查、正常mock负控CLI通过；MVP/T-031仍开放|
+|v5.82.0|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终返修复核）|Noether确认Unicode分母P2已关闭；12项测试与CLI由Codex实跑通过，当前仅待Basic Memory/GitHub同步；T-031和整体MVP仍开放|
 
 ## DEV-075 — 检索证据与实体关系查询后台暂停
 

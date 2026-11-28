@@ -25,6 +25,10 @@
 
 本目录原有模型/排名JSON及其哈希保留为历史执行产物，不重写。旧报告中的 `unanswerable_empty_rate` / `no_answer_empty` 表示检索排名是否为空。由于检索器会为有候选的语料返回Top-K，该值不是聊天模型最终是否拒答的测量。v4没有执行生成模型；旧预筛因该字段失败的记录只能说明排名未空，不能说明最终回答错误或拒答失败。DEV-085起，新检索预筛只判断Recall/MRR；答案拒答状态标为 `not_measured`，`model_approval`仍固定为false。T-031必须由生成阶段的独立答案质量评测关闭。
 
+DEV-087新增本机离线回答回放：`uv run vka-answer-eval --dataset evals/chinese-smoke-v4/dataset.json --criteria evals/chinese-smoke-v4/answer-criteria-v1.json --run evals/chinese-smoke-v4/mock-no-candidates-run.json --output /tmp/vka-answer-report.json`。逐题评分标准先冻结在 `answer-criteria-v1.json`，并由运行文件与人工回执SHA绑定；其要点列出必答子问、支持事实、gold段落和不可推断项。这些是依据合成资料人工编写的检查要点，不是独立验证的语义答案金标。报告复用 `build_prompt`、`validate_answer` 和 `assess_evidence`，区分最终拒答、样例标记的模型调用/原始拒答、未调用、调用失败及输出契约错误；该mock字段不证明发生了真实模型调用。报告直接展示用户最终可见的答案和引用原文/坐标，在0700私有暂存目录中完整写入0600文件后以原子、不覆盖硬链接发布；目标符号链接不会被跟随。包含孤立Unicode代理项的原始回答按 `contract_invalid` 计入分母，不会中止整份评测。它不证明模型语义质量；v4语义质量始终为 `not_measured`，模型审批保持 `false`。示例夹具是“20题全部无候选”的负向控制，仅用于验证拒答分母，不是质量通过结果。
+
+报告内含固定版本的通用rubric和逐题预判要点；要点文件哈希绑定至运行、最终答案/引用及人工回执。评审人按预先冻结的必答事实/子问、gold段落与不可推断项核对最终回答；报告直接显示实际回答及引文。复制报告中的 `review_template` 对象为独立JSON并填写后，可通过 `--reviews` 导入；缺评审人、缺依据、无答案却通过事实/覆盖、无引用却通过引用支持、调用失败却通过拒答恰当性、评分要点/最终结果哈希不匹配均拒绝计入。人工回执也不会自动批准模型。
+
 ## 逐题标注理由
 
 | 题目 | Gold | 理由 |
@@ -119,3 +123,7 @@ Watchdog完成且exit=0，23.811秒；采样峰值RSS 2,244,608,000 bytes，评�
 | v4.0.7 | 2026-11-28 | Codex · gpt-6-luna | 按DEV-085澄清旧版无答案空排名率只属检索诊断，v4未测最终回答拒答；不改冻结数据或历史结果 |
 | v4.0.8 | 2026-11-28 | Codex · gpt-6-luna；Ampere · gpt-6.2-astra（独立终审） | 澄清DEV-079排名诊断与生成拒答未测；终审复核历史版本文案，冻结数据与历史结果不变 |
 | v4.0.9 | 2026-11-28 | Codex · gpt-6-luna | DEV-085实现与说明已随提交7ca664d推送至PR #42；冻结v4数据及排名产物保持不变 |
+| v4.0.10 | 2026-11-28 | Codex · gpt-6-luna；Tesla · gpt-5.6-sol（独立复核） | 记录DEV-087人工编写criteria与语义质量边界、报告私有权限/符号链接防护；冻结题集、数据SHA及历史排名产物不变 |
+| v4.0.11 | 2026-11-28 | Codex · gpt-6-luna；Tesla · gpt-5.6-sol；Noether · gpt-6.1-sol（最终复核待回） | 记录0700暂存目录/0600报告的原子不覆盖发布及macOS `/tmp`路径处理；11项测试和全拒答负控CLI通过，冻结题集/数据SHA/历史结果不变 |
+| v4.0.12 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（发现Unicode边界问题，返修确认待回） | 孤立代理项回答作为`contract_invalid`保留分母；12项定向测试和异常Unicode CLI回归通过，冻结题集/数据SHA/历史排名产物不变 |
+| v4.0.13 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终返修复核） | Noether确认孤立代理项的P2已关闭；12项测试覆盖异常Unicode CLI、20题分母及0600输出，冻结题集/数据SHA/历史排名产物不变 |

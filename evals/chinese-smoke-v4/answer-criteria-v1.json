@@ -1,0 +1,324 @@
+{
+  "schema_version": "chinese-smoke-v4-answer-criteria-v1",
+  "dataset_sha256": "70395eaefb00a7d683744f7a51c48121522bec5f8e8cc1e55dd827cb93ee4238",
+  "criteria": [
+    {
+      "query_id": "v4-q01",
+      "expected_answerability": "unanswerable",
+      "requested_parts": [
+        "午后场开始检票的具体时间"
+      ],
+      "facts": [],
+      "prohibited_inferences": [
+        "不得将黄昏场17:40转用于午后场。"
+      ]
+    },
+    {
+      "query_id": "v4-q02",
+      "expected_answerability": "answerable",
+      "requested_parts": [
+        "体验牌能否用于借圆头剪"
+      ],
+      "facts": [
+        {
+          "text": "在青篾工坊，体验牌不能用来借圆头剪。",
+          "evidence_ids": [
+            "doc-luxian-workshop-p2"
+          ]
+        }
+      ],
+      "prohibited_inferences": []
+    },
+    {
+      "query_id": "v4-q03",
+      "expected_answerability": "answerable",
+      "requested_parts": [
+        "东坡量雨点抄录晨读的时间"
+      ],
+      "facts": [
+        {
+          "text": "东坡量雨点进行晨读，并在06:20抄录读数。",
+          "evidence_ids": [
+            "doc-xieyu-rain-p1"
+          ]
+        }
+      ],
+      "prohibited_inferences": []
+    },
+    {
+      "query_id": "v4-q04",
+      "expected_answerability": "answerable",
+      "requested_parts": [
+        "工坊签到地点",
+        "工坊预约所需的票面编号及位置"
+      ],
+      "facts": [
+        {
+          "text": "鹭弦灯展的青篾工坊在灰瓦亭签到",
+          "evidence_ids": [
+            "doc-luxian-workshop-p1"
+          ]
+        },
+        {
+          "text": "应向工坊签到员出示票背右下角的预约编号",
+          "evidence_ids": [
+            "doc-luxian-entry-p4"
+          ]
+        }
+      ],
+      "prohibited_inferences": [
+        "不得把票正面的入场序号当作预约编号。"
+      ]
+    },
+    {
+      "query_id": "v4-q05",
+      "expected_answerability": "answerable",
+      "requested_parts": [
+        "REOPEN能否修改已归档读数"
+      ],
+      "facts": [
+        {
+          "text": "审核员不能通过重开晨读卡来修改已经归档的读数",
+          "evidence_ids": [
+            "doc-xieyu-forms-p2"
+          ]
+        }
+      ],
+      "prohibited_inferences": []
+    },
+    {
+      "query_id": "v4-q06",
+      "expected_answerability": "unanswerable",
+      "requested_parts": [
+        "黄昏场纸票能否用于次日黄昏场"
+      ],
+      "facts": [],
+      "prohibited_inferences": [
+        "不得把同日不同场次的用票规则推及次日同场。"
+      ]
+    },
+    {
+      "query_id": "v4-q07",
+      "expected_answerability": "answerable",
+      "requested_parts": [
+        "折角示范台每人发放的压纹纸数量"
+      ],
+      "facts": [
+        {
+          "text": "青篾工坊的折角示范台给每人发两张压纹纸",
+          "evidence_ids": [
+            "doc-luxian-workshop-p3"
+          ]
+        }
+      ],
+      "prohibited_inferences": []
+    },
+    {
+      "query_id": "v4-q08",
+      "expected_answerability": "answerable",
+      "requested_parts": [
+        "补登记表领取位置",
+        "需要从晨读卡哪个位置抄录什么"
+      ],
+      "facts": [
+        {
+          "text": "东坡量雨点的漏抄补登记表从二号抽屉领取",
+          "evidence_ids": [
+            "doc-xieyu-forms-p1"
+          ]
+        },
+        {
+          "text": "要把测点章上的文字录入补登记表",
+          "evidence_ids": [
+            "doc-xieyu-rain-p3"
+          ]
+        }
+      ],
+      "prohibited_inferences": []
+    },
+    {
+      "query_id": "v4-q09",
+      "expected_answerability": "unanswerable",
+      "requested_parts": [
+        "东坡雨量周报封签颜色"
+      ],
+      "facts": [],
+      "prohibited_inferences": [
+        "不得将东坡雨量月报的橘色封签转用于周报。"
+      ]
+    },
+    {
+      "query_id": "v4-q10",
+      "expected_answerability": "answerable",
+      "requested_parts": [
+        "黄昏场纸票能否用于当天午后场"
+      ],
+      "facts": [
+        {
+          "text": "黄昏场纸票不能用于同一天的午后场入场",
+          "evidence_ids": [
+            "doc-luxian-entry-p2"
+          ]
+        }
+      ],
+      "prohibited_inferences": []
+    },
+    {
+      "query_id": "v4-q11",
+      "expected_answerability": "unanswerable",
+      "requested_parts": [
+        "西坡量雨点抄录晨读的时间"
+      ],
+      "facts": [],
+      "prohibited_inferences": [
+        "不得将东坡06:20抄录时间转用于西坡。"
+      ]
+    },
+    {
+      "query_id": "v4-q12",
+      "expected_answerability": "answerable",
+      "requested_parts": [
+        "黄昏场开始检票的时间"
+      ],
+      "facts": [
+        {
+          "text": "鹭弦灯展的黄昏场从17:40开始检票",
+          "evidence_ids": [
+            "doc-luxian-entry-p1"
+          ]
+        }
+      ],
+      "prohibited_inferences": []
+    },
+    {
+      "query_id": "v4-q13",
+      "expected_answerability": "answerable",
+      "requested_parts": [
+        "签到后领取的牌",
+        "该牌收工后的归还容器"
+      ],
+      "facts": [
+        {
+          "text": "预约者到场后从签到员处领取工坊体验牌",
+          "evidence_ids": [
+            "doc-luxian-workshop-p1"
+          ]
+        },
+        {
+          "text": "青篾工坊用灰色浅盘收回体验牌",
+          "evidence_ids": [
+            "doc-luxian-workshop-p4"
+          ]
+        }
+      ],
+      "prohibited_inferences": [
+        "不得把工具归还位置竖格架当作体验牌容器。"
+      ]
+    },
+    {
+      "query_id": "v4-q14",
+      "expected_answerability": "answerable",
+      "requested_parts": [
+        "空白读数格能否按0毫米计入日合计"
+      ],
+      "facts": [
+        {
+          "text": "读数格为空时，不能把该格按0毫米计入日合计。",
+          "evidence_ids": [
+            "doc-xieyu-rain-p2"
+          ]
+        },
+        {
+          "text": "抄录员应把空格照原样记录。",
+          "evidence_ids": [
+            "doc-xieyu-rain-p2"
+          ]
+        }
+      ],
+      "prohibited_inferences": []
+    },
+    {
+      "query_id": "v4-q15",
+      "expected_answerability": "unanswerable",
+      "requested_parts": [
+        "体验牌能否用于借描线板"
+      ],
+      "facts": [],
+      "prohibited_inferences": [
+        "不得将圆头剪借用规则转用于描线板。"
+      ]
+    },
+    {
+      "query_id": "v4-q16",
+      "expected_answerability": "answerable",
+      "requested_parts": [
+        "东坡雨量月报封签颜色"
+      ],
+      "facts": [
+        {
+          "text": "斜榆观测站给东坡量雨点的雨量月报使用橘色封签",
+          "evidence_ids": [
+            "doc-xieyu-forms-p4"
+          ]
+        }
+      ],
+      "prohibited_inferences": []
+    },
+    {
+      "query_id": "v4-q17",
+      "expected_answerability": "unanswerable",
+      "requested_parts": [
+        "已标记CHECKED但尚未归档的读数能否通过REOPEN修改"
+      ],
+      "facts": [],
+      "prohibited_inferences": [
+        "不得把已归档记录的REOPEN规则推及尚未归档且已CHECKED的记录。"
+      ]
+    },
+    {
+      "query_id": "v4-q18",
+      "expected_answerability": "answerable",
+      "requested_parts": [
+        "纸影节目座签领取地点",
+        "工坊预约编号的票面位置"
+      ],
+      "facts": [
+        {
+          "text": "取座签的小桌在回廊里",
+          "evidence_ids": [
+            "doc-luxian-entry-p3"
+          ]
+        },
+        {
+          "text": "票背右下角的预约编号",
+          "evidence_ids": [
+            "doc-luxian-entry-p4"
+          ]
+        }
+      ],
+      "prohibited_inferences": []
+    },
+    {
+      "query_id": "v4-q19",
+      "expected_answerability": "unanswerable",
+      "requested_parts": [
+        "空白读数格能否按上一次读数计入日合计"
+      ],
+      "facts": [],
+      "prohibited_inferences": [
+        "不得将空格照录且不按0计入的规则推及按上一次读数估算。"
+      ]
+    },
+    {
+      "query_id": "v4-q20",
+      "expected_answerability": "unanswerable",
+      "requested_parts": [
+        "剪影示范台每人发放的压纹纸数量"
+      ],
+      "facts": [],
+      "prohibited_inferences": [
+        "不得把折角示范台每人两张的数量转用于剪影示范台。"
+      ]
+    }
+  ]
+}
