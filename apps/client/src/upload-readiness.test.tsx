@@ -84,6 +84,23 @@ test.each([['pdf', 'application/pdf'], ['txt', 'text/plain'], ['md', 'text/markd
   expect(changed).not.toHaveBeenCalled();
 });
 
+test('accepted upload clears the native file selection and keeps the task receipt', async () => {
+  const { fetcher } = await mount(path => path.includes('/source-uploads/') ? response({ job: queued }, 202) : undefined);
+  const reader = controlledReader();
+  selectFile();
+  const input = screen.getByLabelText('选择采集文件') as HTMLInputElement;
+  // jsdom's synthetic change event does not model a native file input's value.
+  let resetValue: string | undefined;
+  Object.defineProperty(input, 'value', { configurable: true, get: () => '', set: (value: string) => { resetValue = value; } });
+  fireEvent.click(button('提交采集资料'));
+  await act(async () => reader.complete());
+  await screen.findByRole('heading', { name: '采集排队中' });
+  expect(resetValue).toBe('');
+  expect(screen.queryByText(/PRIVATE_FILE\.pdf/)).toBe(null);
+  expect(screen.getByText(/任务已受理/)).toBeTruthy();
+  expect(posts(fetcher)).toHaveLength(1);
+});
+
 test('preparation keeps the last known job and source inputs; a read failure creates no phantom key and allows retry', async () => {
   const terminal: CollectionJob = { ...queued, state: 'cancelled', phase: 'cancelled', error_code: 'cancelled' };
   const { api, fetcher } = await mount(path => {

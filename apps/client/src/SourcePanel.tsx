@@ -57,6 +57,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
   const [initialRestoreNeedsManual, setInitialRestoreNeedsManual] = useState(false);
   const [initialRestorePageHidden, setInitialRestorePageHidden] = useState(document.hidden);
   const [file, setFile] = useState<File | null>(null);
+  const sourceFileInput = useRef<HTMLInputElement>(null);
   const [sourceId, setSourceId] = useState('');
   const [urls, setUrls] = useState(initialUrls ?? '');
   const [question, setQuestion] = useState(initialQuestion ?? '');
@@ -354,6 +355,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
       }
       accept(value, key);
       if (!supplement && kind === 'urls' && initialCollectionPending) setInitialCollectionPending(false);
+      if (kind === 'upload' && sourceFileInput.current) sourceFileInput.current.value = '';
       setFile(null); setMessage(supplement ? '补采任务已受理。文字版本未变化时停止；有变化仍须等待索引发布。不会自动重试采集或再次提问。' : '任务已受理。采集完成后仍须等待索引发布；排队不代表 Worker 健康。');
     } catch (cause) {
       if (aborted(cause)) return;
@@ -497,7 +499,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     </details>
     <div className="source-kind" role="group" aria-label="采集来源类型"><button aria-pressed={kind === 'upload'} disabled={busy || !!pendingKey} onClick={() => setKind('upload')}>本地文件</button><button aria-pressed={kind === 'urls'} disabled={busy || !!pendingKey} onClick={() => setKind('urls')}>指定 HTTPS 网址</button><button aria-pressed={kind === 'supplement'} disabled={busy || !!pendingKey} onClick={() => setKind('supplement')}>围绕问题补采</button></div>
     <form onSubmit={submit}><fieldset disabled={busy || !!pendingKey}>
-      {kind === 'upload' ? <><label htmlFor="source-file">选择采集文件</label><input id="source-file" type="file" accept=".txt,.md,.markdown,.html,.htm,.pdf,text/plain,text/markdown,text/html,application/pdf" onChange={event => { setFile(event.target.files?.[0] ?? null); setError(''); }} />
+      {kind === 'upload' ? <><label htmlFor="source-file">选择采集文件</label><input ref={sourceFileInput} id="source-file" type="file" accept=".txt,.md,.markdown,.html,.htm,.pdf,text/plain,text/markdown,text/html,application/pdf" onChange={event => { setFile(event.target.files?.[0] ?? null); setError(''); }} />
         {file && <p className="field-help">{file.name} · {file.size.toLocaleString()} 字节{!fileMedia(file) ? ' · 不支持此格式' : file.size > uploadLimit ? ' · 超过 20 MiB' : file.size === 0 ? ' · 文件为空' : ''}</p>}
         <label htmlFor="collection-source-id">文件来源 ID</label><input id="collection-source-id" value={sourceId} maxLength={128} autoCapitalize="off" spellCheck={false} onChange={event => setSourceId(event.target.value)} placeholder="my-source-01" />
       </> : kind === 'urls' ? <><label htmlFor="collection-urls">指定网址（每行：来源 ID 空格 HTTPS URL，{initialCollectionPending ? '首次最多 3 行' : '1–5 行'}）</label><textarea id="collection-urls" value={urls} maxLength={11000} onChange={event => setUrls(event.target.value)} placeholder="guide-01 https://docs.example.org/guide" />
