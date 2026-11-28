@@ -1,8 +1,8 @@
 # 版本记录
-## DEV-081 — 回答引用点击定位（终审通过，PR交付收口）
+## DEV-081 — 回答引用点击定位（工程切片已交付）
 
 - Pauli/Turing独立复核发现并返修：残缺异快照200不得触发全局失效；409/410正文读取超时保留已收到的HTTP状态；请求中保持键盘焦点；迟到成功回归在同一挂载实例释放请求。前序跨引用失效及U+0085 whitespace差异一并保留修复。
-- 返修后`src/chat.test.tsx` 46 passed、`src/api.test.ts` 16 passed、DEV-078快照过期聚焦回归1 passed/81 skipped；`npm run typecheck`、`git diff --check`通过。Zeno最终独立只读复核P0–P3=0，未运行测试。真实浏览器/读屏未验证；PR #42同步进行中。
+- 返修后`src/chat.test.tsx` 46 passed、`src/api.test.ts` 16 passed、DEV-078快照过期聚焦回归1 passed/81 skipped；`npm run typecheck`、`git diff --check`通过。Zeno最终独立只读复核P0–P3=0，未运行测试。代码及文档提交[db2b88c](https://github.com/RicheTB/voice-knowledge-assistant/commit/db2b88cbf2091a330b09eded71156e5a1bf7c693)已推送并核实为open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42) head。真实浏览器/读屏未验证。
 - 只读、按原回答快照定位，显示当前规范化证据文本，不声称跳转PDF页或原始网页；全MVP仍开放。详见[DEV-081](docs/tasks/DEV-081.md)。
 
 ## DEV-081 — 回答引用点击定位（前三轮历史记录）

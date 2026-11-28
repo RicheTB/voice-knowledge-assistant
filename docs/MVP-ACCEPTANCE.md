@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.76.0；2026-11-28；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.77.0；2026-11-28；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-076完成评测器双向空结果指标与独立v4合成留出集；盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重的离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案空结果0/8、model_approval=false，筛选失败。BGE-small/reranker未在v4运行；T-031仍红，生产默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff与diff检查通过。详见[DEV-076](tasks/DEV-076.md)。
 
@@ -12,7 +12,7 @@ DEV-079在冻结v4上完成BGE-small与reranker的真实本机离线诊断：Rec
 
 DEV-080工程切片已完成：有界Obsidian Markdown文件夹导入，忽略 `.obsidian`、`.trash` 和附件，来源ID为去根目录相对路径SHA-256，且请求不含路径；保留完整快照与16来源/64KiB/64块门槛。API 228项、客户端两文件20项及最终竞态单文件9项、TypeScript/Ruff/diff通过；Halley最终复核P0–P3=0。原生OS目录选择器、任意规模整库同步及M2/MVP整体验收仍未完成。详见[DEV-080](tasks/DEV-080.md)。
 
-DEV-081实现回答引用的按需定位：点击/键盘激活后仅按原回答快照解析对应chunk，严格校验resolve响应结构、profile/source/version与Unicode码点跨度，成功时在规范化证据文本中高亮精确引文。返修后聊天46 passed、API 16 passed、DEV-078快照过期回归1 passed/81 skipped，TypeScript和diff检查通过；Zeno最终独立静态复核P0–P3=0。引用失效、错误正文超时和键盘焦点边界已修复。此切片定位索引保存文本，不表示跳转原网页或PDF页；真实浏览器/读屏及整体MVP验收仍开放。详见[DEV-081](tasks/DEV-081.md)。
+DEV-081实现回答引用的按需定位：点击/键盘激活后仅按原回答快照解析对应chunk，严格校验resolve响应结构、profile/source/version与Unicode码点跨度，成功时在规范化证据文本中高亮精确引文。返修后聊天46 passed、API 16 passed、DEV-078快照过期回归1 passed/81 skipped，TypeScript和diff检查通过；Zeno最终独立静态复核P0–P3=0。代码及交付文档提交[db2b88c](https://github.com/RicheTB/voice-knowledge-assistant/commit/db2b88cbf2091a330b09eded71156e5a1bf7c693)已推送并核实为open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42) head。此切片定位索引保存文本，不表示跳转原网页或PDF页；真实浏览器/读屏及整体MVP验收仍开放。详见[DEV-081](tasks/DEV-081.md)。
 
 DEV-075为SearchPanel三类与EntityRelations一类POST只读查询加入后台取消、迟到回执隔离和显式恢复；隐藏清空候选/核验原文/关系结果并保留输入。返修后8 passed/34 skipped，Client TypeScript/diff通过，Fermat最终独立只读复核P0–P3=0。仅关闭工程切片，R-077/T-077和MVP仍开放。详见[DEV-075](tasks/DEV-075.md)。
 
@@ -171,4 +171,6 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |v2.73.0|2026-11-28|Codex · gpt-6-luna|DEV-080提交e753880已推送至Draft PR #42并确认远端head一致；PR仍open/Draft，未合并；未重跑测试，整体MVP仍开放|
 |v2.74.0|2026-11-28|Codex · gpt-6-luna；Carver · gpt-6.2-astra（实现）；Nietzsche · gpt-6-luna（首轮复核）；Herschel · gpt-6-luna（二轮复核）；Kepler · gpt-6.2-astra（三轮复核）|DEV-081引用定位及前三轮问题记录；最终返修后的复核与PR同步待完成，原网页/PDF页跳转不在本切片内，整体MVP仍开放|
 |v2.75.0|2026-11-28|Codex · gpt-6-luna；Pasteur · gpt-6.2-astra（最终复核中）|DEV-081修复多引用快照全局失效/迟到回执和U+0085空白差异；42项聊天回归、TypeScript/diff通过；最终独立复核与PR同步待完成，原网页/PDF页跳转及整体MVP仍开放|
+|v2.76.0|2026-11-28|Codex · gpt-6-luna；Pauli；Turing；Zeno · gpt-6.1-sol（high）|记录Pasteur未返回结论、异快照/超时状态/焦点/竞态返修，46项聊天、16项API及旧快照聚焦回归通过，Zeno终审P0–P3=0；PR交付待核实|
+|v2.77.0|2026-11-28|Codex · gpt-6-luna|DEV-081提交db2b88c已推送并核实为PR #42 head；未重跑测试。真实浏览器/读屏与MVP整体验收仍开放|
 |v2.44.0|2026-11-27|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol（实现）；Copernicus · gpt-6.2-astra（独立终审）|DEV-069分离授权GET与POST、后台清除授权门禁并阻止跨后台的旧文件提交上传；首轮P2/P3已修复，最终6项定向回归通过、TypeScript/diff通过，终审P0–P3=0；T-077/R-077及整体MVP仍开放|
