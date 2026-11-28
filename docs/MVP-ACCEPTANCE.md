@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.87.0；2026-11-28；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.88.0；2026-11-28；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-076完成评测器双向空结果指标与独立v4合成留出集；盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重的离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案题候选列表非空8/8（空列表0/8）；旧预筛失败仅说明排名未空，不测最终回答拒答。model_approval=false。DEV-076当时未运行BGE-small/reranker（DEV-079随后单独诊断）；T-031生成阶段拒答质量未测，生产默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff与diff检查通过。详见[DEV-076](tasks/DEV-076.md)。
 
@@ -22,7 +22,7 @@ DEV-084修复明确地点时间引用错配：完整地点名（含城市/区域
 
 DEV-085完成评测语义分层：无答案题空排名率只说明检索候选结果为空，不等于聊天模型拒答；新预筛仅看Recall/MRR，报告明确 `answerability_abstention=not_measured` 且 `model_approval=false`。66项定向测试、Ruff、diff检查通过，Ampere最终独立只读复核P0–P3=0。实现提交[7ca664d](https://github.com/RicheTB/voice-knowledge-assistant/commit/7ca664ddb802fce1d97c9214574dec5d619d16f1)已推送到open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)。历史v4数据与产品运行时未改。仅关闭评测工程切片，T-031生成阶段回答质量及整体MVP仍开放。详见[DEV-085](tasks/DEV-085.md)。
 
-DEV-086修正聊天结果、模型操作和授权页将模拟 usage 标成“真实”的误导文案；现改称运行时回报，并明确模拟试用中的 usage/费用是模拟值。返修后1项定向UI测试通过（46项按名称跳过），TypeScript、Vite生产构建及diff检查通过；Euler最终只读复核P0–P3=0。修复前的合成浏览器流程验证部分回答、引用和未答问题草稿不自动发送；修复后Ego轮次切换触发页面后台门禁，未完成第二次端到端复验。不改变usage/费用逻辑，不调用真实模型或产生费用。详见[DEV-086](tasks/DEV-086.md)。
+DEV-086修正聊天结果、模型操作和授权页将模拟 usage 标成“真实”的误导文案；现改称运行时回报，并明确模拟试用中的 usage/费用是模拟值。返修后1项定向UI测试通过（46项按名称跳过），TypeScript、Vite生产构建及diff检查通过；Euler最终只读复核P0–P3=0。修复前的合成浏览器流程验证部分回答、引用和未答问题草稿不自动发送；修复后Ego轮次切换触发页面后台门禁，未完成第二次端到端复验。实现提交[9a28202](https://github.com/RicheTB/voice-knowledge-assistant/commit/9a2820227bb98086e4dafca895cb3d15d0e77840)已推送至open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)。不调用真实模型或产生费用。详见[DEV-086](tasks/DEV-086.md)。
 
 DEV-075为SearchPanel三类与EntityRelations一类POST只读查询加入后台取消、迟到回执隔离和显式恢复；隐藏清空候选/核验原文/关系结果并保留输入。返修后8 passed/34 skipped，Client TypeScript/diff通过，Fermat最终独立只读复核P0–P3=0。仅关闭工程切片，R-077/T-077和MVP仍开放。详见[DEV-075](tasks/DEV-075.md)。
 
@@ -196,3 +196,4 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |v2.85.0|2026-11-28|Codex · gpt-6-luna|DEV-085实现提交7ca664d推送至open/Draft PR #42；版本列表保留v2.83、v2.84和最终交付修订|
 |v2.86.0|2026-11-28|Codex · gpt-6-luna|记录DEV-086模拟usage标签修复、1项定向回归与生产构建；独立复核和PR推送待完成|
 |v2.87.0|2026-11-28|Codex · gpt-6-luna；Euler · gpt-6.2-astra|DEV-086返修后独立终审P0–P3=0，定向测试、TypeScript/Vite构建和diff检查通过；修复后E2E未完成，PR同步待推送|
+|v2.88.0|2026-11-28|Codex · gpt-6-luna；Euler · gpt-6.2-astra|DEV-086实现提交9a28202已推送至open/Draft PR #42；修复后E2E限制与T-031/MVP未关闭状态已同步|

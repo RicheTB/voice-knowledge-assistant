@@ -4,7 +4,7 @@
 
 - 聊天结果、模型操作和授权页将“真实 usage”改为运行时回报的 usage，并标明模拟试用中的usage和费用是模拟值；新增聊天结果文案回归。
 - 修复前的模拟浏览器流程验证部分回答与引用，并验证“读取未答问题”只填草稿、不自动发送。修复后Ego自动化轮次间页面进入后台，第二次浏览器端到端复验未完成。
-- 返修后定向测试1 passed/46 skipped；TypeScript、Vite生产构建、diff检查通过。Euler最终独立只读复核P0–P3=0，未编辑文件或运行测试。未改变usage/费用逻辑；没有真实模型/provider/网站调用或费用。修复后浏览器端到端复验仍受自动化页面后台门禁阻断。详情见[DEV-086](docs/tasks/DEV-086.md)。
+- 返修后定向测试1 passed/46 skipped；TypeScript、Vite生产构建、diff检查通过。Euler最终独立只读复核P0–P3=0，未编辑文件或运行测试。实现提交[9a28202](https://github.com/RicheTB/voice-knowledge-assistant/commit/9a2820227bb98086e4dafca895cb3d15d0e77840)已推送到open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)。未改变usage/费用逻辑；没有真实模型/provider/网站调用或费用。修复后浏览器端到端复验仍受自动化页面后台门禁阻断。详情见[DEV-086](docs/tasks/DEV-086.md)。
 
 ## DEV-085 — 检索排名与答案拒答评测分层（工程切片完成；T-031仍开放）
 
