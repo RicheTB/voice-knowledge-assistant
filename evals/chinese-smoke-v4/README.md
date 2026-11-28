@@ -25,7 +25,7 @@
 
 本目录原有模型/排名JSON及其哈希保留为历史执行产物，不重写。旧报告中的 `unanswerable_empty_rate` / `no_answer_empty` 表示检索排名是否为空。由于检索器会为有候选的语料返回Top-K，该值不是聊天模型最终是否拒答的测量。v4没有执行生成模型；旧预筛因该字段失败的记录只能说明排名未空，不能说明最终回答错误或拒答失败。DEV-085起，新检索预筛只判断Recall/MRR；答案拒答状态标为 `not_measured`，`model_approval`仍固定为false。T-031必须由生成阶段的独立答案质量评测关闭。
 
-DEV-087新增本机离线回答回放：`uv run vka-answer-eval --dataset evals/chinese-smoke-v4/dataset.json --criteria evals/chinese-smoke-v4/answer-criteria-v1.json --run evals/chinese-smoke-v4/mock-no-candidates-run.json --output /tmp/vka-answer-report.json`。逐题评分标准先冻结在 `answer-criteria-v1.json`，并由运行文件与人工回执SHA绑定；其要点列出必答子问、支持事实、gold段落和不可推断项。这些是依据合成资料人工编写的检查要点，不是独立验证的语义答案金标。报告复用 `build_prompt`、`validate_answer` 和 `assess_evidence`，区分最终拒答、样例标记的模型调用/原始拒答、未调用、调用失败及输出契约错误；该mock字段不证明发生了真实模型调用。报告直接展示用户最终可见的答案和引用原文/坐标，在0700私有暂存目录中完整写入0600文件后以原子、不覆盖硬链接发布；目标符号链接不会被跟随。包含孤立Unicode代理项的原始回答按 `contract_invalid` 计入分母，不会中止整份评测。它不证明模型语义质量；v4语义质量始终为 `not_measured`，模型审批保持 `false`。示例夹具是“20题全部无候选”的负向控制，仅用于验证拒答分母，不是质量通过结果。
+DEV-087新增本机离线回答回放：`uv run vka-answer-eval --dataset evals/chinese-smoke-v4/dataset.json --criteria evals/chinese-smoke-v4/answer-criteria-v1.json --run evals/chinese-smoke-v4/mock-no-candidates-run.json --output /tmp/vka-answer-report.json`。逐题评分标准先冻结在 `answer-criteria-v1.json`，并由运行文件与人工回执SHA绑定；其要点列出必答子问、支持事实、gold段落和不可推断项。这些是依据合成资料人工编写的检查要点，不是独立验证的语义答案金标。报告复用 `build_prompt`、`validate_answer` 和 `assess_evidence`，区分最终拒答、样例标记的模型调用/原始拒答、未调用、调用失败及输出契约错误；该mock字段不证明发生了真实模型调用。DEV-088起报告v2额外保留最终 `unanswered_questions`，并复用 `display_answer_text` 展示用户实际看到的完整部分回答；展示文本、缺答项及其摘要纳入逐题SHA。报告/规则/人工回执格式为v2。报告在0700私有暂存目录中完整写入0600文件后以原子、不覆盖硬链接发布；目标符号链接不会被跟随。包含孤立Unicode代理项的原始回答按 `contract_invalid` 计入分母，不会中止整份评测。它不证明模型语义质量；v4语义质量始终为 `not_measured`，模型审批保持 `false`。示例夹具是“20题全部无候选”的负向控制，仅用于验证拒答分母，不是质量通过结果。
 
 报告内含固定版本的通用rubric和逐题预判要点；要点文件哈希绑定至运行、最终答案/引用及人工回执。评审人按预先冻结的必答事实/子问、gold段落与不可推断项核对最终回答；报告直接显示实际回答及引文。复制报告中的 `review_template` 对象为独立JSON并填写后，可通过 `--reviews` 导入；缺评审人、缺依据、无答案却通过事实/覆盖、无引用却通过引用支持、调用失败却通过拒答恰当性、评分要点/最终结果哈希不匹配均拒绝计入。人工回执也不会自动批准模型。
 
@@ -128,3 +128,4 @@ Watchdog完成且exit=0，23.811秒；采样峰值RSS 2,244,608,000 bytes，评�
 | v4.0.12 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（发现Unicode边界问题，返修确认待回） | 孤立代理项回答作为`contract_invalid`保留分母；12项定向测试和异常Unicode CLI回归通过，冻结题集/数据SHA/历史排名产物不变 |
 | v4.0.13 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终返修复核） | Noether确认孤立代理项的P2已关闭；12项测试覆盖异常Unicode CLI、20题分母及0600输出，冻结题集/数据SHA/历史排名产物不变 |
 | v4.0.14 | 2026-11-29 | Codex · gpt-6-luna | DEV-087提交496d8c2已推送并核实于open/Draft PR #42；冻结题集与历史评测结果未修改 |
+| v4.0.15 | 2026-11-29 | Codex · gpt-6-luna | DEV-088增加部分回答最终展示文本与缺答项SHA绑定，报告/规则/回执格式升为v2；冻结题集与语义质量状态不变 |

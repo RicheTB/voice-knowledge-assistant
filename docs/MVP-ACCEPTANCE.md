@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.94.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.95.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-076完成评测器双向空结果指标与独立v4合成留出集；盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重的离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案题候选列表非空8/8（空列表0/8）；旧预筛失败仅说明排名未空，不测最终回答拒答。model_approval=false。DEV-076当时未运行BGE-small/reranker（DEV-079随后单独诊断）；T-031生成阶段拒答质量未测，生产默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff与diff检查通过。详见[DEV-076](tasks/DEV-076.md)。
 
@@ -92,6 +92,8 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |M7 安全删除|[隐私清除](topic-privacy.md)|权限/SSRF/输入限制、普通移除和隐私清除区别、迟到内容不复活|
 |M8 可用体验|资料→问答→证据→补采→记忆/删除；DEV050补键盘焦点/播报，DEV058纠正检索空态的来源与索引提示，并以合成浏览器检查390px/320px窄屏登录页和工作区|窄屏工程检查无横向溢出；空/加载/失败/超限/partial整体可理解性、实体移动设备/读屏、恢复动作和M8用户完整验收待填|
 |M9 交付恢复|[正式本机手册](LOCAL-RUNBOOK.md)|停写备份、新根恢复、费用/删除核对及hold；完整尾账和上线准入另验|
+
+DEV-088补齐M4离线部分回答报告：最终用户可见文本包含缺答子问，逐题SHA绑定展示文本和结构化缺答项；只用合成双子问回归，不修改冻结v4，不测真实模型质量。详见[DEV-088](tasks/DEV-088.md)。
 
 每次验收记录版本/源hash、输入和模型/策略版本、执行人、命令、通过/失败/跳过、原件路径及剩余限制。历史失败保留，修复后的结果另写；不同票/重跑次数不能累加为全量测试数。实际命令应从对应任务和证据报告取，不直接盲跑可能包含被拒异常生命周期探针的旧全套脚本。
 
@@ -205,3 +207,4 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |v2.92.0|2026-11-29|Codex · gpt-6-luna；Einstein · gpt-6.2-astra；Boyle · gpt-6.2-astra；Descartes · gpt-6.2-sol；Tesla · gpt-5.6-sol；Noether · gpt-6.1-sol|DEV-087修复孤立Unicode代理项导致的评测中止，新增端到端负控；12项测试、静态检查及模拟CLI通过；Noether返修确认与GitHub同步待完成|
 |v2.93.0|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终返修复核）|Noether确认Unicode分母P2已关闭，复核未改文件/未运行测试；12项定向测试与CLI验证由Codex实跑；PR #42及Basic Memory同步待完成|
 |v2.94.0|2026-11-29|Codex · gpt-6-luna|DEV-087实现提交496d8c2已推送到open/Draft PR #42并核实为远端head；工程切片交付，T-031/整体MVP仍开放|
+|v2.95.0|2026-11-29|Codex · gpt-6-luna|DEV-088补齐部分回答最终展示/缺答项与SHA绑定；新增合成回归，真实T-031质量和整体MVP仍开放|

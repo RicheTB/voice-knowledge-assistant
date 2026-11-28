@@ -5,6 +5,7 @@ import stat
 from pathlib import Path
 
 import pytest
+import vka_core.answer_eval as answer_eval
 from pydantic import ValidationError
 from vka_core.answer_eval import (
     AnswerRun,
@@ -534,3 +535,131 @@ def test_report_creation_is_private_and_does_not_follow_symlinks(tmp_path):
     assert symlink.is_symlink()
     assert target.read_text(encoding="utf-8") == "keep"
     assert not list(tmp_path.glob(".vka-answer-eval-*"))
+
+
+def test_partial_answer_report_keeps_user_visible_gaps_and_binds_the_receipt(
+    tmp_path, monkeypatch
+):
+    dataset = _load_unit_dataset(
+        tmp_path,
+        {
+            "version": "partial-answer-v1",
+            "description": "two-part partial answer contract",
+            "documents": [{"id": "d", "text": "红灯停止\n绿灯通行"}],
+            "evidence": [
+                {"id": "red", "document_id": "d", "start": 0, "end": 4, "quote": "红灯停止"},
+                {"id": "green", "document_id": "d", "start": 5, "end": 9, "quote": "绿灯通行"},
+            ],
+            "queries": [
+                {
+                    "id": "q-partial",
+                    "text": "红灯是什么状态？绿灯是什么状态？",
+                    "tags": ["multi_evidence"],
+                    "relevant_ids": ["red", "green"],
+                }
+            ],
+        },
+    )
+    criteria = CriteriaSet.model_validate(
+        {
+            "schema_version": "chinese-smoke-v4-answer-criteria-v1",
+            "dataset_sha256": dataset.sha256,
+            "criteria": [
+                {
+                    "query_id": "q-partial",
+                    "expected_answerability": "answerable",
+                    "requested_parts": ["红灯状态", "绿灯状态"],
+                    "facts": [
+                        {"text": "红灯停止", "evidence_ids": ["red"]},
+                        {"text": "绿灯通行", "evidence_ids": ["green"]},
+                    ],
+                    "prohibited_inferences": [],
+                }
+            ],
+        }
+    )
+    criteria_path = tmp_path / "criteria.json"
+    criteria_path.write_text(
+        json.dumps(criteria.model_dump(), ensure_ascii=False), encoding="utf-8"
+    )
+    criteria, criteria_sha = load_criteria(criteria_path)
+    evidence = {
+        "chunk_id": _hash("a"),
+        "source_id": "d",
+        "version_sha256": _hash("b"),
+        "start": 0,
+        "end": 4,
+        "text": "红灯停止",
+        "dataset_document_id": "d",
+        "dataset_evidence_id": "red",
+    }
+
+    def make_run(unanswered, run_id):
+        raw = json.dumps(
+            {
+                "status": "partially_answered",
+                "answer": "红灯为停止状态。",
+                "citations": [{"chunk_id": _hash("a"), "quote": "红灯停止"}],
+                "unanswered_questions": unanswered,
+            },
+            ensure_ascii=False,
+        )
+        run = AnswerRun.model_validate(
+            {
+                "schema_version": "answer-eval-run-v1",
+                "source": "mock",
+                "run_id": run_id,
+                "dataset_sha256": dataset.sha256,
+                "criteria_sha256": criteria_sha,
+                "cases": [_case("q-partial", invoked=True, evidence=[evidence], raw=raw)],
+            }
+        )
+        run_bytes = json.dumps(run.model_dump(), ensure_ascii=False).encode()
+        return run, hashlib.sha256(run_bytes).hexdigest()
+
+    run, run_sha = make_run(["绿灯是什么状态？"], "partial-v1")
+    report = score_answers(dataset, run, run_sha, criteria, criteria_sha)
+    row = report["per_query"][0]
+    assert row["final_status"] == "partially_answered"
+    assert row["final_unanswered_questions"] == ["绿灯是什么状态？"]
+    assert row["final_answer_display"] == "红灯为停止状态。\n\n本次未能回答：\n- 绿灯是什么状态？"
+    assert row["final_answer_display_sha256"] == hashlib.sha256(
+        row["final_answer_display"].encode("utf-8")
+    ).hexdigest()
+    assert row["final_unanswered_questions_sha256"] == hashlib.sha256(
+        json.dumps(
+            row["final_unanswered_questions"],
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
+    assert report["report_version"] == "answer-eval-report-v2"
+    assert review_template(report)["schema_version"] == "answer-eval-review-v2"
+
+    original_assessment = answer_eval.assess_evidence
+
+    def changed_final_gap(result, provided_count, **kwargs):
+        assessed = original_assessment(result, provided_count, **kwargs)
+        assessed["unanswered_questions"] = ["红灯是什么状态？"]
+        return assessed
+
+    monkeypatch.setattr(answer_eval, "assess_evidence", changed_final_gap)
+    changed_report = score_answers(dataset, run, run_sha, criteria, criteria_sha)
+    changed_row = changed_report["per_query"][0]
+    assert changed_row["answer_sha256"] == row["answer_sha256"]
+    assert changed_row["final_answer_sha256"] == row["final_answer_sha256"]
+    assert changed_row["final_citations"] == row["final_citations"]
+    assert changed_row["final_unanswered_questions"] == ["红灯是什么状态？"]
+    assert changed_row["case_sha256"] != row["case_sha256"]
+
+    stale_review = review_template(report)
+    with pytest.raises(ValueError, match="not bound to this exact final result"):
+        score_answers(
+            dataset,
+            run,
+            run_sha,
+            criteria,
+            criteria_sha,
+            ReviewSet.model_validate(stale_review),
+        )

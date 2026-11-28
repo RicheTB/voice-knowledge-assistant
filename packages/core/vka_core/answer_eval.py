@@ -22,6 +22,7 @@ from vka_core.chat_contracts import (
     AnswerError,
     assess_evidence,
     build_prompt,
+    display_answer_text,
     validate_answer,
 )
 from vka_core.retrieval_eval import Identifier, StrictModel, load_dataset, read_json
@@ -156,7 +157,7 @@ class HumanReview(StrictModel):
 
 class ReviewSet(StrictModel):
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
-    schema_version: Literal["answer-eval-review-v1"]
+    schema_version: Literal["answer-eval-review-v2"]
     dataset_sha256: SHA256
     criteria_sha256: SHA256
     run_sha256: SHA256
@@ -319,6 +320,8 @@ def score_answers(
         final_status = None
         outcome = None
         final_answer = None
+        final_answer_display = None
+        final_unanswered_questions = []
         final_citations = []
         valid_contract = False
         if not case.run_marks_model_invoked:
@@ -326,6 +329,7 @@ def score_answers(
             final_status = "insufficient_evidence" if not case.evidence else None
             if outcome == "no_candidates":
                 final_answer = INSUFFICIENT_ANSWERS["no_candidates"]
+                final_answer_display = final_answer
         elif case.call_error:
             outcome = "call_failed"
         else:
@@ -342,6 +346,8 @@ def score_answers(
                 final_status = final["status"]
                 outcome = final["evidence_assessment"]["outcome"]
                 final_answer = final["answer"]
+                final_answer_display = display_answer_text(final)
+                final_unanswered_questions = final.get("unanswered_questions", [])
                 final_citations = final["citations"]
             except AnswerError:
                 outcome = "contract_invalid"
@@ -362,8 +368,14 @@ def score_answers(
             else None
         )
         final_answer_sha256 = _sha256_text(final_answer) if final_answer is not None else None
+        final_answer_display_sha256 = (
+            _sha256_text(final_answer_display) if final_answer_display is not None else None
+        )
+        final_unanswered_questions_sha256 = _sha256(
+            _canonical_bytes(final_unanswered_questions)
+        )
         result_payload = {
-            "rule_version": "answer-eval-rules-v1",
+            "rule_version": "answer-eval-rules-v2",
             "review_rubric_version": REVIEW_RUBRIC_VERSION,
             "review_rubric_sha256": REVIEW_RUBRIC_SHA256,
             "input_case_sha256": input_case_sha256,
@@ -373,6 +385,10 @@ def score_answers(
             "final_status": final_status,
             "outcome": outcome,
             "final_answer": final_answer,
+            "final_answer_display": final_answer_display,
+            "final_answer_display_sha256": final_answer_display_sha256,
+            "final_unanswered_questions": final_unanswered_questions,
+            "final_unanswered_questions_sha256": final_unanswered_questions_sha256,
             "final_citations": final_citations,
         }
         case_sha256 = _sha256(_canonical_bytes(result_payload))
@@ -387,6 +403,10 @@ def score_answers(
                 "raw_status": raw_status,
                 "final_status": final_status,
                 "final_answer": final_answer,
+                "final_answer_display": final_answer_display,
+                "final_answer_display_sha256": final_answer_display_sha256,
+                "final_unanswered_questions": final_unanswered_questions,
+                "final_unanswered_questions_sha256": final_unanswered_questions_sha256,
                 "final_citation_count": len(final_citations),
                 "outcome": outcome,
                 "final_answer_gold_citation_coverage": coverage,
@@ -471,7 +491,7 @@ def score_answers(
         for field in human_fields
     )
     return {
-        "report_version": "answer-eval-report-v1",
+        "report_version": "answer-eval-report-v2",
         "source": "mock",
         "run_id": run.run_id,
         "dataset_version": dataset.data.version,
@@ -531,7 +551,7 @@ def score_answers(
 
 def review_template(report: dict) -> dict:
     return {
-        "schema_version": "answer-eval-review-v1",
+        "schema_version": "answer-eval-review-v2",
         "dataset_sha256": report["dataset_sha256"],
         "criteria_sha256": report["criteria_sha256"],
         "run_sha256": report["run_sha256"],
