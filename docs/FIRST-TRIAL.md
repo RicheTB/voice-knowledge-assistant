@@ -1,12 +1,22 @@
 # 用模拟资料试一遍
 
-版本v1.53.0；2026-11-29；DEV030保留模拟工作区的开发和签收见[任务票](tasks/DEV-030.md)，DEV043–049相关交付路径见[DEV043](tasks/DEV-043.md)、[DEV044](tasks/DEV-044.md)、[DEV045](tasks/DEV-045.md)、[DEV046](tasks/DEV-046.md)、[DEV047](tasks/DEV-047.md)、[DEV048](tasks/DEV-048.md)、[DEV049](tasks/DEV-049.md)，M8键盘路径见[DEV050](tasks/DEV-050.md)，问题补采模拟候选见[DEV051](tasks/DEV-051.md)，渐进主题首轮概览见[DEV052](tasks/DEV-052.md)，提案备份/删除回归见[DEV056](tasks/DEV-056.md)，正式本机backup/restore CLI合成闭环见[DEV057](tasks/DEV-057.md)，检索空态与窄屏工程切片见[DEV058](tasks/DEV-058.md)，首采跨主题恢复见[DEV062](tasks/DEV-062.md)；DEV052工程切片与最终UX复核已完成，不代表R-008/M3或M1–M9整体验收；DEV042固定profile迁移门禁已通过但仍属Draft PR；本手册记录模拟试用步骤，不代替M1–M9整体验收。
+版本v1.59.0；2026-11-29；DEV091干净检出准备入口已终审，见[任务票](tasks/DEV-091.md)。DEV030保留模拟工作区的开发和签收见[任务票](tasks/DEV-030.md)，DEV043–049相关交付路径见[DEV043](tasks/DEV-043.md)、[DEV044](tasks/DEV-044.md)、[DEV045](tasks/DEV-045.md)、[DEV046](tasks/DEV-046.md)、[DEV047](tasks/DEV-047.md)、[DEV048](tasks/DEV-048.md)、[DEV049](tasks/DEV-049.md)，M8键盘路径见[DEV050](tasks/DEV-050.md)，问题补采模拟候选见[DEV051](tasks/DEV-051.md)，渐进主题首轮概览见[DEV052](tasks/DEV-052.md)，提案备份/删除回归见[DEV056](tasks/DEV-056.md)，正式本机backup/restore CLI合成闭环见[DEV057](tasks/DEV-057.md)，检索空态与窄屏工程切片见[DEV058](tasks/DEV-058.md)，首采跨主题恢复见[DEV062](tasks/DEV-062.md)；DEV052工程切片与最终UX复核已完成，不代表R-008/M3或M1–M9整体验收；DEV042固定profile迁移门禁已通过但仍属Draft PR；本手册记录模拟试用步骤，不代替M1–M9整体验收。
+
+## 准备环境
+
+首次在干净检出运行模拟试用前，在仓库根执行：
+
+```sh
+./准备模拟试用.command
+```
+
+需要已有Python 3.11、uv、npm/Node，以及Homebrew PostgreSQL 17和pgvector扩展。准备器按`uv.lock`和`apps/client/package-lock.json`建立仓库本地依赖并构建`dist`；若系统Node不是项目固定的24.22.2，则通过npm临时运行器将该版本放入用户npm缓存，不改全局Node。首次准备需要下载锁定依赖。子进程仅接收构建必需的最小环境变量，不继承模型密钥或uv环境路径重定向；准备器不读取本地环境文件内容，并在整个客户端源码树（包括`public/`）按大小写不敏感的目录/文件名发现`.env`及`public/.npmrc`时安全停止。若旧`dist`里留有`.env`或`.npmrc`副本，准备器按文件名发现并强制`--emptyOutDir`清洁重建；安装回执还绑定当前平台锁定可选依赖的完整包树及权限摘要，旧回执、包文件缺损或可执行位变化会触发重装。构建前还会检查Vite缓存/临时写入目录不含符号链接或特殊文件。它不会安装系统软件、启动或连接数据库、创建/读取模拟工作区、调用模型或访问真实来源；结束时只执行现有非变更预检。源码和锁文件未变且状态健康时，重复执行会跳过npm安装和前端构建。
 
 ## 启动
 
-在已完成仓库依赖安装的本机运行（现有Python3.11环境、Node24和Homebrew PostgreSQL17/pgvector）。不需要供应商密钥、Redis或模型权重；不会安装依赖，也不会接管已有数据库。其他机器先按[本机手册](LOCAL-RUNBOOK.md)准备所需依赖。
+完成上述准备后启动。模拟流程不需要供应商密钥、Redis或模型权重；它不会接管已有数据库。其他机器须先安装同样的系统前置。
 
-环境已准备好时，建议在 Finder 打开仓库根目录的“打开保留模拟试用.command”。首次创建专用模拟工作区，下次打开继续使用上次正常停止的数据。也可在仓库根运行：
+首次使用时，先完成环境准备，再建议在 Finder 打开仓库根目录的“打开保留模拟试用.command”。首次创建专用模拟工作区，下次打开继续使用上次正常停止的数据。也可在仓库根运行：
 
 ```sh
 # 只检查，不启动数据库或创建资料：
@@ -16,16 +26,7 @@
 
 默认保留位置是当前用户的 `~/Library/Application Support/VKA-Synthetic`，父目录须已存在。请确认没有被云盘同步；入口不能识别任意自设同步规则。只放合成资料。需要退出即清空的体验时，仍可双击“启动模拟试用.command”或运行同名命令。
 
-入口先检查本仓库 Python、直接应用依赖、API/core安装位置、前端资源和现有PG17/pgvector。不会安装、下载或自动构建。检查通过表示准备条件已满足，不保证工作区状态或数据库一定可用；失败保留现场，不反复初始化。命令行可用 `.venv/bin/python -I scripts/try_mvp.py --check --json` 获取结构化结果。给保留入口传参数时使用完整自定义调用；例如`--check`只检查环境，不创建默认目录。
-
-首次缺前端构建时，用已准备好的 Node24 构建一次：
-
-```sh
-cd /Users/zyb/Desktop/mcp/voice-knowledge-assistant/apps/client
-npm run build
-cd /Users/zyb/Desktop/mcp/voice-knowledge-assistant
-./打开保留模拟试用.command
-```
+模拟启动入口检查本仓库Python、直接应用依赖、API/core安装位置、前端资源和现有PG17/pgvector。检查通过表示准备条件已满足，不保证工作区状态或数据库一定可用；失败保留现场，不反复初始化。命令行可用`.venv/bin/python -I scripts/try_mvp.py --check --json`获取结构化结果。给保留入口传参数时使用完整自定义调用；例如`--check`只检查环境，不创建默认目录。
 
 保持终端打开，访问输出的本机`url`。从输出的`token_file`文件复制访问令牌，在页面输入；不要把令牌发到聊天、URL或Git。每次启动保留模式都会轮换令牌，需要用本次令牌重新登录。页面显示“模拟模式 · 本机保留”（随页面滚动），输入`stop`正常退出后资料与会话保留；临时模式显示“模拟模式 · 临时数据”，退出后删除。网页中的“退出登录”仅退出页面，不停止服务或删除整个工作区。
 
@@ -204,3 +205,9 @@ M4评测入口DEV-088已补齐：离线报告现在同时显示最终部分回�
 |v1.50.0|2026-11-26|Codex + Averroes|登记DEV058独立上下文终审P0–P3=0；M8整体、移动设备和读屏验收仍开放|
 |v1.52.0|2026-11-27|Codex · gpt-6-luna|登记DEV-062实现提交bace24b已推送Draft PR #42并核实远端head；PR保持open/Draft，未合并；R-008/M3与M1–M9仍开放|
 |v1.53.0|2026-11-29|Codex · gpt-6-luna|M4补充DEV-088离线报告中的最终部分回答/缺答项及SHA绑定边界；不预填用户签收|
+|v1.54.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（首轮返修复核）|加入干净检出准备命令与系统前置说明；11项测试、隔离首跑/幂等运行及边界探针通过，第二轮发现待返修|
+|v1.55.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第二轮返修复核）|扩展public环境文件拒绝、npm可选平台依赖安装与Vite写目录链接保护；12项测试和omit=optional隔离首跑/幂等验证通过，第三轮终审待回|
+|v1.56.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第三轮返修复核）|修复旧dist环境文件副本和旧安装回执复用；14项测试及强制清洁构建/旧回执失效验证通过|
+|v1.57.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第四、五轮返修复核）|修复dist/.npmrc、平台可选包缓存损坏和大小写变体环境文件；23项测试、依赖损坏重装及敏感文件拒绝实跑通过|
+|v1.58.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第六轮返修复核）|覆盖大写PUBLIC/.NPMRC拒绝，并把权限位纳入平台包完整性回执；25项测试及隔离恢复实跑通过|
+|v1.59.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第七轮最终终审）|终审P0–P3=0；准备器工程切片完成。整体M1–M9仍由用户验收|

@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v5.89.2）
+## 当前交付状态（v5.95.0）
 DEV-076的v4题集盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案题候选列表非空8/8（空列表0/8）；旧筛选结果只反映排名非空，不测最终回答拒答。model_approval=false。DEV-076当时未运行BGE-small/reranker（DEV-079随后单独诊断）；生产dense FP32默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff/diff通过。仅关闭评测工程切片，T-031生成阶段拒答质量未测、整体MVP未验收。详见[DEV-076](tasks/DEV-076.md)。
 
 DEV-077已让正式渐进式主题在首采索引完成后准备可编辑的主题概览问题；跨主题恢复后选中会话，概览已进入可编辑输入框，2项定向UI回归和TypeScript通过，Ramanujan最终独立复核P0–P3=0。该动作不自动请求模型；仅关闭正式工作区入口切片，R-008/M3/T-031及MVP整体验收仍开放。详见[DEV-077](tasks/DEV-077.md)。
@@ -19,6 +19,8 @@ DEV-088修复评测报告遗漏最终`unanswered_questions`的缺口：报告保
 
 DEV-089完成首版本机合成整合走查：本地资料上传与索引、检索候选和证据核验、模拟授权及聊天缺证据拒答均按预期运行。走查发现上传受理后原生文件框仍保留旧文件名，现仅在受理回执校验成功后清空；未知提交继续保留文件以便恢复。新增一项定向UI回归通过；使用MockTransport，无真实provider/外网请求或实际费用；临时数据已清理。T-031与M1–M9仍开放。详见[DEV-089](tasks/DEV-089.md)。
 DEV-090为冻结v4的回答标准新增criteria v2：显式将每个必答子问映射到所需事实，拒绝漏映射/未知事实ID；修正q08遗漏的晨读卡标识位置、精简q14标准，同时保留v1、冻结数据和历史结果。受影响评测测试17 passed，Ruff、compileall及20题mock负控通过（明确不可答拒答7/7、可答题误拒12/12、歧义题排除1题）；review-v3自动将q19标N/A，人工pending与完成门禁只计算19道适用题；criteria-v1/report-v2/review-v2保持兼容。语义质量仍未测、审批false。Noether首轮发现的实现P2/P3已修复，独立最终返审P0–P3=0；提交83bf893已推送并核实为open/Draft PR #42当前head。T-031/M1–M9仍开放。详见[DEV-090](tasks/DEV-090.md)。
+
+DEV-091新增干净Git检出准备本机合成试用的单命令入口：按锁文件建立仓库本地Python/前端依赖，必要时用npm缓存固定Node 24.22.2，构建前端后只运行现有只读预检。25项聚焦测试通过；隔离干净检出在生产NODE_ENV、npm `omit=optional`配置、模型密钥哨兵及外部uv路径重定向下首跑/复跑均通过，复跑跳过npm安装与构建；旧dist中的.env/.npmrc按大小写不敏感文件名发现后强制清洁重建；大写PUBLIC/.NPMRC在构建前拒绝；当前平台optional包完整树/权限摘要识别到lib/tsc缺失或执行位丢失后会触发npm重装。apps/public环境文件/Vite临时目录外链/FIFO状态探针拒绝或安全通过，Vite外链移除后重试成功。Popper前六轮16项发现已修复，第七轮最终窄范围独立终审P0–P3=0；DEV-091工程切片完成。不安装系统软件、不启动或连接数据库、不创建/读取工作区、不读取密钥、不调用真实来源或模型；本票不关闭T-031或M1–M9。详见[DEV-091](tasks/DEV-091.md)。
 
 DEV-080工程切片完成：受限Obsidian Markdown文件夹导入使用不透明相对路径SHA-256来源ID，过滤配置/回收站/附件，拒绝C0/C1文件名，维持完整快照和容量门槛，并隔离恢复成功后的迟到读取。API 228项、两文件20项及最终竞态单文件9项、TypeScript/Ruff/diff通过，Halley终审P0–P3=0。原生OS选择器、任意规模整库与M2/MVP整体验收仍开放。详见[DEV-080](tasks/DEV-080.md)。
 
@@ -363,6 +365,12 @@ flowchart LR
 |v5.89.0|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（返审发现P2/P3）|review-v3排除q19于人工pending/完成门禁，v1拒绝ambiguous；17项定向测试、静态检查和负控通过|
 |v5.89.1|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终只读复核）|Noether确认DEV-090返修完成，P0–P3=0；T-031及M1–M9仍开放|
 |v5.89.2|2026-11-29|Codex · gpt-6-luna|DEV-090提交83bf893已推送并核实为open/Draft PR #42当前head；T-031及M1–M9仍开放|
+|v5.90.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（首轮返修复核）|DEV-091聚焦测试、干净检出幂等运行及安全探针通过，等待第二轮独立复核；T-031及M1–M9仍开放|
+|v5.91.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第二轮返修复核）|DEV-091修复8项首/二轮finding；12项聚焦测试、omit=optional干净检出/幂等及Vite写入边界探针通过，等待最终独立复核；T-031及M1–M9仍开放|
+|v5.92.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第三轮返修复核）|DEV-091修复前3轮10项finding；14项聚焦测试、旧dist清洁重建与旧回执失效隔离验证通过；T-031及M1–M9仍开放|
+|v5.93.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第四、五轮返修复核）|DEV-091修复dist/.npmrc、平台optional包局部损坏和大小写变体文件检查；23项聚焦测试、清洁重建与损坏依赖恢复实跑通过；T-031及M1–M9仍开放|
+|v5.94.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第六轮返修复核）|DEV-091覆盖大写PUBLIC/.NPMRC路径，平台包权限位纳入完整性回执；25项测试与隔离重装恢复通过；T-031及M1–M9仍开放|
+|v5.95.0|2026-11-29|Codex · gpt-6-luna；Popper · gpt-6.2-sol/high（第七轮最终窄范围终审）|DEV-091工程切片完成，终审P0–P3=0；临时工作树已清理；整体T-031/M1–M9仍开放|
 
 ## DEV-075 — 检索证据与实体关系查询后台暂停
 
