@@ -1,4 +1,11 @@
 # 版本记录
+
+## DEV-085 — 检索排名与答案拒答评测分层（工程切片完成；T-031仍开放）
+
+- 将无答案题空排名率明确限定为检索候选诊断；新报告的Recall/MRR预筛不再要求排名列表为空才算通过。
+- 报告新增 `answerability_abstention=not_measured`，模型审批继续固定为false。历史v4排名/哈希不重写，不调用真实provider，不改生产运行时或模型默认。
+- 66项定向测试、Ruff、diff检查通过；Ampere三轮独立只读复核最终P0–P3=0。仅关闭此工程切片，T-031生成阶段拒答质量仍未测；验收证据见[DEV-085](docs/tasks/DEV-085.md)。
+
 ## DEV-084 — 地点与时刻绑定校验（工程切片完成；T-031及整体MVP仍开放）
 
 - 对带已识别中文地点后缀的时刻问题，引用中的完整 `HH:MM` 必须与完整地点名称同句共现；保留城市/区域前缀，多对象未建立配对时保守拒答。新增“时刻”问法识别。
@@ -35,11 +42,11 @@
 - 保持完整快照、1–16来源、原始/归一化各≤64KiB、总计≤64块与原key恢复门禁；超限提示不建议拆增量批次，C0/C1控制字符文件名拒绝，导入/恢复成功后清空忽略计数，并隔离恢复成功后的迟到文件读取。API 228 passed、两个客户端文件20 passed，强化异步竞态后客户端单文件9 passed；TypeScript/Ruff/diff通过。Halley最终独立复核P0–P3=0；原生浏览器选择器和整库用户验收仍待进行。详见[DEV-080](docs/tasks/DEV-080.md)。
 - 代码提交[e753880](https://github.com/RicheTB/voice-knowledge-assistant/commit/e7538806502488e5240afb2f9edd76d6109de489)已推送并核验为[Draft PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)最新head；PR保持open/Draft。
 
-## DEV-079 — v4 BGE-small + reranker 拒答信号诊断（T-031仍红）
+## DEV-079 — v4 BGE-small + reranker 候选筛选信号诊断（T-031答案质量未测）
 
-- 固定权重完成本机离线评测，候选与reranked Recall@5/10、MRR@5均为1.0；无答案题仍0/8空结果。cosine、reranker raw logit及top1-top2差值在可答/无答案组间均重叠，未校准分数不构成拒答阈值，`model_approval=false`，生产默认不变。
+- 固定权重完成本机离线排名诊断，候选与reranked Recall@5/10、MRR@5均为1.0；无答案题候选非空8/8（空列表0/8）。cosine、reranker raw logit及top1-top2差值在可答/无答案组间均重叠；未校准分数不构成答案拒答门，v4未执行生成模型，`model_approval=false`，生产默认不变。
 - 下载器改用最多32并发的固定Range分块和逐块校验，并以flock/归属标记控制中断重试；43项定向回归、Ruff、diff检查通过。Mendel/Harvey/Bohr提出的四项P2与两项P3均已修复；McClintock最终只读复核P0–P3=0。
-- DEV-079工程切片完成，但T-031仍红（无答案空结果0/8、原始拒答分数范围重叠，`model_approval=false`）；R-008/M3和整体MVP仍开放。结果与资源回执见[v4评测记录](evals/chinese-smoke-v4/README.md)及[任务票](docs/tasks/DEV-079.md)。
+- DEV-079关闭候选排序诊断工程切片；无答案候选非空8/8且原始信号范围重叠，生成阶段拒答未测，`model_approval=false`。T-031答案质量、R-008/M3和整体MVP仍开放。结果与资源回执见[v4评测记录](evals/chinese-smoke-v4/README.md)及[任务票](docs/tasks/DEV-079.md)。
 
 ## DEV-078 — 会话内引用原文复核
 

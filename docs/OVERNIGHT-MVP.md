@@ -1,13 +1,15 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v5.71.0）
-DEV-076的v4题集盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案空结果0/8、model_approval=false，质量筛选失败。未运行BGE-small/reranker v4；生产dense FP32默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff/diff通过。仅关闭评测工程切片，T-031仍红、整体MVP未验收。详见[DEV-076](tasks/DEV-076.md)。
+## 当前交付状态（v5.73.0）
+DEV-076的v4题集盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案题候选列表非空8/8（空列表0/8）；旧筛选结果只反映排名非空，不测最终回答拒答。model_approval=false。DEV-076当时未运行BGE-small/reranker（DEV-079随后单独诊断）；生产dense FP32默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff/diff通过。仅关闭评测工程切片，T-031生成阶段拒答质量未测、整体MVP未验收。详见[DEV-076](tasks/DEV-076.md)。
 
 DEV-077已让正式渐进式主题在首采索引完成后准备可编辑的主题概览问题；跨主题恢复后选中会话，概览已进入可编辑输入框，2项定向UI回归和TypeScript通过，Ramanujan最终独立复核P0–P3=0。该动作不自动请求模型；仅关闭正式工作区入口切片，R-008/M3/T-031及MVP整体验收仍开放。详见[DEV-077](tasks/DEV-077.md)。
 
 DEV-078在聊天引用卡片增加按回答快照显式重新核验原文分块，并隔离引用/快照/topic变化、拒绝小数坐标、验证分块边界和阻止旧取消请求改变新忙碌态。前两轮复核共6项问题已返修，12项定向UI回归、TypeScript、Vite生产构建和diff检查通过；Laplace最终独立复核P0–P3=0，工程切片完成。此功能不代表答案充分性、T-031、R-008/M3或整体MVP验收通过。提交[16b2559](https://github.com/RicheTB/voice-knowledge-assistant/commit/16b255932bf2f6e2a6518a91af2a505fd59f330d)已推送并核验为open/Draft PR #42 head。详见[DEV-078](tasks/DEV-078.md)。
 
-DEV-079已在冻结v4上完成BGE-small与reranker的本机离线诊断：Recall@5/10、MRR@5均为1.0，但无答案题空结果0/8，cosine/raw logit/margin范围均重叠。43项定向回归、Ruff及diff检查通过；缓存卷监控与已校验HF符号链接复用已修，McClintock终审P0–P3=0。T-031仍红，`model_approval=false`，生产默认不变；仅关闭诊断工程切片。详见[DEV-079](tasks/DEV-079.md)和[v4报告](../evals/chinese-smoke-v4/README.md)。
+DEV-079已在冻结v4上完成BGE-small与reranker的本机离线诊断：Recall@5/10、MRR@5均为1.0，但无答案题候选列表非空8/8（空列表0/8），cosine/raw logit/margin范围均重叠；这些不测最终答案拒答。43项定向回归、Ruff及diff检查通过；缓存卷监控与已校验HF符号链接复用已修，McClintock终审P0–P3=0。T-031答案质量未测，`model_approval=false`，生产默认不变；仅关闭诊断工程切片。详见[DEV-079](tasks/DEV-079.md)和[v4报告](../evals/chinese-smoke-v4/README.md)。
+
+DEV-085完成DEV-076/079的评测语义校正：历史 `unanswerable_empty_rate` 是排名器是否返回候选，不测聊天模型是否拒答。新报告的检索预筛只看Recall/MRR，最终拒答明确未测、模型审批保持false、生产行为不变。66项定向测试、Ruff/diff通过；Ampere最终独立复核P0–P3=0。只关闭评测工程切片，T-031答案质量与整体MVP仍开放。详见[DEV-085](tasks/DEV-085.md)。
 
 DEV-080工程切片完成：受限Obsidian Markdown文件夹导入使用不透明相对路径SHA-256来源ID，过滤配置/回收站/附件，拒绝C0/C1文件名，维持完整快照和容量门槛，并隔离恢复成功后的迟到读取。API 228项、两文件20项及最终竞态单文件9项、TypeScript/Ruff/diff通过，Halley终审P0–P3=0。原生OS选择器、任意规模整库与M2/MVP整体验收仍开放。详见[DEV-080](tasks/DEV-080.md)。
 
@@ -18,6 +20,8 @@ DEV-082完成明确时刻引用跨度的窄范围支持检查：时刻问题回�
 DEV-083按首轮独立复核意见重跑后，以Ego Lite浏览器完成本机合成资料链路：137字节Markdown经“刷新来源→展开授权→显式读取仅本机策略→提交”，PG/Worker索引成功；BGE-M3 `dense` 返回1条候选，相关分数0.6786，当前快照resolve通过并返回18:25/19:10原文。采集任务`9529bd74-4bf6-4c93-a893-ea15a81def44`、索引任务`47cef566-e84f-4c94-8f00-c6a421fde55d`、来源版本SHA-256 `0e4eb73215137dbb267d46bcb2960f91848b0e31dbb1b1ced91726ac2e50818c`。页面外部网页采集计数0/20；聊天页显示模型未配置且创建会话禁用，未调用供应商。`npm run build`、锁定embedding依赖安装和`git diff --check`通过，未重跑全量测试。API返回`stopped, data_retained=true`，随后确认无匹配进程且端口释放，并清理本票临时根及合成文件。该结果不覆盖回答质量、供应商费用、语音、真实网页或M1–M9验收；T-031仍红。详见[DEV-083](tasks/DEV-083.md)。
 
 DEV-084关闭一项窄范围引用漏洞：回答时刻须在同一引用分句内绑定到问句地点的完整名称（含城市/区域）；同名异地不会因共用末尾两字而合并，多地点问题无法映射时拒答。同步识别“闭馆时刻”问法并过滤字母/数字编号中的伪时刻，避免中文逗号断句和常见问询前缀误判。`test_grounded_chat.py` 97 passed，Ruff/diff通过；Newton最终只读复核P0–P3=0，未运行测试。合成验证，不是语义/真实模型质量门；地点识别词表仍有覆盖边界，T-031保持红色，完整MVP仍开放。详见[DEV-084](tasks/DEV-084.md)。
+
+DEV-085修正“检索候选必须为空才能算拒答通过”的指标错位：候选是否为空保留为检索诊断，最终答案拒答质量明示未测；检索预筛通过也不代表模型批准或T-031通过。详见[DEV-085](tasks/DEV-085.md)。
 
 DEV-075完成SearchPanel三类POST只读查询与EntityRelations实体关系查询的后台暂停：隐藏时取消/隔离迟到回执，清空候选、已核验原文和关系结果，保留输入；前台不自动重读。最终8 passed/34 skipped，Client TypeScript/diff通过；Fermat终审P0–P3=0。仅关闭该工程切片。R-077/T-077与T-031仍开放；本票不代表M8或最小MVP用户验收通过。
 
@@ -30,7 +34,7 @@ DEV-074完成聊天页父级会话目录/config GET后台暂停、迟到结果�
 |顺序|范围与状态|交付门禁|
 |---|---|---|
 |已交付基础|DEV001–014、016–034；Web/API/Worker、持久队列、BGE/PG向量、混合检索/Redis、授权SDK对话、来源/补采、有限历史摘录|每票独立报告/PR可追溯；真实生成质量未据此通过|
-|已完成诊断 DEV053|T-031冻结检索分数诊断；逐题dense/FTS/hybrid Top-10原始分数与名次，保留历史与最终报告|独立终审P0–P3=0；8项新单测、隔离PG17同一节点1项通过。T-031仍红：无答案题未拒答、hybrid q10漏gold；不改阈值或生产默认，不代表真实回答质量通过|
+|已完成诊断 DEV053|T-031冻结检索分数诊断；逐题dense/FTS/hybrid Top-10原始分数与名次，保留历史与最终报告|独立终审P0–P3=0；8项新单测、隔离PG17同一节点1项通过。T-031检索诊断发现hybrid q10漏gold；两道无答案查询均有候选，生成阶段拒答未测；不改阈值或生产默认，不代表真实回答质量通过|
 |DEV054工程切片完成|模拟试用固定目录问答要求全部当前证据属于完整原文白名单；概览仅逐字引用|44项定向回归通过、24项按名称筛除；Ruff/format/diff通过，Ptolemy第五轮终审P0–P3=0。概览两项测试不在本次选择器内，明确未重跑。只改合成试用夹具，不变更正式检索或T-031|
 |DEV056 M9提案备份/删除回归完成|新增chat 004提案行进入FORMAT3 inventory，隔离PG真实dump/restore后删除清单重放清零且API仍拒读|PG1项与目录/漂移17项通过；Ptolemy最终P0–P3=0，推送PR #42。正式CLI/尾账/用户验收仍开放|
 |DEV057 本机备份恢复CLI工程回归|实际执行init→backup→restore，比较提案完整状态和原文引用；恢复根保持restore_hold，普通run拒绝|隔离PG17/e2e新节点1 passed/6.32s；合成CLI封装验证PG/Redis/Web和资产manifest，仅跳过未安装的推理包导入；Ptolemy终审P0–P3=0，已推送PR #42，不代表M9整体验收|
@@ -43,8 +47,9 @@ DEV-074完成聊天页父级会话目录/config GET后台暂停、迟到结果�
 |DEV-073 TXT导入恢复GET后台取消|恢复GET与提交POST隔离；隐藏时取消并忽略迟到结果，保留key；回前台由用户显式以原topic/key重查|2 passed/4 skipped，TypeScript/diff通过；Godel最终只读复核P0–P3=0；本工程切片关闭，R-077/T-077仍部分覆盖|
 |DEV-074 聊天页父级目录/config GET后台暂停|隐藏时取消/隔离迟到结果；前台显式刷新；旧目录失败锁定；已选会话在配置未核验时保持禁发；创建POST/未知ID保持|5 passed/21 skipped，TypeScript/diff通过；Godel最终只读复核P0–P3=0；仅关闭本工程切片，R-077/T-077与MVP验收仍开放|
 |DEV-075 检索证据与实体关系POST只读查询后台暂停|SearchPanel三类与EntityRelations一类只读查询隐藏取消并拒绝迟到回执，清除已有结果、保留输入；回到前台不自动请求，显式新检索不恢复旧关系|8 passed/34 skipped，Client TypeScript/diff通过；Fermat最终独立只读复核P0–P3=0；仅关闭本工程切片，R-077/T-077与MVP验收仍开放|
-|DEV-076 检索拒答独立合成留出集|双向空结果指标、盲审通过的20题合成留出集、v3排名回放及v4字符bigram/BGE-M3 INT8候选|评测器33项、3项既有watchdog回归+2项新增CLI回归及Ruff/diff通过；盲审20/20；INT8 Recall@5/10=1.0、MRR@5=1.0，但无答案空结果0/8且model_approval=false；T-031保持红色|
-|DEV-079 v4拒答信号候选诊断|在冻结v4运行固定revision BGE-small粗排与reranker精排；比较可答/无答案分数范围并保留watchdog回执|43项定向回归、Ruff、diff通过；Recall@5/10和MRR@5均1.0，但无答案空结果0/8、三种raw信号区间重叠；缓存卷监控和合法HF符号链接复用已修；T-031仍红、生产模型未批准|
+|DEV-076 检索排名独立合成留出集|双向空排名指标、盲审通过的20题合成留出集、v3排名回放及v4字符bigram/BGE-M3 INT8候选|评测器33项、3项既有watchdog回归+2项新增CLI回归及Ruff/diff通过；盲审20/20；INT8 Recall@5/10=1.0、MRR@5=1.0；无答案题候选非空8/8（空列表0/8），仅是检索诊断、生成阶段未测；model_approval=false，T-031答案质量未验收|
+|DEV-079 v4排名信号诊断|在冻结v4运行固定revision BGE-small粗排与reranker精排；比较可答/无答案分数范围并保留watchdog回执|43项定向回归、Ruff、diff通过；Recall@5/10和MRR@5均1.0；无答案题候选非空8/8（空列表0/8），三种raw分数范围重叠；均为检索诊断、未执行生成模型；缓存卷监控与合法HF符号链接复用已修；模型未批准，T-031答案质量未测|
+|DEV-085 检索排名与答案拒答评测分层|无答案空排名率仅作候选检索诊断；新报告明确最终答案拒答未测，Recall/MRR预筛不等于模型审批|66项定向测试、Ruff、diff通过；Ampere最终只读复核P0–P3=0；仅关闭本工程切片，T-031与整体MVP仍开放；不调用provider、不改冻结数据或生产行为|
 |DEV-082 明确时刻引文支持校验|回答中的ASCII `HH:MM` 必须出现在当前引用跨度；新增`time_unverified`并贯通存储、历史、SSE、API与客户端|核心28项、隔离PG持久化/历史/API/SSE 1项、客户端2项定向回归通过，TypeScript/Ruff/diff通过；Huygens独立盲审6/6、P0–P3=0。错对象时刻仍漏判，T-031未通过|
 |DEV-077 正式首采概览交接|正式渐进主题的首采索引完成后可显式准备概览问题；选择会话后填入可编辑聊天草稿；复用现有授权/预算门禁|正式路径跨主题恢复回归断言输入框可编辑，另有SourcePanel入口回归；2 passed/93 skipped、TypeScript通过，未发响应POST或运行模型推理；首轮3项P3及测试标题P3均修复，Ramanujan终审P0–P3=0|
 |DEV-071 初次采集恢复by-key GET后台取消|初始隐藏不读；隐藏/卸载/主题切换取消专用GET、拒绝迟到回执；前台由用户显式按原key核对，保护pending key/task ID和POST边界|16 passed/59 skipped，TypeScript/diff通过；五轮复核返修后Beauvoir终审P0–P3=0；代码019bfe8、交付文档c65b2ed、任务票收口0ff833d已推送PR #42；T-077/R-077仍部分覆盖|
@@ -311,7 +316,7 @@ flowchart LR
 |v5.52.0|2026-11-27|Codex · gpt-6-luna；Laplace · gpt-6.1-sol（最终独立复核）|DEV-078最终P0–P3=0；12项定向回归、TypeScript和diff检查通过；工程切片关闭，T-031/R-008/M3和整体MVP仍开放。|
 |v5.53.0|2026-11-27|Codex · gpt-6-luna|DEV-078补记Vite生产构建通过；12项回归、TypeScript与diff检查结果不变，整体MVP仍开放。|
 |v5.54.0|2026-11-27|Codex · gpt-6-luna|DEV-078交付提交16b2559已推送并核验于open/Draft PR #42；仅文档状态同步，未重跑代码测试；T-031与整体MVP仍开放。|
-|v5.55.0|2026-11-27|Codex · gpt-6-luna；Copernicus · gpt-6-luna；Mendel · gpt-6-luna；Harvey · gpt-6-luna；Bohr · gpt-6-luna|DEV-079固定权重BGE-small/reranker在v4完成本机离线诊断；拒答信号重叠、无答案空结果0/8，T-031仍红。|
+|v5.55.0|2026-11-27|Codex · gpt-6-luna；Copernicus · gpt-6-luna；Mendel · gpt-6-luna；Harvey · gpt-6-luna；Bohr · gpt-6-luna|DEV-079固定权重BGE-small/reranker在v4完成本机离线排名诊断；无答案候选非空8/8、未校准信号重叠；生成阶段未测，模型未批准。|
 |v5.56.0|2026-11-28|Codex · gpt-6-luna；McClintock · gpt-6-luna（最终复核前返修）|补缓存挂载卷空间监控与经完整校验后复用HF权重符号链接；43项回归、Ruff和diff通过；T-031与MVP仍开放。|
 |v5.57.0|2026-11-28|Codex · gpt-6-luna；McClintock · gpt-6-luna（最终独立复核）|DEV-079终审P0–P3=0，修复闭环并完成工程切片；T-031、R-008/M3和整体MVP验收仍开放。|
 |v5.58.0|2026-11-28|Codex · gpt-6-luna|DEV-080增加受限Obsidian Markdown批量导入；更新文件夹过滤、相对路径身份、API扩展和容量边界说明；M2其他验收仍开放。|
@@ -328,6 +333,7 @@ flowchart LR
 |v5.69.0|2026-11-28|Codex · gpt-6-luna；Rawls（二轮文档复核，模型未留存）；Codex · gpt-6-luna（返修）|按DEV-083二审修正停机措辞、移回v5.32历史行并说明无法核实的历史缺号；完整复核待回，MVP仍开放。|
 |v5.70.0|2026-11-28|Codex · gpt-6-luna；Rawls · agent `01a220e5-1343-7f51-b0a9-9646b3f5c784`（最终只读复核；模型未留存）|DEV-083二审返修终审P0–P3=0；仅同步文档终审，不重跑浏览器或代码测试；T-031与MVP仍开放。|
 |v5.71.0|2026-11-28|Codex · gpt-6-luna；Sartre、Epicurus、Newton（独立复核）|DEV-084地点时刻绑定修复，97项定向测试与静态检查通过；三轮finding已返修，Newton最终P0–P3=0；T-031与整体MVP仍开放。|
+|v5.73.0|2026-11-28|Codex · gpt-6-luna；Ampere · gpt-6.2-astra（独立终审）|DEV-085完成评测语义分层；66项定向测试、Ruff/diff通过；独立终审P0–P3=0；T-031答案质量与整体MVP仍开放|
 
 ## DEV-075 — 检索证据与实体关系查询后台暂停
 

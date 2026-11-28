@@ -8,6 +8,7 @@ import stat
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -158,7 +159,8 @@ def score(dataset: LoadedDataset, run: RetrievalRun, k: int = 5) -> dict:
         raise ValueError("run must include every query exactly once")
     known = {e.id for e in dataset.data.evidence}
     per_query, recalls, reciprocal_ranks = [], [], []
-    answerable_empty, abstentions = [], []
+    exact_recalls, exact_reciprocal_ranks = [], []
+    answerable_empty, unanswerable_candidate_empty = [], []
     for query in dataset.data.queries:
         ranked = run.rankings[query.id]
         if len(set(ranked)) != len(ranked) or not set(ranked) <= known:
@@ -166,48 +168,89 @@ def score(dataset: LoadedDataset, run: RetrievalRun, k: int = 5) -> dict:
         top = ranked[:k]
         gold = set(query.relevant_ids)
         if gold:
-            recall = len(gold.intersection(top)) / len(gold)
-            rr = next((1 / rank for rank, item in enumerate(top, 1) if item in gold), 0.0)
+            recall_fraction = Fraction(len(gold.intersection(top)), len(gold))
+            rank = next((rank for rank, item in enumerate(top, 1) if item in gold), None)
+            rr_fraction = Fraction(1, rank) if rank is not None else Fraction(0, 1)
+            recall = float(recall_fraction)
+            rr = float(rr_fraction)
             recalls.append(recall)
             reciprocal_ranks.append(rr)
+            exact_recalls.append(recall_fraction)
+            exact_reciprocal_ranks.append(rr_fraction)
             answerable_empty.append(not ranked)
-            per_query.append({"query_id": query.id, "recall_at_k": recall, "mrr_at_k": rr})
+            per_query.append(
+                {
+                    "query_id": query.id,
+                    "recall_at_k": recall,
+                    "mrr_at_k": rr,
+                    "candidate_result_empty": not ranked,
+                }
+            )
         else:
-            abstentions.append(not ranked)
-            per_query.append({"query_id": query.id, "empty_result": not ranked})
-    recall = sum(recalls) / len(recalls) if recalls else None
-    mrr = sum(reciprocal_ranks) / len(reciprocal_ranks) if reciprocal_ranks else None
+            candidate_empty = not ranked
+            unanswerable_candidate_empty.append(candidate_empty)
+            per_query.append(
+                {
+                    "query_id": query.id,
+                    "candidate_result_empty": candidate_empty,
+                    "empty_result": candidate_empty,
+                    "answerability_abstention": "not_measured",
+                }
+            )
     answerable_empty_count = sum(answerable_empty)
     answerable_empty_rate = (
         answerable_empty_count / len(answerable_empty) if answerable_empty else None
     )
-    unanswerable_empty_count = sum(abstentions)
-    empty_rate = sum(abstentions) / len(abstentions) if abstentions else None
+    unanswerable_empty_count = sum(unanswerable_candidate_empty)
+    empty_rate = (
+        unanswerable_empty_count / len(unanswerable_candidate_empty)
+        if unanswerable_candidate_empty
+        else None
+    )
+    exact_recall = (
+        sum(exact_recalls, Fraction(0, 1)) / len(exact_recalls) if exact_recalls else None
+    )
+    exact_mrr = (
+        sum(exact_reciprocal_ranks, Fraction(0, 1)) / len(exact_reciprocal_ranks)
+        if exact_reciprocal_ranks
+        else None
+    )
+    recall = float(exact_recall) if exact_recall is not None else None
+    mrr = float(exact_mrr) if exact_mrr is not None else None
+    retrieval_screen_passed = (
+        exact_recall >= Fraction(9, 10) and exact_mrr >= Fraction(4, 5)
+        if k == 5 and exact_recall is not None and exact_mrr is not None
+        else None
+    )
     return {
-        "report_version": "retrieval-smoke-report-v2",
+        "report_version": "retrieval-smoke-report-v3",
         "dataset_version": dataset.data.version,
         "dataset_sha256": dataset.sha256,
         "profile_id": run.profile_id,
         "stage": run.stage,
         "k": k,
         "answerable_count": len(recalls),
-        "unanswerable_count": len(abstentions),
+        "unanswerable_count": len(unanswerable_candidate_empty),
         "recall_at_k": recall,
         "mrr_at_k": mrr,
         "answerable_empty_count": answerable_empty_count,
         "answerable_empty_rate": answerable_empty_rate,
         "unanswerable_empty_count": unanswerable_empty_count,
         "unanswerable_empty_rate": empty_rate,
+        "unanswerable_candidate_empty_count": unanswerable_empty_count,
+        "unanswerable_candidate_empty_rate": empty_rate,
+        "answerability_abstention": "not_measured",
         "screen": {
-            "version": "engineering-prescreen-v1",
-            "scope": "synthetic_development_only",
-            "thresholds": {"k": 5, "recall": 0.90, "mrr": 0.80, "empty_rate": 1.0},
-            "passed": (recall >= 0.90 and mrr >= 0.80 and empty_rate == 1.0)
-            if k == 5 and recall is not None and mrr is not None and empty_rate is not None
-            else None,
+            "version": "retrieval-prescreen-v2",
+            "scope": "synthetic_retrieval_ranking_only",
+            "thresholds": {"k": 5, "recall": 0.90, "mrr": 0.80},
+            "passed": retrieval_screen_passed,
+            "unanswerable_candidate_empty_rate": empty_rate,
+            "answerability_abstention": "not_measured",
             "model_approval": False,
         },
         "not_measured": [
+            "answerability_abstention",
             "answer_faithfulness",
             "generated_citation_accuracy",
             "model_memory",

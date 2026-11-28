@@ -21,6 +21,10 @@
 
 判断范围是全部四份资料。明确否定可以直接回答问题，保留相应段落为 gold。相关段落没有交代所问事实时，标注 `unanswerable` 且 `relevant_ids` 为空。多证据题所问事实分别落在不同段落，gold 包含各必要段落。
 
+## 指标解释（DEV-085）
+
+本目录原有模型/排名JSON及其哈希保留为历史执行产物，不重写。旧报告中的 `unanswerable_empty_rate` / `no_answer_empty` 表示检索排名是否为空。由于检索器会为有候选的语料返回Top-K，该值不是聊天模型最终是否拒答的测量。v4没有执行生成模型；旧预筛因该字段失败的记录只能说明排名未空，不能说明最终回答错误或拒答失败。DEV-085起，新检索预筛只判断Recall/MRR；答案拒答状态标为 `not_measured`，`model_approval`仍固定为false。T-031必须由生成阶段的独立答案质量评测关闭。
+
 ## 逐题标注理由
 
 | 题目 | Gold | 理由 |
@@ -52,7 +56,7 @@
 
 ## 词法基线（仅验证协议，不代表生产模型）
 
-冻结题集后运行了现有 `vka-eval --baseline` 字符bigram余弦基线。结果在 [`baseline.json`](baseline.json)，其SHA-256为 `2fb398960cffd0a8197812f80aa5a8afffdbaaf2c0825a098e83f26de1209cd1`：Recall@5=1.0、MRR@5=0.9583、可回答题空结果0/12、无答案题空结果0/8，筛选失败且 `model_approval=false`。它能找回相关段落，却没有对任一难负例拒答；该词法基线不代表生产质量。
+冻结题集后运行了现有 `vka-eval --baseline` 字符bigram余弦基线。结果在 [`baseline.json`](baseline.json)，其SHA-256为 `2fb398960cffd0a8197812f80aa5a8afffdbaaf2c0825a098e83f26de1209cd1`：Recall@5=1.0、MRR@5=0.9583、可回答题空结果0/12、无答案题空结果0/8，历史engineering-prescreen-v1因无答案候选空列表率0/8而失败，`model_approval=false`。这表示排名器为8道无答案题全部返回候选；本轮没有运行生成模型，最终答案是否拒答未测。该词法基线不代表生产质量。
 
 ## BGE-M3 INT8本机候选（离线）
 
@@ -64,14 +68,14 @@
 |MRR@5|1.0000|
 |可回答题空结果|0/12|
 |无答案题空结果|0/8|
-|模型筛选|失败；`no_answer_empty=false`、`model_approval=false`|
+|历史检索预筛|engineering-prescreen-v1失败（候选非空8/8）；`model_approval=false`|
 |推理墙钟 / watchdog墙钟|3.586s / 3.984s|
 |暖查询p95 / 进程峰值RSS|0.0494s / 1,300,135,936 bytes|
 |watchdog采样峰值RSS|1,389,248,512 bytes|
 
-该模型排序找回了全部正例，但同主题硬负例也都返回候选。它没有学会拒答；不得据此改阈值或生产默认。v4未运行BGE-M3 FP32、BGE-small或reranker，因此暂不能比较这些模型在留出集上的表现。题集依然是两类虚构场景，不能代表真实用户主题或回答忠实度。
+该模型排序找回了全部正例，且为8道无答案题全部返回候选。DEV-076没有运行生成模型，因此这些排名不能判断最终答案是否会拒答；不得据此改阈值或生产默认。DEV-076当时未运行BGE-M3 FP32、BGE-small或reranker；DEV-079随后在下一节单独完成了BGE-small/reranker诊断。题集依然是两类虚构场景，不能代表真实用户主题或回答忠实度。
 
-## BGE-small + reranker拒答信号诊断（DEV-079；仅探索）
+## BGE-small + reranker候选筛选信号诊断（DEV-079；仅探索）
 
 在同一冻结v4上用固定revision的BGE-small召回，再用BGE-reranker-base重排；权重只在本机加载，推理强制离线。数据SHA保持`70395eaefb00a7d683744f7a51c48121522bec5f8e8cc1e55dd827cb93ee4238`。BGE-small revision `7999e1d3359715c523056ef9478215996d62a620`，主权重SHA-256 `354763b9b1357bc9c44f62c6be2276321081ed2567773608c0d0785b61d5a026`；reranker revision `2cfc18c9415c912f9d8155881c133215df768a70`，ONNX SHA-256 `15b9a8c3da82eddf263df571281166e00e9308fe19d077084b642ebfcaf06d2b`。
 
@@ -79,7 +83,7 @@
 |---|---:|---:|
 |Recall@5 / Recall@10|1.0000 / 1.0000|1.0000 / 1.0000|
 |MRR@5|1.0000|1.0000|
-|无答案题空结果|0/8|0/8|
+|无答案候选空列表|0/8|0/8|
 
 排序能找回全部gold，但无答案题仍都有候选。探索信号的可答/无答案范围也相互重叠：
 
@@ -108,7 +112,10 @@ Watchdog完成且exit=0，23.811秒；采样峰值RSS 2,244,608,000 bytes，评�
 | v4.0.0 | 2026-11-27 | Codex | 创建合成留出集与逐题标注说明，待独立语义复核 |
 | v4.0.1 | 2026-11-27 | Meitner · gpt-6.2-sol；Confucius · gpt-6.2-astra；Codex · gpt-6-luna | 20/20独立盲审通过；冻结SHA并记录字符bigram协议基线，指标失败不改变模型默认或题集标签 |
 | v4.0.2 | 2026-11-27 | Codex · gpt-6-luna；Lorentz · gpt-6.2-astra（只读复核） | 复用本机INT8资产完成v4离线候选评测；排序全命中但无答案仍返回候选，model_approval=false；记录资源/摘要哈希，生产默认不变 |
-| v4.0.3 | 2026-11-27 | Codex · gpt-6-luna；Lorentz · gpt-6.2-astra（最终只读复核） | 补齐watchdog真实CLI默认/显式数据集入口回归和结果状态；复核P0–P3=0，T-031依旧质量未通过 |
-| v4.0.4 | 2026-11-27 | Codex · gpt-6-luna；Mendel · gpt-6-luna；Harvey · gpt-6-luna；Bohr · gpt-6-luna | DEV-079完成BGE-small/reranker在v4上的本机离线诊断；排序全命中但无答案空结果0/8、各raw信号范围重叠；T-031与模型审批保持未通过 |
+| v4.0.3 | 2026-11-27 | Codex · gpt-6-luna；Lorentz · gpt-6.2-astra（最终只读复核） | 补齐watchdog真实CLI默认/显式数据集入口回归和结果状态；复核P0–P3=0。历史排名预筛状态不代表生成阶段拒答，v4未运行生成模型 |
+| v4.0.4 | 2026-11-27 | Codex · gpt-6-luna；Mendel · gpt-6-luna；Harvey · gpt-6-luna；Bohr · gpt-6-luna | DEV-079完成BGE-small/reranker在v4上的本机离线诊断；排序全命中，无答案候选非空8/8（空列表0/8）、各raw信号范围重叠；仅检索诊断，生成阶段未测，模型未批准 |
 | v4.0.5 | 2026-11-28 | Codex · gpt-6-luna；McClintock · gpt-6-luna（最终复核中） | 下载器增加缓存挂载卷监控和验证后复用HF权重符号链接；43项相关回归通过；诊断结论及未审批状态不变 |
-| v4.0.6 | 2026-11-28 | Codex · gpt-6-luna；McClintock · gpt-6-luna（最终独立复核） | DEV-079终审P0–P3=0；确认下载器返修和43项定向回归证据；T-031质量门仍未通过 |
+| v4.0.6 | 2026-11-28 | Codex · gpt-6-luna；McClintock · gpt-6-luna（最终独立复核） | DEV-079终审P0–P3=0；确认下载器返修和43项定向回归证据；T-031生成阶段拒答未测，模型仍未批准 |
+| v4.0.7 | 2026-11-28 | Codex · gpt-6-luna | 按DEV-085澄清旧版无答案空排名率只属检索诊断，v4未测最终回答拒答；不改冻结数据或历史结果 |
+| v4.0.8 | 2026-11-28 | Codex · gpt-6-luna；Ampere · gpt-6.2-astra（独立终审） | 澄清DEV-079排名诊断与生成拒答未测；终审复核历史版本文案，冻结数据与历史结果不变 |
+| v4.0.8 | 2026-11-28 | Codex · gpt-6-luna；Ampere · gpt-6.2-astra（独立终审） | 澄清DEV-079排名诊断与生成拒答未测；终审复核历史版本文案，冻结数据与历史结果不变 |

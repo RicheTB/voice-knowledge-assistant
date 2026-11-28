@@ -17,6 +17,7 @@ import sys
 import time
 import unicodedata
 from datetime import datetime, timezone
+from fractions import Fraction
 from pathlib import Path
 
 from vka_core.model_assets import AssetManifest, verify_assets
@@ -37,6 +38,7 @@ DIMENSION = 1024
 MAX_RSS = 4 * 1024**3
 MAX_SECONDS = 600
 MIN_INT8_DISK_FREE = 9 * 1024**3
+ARTIFACT_VERSION = "bge-m3-local-eval-v2"
 
 
 def rss_bytes() -> int:
@@ -188,24 +190,39 @@ def evaluate(
     reports = {str(k): score(dataset, run, k) for k in (5, 10)}
     for report in reports.values():
         report["not_measured"] = [
+            "answerability_abstention",
             "answer_faithfulness",
             "generated_citation_accuracy",
             "real_topic_generalization",
             "reranker_quality",
             "hardware_energy_cost",
         ]
-    by_id = {x["query_id"]: x for x in reports["5"]["per_query"]}
     by_tag = {}
+    exact_tag_recalls = {}
     for tag in ("single_hop", "multi_evidence", "negation", "entity", "mixed_language"):
         values = [
-            by_id[q.id]["recall_at_k"]
+            Fraction(
+                len(set(q.relevant_ids).intersection(run.rankings[q.id][:5])),
+                len(q.relevant_ids),
+            )
             for q in dataset.data.queries
             if tag in q.tags and q.relevant_ids
         ]
+        exact_mean = sum(values, Fraction(0, 1)) / len(values) if values else None
+        exact_tag_recalls[tag] = exact_mean
         by_tag[tag] = {
             "count": len(values),
-            "recall_at_5": sum(values) / len(values) if values else None,
+            "recall_at_5": float(exact_mean) if exact_mean is not None else None,
         }
+    tag_recalls = list(exact_tag_recalls.values())
+    per_tag_recall_gate = (
+        None
+        if not any(value is not None for value in tag_recalls)
+        else all(value is not None and value >= Fraction(4, 5) for value in tag_recalls)
+    )
+    recall_at_5 = reports["5"]["recall_at_k"]
+    mrr_at_5 = reports["5"]["mrr_at_k"]
+    recall_at_10 = reports["10"]["recall_at_k"]
     p95 = percentile95(timings)
     peak = rss_bytes()
     return {
@@ -227,13 +244,12 @@ def evaluate(
             ),
         },
         "quality_gate": {
-            "recall_at_5": (reports["5"]["recall_at_k"] or 0) >= 0.90,
-            "mrr_at_5": (reports["5"]["mrr_at_k"] or 0) >= 0.80,
-            "recall_at_10": (reports["10"]["recall_at_k"] or 0) >= 0.95,
-            "per_tag_recall": all(
-                v["recall_at_5"] is not None and v["recall_at_5"] >= 0.80 for v in by_tag.values()
-            ),
-            "no_answer_empty": reports["5"]["unanswerable_empty_rate"] == 1.0,
+            "recall_at_5": recall_at_5 >= 0.90 if recall_at_5 is not None else None,
+            "mrr_at_5": mrr_at_5 >= 0.80 if mrr_at_5 is not None else None,
+            "recall_at_10": recall_at_10 >= 0.95 if recall_at_10 is not None else None,
+            "per_tag_recall": per_tag_recall_gate,
+            "answerability_abstention_rate": None,
+            "answerability_status": "not_measured",
             "model_approval": False,
         },
         "resource_gate": {
@@ -297,7 +313,7 @@ def main(argv=None) -> int:
         )
         artifact.update(
             {
-                "artifact_version": "bge-m3-local-eval-v1",
+                "artifact_version": ARTIFACT_VERSION,
                 "started_at": started_at,
                 "execution": "real_local_onnx_inference",
                 "model": {
