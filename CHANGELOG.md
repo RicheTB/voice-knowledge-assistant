@@ -4,7 +4,7 @@
 
 - v4回答criteria v2给每个问题子问绑定必要事实ID；加载时拒绝漏映射、重复或未知事实。补齐q08“晨读卡右上角”，精简q14必答事实；保持冻结dataset、criteria-v1和历史运行不变。
 - 首轮独立语义复核发现q19题目边界歧义，未改冻结题集；v2明确标ambiguous并从19题语义评分资格中排除。对应报告v3、人工回执v3自动标注排除原因，统计和完成门禁只看其余19题；criteria-v1/report-v2/review-v2继续兼容。
-- 17项定向测试、Ruff、compileall与20题mock负控通过：明确不可答拒答7/7，可答题误拒12/12，歧义题排除1；语义质量仍未测、`model_approval=false`。Noether最终只读复核确认返修P0–P3=0；模型语义质量仍未测。详见[DEV-090](docs/tasks/DEV-090.md)。
+- 17项定向测试、Ruff、compileall与20题mock负控通过：明确不可答拒答7/7，可答题误拒12/12，歧义题排除1；语义质量仍未测、`model_approval=false`。Noether最终只读复核确认返修P0–P3=0；模型语义质量仍未测。实现提交[83bf893](https://github.com/RicheTB/voice-knowledge-assistant/commit/83bf8933fd0bdebf2c48c9acc272578f6405a936)已推送到open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)并核实为head；详见[DEV-090](docs/tasks/DEV-090.md)。
 
 ## DEV-089 — 采集成功后清空旧文件选择（首版本机合成整合走查）
 

@@ -132,3 +132,4 @@ Watchdog完成且exit=0，23.811秒；采样峰值RSS 2,244,608,000 bytes，评�
 | v4.0.16 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（返审待回） | DEV-090 criteria v2逐子问-事实映射，修正q08、q14并将歧义q19排除于语义及人工完成分母；review-v3与旧review-v2兼容，17项定向测试、静态检查和20题mock负控通过；v1/冻结题集/历史结果不变，T-031仍未测 |
 | v4.0.17 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终只读复核P0–P3=0） | DEV-090修复被排除q19仍阻塞人工评审状态和v1接受ambiguous的问题；review-v3自动排除模板/统计/完成门禁，17项定向测试通过；真实语义质量仍未测 |
 | v4.0.18 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终只读复核） | DEV-090返修终审P0–P3=0；q19排除不再阻塞人工评审完成，v1拒绝ambiguous旁路；17项定向测试通过；T-031仍未测 |
+| v4.0.19 | 2026-11-29 | Codex · gpt-6-luna | DEV-090实现提交83bf893已推送并核实为open/Draft PR #42当前head；冻结dataset与criteria-v1未改，T-031仍未测 |
