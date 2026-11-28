@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.95.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.96.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-076完成评测器双向空结果指标与独立v4合成留出集；盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重的离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案题候选列表非空8/8（空列表0/8）；旧预筛失败仅说明排名未空，不测最终回答拒答。model_approval=false。DEV-076当时未运行BGE-small/reranker（DEV-079随后单独诊断）；T-031生成阶段拒答质量未测，生产默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff与diff检查通过。详见[DEV-076](tasks/DEV-076.md)。
 
@@ -22,7 +22,7 @@ DEV-084修复明确地点时间引用错配：完整地点名（含城市/区域
 
 DEV-085完成评测语义分层：无答案题空排名率只说明检索候选结果为空，不等于聊天模型拒答；新预筛仅看Recall/MRR，报告明确 `answerability_abstention=not_measured` 且 `model_approval=false`。66项定向测试、Ruff、diff检查通过，Ampere最终独立只读复核P0–P3=0。实现提交[7ca664d](https://github.com/RicheTB/voice-knowledge-assistant/commit/7ca664ddb802fce1d97c9214574dec5d619d16f1)已推送到open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)。历史v4数据与产品运行时未改。仅关闭评测工程切片，T-031生成阶段回答质量及整体MVP仍开放。详见[DEV-085](tasks/DEV-085.md)。
 
-DEV-086修正聊天结果、模型操作和授权页将模拟 usage 标成“真实”的误导文案；现改称运行时回报，并明确模拟试用中的 usage/费用是模拟值。返修后1项定向UI测试通过（46项按名称跳过），TypeScript、Vite生产构建及diff检查通过；Euler最终只读复核P0–P3=0。修复前的合成浏览器流程验证部分回答、引用和未答问题草稿不自动发送；修复后Ego轮次切换触发页面后台门禁，未完成第二次端到端复验。实现提交[9a28202](https://github.com/RicheTB/voice-knowledge-assistant/commit/9a2820227bb98086e4dafca895cb3d15d0e77840)已推送至open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)。不调用真实模型或产生费用。详见[DEV-086](tasks/DEV-086.md)。
+DEV-086修正聊天结果、模型操作和授权页将模拟 usage 标成“真实”的误导文案；现改称运行时回报，并明确模拟试用中的 usage/费用是模拟值。返修后1项定向UI测试通过（46项按名称跳过），TypeScript、Vite生产构建及diff检查通过；Euler最终只读复核P0–P3=0。修复后本机合成浏览器验收通过：无授权发送被 `grant_required` 拦截；显式模拟授权后部分回答、引用、未答问题草稿和模拟usage标签正确，问题只进入草稿、无新增响应POST；零provider请求。临时PG目录已删除、服务停止、端口释放。不调用真实模型或产生费用。实现提交[9a28202](https://github.com/RicheTB/voice-knowledge-assistant/commit/9a2820227bb98086e4dafca895cb3d15d0e77840)已推送至open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)。T-031和整体MVP仍开放。详见[DEV-086](tasks/DEV-086.md)。
 
 DEV-087新增冻结v4离线回答回放CLI，以实际问题/证据/原始输出复用现有回答契约和证据校验；逐题criteria为人工编写并冻结的检查要点，不宣称是独立语义答案金标。报告先进入0700私有暂存目录，文件权限0600，完整写入后原子不覆盖发布；目标符号链接不会被跟随。人工回执绑定题集、criteria和最终交付结果。定向测试12 passed，覆盖无效Unicode输出保留分母；Ruff/compileall/diff通过；20题全无候选负控为拒答8/8、可答误拒12/12，该反例不是质量通过。入口仅接受 `source=mock`；语义质量仍 `not_measured`、`model_approval=false`，T-031未关闭。Noether确认Unicode返修关闭其P2。实现提交[496d8c2](https://github.com/RicheTB/voice-knowledge-assistant/commit/496d8c27142a4625a06af542ae8892345625fc25)已推送并核实为open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42) head。详见[DEV-087](tasks/DEV-087.md)与[v4评测说明](../evals/chinese-smoke-v4/README.md)。
 
@@ -208,3 +208,4 @@ DEV-088补齐M4离线部分回答报告：最终用户可见文本包含缺答�
 |v2.93.0|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终返修复核）|Noether确认Unicode分母P2已关闭，复核未改文件/未运行测试；12项定向测试与CLI验证由Codex实跑；PR #42及Basic Memory同步待完成|
 |v2.94.0|2026-11-29|Codex · gpt-6-luna|DEV-087实现提交496d8c2已推送到open/Draft PR #42并核实为远端head；工程切片交付，T-031/整体MVP仍开放|
 |v2.95.0|2026-11-29|Codex · gpt-6-luna|DEV-088补齐部分回答最终展示/缺答项与SHA绑定；新增合成回归，真实T-031质量和整体MVP仍开放|
+|v2.96.0|2026-11-29|Codex · gpt-6-luna|DEV-086修复后合成浏览器验收通过；明确授权门禁、部分回答和未答草稿行为；零provider请求，T-031和整体MVP仍开放|
