@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v5.82.0）
+## 当前交付状态（v5.83.0）
 DEV-076的v4题集盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案题候选列表非空8/8（空列表0/8）；旧筛选结果只反映排名非空，不测最终回答拒答。model_approval=false。DEV-076当时未运行BGE-small/reranker（DEV-079随后单独诊断）；生产dense FP32默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff/diff通过。仅关闭评测工程切片，T-031生成阶段拒答质量未测、整体MVP未验收。详见[DEV-076](tasks/DEV-076.md)。
 
 DEV-077已让正式渐进式主题在首采索引完成后准备可编辑的主题概览问题；跨主题恢复后选中会话，概览已进入可编辑输入框，2项定向UI回归和TypeScript通过，Ramanujan最终独立复核P0–P3=0。该动作不自动请求模型；仅关闭正式工作区入口切片，R-008/M3/T-031及MVP整体验收仍开放。详见[DEV-077](tasks/DEV-077.md)。
@@ -13,7 +13,7 @@ DEV-085完成DEV-076/079的评测语义校正：历史 `unanswerable_empty_rate`
 
 DEV-086修正模拟试用把MockTransport usage/费用标成“真实”的界面文案，明确这些值由运行时回报且模拟试用数值为模拟值。返修后聊天结果回归1 passed/46 skipped；TypeScript、Vite生产构建和diff通过；Euler最终独立复核P0–P3=0。修复前浏览器合成流程验证部分回答/引用和未答问题只填草稿、不自动发送；修复后浏览器复验被Ego轮次间后台可见性门禁阻断，未完成。实现提交[9a28202](https://github.com/RicheTB/voice-knowledge-assistant/commit/9a2820227bb98086e4dafca895cb3d15d0e77840)已推送至open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)。不调用真实模型、网站或产生费用。详见[DEV-086](tasks/DEV-086.md)。
 
-DEV-087加入离线mock回答回放、人工编写并冻结的逐题criteria及SHA绑定人工复核。gold映射验证source/document/span/quote，调用失败不能记为拒答通过，报告展示最终引用；报告在0700私有暂存目录完整写入，再以0600权限原子不覆盖发布；拒绝目标符号链接。Noether发现孤立Unicode代理项会中止整份评测，已修复为逐题 `contract_invalid` 并保留分母；Noether返修确认该P2已关闭。12项定向测试、Ruff、compileall、diff和20题负控CLI通过；Basic Memory/GitHub同步待完成。报告仍强制 `model_quality=not_measured`、`model_approval=false`；T-031与整体MVP继续开放。详见[DEV-087](tasks/DEV-087.md)。
+DEV-087加入离线mock回答回放、人工编写并冻结的逐题criteria及SHA绑定人工复核。gold映射验证source/document/span/quote，调用失败不能记为拒答通过，报告展示最终引用；报告在0700私有暂存目录完整写入，再以0600权限原子不覆盖发布；拒绝目标符号链接。Noether发现孤立Unicode代理项会中止整份评测，已修复为逐题 `contract_invalid` 并保留分母；Noether返修确认该P2已关闭。12项定向测试、Ruff、compileall、diff和20题负控CLI通过。实现提交[496d8c2](https://github.com/RicheTB/voice-knowledge-assistant/commit/496d8c27142a4625a06af542ae8892345625fc25)已推送到open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)并核实为head。报告仍强制 `model_quality=not_measured`、`model_approval=false`；T-031与整体MVP继续开放。详见[DEV-087](tasks/DEV-087.md)。
 
 DEV-080工程切片完成：受限Obsidian Markdown文件夹导入使用不透明相对路径SHA-256来源ID，过滤配置/回收站/附件，拒绝C0/C1文件名，维持完整快照和容量门槛，并隔离恢复成功后的迟到读取。API 228项、两文件20项及最终竞态单文件9项、TypeScript/Ruff/diff通过，Halley终审P0–P3=0。原生OS选择器、任意规模整库与M2/MVP整体验收仍开放。详见[DEV-080](tasks/DEV-080.md)。
 
@@ -350,6 +350,7 @@ flowchart LR
 |v5.80.0|2026-11-28|Codex · gpt-6-luna；Einstein · gpt-6.2-astra；Boyle · gpt-6.2-astra；Descartes · gpt-6.2-sol；Tesla · gpt-5.6-sol；Sagan · gpt-6.2-astra（用量限制，未完成复核）|DEV-087安全输出改为私有暂存和原子发布；后续测试11 passed、Ruff/compileall/diff及CLI负控通过，最终独立复核待Noether完成|
 |v5.81.0|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（发现P2，返修确认待回）|DEV-087稳健处理孤立Unicode代理项，维持无效回答分母；12项定向测试、静态检查、正常mock负控CLI通过；MVP/T-031仍开放|
 |v5.82.0|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终返修复核）|Noether确认Unicode分母P2已关闭；12项测试与CLI由Codex实跑通过，当前仅待Basic Memory/GitHub同步；T-031和整体MVP仍开放|
+|v5.83.0|2026-11-29|Codex · gpt-6-luna；Noether · gpt-6.1-sol|DEV-087工程切片已推送open/Draft PR #42；提交496d8c2经GitHub核实为head；测试与语义质量边界不变，T-031/MVP仍开放|
 
 ## DEV-075 — 检索证据与实体关系查询后台暂停
 

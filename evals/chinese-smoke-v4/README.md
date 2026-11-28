@@ -127,3 +127,4 @@ Watchdog完成且exit=0，23.811秒；采样峰值RSS 2,244,608,000 bytes，评�
 | v4.0.11 | 2026-11-28 | Codex · gpt-6-luna；Tesla · gpt-5.6-sol；Noether · gpt-6.1-sol（最终复核待回） | 记录0700暂存目录/0600报告的原子不覆盖发布及macOS `/tmp`路径处理；11项测试和全拒答负控CLI通过，冻结题集/数据SHA/历史结果不变 |
 | v4.0.12 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（发现Unicode边界问题，返修确认待回） | 孤立代理项回答作为`contract_invalid`保留分母；12项定向测试和异常Unicode CLI回归通过，冻结题集/数据SHA/历史排名产物不变 |
 | v4.0.13 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终返修复核） | Noether确认孤立代理项的P2已关闭；12项测试覆盖异常Unicode CLI、20题分母及0600输出，冻结题集/数据SHA/历史排名产物不变 |
+| v4.0.14 | 2026-11-29 | Codex · gpt-6-luna | DEV-087提交496d8c2已推送并核实于open/Draft PR #42；冻结题集与历史评测结果未修改 |

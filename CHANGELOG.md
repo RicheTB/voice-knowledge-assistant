@@ -4,7 +4,7 @@
 
 - 新增 `vka-answer-eval`，仅读本地mock运行：按完整v4题集回放实际提示证据及原始回答，复用现有答案契约与证据校验，分开展示最终拒答、可答题误拒、调用失败、输出契约及样例标记模型调用时的原始拒答；标记不是实际调用证明。
 - 逐题预期事实、必答子问、gold证据及禁止推断项在伴随criteria文件中人工编写并冻结；运行和人工回执绑定题集/标准文件SHA、最终用户可见答案与引用。输出报告在0700私有暂存目录中以0600创建，完整写入后原子、不覆盖地发布；目标符号链接不会被跟随。模型语义质量仍未测、模型审批恒false；全拒答负控不是通过结果。
-- Tesla终审发现的报告权限P2已修复，并新增权限/符号链接回归。Noether终审发现孤立Unicode代理项可中止整份评测；现在将其按无效模型输出计入`contract_invalid`且保留分母，Noether返修复核确认已修复且其复核范围无剩余阻塞发现。12项定向测试通过，覆盖Unicode异常的CLI端到端、20题分母和0600报告；Ruff、compileall、diff及正常v4负控CLI通过。GitHub交付待同步。详见[DEV-087](docs/tasks/DEV-087.md)。
+- Tesla终审发现的报告权限P2已修复，并新增权限/符号链接回归。Noether终审发现孤立Unicode代理项可中止整份评测；现在将其按无效模型输出计入`contract_invalid`且保留分母，Noether返修复核确认已修复且其复核范围无剩余阻塞发现。12项定向测试通过，覆盖Unicode异常的CLI端到端、20题分母和0600报告；Ruff、compileall、diff及正常v4负控CLI通过。实现提交[496d8c2](https://github.com/RicheTB/voice-knowledge-assistant/commit/496d8c27142a4625a06af542ae8892345625fc25)已推送到open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)，GitHub head已核实。详见[DEV-087](docs/tasks/DEV-087.md)。
 
 ## DEV-086 — 模拟试用 usage 文案准确性（工程切片完成；整体MVP仍开放）
 
