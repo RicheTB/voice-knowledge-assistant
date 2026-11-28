@@ -133,6 +133,11 @@ test('Chinese chat persists one POST, displays current citations as text and cle
   expect(screen.queryByText(html)).toBe(null); expect(screen.queryByText('引用 1 · 合成资料')).toBe(null);
 });
 
+test('chat result displays token counts and identifies simulated usage values', () => {
+  render(<ChatResult response={answer} />);
+  expect(screen.getByText(/本次运行回报的 usage：输入 12 \/ 输出 5 token。模拟试用中的数值为模拟值/)).toBeTruthy();
+});
+
 test('chat keeps keyboard controls focused while sending and announces the saved result', async () => {
   const user = userEvent.setup();
   const pending = deferred<Response>();

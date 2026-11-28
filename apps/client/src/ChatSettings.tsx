@@ -110,7 +110,7 @@ export function ChatSettings({ api, topicId, onChanged }: { api: Api; topicId: s
     {config && <Notice>{!config.enabled ? '聊天服务尚未启用。' : !config.configured ? '模型尚未配置，暂不能调用供应商。' : `当前模型：${config.provider} / ${config.model_id}`}</Notice>}
     {summary && <>
       <dl className="settings-summary"><dt>UTC 月份</dt><dd>{summary.month}</dd><dt>月度上限（跨主题共享）</dt><dd>{microToUsd(summary.monthly_limit_microusd)}</dd><dt>月度费用上界估算</dt><dd>{microToUsd(summary.spent)}</dd><dt>月度预留（含 unknown）</dt><dd>{microToUsd(summary.reserved)}</dd><dt>本主题费用上界估算 / 预留</dt><dd>{microToUsd(summary.topic_spent)} / {microToUsd(summary.topic_reserved)}</dd><dt>账户</dt><dd>{summary.frozen ? '已冻结：先核对超额或未知费用' : '未冻结'}</dd></dl>
-      <p className="field-help">金额按冻结峰值 / cache-miss 单价和真实 usage 计算费用上界估算，不是供应商实际账单；unknown 不释放预留，跨月仍保留原月占额。取消、撤权都不保证免收费。</p>
+      <p className="field-help">金额按冻结峰值 / cache-miss 单价和运行时回报的 usage 计算费用上界估算，不是供应商实际账单；模拟试用中的 usage 与费用为模拟值。unknown 不释放预留，跨月仍保留原月占额。取消、撤权都不保证免收费。</p>
       {summary.grant ? <div className="notice"><p>当前授权版本 {summary.grant.version} · {grantState(summary.grant)} · 到期 {summary.grant.spec.expires_at}</p><p>授权模型 {summary.grant.spec.model_id} · {summary.grant.spec.endpoint}</p><p>外发：{summary.grant.spec.allowed_data.map(kind => dataLabels[kind]).join('、')}</p><p>主题上限 {microToUsd(summary.grant.spec.topic_limit_microusd)} · 单次上限 {microToUsd(summary.grant.spec.call_limit_microusd)}</p><button className="button-danger" disabled={busy || locked || !summary.grant.active} onClick={() => void revoke()}>撤销当前授权</button></div> : <Notice>尚未授权。默认没有正预算，也不会自动发送资料或个人记忆。</Notice>}
       {config && <PolicyForm key={revision} config={config} summary={summary} disabled={busy || locked} save={async spec => {
         const currentOperation = beginWrite();
