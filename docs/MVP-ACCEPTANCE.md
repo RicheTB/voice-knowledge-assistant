@@ -1,6 +1,6 @@
 # MVP验收入口
 
-版本v2.81.0；2026-11-28；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v2.82.0；2026-11-28；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-076完成评测器双向空结果指标与独立v4合成留出集；盲审20/20通过。字符bigram基线Recall@5=1.0/MRR@5=0.9583；复用本机INT8权重的离线评测Recall@5/10=1.0、MRR@5=1.0，但无答案空结果0/8、model_approval=false，筛选失败。BGE-small/reranker未在v4运行；T-031仍红，生产默认不变。评测器33项、3项既有watchdog回归和2项新增CLI回归，Ruff与diff检查通过。详见[DEV-076](tasks/DEV-076.md)。
 
@@ -17,6 +17,8 @@ DEV-081实现回答引用的按需定位：点击/键盘激活后仅按原回答
 DEV-082完成回答明确时刻的窄范围引文支持校验：回答中的ASCII `HH:MM` 必须出现在本次实际引用跨度中，否则以 `time_unverified` 拒答并清空引用；非时刻问题、时间变更请求及清单语境保持原行为。核心回归28 passed，隔离PG持久化/历史/API/SSE回归1 passed，客户端回归2 passed/81 skipped，TypeScript/Ruff/diff通过。Huygens最终独立盲测6/6符合预期，P0–P3=0；错对象同时间仍可能漏判，且这不是真实模型质量评测，T-031保持红色。详见[DEV-082](tasks/DEV-082.md)。
 
 DEV-083经复跑完成本机合成 Web 端到端验收：137字节 Markdown 以“仅本机”授权入库，PG/Worker索引成功；BGE-M3 dense 检索返回1条候选，分数0.6786（不是答案置信度）；当前快照resolve返回来源原文及18:25/19:10。采集任务 `9529bd74-4bf6-4c93-a893-ea15a81def44`，索引任务 `47cef566-e84f-4c94-8f00-c6a421fde55d`，来源版本 SHA-256 `0e4eb73215137dbb267d46bcb2960f91848b0e31dbb1b1ced91726ac2e50818c`。外部网页采集计数0/20；聊天页显示“模型未配置”且创建会话禁用，未创建会话或调用供应商。仅本机合成路径通过；T-031、真实模型/费用、语音及M1–M9整体验收仍开放。详见[DEV-083](tasks/DEV-083.md)。
+
+DEV-084修复明确地点时间引用错配：完整地点名（含城市/区域）与完整ASCII `HH:MM` 必须在同一引用分句支持；多地点问题无法配对时拒答，且补齐“闭馆时刻”问法、编号子串和中文逗号边界。`tests/test_grounded_chat.py` 97 passed，Ruff/diff通过；Newton最终独立只读边界复核P0–P3=0，未运行测试。仅关闭该工程切片；地点词表不构成通用实体理解，T-031与整体MVP仍开放。详见[DEV-084](tasks/DEV-084.md)。
 
 DEV-075为SearchPanel三类与EntityRelations一类POST只读查询加入后台取消、迟到回执隔离和显式恢复；隐藏清空候选/核验原文/关系结果并保留输入。返修后8 passed/34 skipped，Client TypeScript/diff通过，Fermat最终独立只读复核P0–P3=0。仅关闭工程切片，R-077/T-077和MVP仍开放。详见[DEV-075](tasks/DEV-075.md)。
 
@@ -184,3 +186,4 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |v2.79.0|2026-11-28|Codex · gpt-6-luna|DEV-083真实浏览器本机合成资料主链路通过：上传/索引/dense检索/证据resolve；模型未配置门禁正确；T-031、语音和整体验收仍开放|
 |v2.80.0|2026-11-28|Codex · gpt-6-luna|按DEV-083二审修订历史缺号说明与停机措辞；本机合成验收范围不变，MVP仍开放|
 |v2.81.0|2026-11-28|Codex · gpt-6-luna|DEV-083最终只读文档复核P0–P3=0；仅更新任务状态，未重复执行代码测试；MVP仍开放|
+|v2.82.0|2026-11-28|Codex · gpt-6-luna；Sartre；Epicurus；Newton|DEV-084三轮只读复核finding返修；聊天契约文件97项定向测试、Ruff/diff通过；终审P0–P3=0；T-031与整体MVP仍开放|

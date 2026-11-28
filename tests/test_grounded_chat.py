@@ -739,3 +739,108 @@ def test_dev082_partial_refusal_discards_unanswered_questions():
     assert result["evidence_assessment"]["outcome"] == "time_unverified"
     assert result["status"] == "insufficient_evidence" and result["citations"] == []
     assert "unanswered_questions" not in result
+
+
+@pytest.mark.parametrize(
+    "question,answer,quote,expected",
+    [
+        (
+            "霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑周一至周五18:25闭馆。",
+            "citations_validated",
+        ),
+        (
+            "请问杭州城西图书馆几点闭馆？",
+            "18:25闭馆。",
+            "杭州城西图书馆每日18:25闭馆。",
+            "citations_validated",
+        ),
+        (
+            "我想问一下杭州城西图书馆几点闭馆？",
+            "18:25闭馆。",
+            "杭州城西图书馆每日18:25闭馆。",
+            "citations_validated",
+        ),
+        (
+            "杭州城西图书馆几点闭馆？",
+            "18:25闭馆。",
+            "南京城西图书馆每日18:25闭馆。",
+            "time_unverified",
+        ),
+        (
+            "杭州城西图书馆闭馆时刻是什么？",
+            "18:25闭馆。",
+            "南京城西图书馆每日18:25闭馆。",
+            "time_unverified",
+        ),
+        (
+            "杭州城西图书馆闭馆时刻是什么？",
+            "18:25闭馆。",
+            "杭州城西图书馆每日18:25闭馆。",
+            "citations_validated",
+        ),
+        (
+            "霜桥书苑几点闭馆？",
+            "19:10闭馆。",
+            "蓝塔展馆每日19:10闭馆。",
+            "time_unverified",
+        ),
+        (
+            "霜桥书苑几点闭馆？",
+            "蓝塔展馆19:10闭馆。",
+            "蓝塔展馆每日19:10闭馆。",
+            "time_unverified",
+        ),
+        ("几点闭馆？", "19:10闭馆。", "蓝塔展馆每日19:10闭馆。", "citations_validated"),
+        (
+            "霜桥书苑和蓝塔展馆分别几点闭馆？",
+            "18:25和19:10。",
+            "霜桥书苑周一至周五18:25闭馆；蓝塔展馆每日19:10闭馆。",
+            "time_unverified",
+        ),
+        (
+            "杭州霜桥书苑和南京霜桥书苑分别几点闭馆？",
+            "杭州霜桥书苑18:25闭馆；南京霜桥书苑19:10闭馆。",
+            "杭州霜桥书苑18:25闭馆；南京霜桥书苑19:10闭馆。",
+            "time_unverified",
+        ),
+        (
+            "霜桥书苑几点闭馆？",
+            "08:05闭馆。",
+            "蓝塔展馆08:05闭馆；霜桥书苑编号108:05。",
+            "time_unverified",
+        ),
+        (
+            "霜桥书苑几点闭馆？",
+            "08:05闭馆。",
+            "蓝塔展馆08:05闭馆；霜桥书苑编号A08:05。",
+            "time_unverified",
+        ),
+        (
+            "霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑，周一至周五18:25闭馆。",
+            "citations_validated",
+        ),
+    ],
+)
+def test_dev084_named_place_binds_answer_clock_to_cited_clause(
+    question, answer, quote, expected
+):
+    from vka_core.chat_contracts import assess_evidence
+
+    row = EVIDENCE | {"text": quote, "end": EVIDENCE["start"] + len(quote)}
+    prompt = build_prompt(question, {"revision": 0, "messages": [], "memories": []}, [row])
+    raw = model_answer(
+        answer=answer,
+        citations=[{"chunk_id": row["chunk_id"], "quote": quote}],
+    )
+    result = assess_evidence(
+        validate_answer(raw, prompt), 1, evidence=prompt.evidence, question=question
+    )
+    assert result["evidence_assessment"]["outcome"] == expected
+    if expected == "citations_validated":
+        assert result["status"] == "answered" and result["citations"]
+    else:
+        assert result["status"] == "insufficient_evidence" and result["citations"] == []

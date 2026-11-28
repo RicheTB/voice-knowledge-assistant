@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from vka_core.conversation_digest import KIND, validate_summary
 from vka_core.location_grounding import location_claims_supported
+from vka_core.schedule_grounding import schedule_object_supported
 
 
 class AnswerError(RuntimeError):
@@ -22,7 +23,10 @@ INSUFFICIENT_ANSWERS = {
     "location_unverified": (
         "回答中的位置陈述没有得到所引原文的逐句支持。请核对资料中的地点、时间或限定条件后再问。"
     ),
-    "time_unverified": "所引原文未包含回答中的全部时刻。请核对原文中的具体时间后再问。",
+    "time_unverified": (
+        "所引原文未能在同一地点的语句中支持回答中的全部时刻。"
+        "请核对地点与原文时间后再问。"
+    ),
     "model_abstained": (
         "已检索到资料片段，但模型未能据此给出有证据支持的回答。"
         "请补充相关资料，或缩小问题范围后重试。"
@@ -131,24 +135,29 @@ _WHICH_CLOCK_QUESTION = re.compile(
     r"启用|到期|送达|降落|发售|发放|收车|上课|开课|下课)"
 )
 _SCHEDULE_QUESTION = re.compile(
-    r"(?:^(?:请问)?时间|(?:开放|开门|关门|营业|开始|结束|截止|发车|发船|到站|出发|到达|预约|报名|"
-    r"检票|入场|闭馆|开馆)(?:的)?时间)(?:是(?:多少|什么)|为多少)?[呢啊]?$"
+    r"(?:^(?:请问)?(?:时间|时刻)|"
+    r"(?:开放|开门|关门|营业|开始|结束|截止|发车|发船|到站|出发|到达|预约|报名|"
+    r"检票|入场|闭馆|开馆)(?:的)?(?:时间|时刻))"
+    r"(?:是(?:多少|什么)|为多少)?[呢啊]?$"
 )
 _TIME_CHANGE_QUESTION = re.compile(
     r"(?:怎么|如何)(?:修改|更改|延长|缩短|调整|变更|设定|设置)|"
     r"(?:能否|可否|能不能|可不可以|是否能|是否可以|是否可)(?:直接)?"
     r"(?:延长|缩短|修改|更改|调整|变更|提前|推迟|设定|设置)(?!后)"
     r"(?:(?!后)[^，。！？?]{1,8}的)?"
-    r"(?:开放|营业|发车|发船|闭馆|报名|入场|工作)?时间|"
+    r"(?:开放|营业|发车|发船|闭馆|报名|入场|工作)?(?:时间|时刻)|"
     r"(?:能否|可否|可以|能不能|可不可以|是否能|是否可以|是否可).{0,6}(?:把|将).{0,10}"
-    r"(?:时间|开放|营业|发车|发船|闭馆|报名|入场|工作).{0,6}"
+    r"(?:时间|时刻|开放|营业|发车|发船|闭馆|报名|入场|工作).{0,6}"
     r"(?:延长|缩短|修改|更改|调整|变更|提前|推迟|设定|设置)"
 )
-_CLOCK = re.compile(r"(?<!\d)(?<!\d:)(?:[01][0-9]|2[0-3]):[0-5][0-9](?!\d|:\d)")
+_CLOCK = re.compile(
+    r"(?<![A-Za-z0-9_])(?<!\d:)(?:[01][0-9]|2[0-3]):[0-5][0-9](?![A-Za-z0-9_]|:\d)"
+)
 
 
 def _clock_times_supported(question, answer, evidence, citations):
-    claimed = set(_CLOCK.findall(answer))
+    answer_times = _CLOCK.findall(answer)
+    claimed = set(answer_times)
     if not claimed:
         return True
     if not _CLOCK_QUESTION.search(question):
@@ -167,7 +176,9 @@ def _clock_times_supported(question, answer, evidence, citations):
         for match in _CLOCK.finditer(row["text"]):
             if start <= match.start() and match.end() <= end:
                 claimed.discard(match.group())
-    return not claimed
+    return not claimed and schedule_object_supported(
+        question, answer, citations, set(answer_times)
+    )
 
 
 def assess_evidence(result, provided_count, *, evidence=(), question=""):
