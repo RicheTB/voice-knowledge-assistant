@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
-from vka_core.chat_contracts import question_text
+from vka_core.chat_contracts import AnswerError, question_text, validate_evidence_assessment
 from vka_core.import_jobs import _hash
 from vka_core.queue import _integer
 from vka_core.source_fetch import _canonical
@@ -28,20 +28,35 @@ class _Sources(SourceRepository):
 
 
 def policy_spec(
-    enabled, urls, max_runs, per_run_request_limit, total_request_limit, run_seconds, ttl_seconds
+    enabled,
+    urls,
+    max_runs,
+    per_run_request_limit,
+    total_request_limit,
+    run_seconds,
+    ttl_seconds,
+    partial_answers_enabled=False,
 ):
-    if type(enabled) is not bool or not isinstance(urls, list):
+    if (
+        type(enabled) is not bool
+        or type(partial_answers_enabled) is not bool
+        or not isinstance(urls, list)
+    ):
         raise ValueError("invalid automatic research policy")
     if not enabled:
-        if urls or any(
-            type(v) is not int or v != 0
-            for v in (
-                max_runs,
-                per_run_request_limit,
-                total_request_limit,
-                run_seconds,
-                ttl_seconds,
+        if (
+            urls
+            or any(
+                type(v) is not int or v != 0
+                for v in (
+                    max_runs,
+                    per_run_request_limit,
+                    total_request_limit,
+                    run_seconds,
+                    ttl_seconds,
+                )
             )
+            or partial_answers_enabled
         ):
             raise ValueError("disabled policy cannot authorize collection")
         canonical = []
@@ -69,6 +84,7 @@ def policy_spec(
         total_request_limit=total_request_limit,
         run_seconds=run_seconds,
         ttl_seconds=ttl_seconds,
+        partial_answers_enabled=partial_answers_enabled,
     )
 
 
@@ -101,8 +117,17 @@ class ResearchRepository(SourceRepository):
             else {k: False if k in ("enabled", "live") else [] if k == "urls" else 0 for k in keys}
         )
         value["expires_at"] = row["expires_at"].isoformat() if row and row["expires_at"] else None
+        partial_answers_enabled = bool(row and row["partial_answers_enabled"])
         return dict(
-            value, trigger="no_candidates", discovery="registered_urls", max_rounds=1, model_calls=0
+            value,
+            trigger=(
+                "no_candidates_or_partially_answered"
+                if partial_answers_enabled
+                else "no_candidates"
+            ),
+            discovery="registered_urls",
+            max_rounds=1,
+            model_calls=0,
         )
 
     def get_research_policy(self, owner_id, scope_id):
@@ -135,14 +160,16 @@ class ResearchRepository(SourceRepository):
                 source.cancel_source(owner, scope, str(row["task_id"]))
             row = conn.execute(
                 "INSERT INTO vka_research.policies(owner_id,scope_id,revision,enabled,urls,"
-                "max_runs,per_run_request_limit,total_request_limit,run_seconds,expires_at) "
+                "max_runs,per_run_request_limit,total_request_limit,run_seconds,expires_at,"
+                "partial_answers_enabled) "
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,CASE WHEN %s THEN "
-                "clock_timestamp()+%s*interval '1 second' ELSE NULL END) "
+                "clock_timestamp()+%s*interval '1 second' ELSE NULL END,%s) "
                 "ON CONFLICT(owner_id,scope_id) DO UPDATE SET revision=EXCLUDED.revision,"
                 "enabled=EXCLUDED.enabled,urls=EXCLUDED.urls,max_runs=EXCLUDED.max_runs,"
                 "per_run_request_limit=EXCLUDED.per_run_request_limit,"
                 "total_request_limit=EXCLUDED.total_request_limit,"
                 "run_seconds=EXCLUDED.run_seconds,expires_at=EXCLUDED.expires_at,"
+                "partial_answers_enabled=EXCLUDED.partial_answers_enabled,"
                 "started_runs=0,allocated_requests=0 RETURNING *,enabled AS live",
                 (
                     owner,
@@ -156,6 +183,7 @@ class ResearchRepository(SourceRepository):
                     value["run_seconds"],
                     value["enabled"],
                     value["ttl_seconds"],
+                    value["partial_answers_enabled"],
                 ),
             ).fetchone()
             return self._public_policy(row)
@@ -215,37 +243,86 @@ class ResearchRepository(SourceRepository):
                 _Sources(self._dsn, conn).cancel_source(owner, scope, str(row["task_id"]))
             return dict(run=self._run(conn, row))
 
+    @staticmethod
+    def _remaining_gaps(conn, owner, scope, revision, gaps):
+        # At most five queued responses per revision. Read their structured gaps,
+        # since splitting a display string would lose verbatim question boundaries.
+        prior = conn.execute(
+            "SELECT c.question,c.result->'unanswered_questions' AS gaps "
+            "FROM vka_research.runs r JOIN vka_chat.responses c "
+            "ON (c.owner_id,c.topic_id,c.response_id)=(r.owner_id,r.scope_id,r.response_id) "
+            "WHERE r.owner_id=%s AND r.scope_id=%s AND r.policy_revision=%s "
+            "AND r.task_id IS NOT NULL",
+            (owner, scope, revision),
+        ).fetchall()
+        seen = set()
+        for old in prior:
+            prior_gaps = old["gaps"] or [old["question"]]
+            seen.update(" ".join(item.split()) for item in prior_gaps)
+        remaining = []
+        for gap in gaps:
+            normalized = " ".join(gap.split())
+            if normalized not in seen:
+                remaining.append(gap)
+                seen.add(normalized)
+        return remaining
+
     def trigger_connected(self, conn, owner, scope, response_id):
         """Caller owns owner/scope locks and has durably staged a completed answer."""
         row = conn.execute(
             "SELECT * FROM vka_chat.responses WHERE owner_id=%s AND topic_id=%s AND response_id=%s",
             (owner, scope, response_id),
         ).fetchone()
-        if (
-            not row
-            or row["state"] != "succeeded"
-            or (row["result"] or {}).get("evidence_assessment")
-            != {"outcome": "no_candidates", "provided_count": 0}
-        ):
+        if not row or row["state"] != "succeeded" or not isinstance(row["result"], dict):
+            return
+        result = row["result"]
+        partial = result.get("status") == "partially_answered"
+        if not partial and result.get("evidence_assessment") != {
+            "outcome": "no_candidates",
+            "provided_count": 0,
+        }:
+            return
+        try:
+            validate_evidence_assessment(result, question=row["question"])
+        except AnswerError:
             return
         policy = self._research_policy(conn, owner, scope)
         if policy is None or not policy["enabled"]:
+            return
+        if partial and not policy["partial_answers_enabled"]:
             return
         if conn.execute(
             "SELECT 1 FROM vka_research.runs WHERE owner_id=%s AND scope_id=%s AND response_id=%s",
             (owner, scope, response_id),
         ).fetchone():
             return
-        question = " ".join(question_text(row["question"]).split())
-        digest = _hash(question)
+        if partial:
+            gaps = result["unanswered_questions"]
+            remaining = self._remaining_gaps(conn, owner, scope, policy["revision"], gaps)
+            question = " ".join(remaining)
+        else:
+            question = " ".join(question_text(row["question"]).split())
+            # A no-candidate query can repeat one gap from an earlier partial
+            # supplement. Deduplicate across both trigger types, not just hashes.
+            if self._remaining_gaps(conn, owner, scope, policy["revision"], [question]) == []:
+                question = ""
+        # Hash the submitted supplement text for both triggers. A list-shaped
+        # partial identity would differ from the same joined question submitted
+        # through the no-candidate trigger, especially after overlap filtering.
+        # Collapse whitespace consistently before hashing; keep the actual
+        # partial supplement text verbatim for collection.
+        digest = _hash(" ".join(question.split()))
         reason, task_id = None, None
         if not policy["live"]:
             reason = "policy_expired"
-        elif conn.execute(
-            "SELECT 1 FROM vka_research.runs WHERE owner_id=%s AND scope_id=%s "
-            "AND policy_revision=%s AND question_sha256=%s AND task_id IS NOT NULL LIMIT 1",
-            (owner, scope, policy["revision"], digest),
-        ).fetchone():
+        elif (
+            not question
+            or conn.execute(
+                "SELECT 1 FROM vka_research.runs WHERE owner_id=%s AND scope_id=%s "
+                "AND policy_revision=%s AND question_sha256=%s AND task_id IS NOT NULL LIMIT 1",
+                (owner, scope, policy["revision"], digest),
+            ).fetchone()
+        ):
             reason = "duplicate_question"
         elif (
             policy["started_runs"] >= policy["max_runs"]

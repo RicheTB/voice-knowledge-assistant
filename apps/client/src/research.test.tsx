@@ -17,7 +17,7 @@ const sourceId = `web-${'a'.repeat(64)}`;
 const urls = ['https://docs.example.org/chosen?version=1'];
 const empty: ResearchPolicy = { enabled: false, live: false, revision: 0, urls: [], max_runs: 0, per_run_request_limit: 0, total_request_limit: 0, run_seconds: 0, expires_at: null, started_runs: 0, allocated_requests: 0, trigger: 'no_candidates', discovery: 'registered_urls', max_rounds: 1, model_calls: 0 };
 const enabled: ResearchPolicy = { ...empty, enabled: true, live: true, revision: 1, urls, max_runs: 2, per_run_request_limit: 3, total_request_limit: 6, run_seconds: 120, expires_at: '2030-11-06T12:00:00Z' };
-const input: ResearchPolicyInput = { enabled: true, expected_revision: 0, urls, max_runs: 2, per_run_request_limit: 3, total_request_limit: 6, run_seconds: 120, ttl_seconds: 3600 };
+const input: ResearchPolicyInput = { enabled: true, partial_answers_enabled: false, expected_revision: 0, urls, max_runs: 2, per_run_request_limit: 3, total_request_limit: 6, run_seconds: 120, ttl_seconds: 3600 };
 const local: CollectionPolicy = { mode: 'local_only', allowed_hosts: [], revision: 1, expires_at: null, network_authorized: false, max_sources: 5, max_requests: 20, run_seconds: 600, search_provider: 'not_configured' };
 const network: CollectionPolicy = { ...local, mode: 'progressive', allowed_hosts: ['docs.example.org'], network_authorized: true, expires_at: new Date(Date.now() + 600_000).toISOString() };
 const collection: CollectionJob = { task_id: taskId, state: 'queued', phase: 'queued', request_count: 0, error_code: null, source_ids: [sourceId], index: null, supplement: { question: '合成零候选问题', gap_kind: 'missing_evidence', request_limit: 3, run_seconds: 120 } };
@@ -175,7 +175,7 @@ describe('research reads pause in the background', () => {
     pageHidden(true); expect(signal.aborted).toBe(true);
     await act(async () => late.resolve(response({ run: complete })));
     expect(screen.queryByText('索引可用')).toBe(null);
-    expect(screen.queryByRole('button', { name: '带入原问题（不发送）' })).toBe(null);
+    expect(screen.queryByRole('button', { name: '带入补采问题（不发送）' })).toBe(null);
     pageHidden(false); await act(async () => {});
     expect(reads).toBe(1);
     expect(button('刷新此响应补采').disabled).toBe(false);
@@ -247,11 +247,24 @@ test('explicitly saves canonical selected URLs and CAS numeric limits with PUT',
   expect(calls[0][1].headers).toMatchObject({ Authorization: 'Bearer synthetic-research-token', 'Content-Type': 'application/json' });
 });
 
+test('partial-answer collection requires a separate explicit opt-in', async () => {
+  const expanded = { ...enabled, trigger: 'no_candidates_or_partially_answered' as const };
+  const { fetcher } = await mount((path, init) => path.endsWith('/research-policy') && init.method === 'PUT' ? response(expanded) : undefined);
+  fill();
+  fireEvent.click(screen.getByLabelText('另行授权对部分回答的明确缺答项自动补采'));
+  save();
+  await screen.findByText('已保存新的明确授权，额度从本版本重新计算。');
+  expect(JSON.parse(writes(fetcher)[0][1].body as string)).toEqual({ ...input, partial_answers_enabled: true, max_runs: 2 });
+  expect((screen.getByLabelText('另行授权对部分回答的明确缺答项自动补采') as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByLabelText('启用已登记网址的自动补采'));
+  expect((screen.getByLabelText('另行授权对部分回答的明确缺答项自动补采') as HTMLInputElement).checked).toBe(false);
+});
+
 test('explicit disable zeros every configurable limit, URL and TTL with original revision', async () => {
   const { fetcher } = await mount((path, init) => path.endsWith('/research-policy') && init.method === 'PUT' ? response({ ...empty, revision: 2 }) : undefined, enabled);
   fireEvent.click(screen.getByLabelText('启用已登记网址的自动补采'));
   fireEvent.click(button('确认停用自动补采')); await screen.findByText(/自动补采已停用/);
-  expect(JSON.parse(writes(fetcher)[0][1].body as string)).toEqual({ enabled: false, expected_revision: 1, urls: [], max_runs: 0, per_run_request_limit: 0, total_request_limit: 0, run_seconds: 0, ttl_seconds: 0 });
+  expect(JSON.parse(writes(fetcher)[0][1].body as string)).toEqual({ enabled: false, partial_answers_enabled: false, expected_revision: 1, urls: [], max_runs: 0, per_run_request_limit: 0, total_request_limit: 0, run_seconds: 0, ttl_seconds: 0 });
 });
 
 test.each([local, { ...network, network_authorized: false }, { ...network, expires_at: '2020-11-06T00:00:00Z' }])('closed source network gate stays unavailable without a hidden enabling write %#', async authorization => {
@@ -398,8 +411,8 @@ test.each([
   const restore = vi.fn();
   render(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} onRestoreQuestion={restore} />);
   expect(await screen.findByText(text)).toBeTruthy();
-  if (run.collection?.phase === 'complete') expect(await screen.findByRole('button', { name: '带入原问题（不发送）' })).toBeTruthy();
-  else expect(screen.queryByRole('button', { name: '带入原问题（不发送）' })).toBe(null);
+  if (run.collection?.phase === 'complete') expect(await screen.findByRole('button', { name: '带入补采问题（不发送）' })).toBeTruthy();
+  else expect(screen.queryByRole('button', { name: '带入补采问题（不发送）' })).toBe(null);
   expect(restore).not.toHaveBeenCalled(); expect(fetcher.mock.calls).toHaveLength(1); expect(writes(fetcher)).toHaveLength(0);
 });
 
@@ -427,6 +440,7 @@ test('zero-candidate response carries its exact question into manual supplement 
   });
   await openChat(); ask();
   const outcome = await screen.findByLabelText('此响应的自动补采');
+  await screen.findByText('此响应暂无已绑定的补采决定。查询不会触发采集，也不会自动重新提问。');
   fireEvent.click(within(outcome).getByRole('button', { name: '把原问题带入问题补采' }));
   await screen.findByRole('heading', { name: '围绕问题补采指定网址' });
   expect(screen.getByDisplayValue(question)).toBeTruthy();
@@ -618,4 +632,17 @@ test.each(['panel', 'outcome'] as const)('published %s refreshes facts once with
   fireEvent.click(button(label)); await act(async () => {});
   expect(changed).toHaveBeenCalledOnce(); expect(writes(fetcher)).toHaveLength(0);
   view.unmount();
+});
+
+test('a completed partial supplement restores only the saved missing questions', async () => {
+  const target = '周日开放吗？ 可以  预约吗？';
+  const run = { ...complete, collection: { ...complete.collection!, supplement: { ...collection.supplement!, question: target } } };
+  const fetcher = install(path => path.endsWith('/research') ? response({ run }) : undefined);
+  const restore = vi.fn();
+  render(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} question={`资料室在哪里？${target}`} onRestoreQuestion={restore} />);
+  await screen.findByText(/本轮补采问题：周日开放吗/);
+  expect(restore).not.toHaveBeenCalled();
+  fireEvent.click(button('带入补采问题（不发送）'));
+  expect(restore.mock.calls).toEqual([[target]]);
+  expect(writes(fetcher)).toHaveLength(0);
 });

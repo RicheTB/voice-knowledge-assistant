@@ -214,7 +214,7 @@ test('completed automatic collection restores the saved question from history as
   fireEvent.click(screen.getByText('会话历史（审计记录，引用未作当前核验）'));
   const verifiers = await screen.findAllByRole('button', { name: `核验响应 ${answer.response_id}` });
   fireEvent.click(verifiers[1]);
-  const restore = await screen.findByRole('button', { name: '带入原问题（不发送）' });
+  const restore = await screen.findByRole('button', { name: '带入补采问题（不发送）' });
   const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
   fireEvent.click(restore);
   expect(input.value).toBe('中文问题');
@@ -264,7 +264,7 @@ test('stale historical answer keeps its supplement receipt available without sho
   fireEvent.click(screen.getByText('会话历史（审计记录，引用未作当前核验）'));
   fireEvent.click((await screen.findAllByRole('button', { name: `核验响应 ${answer.response_id}` }))[1]);
 
-  fireEvent.click(await screen.findByRole('button', { name: '带入原问题（不发送）' }));
+  fireEvent.click(await screen.findByRole('button', { name: '带入补采问题（不发送）' }));
   const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
   expect(input.value).toBe(originalQuestion);
   expect(document.activeElement).toBe(input);
@@ -370,7 +370,7 @@ test('legacy completed collection preserves its exact question and keeps the war
   fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
   fireEvent.click(screen.getByText('会话历史（审计记录，引用未作当前核验）'));
   fireEvent.click((await screen.findAllByRole('button', { name: `核验响应 ${legacyAnswer.response_id}` }))[1]);
-  fireEvent.click(await screen.findByRole('button', { name: '带入原问题（不发送）' }));
+  fireEvent.click(await screen.findByRole('button', { name: '带入补采问题（不发送）' }));
   const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
   expect(input.value).toBe(originalQuestion);
   expect(await screen.findByText(/已保留原文，请编辑后再手动发送/)).toBeTruthy();

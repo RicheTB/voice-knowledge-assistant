@@ -1,8 +1,8 @@
 # 预授权网址的自动补采
 
-版本v1.4.0；2026-11-25；对应0.21.0/DEV023、[DEV043草稿恢复](tasks/DEV-043.md)与[DEV047缺答子问题计划](tasks/DEV-047.md)。工程验收状态与贡献真源见对应任务票。
+版本v1.7.0；2026-11-29；对应自动补采queue迁移007、[DEV-104部分回答补采](tasks/DEV-104.md)。零候选补采既有行为与[DEV-023](tasks/DEV-023.md)、[DEV043草稿恢复](tasks/DEV-043.md)、[DEV047缺答子问题计划](tasks/DEV-047.md)保持兼容。工程验收状态与贡献真源见对应任务票。
 
-用户先在“来源”授权精确host，再在“自动补采”授权1–5个精确HTTPS网址和限额。回答提供0个候选且完成为no_candidates后，API在保存回答的同一个PG事务中安排source_collect；后台Worker获取指定网页、提取、索引。页面只读原response绑定的进度，索引完成后用户显式再次提问。
+用户先在“来源”授权精确host，再在“自动补采”授权1–5个精确HTTPS网址和限额。策略默认只对零候选回答补采。用户可再勾选“部分回答的明确缺答项自动补采”，该选择随策略revision持久化；旧策略及省略新字段的旧客户端PUT请求保持关闭。GET/PUT回执不增加字段：未单独授权时trigger继续为`no_candidates`，保留旧前端契约；单独授权后trigger为`no_candidates_or_partially_answered`，因此服务端与新前端需同版交付。API在保存成功回答的同一PG事务中决定是否安排一轮source_collect。部分回答仅对通过引用和原问题校验的缺答项补采。后台Worker获取指定网页、提取并索引。页面只读原response绑定的进度，索引完成后用户显式再次提问。
 
 ```mermaid
 sequenceDiagram
@@ -10,19 +10,22 @@ sequenceDiagram
   participant A as API/Conversation
   participant P as PostgreSQL
   participant W as 来源与索引Worker
-  U->>A: 来源host授权 + 精确URL自动补采授权
+  U->>A: 来源host + 精确URL/额度授权
+  opt 用户另行启用部分回答补采
+    U->>A: 显式启用部分回答缺答项补采并保存新revision
+  end
   A->>P: CAS保存策略revision/期限/限额
   U->>A: 当前主题提问（原请求key）
   A->>P: 检索或确认初始空主题
-  alt 有证据
-    A->>A: 原授权模型回答路径；不自动补采
-  else 真实零候选
-    A->>P: 同事务保存拒答 + 去重/限额判断
+  alt 真实零候选或部分回答有已核验缺答项
+    A->>P: 保存回答，按原问题或缺答项检查去重及限额
     alt 已授权且有余额
       A->>P: 预占本轮全部请求额度 + 绑定实际任务ID
     else 过期/重复/额度耗尽/拒绝
       A->>P: 保存停止原因；不创建任务
     end
+  else 其他回答或失败
+    A->>P: 保留原回答状态
   end
   A-->>U: 已保存响应
   U->>A: GET原response的research
@@ -36,12 +39,14 @@ sequenceDiagram
 ## 硬边界
 
 |项目|规则|
+|---|---|
 |发现与模型|仅registered_urls，无开放搜索；问题不拼接到外部请求；编排model_calls=0。精确URL自身是用户授权发送的内容|
-|触发|已持久succeeded且evidence_assessment恰为no_candidates/provided_count=0；model_abstained、低相似度、检索异常均不自动触发|
+|触发|已保存为succeeded。零候选须为no_candidates且provided_count=0。部分回答只有在策略`partial_answers_enabled=true`（独立显式勾选并保存新revision）时才可触发；还须有citations_validated、有效引文及快照，1–5个缺答项均须为原问题的连续原文。迁移前旧策略默认false。普通回答、模型拒答、冲突、检索异常及失效响应均不排队|
 |初始空主题|sources开启，PG无活跃代次、data/index revision都0，且无vector sources、原件artifact、非空import payload；提交/交付再次核对。已上传待索引不能算空|
 |预算|每revision最多1–5次；每轮1–20个HTTP请求、总预占1–20；单轮≥URL数且≤总额。含重定向的每次实际请求仍走原来源计数|
 |时间|单轮30–600秒，总策略TTL1–86400秒；任务deadline不晚于策略到期，子索引沿用该期限|
 |停止|同问题（NFC及空白归一）同revision只安排一次；额度耗尽/到期/撤权/排队上限/来源拒绝有明确原因；无新文字版本不重建索引|
+|缺答项去重|同owner、主题和策略revision内逐项比较，空白归一仅用于比较；实际提交的补采问题在部分回答与零候选触发间共用空白归一后的哈希。已排过的缺答项即使取消也跳过；剩余项按回答列出顺序逐字保留，以一个空格连为一条本地missing_evidence任务；不从原始全部缺答列表构造未提交的聚合身份。全重复保存duplicate_question，新项额度不足保存budget_exhausted|
 |额度不退|排队时预占完整单轮请求额度；取消、过期、失败、未知结果、提前无新内容均不退款。不把实际request_count当剩余额度|
 |重配|expected_revision CAS，成功后递增revision并明确重授限额/期限，取消本功能关联在途采集与子索引；手动任务不受影响|
 |隔离与隐私|owner固定服务端，所有路径限定topic；随机key只是内部任务标识，决策只认实际task_id；topic purge同时清理策略/决策/question hash|
@@ -54,8 +59,9 @@ sequenceDiagram
 所有端点在`/v1/topics/{topic}`下，继承sources开关、loopback/token/host/origin限制及no-store。禁止额外query、GET body和未知JSON字段。
 
 |方法/路径|输入与返回|
-|GET /research-policy|返回enabled/live/revision/urls/max_runs/per_run_request_limit/total_request_limit/run_seconds/expires_at/started_runs/allocated_requests及固定trigger/discovery/max_rounds/model_calls；未配置revision0，其余可配项0/空|
-|PUT /research-policy|JSON恰为enabled、expected_revision、urls、max_runs、per_run_request_limit、total_request_limit、run_seconds、ttl_seconds；停用urls空且所有限额/ttl为0；返回新策略|
+|---|---|
+|GET /research-policy|返回原有字段enabled/live/revision/urls/max_runs/per_run_request_limit/total_request_limit/run_seconds/expires_at/started_runs/allocated_requests、trigger（`no_candidates`或`no_candidates_or_partially_answered`）、discovery=registered_urls、max_rounds=1、model_calls=0。未配置或旧策略使用trigger=`no_candidates`，字段形状保持兼容|
+|PUT /research-policy|新客户端JSON含enabled、partial_answers_enabled、expected_revision、urls、max_runs、per_run_request_limit、total_request_limit、run_seconds、ttl_seconds；兼容省略partial_answers_enabled并按false处理。停用时必须为false，且urls空、所有限额/ttl为0；回执不增加字段，trigger按持久授权选择|
 |GET /research-runs|返回{runs,has_more}，最近20条created_at/run_id降序，不等于全历史|
 |GET /responses/{response_uuid}/research|返回{run:null或Run}；只读取，不触发任务|
 |POST /research-runs/{run_uuid}/cancel|JSON恰为空对象；返回{run:Run}，只取消绑定任务及子索引|
@@ -64,18 +70,18 @@ Run字段为run_id/response_id/policy_revision/decision/reason/created_at/collec
 
 失去保存回执时只GET：新revision说明当前策略已变化，不证明本次请求获胜；revision未变化也不能证明没有延迟提交，页面保持锁定。取消只POST一次，丢回执后按原response或目录核对。刷新页面会失去浏览器内存中的待写尝试，仍应先GET当前事实再明确新授权，不推断旧操作未执行。
 
-### 补采完成后恢复原问题
+### 补采完成后恢复问题
 
-原响应的补采回执保留经严格校验的`supplement.question`；同一研究运行后续读取必须与已知run身份及完整supplement字段一致。采集和索引进入`complete`后，聊天响应下显示“带入原问题（不发送）”：将回执原文填入草稿并聚焦输入框。用户可检查或修改，再显式点击发送。若历史问题含输入框拒绝的字符，页面保留原文并显示警示，只有草稿有效时才清除。该操作不写服务端、不创建任务、不触发模型或采集；索引失败、取消、仍在运行、`no_new_information`或停止决定均不显示入口。刷新后展开会话历史、核验原响应，也可恢复同一回执中的原问题。[DEV043](tasks/DEV-043.md)
+原响应的补采回执保留经严格校验的`supplement.question`；同一研究运行后续读取必须与已知run身份及完整supplement字段一致。采集和索引进入`complete`后，聊天响应下显示“带入补采问题（不发送）”，将回执中的采集目标填入草稿并聚焦输入框。零候选回执保存原补采问题；部分回答回执只保存本轮缺答项。用户可检查或修改，再显式点击发送。若历史问题含输入框拒绝的字符，页面保留原文并显示警示，只有草稿有效时才清除。该操作不写服务端、不创建任务、不触发模型或采集；索引失败、取消、仍在运行、`no_new_information`或停止决定均不显示入口。刷新后展开会话历史、核验原响应，也可恢复同一回执中的补采问题。[DEV043](tasks/DEV-043.md)
 
 403表示缺授权，409为版本冲突，410为主题已永久清除，503 mutation为storage_outcome_unknown。任何未知提交不得自动重试或换key。所有新授权/再次提问由用户明确操作。
 
 ## 升级和回退
 
 1. 停止API与全部来源/索引Worker，按既有一致备份流程保存事实和原件；用户部署需先核对删除/费用恢复清单。
-2. 安装0.21.0并设置原`VKA_DATABASE_URL`，显式执行`vka-privacy migrate`（涵盖vector/queue/chat/billing），新增queue `006_automatic_research.sql`。不在HTTP启动时自动迁移。
+2. 安装包含queue迁移007的包并设置原`VKA_DATABASE_URL`，显式执行`vka-privacy migrate`（涵盖vector/queue/chat/billing）。迁移把既有策略`partial_answers_enabled`设为false；不在HTTP启动时自动迁移。
 3. 重启当前版本进程；sources默认关闭，启用后仍需产品内双授权。确认GET策略初始未授权，随后按操作流程显式设置。
-4. 回退功能优先显式停用研究策略并核对关联任务取消，再停进程/关闭sources；旧0.20迁移器拒绝未知006，不删除迁移记录或表来强行降级。保留兼容读取/隐私清理路径并前向修复。旧备份恢复保持限制并重放最新删除清单，不能自动恢复外发。
+4. 回退功能优先显式停用研究策略并核对关联任务取消，再停进程/关闭sources；旧迁移器拒绝未知007，不删除迁移记录或表来强行降级。保留兼容读取/隐私清理路径并前向修复。旧备份恢复保持限制并重放最新删除清单，不能自动恢复外发。
 
 ## 从分歧答复定向核对
 
@@ -87,7 +93,7 @@ Run字段为run_id/response_id/policy_revision/decision/reason/created_at/collec
 
 DEV047复用当前已验证的`partially_answered`响应，将其中1–5条`unanswered_questions`逐字作为`missing_evidence`步骤返回。读取和选择都会重新获取当前响应；Web同时绑定响应ID、原问题、回答、缺答列表、引用、资料快照、上下文版本和上下文受限标记。缺答项或这些证据字段变化、响应失效时不转入草稿。用户选择后只预填该子问题和`missing_evidence`缺口类型；网址、网络授权、请求上限、总耗时与实际提交仍需用户填写和确认。
 
-这只是已生成缺答项的安全交接，不会判断缺口是否真实、改写问题、拆分新的研究任务、发现网址、调用模型或自动采集；它不代表开放语义研究、质量检查或知识整理已完成。当前接口不新增持久计划或schema，M3/M4整体验收仍开放。
+上述只读计划用于手动交接缺答项，不会判断缺口是否真实、改写问题、拆分新的研究任务、发现网址、调用模型或自动采集。显式启用自动策略时，另由保存回答的事务按上表触发一轮补采。手动计划不代表开放语义研究、质量检查或知识整理已完成。当前接口不新增持久计划或schema，M3/M4整体验收仍开放。
 
 ## 修改记录
 
@@ -98,3 +104,6 @@ DEV047复用当前已验证的`partially_answered`响应，将其中1–5条`una
 |v1.2.0|2026-11-23|Codex|约定补采与索引完成后从持久回执恢复问题草稿；用户手动确认发送，不触发自动模型/采集请求|
 |v1.3.0|2026-11-23|Codex + Pascal（只读复核）|固定run/supplement不可变身份校验、逐字恢复与无效草稿警示，并明确历史响应核验路径|
 |v1.4.0|2026-11-25|Codex + Linnaeus|扩展只读补采计划，将部分回答缺答项逐字交给手动补采草稿；定向回归与独立只读复核P0–P3=0，不自动发现来源或提交采集|
+|v1.5.0|2026-11-29|Codex|扩展成功回答的自动触发范围，明确逐字缺答目标、同版本逐项去重、共用预占额度及手动再问|
+|v1.6.0|2026-11-29|Codex|将部分回答补采改为独立持久授权；迁移前策略默认关闭，保存新策略revision后才生效|
+|v1.7.0|2026-11-29|Codex + Russell|修正跨触发去重身份：实际提交问题共用空白归一哈希，合并后复用回执不会重复排队，未提交的原始聚合不误判为已采；最终独立终审P0–P3=0|

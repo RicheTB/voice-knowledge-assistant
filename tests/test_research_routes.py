@@ -17,6 +17,7 @@ RUN = "22222222-2222-4222-8222-222222222222"
 def body():
     return dict(
         enabled=True,
+        partial_answers_enabled=False,
         expected_revision=0,
         urls=["https://example.org/a"],
         max_runs=2,
@@ -93,6 +94,28 @@ def test_explicit_grant_and_only_read_recovery(routes):
     repo.cancel_run.assert_called_once_with(OWNER, "topic-one", RUN)
 
 
+def test_partial_answer_research_requires_an_explicit_grant(routes):
+    _, client, repo, _ = routes
+    grant = body() | {"partial_answers_enabled": True}
+    expanded = policy() | {"trigger": "no_candidates_or_partially_answered"}
+    repo.set_research_policy.return_value = expanded
+    response = client.put(BASE + "/research-policy", json=grant)
+    assert response.status_code == 200 and response.json() == expanded
+    repo.set_research_policy.assert_called_once_with(OWNER, "topic-one", **grant)
+
+    # Existing clients omit the new field; this remains the old, narrower grant.
+    repo.set_research_policy.reset_mock()
+    repo.set_research_policy.return_value = policy()
+    legacy = body()
+    legacy.pop("partial_answers_enabled")
+    response = client.put(BASE + "/research-policy", json=legacy)
+    assert response.status_code == 200
+    assert response.json()["trigger"] == "no_candidates"
+    repo.set_research_policy.assert_called_once_with(
+        OWNER, "topic-one", partial_answers_enabled=False, **legacy
+    )
+
+
 @pytest.mark.parametrize(
     "field,value",
     [
@@ -163,7 +186,8 @@ def test_unknown_no_internal_retry_and_closed_topic(routes):
 
 
 @pytest.mark.parametrize(
-    "mutation", ["extra", "quota", "constant", "invalid_time", "url", "disabled_live"]
+    "mutation",
+    ["extra", "quota", "constant", "invalid_time", "url", "disabled_live", "inconsistent_trigger"],
 )
 def test_invalid_policy_reply_fails_closed(routes, mutation):
     _, client, repo, _ = routes
@@ -174,6 +198,7 @@ def test_invalid_policy_reply_fails_closed(routes, mutation):
         "invalid_time": {"expires_at": "2030-01-01"},
         "url": {"urls": ["https://127.0.0.1/"]},
         "disabled_live": {"enabled": False},
+        "inconsistent_trigger": {"trigger": "unknown"},
     }
     repo.get_research_policy.return_value = policy() | changes[mutation]
     assert_error(client.get(BASE + "/research-policy"), 500, "operation_failed")
@@ -232,3 +257,29 @@ def test_actual_factory_shares_sources_gate_and_chat_hook(tmp_path):
             assert client.get(BASE + "/research-policy", headers=headers).status_code == (
                 200 if enabled else 404
             )
+
+
+@pytest.mark.parametrize(
+    ("state", "status", "outcome"),
+    [
+        ("succeeded", "answered", "citations_validated"),
+        ("succeeded", "conflicting_evidence", "possible_conflict"),
+        ("succeeded", "insufficient_evidence", "model_abstained"),
+        ("failed", "partially_answered", "citations_validated"),
+        ("unknown", "partially_answered", "citations_validated"),
+    ],
+)
+def test_ineligible_saved_response_never_reaches_research_policy(state, status, outcome):
+    conn = Mock()
+    conn.execute.return_value.fetchone.return_value = {
+        "state": state,
+        "question": "周日开放吗？",
+        "result": {
+            "status": status,
+            "evidence_assessment": {"outcome": outcome, "provided_count": 2},
+        },
+    }
+    ResearchRepository("host=localhost dbname=test user=test").trigger_connected(
+        conn, OWNER, "topic-one", TASK
+    )
+    conn.execute.assert_called_once()

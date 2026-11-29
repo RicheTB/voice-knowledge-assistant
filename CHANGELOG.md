@@ -1,5 +1,11 @@
 # 版本记录
 
+## DEV-104 — 部分回答缺答项的独立授权补采（工程切片完成；整体MVP仍开放）
+
+- 增加持久 `partial_answers_enabled` 授权与queue迁移007，旧策略/旧PUT默认关闭；UI新增单独选择，API旧回执字段保持不变。
+- 仅将已核验缺答项送入既有精确URL、额度和Worker流程；跨触发按空白归一后的实际提交问题去重，不把未提交的原始缺答聚合误判为重复。
+- API/本机集成135项、隔离PG17.11 8项、客户端202项、生产构建和静态检查通过；Russell独立终审P0–P3=0。使用合成数据，无provider调用。详见[DEV-104](docs/tasks/DEV-104.md)；M1–M9、T-031及整体MVP仍开放。
+
 ## DEV-103 — Obsidian 子集到 PG 检索的服务端闭环
 
 - 新增合成隔离PG集成用例：只提交两个已选同名笔记，经HTTP队列、`vka_worker.main._poll_imports`、PostgreSQL发布和`SearchService`检索，确认来源与原文只包含所选资料、请求不含vault根路径。

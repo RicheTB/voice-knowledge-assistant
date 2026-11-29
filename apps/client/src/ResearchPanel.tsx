@@ -46,6 +46,7 @@ function RunView({ run, cancellation, busy, onCancel, onRefresh }: { run: Resear
     <p className="mono break-word">决定 {run.run_id}<br />原响应 {run.response_id}</p>
     <p className="field-help">授权版本 {run.policy_revision} · {run.created_at}</p>
     {run.decision === 'stopped' ? <Notice>停止原因：{researchReasons[run.reason!]}</Notice> : collection && <>
+      {collection.supplement && <p>本轮补采问题：{collection.supplement.question}</p>}
       <p><strong>{phases[collection.phase]}</strong> · 实际网页请求 {collection.request_count}{collection.supplement ? ` / ${collection.supplement.request_limit}` : ''}</p>
       <p className="field-help mono break-word">原采集任务 {collection.task_id}{collection.index && <><br />子索引任务 {collection.index.task_id}</>}</p>
       {collection.error_code && <Notice error>{sourceError(new ApiError(422, collection.error_code))}</Notice>}
@@ -97,6 +98,7 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
   const [notice, setNotice] = useState('');
   const [locked, setLocked] = useState(!!store.policyAttempt);
   const [enabled, setEnabled] = useState(false);
+  const [partialAnswersEnabled, setPartialAnswersEnabled] = useState(false);
   const [urls, setUrls] = useState('');
   const [maxRuns, setMaxRuns] = useState('1');
   const [perRun, setPerRun] = useState('3');
@@ -119,7 +121,7 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
     }
   }
   function fill(value: ResearchPolicy) {
-    setPolicy(value); setEnabled(value.enabled); setUrls(value.urls.join('\n'));
+    setPolicy(value); setEnabled(value.enabled); setPartialAnswersEnabled(value.trigger === 'no_candidates_or_partially_answered'); setUrls(value.urls.join('\n'));
     setMaxRuns(String(value.max_runs || 1)); setPerRun(String(value.per_run_request_limit || 3));
     setTotal(String(value.total_request_limit || 6)); setSeconds(String(value.run_seconds || 120));
   }
@@ -226,7 +228,7 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
   }, [network, policy, expiryTick]);
   const parsed = parseSupplementUrls(urls);
   const input: ResearchPolicyInput = {
-    enabled, expected_revision: policy?.revision ?? 0, urls: enabled ? parsed ?? [] : [], max_runs: enabled ? Number(maxRuns) : 0,
+    enabled, partial_answers_enabled: enabled && partialAnswersEnabled, expected_revision: policy?.revision ?? 0, urls: enabled ? parsed ?? [] : [], max_runs: enabled ? Number(maxRuns) : 0,
     per_run_request_limit: enabled ? Number(perRun) : 0, total_request_limit: enabled ? Number(total) : 0,
     run_seconds: enabled ? Number(seconds) : 0, ttl_seconds: enabled ? Number(ttl) : 0,
   };
@@ -254,8 +256,8 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
     } finally { if (!controller.signal.aborted) setSaving(false); }
   }
   return <section className="panel research-panel" aria-label="自动补采设置"><div className="section-heading"><div><p className="eyebrow">BOUNDED RESEARCH</p><h2>自动补采</h2></div><button disabled={loading || saving || pageHidden} onClick={refreshPolicy}>只读刷新补采策略</button></div>
-    <p>先授权精确网址。已保存回答确实没有候选证据时，服务端最多安排一轮采集与本机索引；本页只读取决定，不会触发补采。</p>
-    <p className="field-help">不搜索开放网络，不外发问题、历史或记忆；每轮固定 1 轮、0 次模型调用。模型主动拒答或已有候选不会自动触发。索引完成后，请自行再次提问。</p>
+    <p>自动补采默认仅在零候选回答时按原问题补采。你可以另行勾选部分回答补采；每轮只针对答案中明确列出的缺答子问题。</p>
+    <p className="field-help">问题仅保存在本机，补采的模型调用次数为 0。索引完成后，请手动再次提问。</p>
     {loading && <Notice>正在核对当前补采与来源授权…</Notice>}
     {readPaused && <Notice>页面处于后台暂停状态；回到前台后请分别刷新策略与最近决定，再继续修改。</Notice>}
     {notice && <Notice>{notice}</Notice>}
@@ -263,7 +265,8 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
     {network && !authorized && <Notice>来源网络授权未开放或已到期，自动补采不可用。请在“资料与检索”明确授权，页面不会静默启用。</Notice>}
     {policy && <div className="research-budget"><strong>当前授权版本 {policy.revision} · {policy.enabled ? policy.live && !!policy.expires_at && Date.parse(policy.expires_at) > Date.now() ? '有效' : '当前不可运行' : '未启用'}</strong><p>已安排 {policy.started_runs} / {policy.max_runs} 次；已分配请求预留 {policy.allocated_requests} / {policy.total_request_limit}。</p>{policy.expires_at && <p className="field-help">到期 {policy.expires_at}</p>}<ul className="mono break-word">{policy.urls.map(url => <li key={url}>{url}</li>)}</ul></div>}
     <form onSubmit={event => void save(event)}><fieldset disabled={loading || saving || locked || readPaused || !policy}>
-      <label className="checkbox-label"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} />启用已登记网址的自动补采</label>
+      <label className="checkbox-label"><input type="checkbox" checked={enabled} onChange={event => { const checked = event.target.checked; setEnabled(checked); if (!checked) setPartialAnswersEnabled(false); }} />启用已登记网址的自动补采</label>
+      <label className="checkbox-label"><input type="checkbox" checked={enabled && partialAnswersEnabled} disabled={!enabled} onChange={event => setPartialAnswersEnabled(event.target.checked)} />另行授权对部分回答的明确缺答项自动补采</label>
       <label htmlFor="research-urls">精确 HTTPS 网址（每行一个，1–5 个）</label><textarea id="research-urls" value={urls} maxLength={10300} disabled={!enabled} onChange={event => setUrls(event.target.value)} placeholder="https://docs.example.org/chosen-page" />
       <p className="field-help">只使用你登记的路径与查询参数，网址主机须在现行来源授权内。不会替你选择网址或供应商。</p>
       <div className="research-limits">{[
@@ -337,7 +340,7 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, que
     </>}
     {run && <RunView run={run} busy={busy || cancelling} cancellation={store.cancellations.get(run.run_id)} onCancel={() => void cancel(run).then(value => { if (value) { setRun(value); indexed([value]); } })} />}
     {restorableQuestion && onRestoreQuestion && <>
-      <button disabled={busy || cancelling || readPaused || restoreDisabled} onClick={() => onRestoreQuestion(restorableQuestion)}>带入原问题（不发送）</button>
+      <button disabled={busy || cancelling || readPaused || restoreDisabled} onClick={() => onRestoreQuestion(restorableQuestion)}>带入补采问题（不发送）</button>
       <p className="field-help">只把已保存的问题恢复为聊天草稿并定位输入框；核对后由你手动发送。</p>
     </>}
     {onOpenPolicy && <button onClick={onOpenPolicy}>查看自动补采授权</button>}

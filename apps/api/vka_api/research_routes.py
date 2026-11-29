@@ -20,6 +20,7 @@ from vka_api.workspace_routes import Strict
 
 class Grant(Strict):
     enabled: bool
+    partial_answers_enabled: bool = False
     expected_revision: int = Field(ge=0, le=2147483647)
     urls: list[str] = Field(max_length=5)
     max_runs: int
@@ -46,7 +47,7 @@ class Policy(Strict):
     expires_at: str | None
     started_runs: int = Field(ge=0)
     allocated_requests: int = Field(ge=0)
-    trigger: Literal["no_candidates"]
+    trigger: Literal["no_candidates", "no_candidates_or_partially_answered"]
     discovery: Literal["registered_urls"]
     max_rounds: Literal[1]
     model_calls: Literal[0]
@@ -63,6 +64,7 @@ class Policy(Strict):
             self.total_request_limit,
             self.run_seconds,
             1 if self.enabled else 0,
+            self.trigger == "no_candidates_or_partially_answered",
         )
         if self.urls != spec["urls"] or (self.revision == 0 and self.enabled):
             raise ValueError("invalid policy")
@@ -70,6 +72,12 @@ class Policy(Strict):
             raise ValueError("invalid live policy")
         if self.enabled != (self.expires_at is not None):
             raise ValueError("invalid expiry")
+        if self.trigger != (
+            "no_candidates_or_partially_answered"
+            if self.trigger == "no_candidates_or_partially_answered"
+            else "no_candidates"
+        ):
+            raise ValueError("invalid trigger")
         if self.expires_at is not None and datetime.fromisoformat(self.expires_at).tzinfo is None:
             raise ValueError("missing timezone")
         if self.started_runs > self.max_runs or self.allocated_requests > self.total_request_limit:
