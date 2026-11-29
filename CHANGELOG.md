@@ -1,5 +1,10 @@
 # 版本记录
 
+## DEV-103 — Obsidian 子集到 PG 检索的服务端闭环
+
+- 新增合成隔离PG集成用例：只提交两个已选同名笔记，经HTTP队列、`vka_worker.main._poll_imports`、PostgreSQL发布和`SearchService`检索，确认来源与原文只包含所选资料、请求不含vault根路径。
+- 当前版本用例在隔离PostgreSQL 17.11下`1 passed in 0.91s`；Ruff、格式、diff通过，Curie独立只读终审P0–P3=0。固定向量不证明语义质量；本用例不覆盖前端选取/原生目录选择器，真实UI目录选取尚未验证。详见[DEV-103](docs/tasks/DEV-103.md)。
+
 ## DEV-102 — Obsidian vault 子集选择
 
 - 超出单批容量的 vault 可按相对路径选择一部分笔记；只读取勾选内容，同时维持完整快照和16篇/64KiB/64块门槛。

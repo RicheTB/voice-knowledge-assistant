@@ -1,6 +1,7 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.18.0）
+## 当前交付状态（v6.19.0）
+DEV-103完成受限Obsidian子集的服务端工程闭环：21篇合成Markdown中只提交两篇已选同名笔记，经HTTP、真实Worker函数、PG17.11隔离库和SearchService检索；当前代码1项定向集成通过，Ruff/format/diff通过，Curie独立复核P0–P3=0。固定向量仅证明数据流/来源隔离。Ego Lite浏览器未成功向文件控件注入文件，故原生选择器、客户端选择逻辑、真实vault及语义检索仍未验证；临时模拟工作区已正常停止并删除。详见[DEV-103](tasks/DEV-103.md)。
 DEV-102让超限Obsidian vault可按相对路径选择导入子集，只读取勾选笔记。来源ID集合、就绪状态或目录完整性一旦变化，旧预览永久失效；即使集合恢复也须重预览，手选项保留。9项定向回归、TypeScript和diff通过；Mencius最终只读复核P0–P3=0。原生目录选择器、真实vault及M1–M9验收仍开放。详见[DEV-102](tasks/DEV-102.md)。
 
 DEV-101已用完整合成异步状态转换替换“初始即成功”的弱测试，覆盖HTTP 202受理、排队UI、前台两秒轮询到成功、来源列表重读和目录自动刷新；1项定向回归、TypeScript与diff检查通过，Anscombe终审P0–P3=0。未改生产代码，也未复现生产缺陷。详见[DEV-101](tasks/DEV-101.md)。
@@ -19,6 +20,7 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.19.0|2026-11-29|Codex · gpt-6-luna；Cicero、Curie（调用ID见DEV-103；模型override未指定，实际继承模型名未返回）|DEV-103当前版本合成服务集成PG17.11 1 passed/0.91s，Ruff/format/diff通过，终审P0–P3=0；明确UI/原生选择器/真实语义仍未验证。临时模拟数据已清理，M1–M9开放。|
 |v6.18.0|2026-11-29|Codex · gpt-6-luna；Plato、Mencius · gpt-6.2-astra/high（只读评审）|DEV-102 vault子集选择、来源快照提交门禁及手选保留回归；9项定向测试、TypeScript/diff通过，终审P0–P3=0；真实vault/M1–M9验收仍开放。|
 |v6.17.0|2026-11-29|Codex · gpt-6-luna；Anscombe · gpt-6.2-astra/medium|DEV-101完整异步导入回归及文档收口完成，定向回归、TypeScript、diff检查通过，终审P0–P3=0；MVP/用户验收仍开放。|
 |v6.16.0|2026-11-29|Codex · gpt-6-luna；Anscombe复核中|DEV-101以合成端到端状态转换验证自动目录刷新；首轮P2/P3已返修，独立终审/最终检查中；MVP与用户验收仍开放。|
