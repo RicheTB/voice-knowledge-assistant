@@ -59,6 +59,7 @@ export function MemoryPanel({ api, topicId, onChanged }: { api: Api; topicId: st
   }
   return <section className="panel"><p className="eyebrow">EXPLICIT MEMORY</p><h2>记忆管理</h2>
     <p className="field-help">仅保存你明确录入的记忆。更正或忘记会使旧问答上下文失效；忘记不等于抹除历史审计。</p>
+    <p className="field-help">个人记忆可跨你的主题和会话使用；主题记忆仅属于当前主题。记忆是否随问题发送，取决于“模型与授权”的数据类别设置；未授权所需类别时，本次请求会被拒绝。</p>
     <div className="view-tabs" aria-label="记忆范围"><button disabled={scopeWriteBusy} aria-pressed={!personal} onClick={() => setPersonal(false)}>主题记忆</button><button disabled={scopeWriteBusy} aria-pressed={personal} onClick={() => setPersonal(true)}>个人记忆</button></div>
     <MemoryScope key={activeScope} api={api} mutation={mutation} scopeId={activeScope} topicId={personal ? null : topicId} manualRefreshRequired={scopeRefreshRequired} onRefreshRequired={reportRefreshRequired} onChanged={onChanged} onMutationBusy={reportMutationBusy} />
   </section>;

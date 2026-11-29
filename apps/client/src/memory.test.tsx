@@ -30,7 +30,9 @@ test('personal scope has no topic query and rejects late topic private memory', 
     if (path === '/v1/memories?topic_id=topic-a') return old.promise;
     if (path === '/v1/memories') return response({ memories: [] });
   });
-  await openMemory(); fireEvent.click(screen.getByRole('button', { name: '个人记忆' }));
+  await openMemory();
+  expect(screen.getByText('个人记忆可跨你的主题和会话使用；主题记忆仅属于当前主题。记忆是否随问题发送，取决于“模型与授权”的数据类别设置；未授权所需类别时，本次请求会被拒绝。')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '个人记忆' }));
   await screen.findByText('此范围暂无记忆。');
   await act(async () => old.resolve(response({ memories: [{ ...memory, value: 'OLD_TOPIC_PRIVATE_MEMORY' }] })));
   expect(screen.queryByText('OLD_TOPIC_PRIVATE_MEMORY')).toBe(null);

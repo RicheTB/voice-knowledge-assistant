@@ -1,5 +1,7 @@
 # 测试入口
 
+DEV-093（M5个人记忆生命周期）：`tests/integration/test_grounded_chat_pg.py::test_profile_memory_lifecycle_across_topics_and_conversations`通过`uv run --locked --offline --group dev python scripts/test_pg_queue.py --pytest-node tests/integration/test_grounded_chat_pg.py::test_profile_memory_lifecycle_across_topics_and_conversations --pytest-timeout 240`在隔离PostgreSQL 17集群运行；前端范围/授权说明断言在`apps/client/src/memory.test.tsx`。精确回执和局限见`docs/tasks/DEV-093.md`。
+
 DEV048（最终限定复核通过；Draft PR #42）：`tests/test_workspace_routes.py`覆盖主题默认本机/渐进授权、授权未启用时拒绝且不写入、精确host/consent边界；`tests/integration/test_workspace_pg.py`覆盖策略同事务、幂等重放不拓宽权限、失败回滚且不入队。`apps/client/src/topic-onboarding.test.tsx`验证主题ID变更撤销同意、unknown ID/name冲突保留草稿、主机规范化、默认本地、服务关闭提示及建主题无采集POST；`apps/client/src/session.test.tsx`验证unknown创建读回服务器授权和`constructor`主题ID的初始策略读取；`apps/client/src/source.test.tsx`验证单标签/IDNA2003历史授权可读撤销、编码host拒绝及策略面板边界；`apps/client/src/research.test.tsx`验证TTL恰逢render/effect交界仍关闭保存。最终限定复核后3个前端文件175 passed，TypeScript/生产构建与diff检查通过。准确证据见`docs/tasks/DEV-048.md`。
 
 DEV047（完成）：`tests/test_chat_routes.py::test_supplement_plan_carries_partial_answer_gaps_verbatim`验证API只读返回当前部分回答中逐字校验过的缺答项；`apps/client/src/supplement-plan.test.tsx`验证响应绑定、二次GET及进入missing_evidence手动草稿时网址留空、无POST。完整证据见`docs/tasks/DEV-047.md`。
