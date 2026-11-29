@@ -1,6 +1,6 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.25.0）
+## 当前交付状态（v6.26.0）
 DEV-108建立受限DeepSeek合成答案评测执行器：冻结v4/criteria-v2与reranker Top-5，q19跳过，最多19个串行请求；SDK请求体发送前不超过6000字节、超时30秒、无重试/工具、最多192输出token、报告0600私有写入。离线218 passed/1 deselected、Ruff/diff通过，Agents SDK + MockTransport检查全部19个合成请求体最大5094字节。Pascal最终静态终审P0–P3=0，但审查者未运行测试；执行证据来自Codex。费用$0.051072是基于8192输入/192输出token的有条件估算，不是provider硬账单上限；官方价格已于2026-11-30核对。指定密钥路径不存在，未读取凭据或调用provider；待用户确认路径后再运行。`model_approval=false`、T-031与MVP仍开放。详见[tasks/DEV-108.md](tasks/DEV-108.md)。
 DEV-107补强周几与时刻的证据绑定：处理每日排除、营业区间、同句跨地点例外及泛化问题中的背景星期；相关合成回归83 passed/56 deselected，Ruff/diff通过。第五至七轮发现的8项可复现问题已修，1项与已执行测试不符；Boyle第八轮独立只读静态终审P0–P3=0；仅关闭本工程切片，不代表真实模型或MVP整体验收。T-031、M4语义质量、FIRST-TRIAL M1–M9与MVP整体仍开放。没有调用模型/provider/网站或读取aaa凭据。详见[tasks/DEV-107.md](tasks/DEV-107.md)。
 DEV-103完成受限Obsidian子集的服务端工程闭环：21篇合成Markdown中只提交两篇已选同名笔记，经HTTP、真实Worker函数、PG17.11隔离库和SearchService检索；当前代码1项定向集成通过，Ruff/format/diff通过，Curie独立复核P0–P3=0。固定向量仅证明数据流/来源隔离。Ego Lite浏览器未成功向文件控件注入文件，故原生选择器、客户端选择逻辑、真实vault及语义检索仍未验证；临时模拟工作区已正常停止并删除。详见[DEV-103](tasks/DEV-103.md)。
@@ -22,6 +22,7 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.26.0|2026-11-30|Codex · gpt-6-luna|将DEV-108加入当前任务顺序，明确离线实现已完成、真实评测待凭据路径及T-031开放状态；未运行代码测试。|
 |v6.25.0|2026-11-30|Codex · gpt-6-luna；Pascal（独立静态终审）|DEV-108更新至218项离线回归；终审P0–P3=0，但审查者未查看或运行测试。指定密钥文件不存在，未读取凭据或调用DeepSeek；真实评测等待路径确认，MVP仍开放。|
 |v6.24.0|2026-11-30|Codex · gpt-6-luna；Ampere、Pascal（独立静态复核）|DEV-108执行器及请求发送前6000字节限制；离线216 passed/1 deselected、Ruff/diff通过，MockTransport实测19个SDK请求最大5094字节。真实DeepSeek调用与人工答案审核待执行，T-031/MVP仍开放.|
 |v6.23.0|2026-11-30|Codex · gpt-6-luna；Boyle（独立静态终审）|DEV-107工程切片完成：83 passed/56 deselected，Ruff/diff通过，静态终审P0–P3=0。T-031、M4真实质量及M1–M9用户验收仍开放。|
@@ -94,6 +95,7 @@ DEV-074完成聊天页父级会话目录/config GET后台暂停、迟到结果�
 
 |顺序|范围与状态|交付门禁|
 |---|---|---|
+|DEV-108 答案评测交付（离线完成；真实评测待凭据路径）|冻结v4/criteria-v2 + reranker Top-5的受限DeepSeek CLI；19题上限、q19跳过、请求/输出/超时/私有报告边界已实现|218 passed/1 deselected，Ruff/diff通过；Pascal静态终审P0–P3=0但未运行测试。指定凭据文件未找到，未读密钥、未调用provider；确认路径后再运行；`model_approval=false`、T-031仍开放|
 |已交付基础|DEV001–014、016–034；Web/API/Worker、持久队列、BGE/PG向量、混合检索/Redis、授权SDK对话、来源/补采、有限历史摘录|每票独立报告/PR可追溯；真实生成质量未据此通过|
 |已完成诊断 DEV053|T-031冻结检索分数诊断；逐题dense/FTS/hybrid Top-10原始分数与名次，保留历史与最终报告|独立终审P0–P3=0；8项新单测、隔离PG17同一节点1项通过。T-031检索诊断发现hybrid q10漏gold；两道无答案查询均有候选，生成阶段拒答未测；不改阈值或生产默认，不代表真实回答质量通过|
 |DEV054工程切片完成|模拟试用固定目录问答要求全部当前证据属于完整原文白名单；概览仅逐字引用|44项定向回归通过、24项按名称筛除；Ruff/format/diff通过，Ptolemy第五轮终审P0–P3=0。概览两项测试不在本次选择器内，明确未重跑。只改合成试用夹具，不变更正式检索或T-031|
