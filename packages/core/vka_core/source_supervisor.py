@@ -85,6 +85,7 @@ def _result(raw, code, media_type):
                 "text",
                 "title",
                 "page_count",
+                "page_ranges",
                 "media_type",
                 "parser_version",
             }
@@ -99,7 +100,23 @@ def _result(raw, code, media_type):
         if media_type == "application/pdf":
             if type(value["page_count"]) is not int or not 1 <= value["page_count"] <= 200:
                 raise SourceProcessError()
-        elif value["page_count"] is not None:
+            ranges = value["page_ranges"]
+            if not isinstance(ranges, list) or len(ranges) != value["page_count"]:
+                raise SourceProcessError()
+            previous_end = 0
+            for page, item in enumerate(ranges, 1):
+                if (
+                    not isinstance(item, dict)
+                    or set(item) != {"page", "start", "end"}
+                    or type(item["page"]) is not int
+                    or item["page"] != page
+                    or type(item["start"]) is not int
+                    or type(item["end"]) is not int
+                    or not previous_end <= item["start"] <= item["end"] <= len(text)
+                ):
+                    raise SourceProcessError()
+                previous_end = item["end"]
+        elif value["page_count"] is not None or value["page_ranges"] is not None:
             raise SourceProcessError()
         version = value["parser_version"]
         if (

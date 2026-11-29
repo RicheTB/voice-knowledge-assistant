@@ -64,6 +64,9 @@ def snapshot_repository():
             db.events.append("lock")
             return Mock()
         assert "lock" in db.events
+        if query.startswith("SELECT to_regclass('vka_source.items')"):
+            assert params == ()
+            return Mock(fetchone=lambda: {"available": False})
         if query.startswith("SELECT privacy_purged"):
             db.events.append("purge")
             row = {"privacy_purged": db.purged} if params == ("o", "s") else None

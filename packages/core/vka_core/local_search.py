@@ -84,7 +84,9 @@ def _snapshot(lease):
 
 
 def _evidence(row):
-    return {key: row[key] for key in _EVIDENCE}
+    value = {key: row[key] for key in _EVIDENCE}
+    value["pdf_page_map"] = row.get("pdf_page_map")
+    return value
 
 
 class SearchService:

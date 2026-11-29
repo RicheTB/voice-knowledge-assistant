@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Api, ApiError, aborted, errorMessage } from './api';
 import { SupplementPlan } from './SupplementPlan';
 import type { ChatResponse, Citation, EvidenceAssessment } from './chat-contracts';
-import { topicPath, type ResolveResult, type Snapshot } from './contracts';
+import { topicPath, type PDFPageMap, type ResolveResult, type Snapshot } from './contracts';
 import { useRequests } from './ui';
 const assessmentLabels: Record<EvidenceAssessment['outcome'], string> = {
   no_candidates: '未返回片段',
@@ -50,6 +50,36 @@ function matchesEntire(value: string, pattern: RegExp): boolean {
   return match?.index === 0 && match[0] === value;
 }
 
+function validPDFPageMap(value: unknown): value is PDFPageMap | null {
+  if (value === null) return true;
+  if (!hasExactKeys(value, ['page_count', 'ranges'])
+      || (value.page_count !== null
+        && (!isNonNegativeSafeInteger(value.page_count, 200) || value.page_count < 1))) return false;
+  if (value.ranges === null) return true;
+  if (value.page_count === null) return false;
+  if (!Array.isArray(value.ranges) || value.ranges.length !== value.page_count) return false;
+  let previousEnd = 0;
+  return value.ranges.every((range, index) => {
+    if (!hasExactKeys(range, ['page', 'start', 'end'])
+        || range.page !== index + 1
+        || !isNonNegativeSafeInteger(range.start, 250_000)
+        || !isNonNegativeSafeInteger(range.end, 250_000)
+        || range.end < range.start || range.start < previousEnd) return false;
+    previousEnd = range.end;
+    return true;
+  });
+}
+
+function pdfPageLabel(pageMap: PDFPageMap | null, citation: Citation): string | null {
+  if (pageMap === null) return null;
+  if (pageMap.ranges === null) return 'PDF 页码不可用';
+  const pages = pageMap.ranges.filter(range => citation.start < range.end && citation.end > range.start);
+  if (pages.length === 0) return 'PDF 页码不可用';
+  const first = pages[0].page;
+  const last = pages[pages.length - 1].page;
+  return first === last ? `PDF 第 ${first} 页` : `PDF 第 ${first}–${last} 页`;
+}
+
 type CitationResolution =
   | { kind: 'valid'; evidence: ResolveResult['evidence'][number] }
   | { kind: 'snapshot_changed' }
@@ -68,7 +98,8 @@ function validateResolvedCitation(value: unknown, snapshot: Omit<Snapshot, 'prof
   if (!Array.isArray(value.evidence) || value.evidence.length !== 1
       || !Array.isArray(value.missing_chunk_ids) || value.missing_chunk_ids.length !== 0) return { kind: 'invalid' };
   const evidence = value.evidence[0];
-  if (!hasExactKeys(evidence, ['chunk_id', 'source_id', 'version_sha256', 'chunker', 'ordinal', 'start', 'end', 'text'])) return { kind: 'invalid' };
+  if (!hasExactKeys(evidence, ['chunk_id', 'source_id', 'version_sha256', 'chunker', 'ordinal', 'start', 'end', 'text', 'pdf_page_map'])
+      || !validPDFPageMap(evidence.pdf_page_map)) return { kind: 'invalid' };
   if (typeof evidence.chunk_id !== 'string' || !matchesEntire(evidence.chunk_id, /^[0-9a-f]{64}$/)
       || typeof evidence.source_id !== 'string' || !matchesEntire(evidence.source_id, /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/)
       || typeof evidence.version_sha256 !== 'string' || !matchesEntire(evidence.version_sha256, /^[0-9a-f]{64}$/)
@@ -167,7 +198,7 @@ function CitationVerification({ api, topicId, snapshot, citation, snapshotInvali
   const excerptId = useId();
   const [pageHidden, setPageHidden] = useState(document.hidden);
   const [checking, setChecking] = useState(false);
-  const [verified, setVerified] = useState<{ before: string; quote: string; after: string; highlight: boolean } | null>(null);
+  const [verified, setVerified] = useState<{ before: string; quote: string; after: string; highlight: boolean; pdfPageLabel: string | null } | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -222,6 +253,7 @@ function CitationVerification({ api, topicId, snapshot, citation, snapshotInvali
         setVerified({
           before: codepoints.slice(0, relativeStart).join(''), quote,
           after: codepoints.slice(relativeEnd).join(''), highlight,
+          pdfPageLabel: pdfPageLabel(current.pdf_page_map, citation),
         });
         setMessage('当前资料快照已重新核验：引用文字与原文位置一致。');
       }
@@ -251,6 +283,7 @@ function CitationVerification({ api, topicId, snapshot, citation, snapshotInvali
     {error && <p role="alert" className="field-help">{error}</p>}
     <div id={excerptId}>{verified && !snapshotInvalidated && <section className="resolved-evidence" aria-label="重新核验的原文">
       <p className="field-help">{citation.source_id} · 字符 [{citation.start}, {citation.end}) · 版本 {citation.version_sha256}</p>
+      {verified.pdfPageLabel && <p className="field-help">{verified.pdfPageLabel}</p>}
       <pre className="evidence-text">{verified.highlight
         ? <>{verified.before}<mark>{verified.quote}</mark>{verified.after}</>
         : verified.before + verified.quote + verified.after}</pre>

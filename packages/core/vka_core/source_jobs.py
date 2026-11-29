@@ -391,6 +391,9 @@ class SourceRepository(QueueRepository):
             entries = []
             for item in row["specifications"]:
                 item = dict(item)
+                # Parse results are durable on the run record, but are not
+                # part of the worker's original input contract.
+                item.pop("_source_result", None)
                 if item["kind"] == "upload":
                     artifact = conn.execute(
                         "SELECT raw FROM vka_source.artifacts WHERE owner_id=%s AND scope_id=%s "
@@ -533,10 +536,20 @@ class SourceRepository(QueueRepository):
                 original_uri, resolved_uri = original, resolved
             digest = self._artifact(conn, row["owner_id"], row["scope_id"], raw)
             version = normalized["version_sha256"]
+            specifications = [
+                {
+                    **item,
+                    "_source_result": {"page_ranges": extraction["page_ranges"]},
+                }
+                if item["source_id"] == source
+                else item
+                for item in row["specifications"]
+            ]
             conn.execute(
                 "INSERT INTO vka_source.items(task_id,source_id,owner_id,scope_id,raw_sha256,"
                 "media_type,original_uri,resolved_uri,fetched_at,title,page_count,parser_version,"
-                "version_sha256,extracted_text) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                "version_sha256,extracted_text) "
+                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (
                     row["id"],
                     source,
@@ -553,6 +566,10 @@ class SourceRepository(QueueRepository):
                     version,
                     normalized["normalized_text"],
                 ),
+            )
+            conn.execute(
+                "UPDATE vka_source.runs SET specifications=%s WHERE task_id=%s",
+                (Jsonb(specifications), row["id"]),
             )
             self._guard(conn, row)
             self._final_guard(conn, row, token, stop)

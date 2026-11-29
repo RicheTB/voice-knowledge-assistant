@@ -1,6 +1,8 @@
 # MVP验收入口
 
-版本v3.2.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v3.4.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+
+DEV-094在引用重新核验成功后，按真实PDF页字符区间显示物理页码；区间通过来源版本绑定到现有采集JSONB，不新增schema migration。旧PDF缺少可信区间时提示“PDF页码不可用”，非PDF不显示页码。定向PG、API、UI和构建检查通过；Parfit终审P0/P1/P2=0、P3=1，剩余来源历史增长性能风险已记为未来实测项。此工程切片不替代M2/M4/M8或M1–M9用户验收，详见[DEV-094](tasks/DEV-094.md)。
 
 DEV-093补齐M5个人记忆生命周期的合成集成证据：跨两个主题/会话读取个人记忆、隔离主题记忆；更正后owner revision使旧上下文失效并向后续调用提供新值；忘记后未来上下文不含该记忆，历史仍保留。记忆管理页现在明确范围和模型授权边界。真实模型语义质量与M1–M9用户验收仍开放，详见[DEV-093](tasks/DEV-093.md)。
 
@@ -88,7 +90,7 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |阶段|操作入口|需要的证据|
 |---|---|---|
 |M1 本机准备|[首次试用](FIRST-TRIAL.md)和[正式本机手册](LOCAL-RUNBOOK.md)|环境检查、登录和模型/外发配置；缺条件明确失败|
-|M2 资料|上传TXT/Markdown/文本PDF、受限Obsidian Markdown批次，或已授权指定URL|任务、原件、版本、索引与引用定位一致；搜索发现另验|
+|M2 资料|上传TXT/Markdown/文本PDF、受限Obsidian Markdown批次，或已授权指定URL；DEV-094按精确引文区间显示PDF物理页码|任务、原件、版本、索引与引用定位一致；旧PDF无可信页区间时明确提示不可用；搜索发现另验|
 |M3 渐进补采|[有界自动补采](automatic-research.md)|创建主题时可选择仅本机或渐进网页授权；DEV048校验精确host/期限/同意。DEV049可预填最多3个host内的首采URL；DEV051问题补采可从本机模拟目录追加纯URL到草稿；DEV052模拟主题可预览最多3个首采候选，显式采集/索引后把概览问题带入可编辑草稿；DEV-077将首采完成后的概览草稿入口开放给正式渐进主题。只在用户显式发送时创建持久回答；DEV-062验证首次浅采集key跨主题切换后按原主题只读恢复，登出后清除且不重发采集/响应POST。候选逐项反馈重复/容量状态；候选不提交、建题不采集、完成Worker不自动调用模型；既有授权、数据范围和预算门禁保持有效。临时PG+MockTransport浏览器流程已走通，回答只引用合成证据。集中研究、真实搜索、自动研究规划、真实答案质量和整体M3仍待验。|
 |M4 问答质量|[授权对话](authorized-chat.md)、冻结主题评测|DEV046要求缺证子问逐字绑定原问题、完整有效引用/assessment/current snapshot，history作为审计文本与当前响应/snapshot/SSE按各自契约校验。旧DEV042根先SQL006审计，再执行receipt绑定的`migrate-chat`证明；缺少证明不得激活。最新迁移兼容回归覆盖source/target effect后崩溃续行、journal恢复前报告SHA/marker门禁、旧无报告根接管、report-before-step与开放准入保留、两处smart shutdown的连接竞态：重点PG17组合4 passed/99.75s；扩展后的连接竞态用例复跑1 passed/8.50s；迁移单测195 passed，Ruff/py_compile/diff通过。Maxwell对迁移恢复差异独立只读复核P0–P3=0，不代表完整DEV046或M4签收。receipt格式4写入后，旧CLI（仅支持formats 1–3）不可直接回滚使用。普通0.38本机根由`migrate-chat-local`显式inspect、确认baseline hash后升级，并拒绝额外DB客户端。结构契约不证明真实模型会正确拆问；语义评测与M4用户验收仍待进行|
 |M5 多轮记忆|同会话追问、跨主题个人偏好、更正/忘记；DEV-093合成PG17验证两主题/独立会话、主题记忆隔离、偏好更正/忘记和历史保留|结构生命周期已验证；真实模型多轮理解与用户验收仍待进行；有限历史/摘录不等于无限历史语义召回|
@@ -232,3 +234,5 @@ DEV-091为干净Git检出增加单命令本机合成试用准备器，覆盖锁�
 |v3.0.9|2026-11-29|Codex · gpt-6-luna|新增DEV-092从干净检出到模拟回答/引用核验的浏览器工程证据；T-031语义质量和M1–M9用户验收仍开放|
 |v3.1.0|2026-11-29|Codex · gpt-6-luna；Lovelace · gpt-6.2-sol（只读复核）|更正DEV-092检索表述为固定夹具向量，注明BGE-M3 profile仅是元数据；补齐复核与执行追溯入口|
 |v3.2.0|2026-11-29|Codex · gpt-6-luna；Galileo · gpt-6.2-astra/high（独立只读复核及回执复查）|记录DEV-093跨主题个人记忆生命周期合成验证；复核P0–P3=0，保留模型语义/用户验收边界|
+|v3.3.0|2026-11-29|Codex · gpt-6-luna；Parfit · 独立只读复核（返修复核中）|登记DEV-094 PDF引用页码及历史PDF降级提示；首轮1项P2已返修，最终复核待回执；M1–M9仍开放|
+|v3.4.0|2026-11-29|Codex · gpt-6-luna；Parfit · 独立只读复核（最终返审）|DEV-094最终复核P0/P1/P2=0、P3=1；登记未测量的来源历史查询风险，不新增迁移；M1–M9仍开放|

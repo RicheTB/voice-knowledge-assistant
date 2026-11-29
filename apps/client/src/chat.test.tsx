@@ -751,13 +751,17 @@ const locatorFirstReceipt = {
   schema_version: 1, snapshot: { ...locatorSnapshot, profile_id: 'synthetic' }, missing_chunk_ids: [],
   evidence: [{ chunk_id: locatorFirstCitation.chunk_id, source_id: locatorFirstCitation.source_id,
     version_sha256: locatorFirstCitation.version_sha256, chunker: 'synthetic', ordinal: 0,
-    start: 0, end: 4, text: '合成原文' }],
+    start: 0, end: 4, text: '合成原文', pdf_page_map: null }],
 };
 const locatorReceipt = {
   schema_version: 1, snapshot: { ...locatorSnapshot, profile_id: 'synthetic' }, missing_chunk_ids: [],
   evidence: [{ chunk_id: locatorCitation.chunk_id, source_id: locatorCitation.source_id,
     version_sha256: locatorCitation.version_sha256, chunker: 'synthetic', ordinal: 1,
-    start: 40, end: 47, text: '😀中｜🧭😀中。' }],
+    start: 40, end: 47, text: '😀中｜🧭😀中。',
+    pdf_page_map: { page_count: 3, ranges: [
+      { page: 1, start: 40, end: 42 }, { page: 2, start: 42, end: 42 },
+      { page: 3, start: 44, end: 47 },
+    ] } }],
 };
 
 test('clicking a quote resolves just its saved chunk and highlights the exact code-point occurrence', async () => {
@@ -779,6 +783,7 @@ test('clicking a quote resolves just its saved chunk and highlights the exact co
   expect(mark.textContent).toBe('😀中');
   expect(mark.previousSibling?.textContent).toBe('😀中｜🧭');
   expect(mark.nextSibling?.textContent).toBe('。');
+  expect(within(second).getByText('PDF 第 3 页')).toBeTruthy();
   expect(locate.getAttribute('aria-expanded')).toBe('true');
   expect(within(first).queryByRole('region')).toBeNull();
 
@@ -786,6 +791,33 @@ test('clicking a quote resolves just its saved chunk and highlights the exact co
   expect(screen.queryByRole('mark')).toBeNull();
   expect(screen.queryByRole('region', { name: '重新核验的原文' })).toBeNull();
   expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+test('PDF citation page follows the exact quoted code-point span across pages', async () => {
+  pageVisibility(false);
+  const crossPageReceipt = {
+    ...locatorReceipt,
+    evidence: [{ ...locatorReceipt.evidence[0], pdf_page_map: { page_count: 2, ranges: [
+      { page: 1, start: 40, end: 45 }, { page: 2, start: 45, end: 47 },
+    ] } }],
+  };
+  installFetch(() => response(crossPageReceipt));
+  const card = within(render(<ChatResult api={new Api('synthetic', vi.fn())} response={locatorAnswer} />)
+    .getAllByRole('listitem')[1]);
+  await userEvent.click(card.getByRole('button', { name: '定位原文：😀中' }));
+  expect(await card.findByText('PDF 第 1–2 页')).toBeTruthy();
+});
+
+test.each([3, null])('legacy PDF without a trusted page map says unavailable (page count: %s)', async page_count => {
+  pageVisibility(false);
+  installFetch(() => response({
+    ...locatorReceipt,
+    evidence: [{ ...locatorReceipt.evidence[0], pdf_page_map: { page_count, ranges: null } }],
+  }));
+  const card = within(render(<ChatResult api={new Api('synthetic', vi.fn())} response={locatorAnswer} />)
+    .getAllByRole('listitem')[1]);
+  await userEvent.click(card.getByRole('button', { name: '定位原文：😀中' }));
+  expect(await card.findByText('PDF 页码不可用')).toBeTruthy();
 });
 
 test.each(['changed snapshot', 'expired snapshot'])('activating a quote again clears its excerpt on %s', async failure => {

@@ -13,7 +13,7 @@ MAX_INPUT_BYTES = 20 * 1024 * 1024
 MAX_TEXT_BYTES = 65536
 MAX_PAGES = 200
 MAX_TITLE_CHARS = 200
-PARSER_VERSION = "vka-source-v1/pypdf-6.21.4"
+PARSER_VERSION = "vka-source-v1/pypdf-6.21.4/page-ranges-1"
 MEDIA_TYPES = ("text/plain", "text/markdown", "text/html", "application/pdf")
 ERROR_CODES = frozenset(
     {
@@ -300,7 +300,7 @@ def _reject_active_page(page, guard):
     guard.walk(guard.array(annotations), "field")
 
 
-def _extract_pdf(raw: bytes) -> tuple[str, str, int]:
+def _extract_pdf(raw: bytes) -> tuple[str, str, int, list[dict]]:
     # Lazy import keeps the plain-text path independent of PDF initialization.
     from pypdf import PdfReader
 
@@ -315,30 +315,50 @@ def _extract_pdf(raw: bytes) -> tuple[str, str, int]:
     if count > MAX_PAGES:
         raise SourceExtractionError("page_limit")
     parts: list[str] = []
+    page_ranges: list[dict] = []
     size = 0
+    offset = 0
     has_text = False
     for number, page in enumerate(reader.pages, 1):
         _reject_active_page(page, guard)
         text = _normalize(page.extract_text() or "")
         has_text = has_text or bool(text.strip())
         # Stable visible separators preserve page positions, including blank pages.
-        part = f"--- Page {number} ---\n{text}"
+        if parts:
+            offset += 2
+        heading = f"--- Page {number} ---\n"
+        part = heading + text
+        page_ranges.append(
+            {
+                "page": number,
+                "start": offset + len(heading),
+                "end": offset + len(heading) + len(text),
+            }
+        )
         size += len(part.encode("utf-8")) + (2 if parts else 0)
         if size > MAX_TEXT_BYTES:
             raise SourceExtractionError("content_limit")
         parts.append(part)
+        offset += len(part)
     if not has_text:
         raise SourceExtractionError("no_text")
     metadata = reader.metadata
     title = metadata.get("/Title", "") if metadata else ""
-    return _body("\n\n".join(parts)), _title(title if isinstance(title, str) else ""), count
+    return (
+        _body("\n\n".join(parts)),
+        _title(title if isinstance(title, str) else ""),
+        count,
+        page_ranges,
+    )
 
 
 def extract_source(raw: bytes, media_type: str) -> dict:
     """Return exactly the frozen A fields, or raise a static-code error.
 
-    Non-PDF page_count is None. Missing titles are empty strings. PDF body text
-    uses ``--- Page N ---`` followed by LF for every page, joined by two LFs.
+    Non-PDF page_count and page_ranges are None. Missing titles are empty strings.
+    PDF body text uses ``--- Page N ---`` followed by LF for every page, joined
+    by two LFs. PDF page_ranges are half-open Unicode code-point spans that cover
+    extracted page text only, never the generated separator.
     Only UTF-8 (with optional initial BOM) is accepted for text, including HTML.
     Body limits apply after NFC/LF normalization and include page separators.
     """
@@ -353,8 +373,9 @@ def extract_source(raw: bytes, media_type: str) -> dict:
     try:
         title = ""
         page_count = None
+        page_ranges = None
         if media_type == "application/pdf":
-            text, title, page_count = _extract_pdf(raw)
+            text, title, page_count, page_ranges = _extract_pdf(raw)
         else:
             try:
                 decoded = raw.decode("utf-8-sig", errors="strict")
@@ -368,6 +389,7 @@ def extract_source(raw: bytes, media_type: str) -> dict:
             "text": text,
             "title": title,
             "page_count": page_count,
+            "page_ranges": page_ranges,
             "media_type": media_type,
             "parser_version": PARSER_VERSION,
         }

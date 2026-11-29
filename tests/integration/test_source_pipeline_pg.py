@@ -15,7 +15,9 @@ from helpers.dev014_pdf import synthetic_pdf
 from vka_api.main import create_app
 from vka_core import source_worker
 from vka_core.config import Settings
-from vka_core.import_jobs import ImportRepository
+from vka_core.import_jobs import ImportRepository, documents_from_bytes, import_profile
+from vka_core.index_lifecycle import IndexRepository
+from vka_core.source_extract import extract_source
 from vka_core.source_jobs import SourceRepository
 from vka_core.workspace import WorkspaceRepository
 
@@ -41,7 +43,8 @@ def indexed(repo, pg_dsn, collection):
 
 
 def test_actual_worker_cli_pdf_to_pg_and_index_provenance(repo, pg_dsn, tmp_path):
-    raw = synthetic_pdf(["项目原文存储在PostgreSQL。", "采集来源需要单独授权。"], title="合成指南")
+    raw = synthetic_pdf(["same citation --- Page 3 ---", None, "same citation"], title="合成指南")
+    parsed = extract_source(raw, "application/pdf")
     run = repo.submit_upload("owner", "topic", "guide", raw, "application/pdf", "pdf")
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("VKA_", "PG"))}
     env.pop("PYTHONPATH", None)
@@ -60,9 +63,83 @@ def test_actual_worker_cli_pdf_to_pg_and_index_provenance(repo, pg_dsn, tmp_path
     documents = indexed(repo, pg_dsn, run)
     assert "--- Page 1 ---" in documents[0]["normalized_text"]
     assert "--- Page 2 ---" in documents[0]["normalized_text"]
+    assert "--- Page 3 ---" in documents[0]["normalized_text"]
     info = repo.provenance("owner", "topic", "guide", documents[0]["version_sha256"])
-    assert info["page_count"] == 2 and info["title"] == "合成指南"
+    assert info["page_count"] == 3 and info["title"] == "合成指南"
     assert info["raw_sha256"] == hashlib.sha256(raw).hexdigest()
+
+    with psycopg.connect(pg_dsn) as conn:
+        specifications = conn.execute(
+            "SELECT specifications FROM vka_source.runs WHERE task_id=%s", (run["task_id"],)
+        ).fetchone()[0]
+    assert specifications[0]["_source_result"]["page_ranges"] == parsed["page_ranges"]
+    assert "_source_result" not in repo.get_source("owner", "topic", run["task_id"])
+
+    index = IndexRepository(pg_dsn)
+    profile = import_profile().profile_id
+    lease = index.acquire("owner", "topic", profile)
+    try:
+        hits = index.search_leased(
+            "owner", "topic", lease["lease_token"], profile, [1.0] + [0.0] * 1023
+        )
+        resolved = index.resolve_current_snapshot(
+            "owner", "topic", lease["lease_token"], profile, [hits[0]["chunk_id"]]
+        )
+        assert resolved[0]["pdf_page_map"] == {
+            "page_count": 3,
+            "ranges": parsed["page_ranges"],
+        }
+    finally:
+        index.release("owner", "topic", lease["lease_token"])
+
+    # Model a pre-DEV-094 PDF receipt: its source item still identifies the
+    # physical page count, but the historical run has no persisted page ranges.
+    with psycopg.connect(pg_dsn) as conn:
+        conn.execute(
+            "UPDATE vka_source.runs r SET specifications=("
+            "SELECT jsonb_agg(spec.value - '_source_result') "
+            "FROM jsonb_array_elements(r.specifications) AS spec(value)) "
+            "WHERE task_id=%s",
+            (run["task_id"],),
+        )
+    lease = index.acquire("owner", "topic", profile)
+    try:
+        hits = index.search_leased(
+            "owner", "topic", lease["lease_token"], profile, [1.0] + [0.0] * 1023
+        )
+        resolved = index.resolve_current_snapshot(
+            "owner", "topic", lease["lease_token"], profile, [hits[0]["chunk_id"]]
+        )
+        assert resolved[0]["pdf_page_map"] == {"page_count": 3, "ranges": None}
+    finally:
+        index.release("owner", "topic", lease["lease_token"])
+
+    imports = ImportRepository(pg_dsn)
+    imports.submit(
+        "owner",
+        "topic",
+        documents_from_bytes([dict(source_id="guide", raw=b"replacement plain text")]),
+        "replacement",
+    )
+    replacement = imports.claim_import("replacement-indexer")
+    replacement_payload = imports.payload(replacement["id"], replacement["lease_token"])
+    replacement_vectors = [
+        [1.0] + [0.0] * 1023
+        for document in replacement_payload["documents"]
+        for _ in document["chunks"]
+    ]
+    imports.publish(replacement["id"], replacement["lease_token"], replacement_vectors)
+    lease = index.acquire("owner", "topic", profile)
+    try:
+        hits = index.search_leased(
+            "owner", "topic", lease["lease_token"], profile, [1.0] + [0.0] * 1023
+        )
+        resolved = index.resolve_current_snapshot(
+            "owner", "topic", lease["lease_token"], profile, [hits[0]["chunk_id"]]
+        )
+        assert resolved[0]["pdf_page_map"] is None
+    finally:
+        index.release("owner", "topic", lease["lease_token"])
 
 
 @pytest.mark.parametrize(
