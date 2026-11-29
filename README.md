@@ -21,7 +21,7 @@ main上的0.38.0本机正式运行器仍只支持新建数据根。Draft [PR #42
 |正式本机工作区|[启动、停机和备份恢复](docs/LOCAL-RUNBOOK.md)；保存完整文本和原件，模型/外发须明确授权|
 |资料上传、指定网址、文本PDF|[有界采集与溯源](docs/tasks/DEV-014.md)；新建主题可选仅本机或渐进网页授权，渐进模式可预填最多3个精确授权主机内的首采URL，创建不抓取，用户复核后单独启动采集，见[DEV048](docs/tasks/DEV-048.md)和[DEV049](docs/tasks/DEV-049.md)。上传前先读本机文件，真正提交未知时按原key恢复，不自动重投|
 |检索、问答与记忆|[混合检索/缓存](apps/api/README.md#混合检索与候选缓存dev010)、[授权对话](docs/authorized-chat.md)、[短追问及有界历史摘录](docs/chat-core.md)；真实回答准确度仍待评测|
-|主题知识审核|[显式关系提案审核](apps/api/README.md#主题知识提案审核dev055)；候选只来自当前索引关系标记，接受仍需人工判断，不会自动进入回答上下文|
+|主题知识审核与关系问答|[显式关系提案审核](apps/api/README.md#主题知识提案审核dev055)仍需人工接受；普通问答可在问题明确点名关系路径两端时，沿当前索引代次的显式边有界补入原文证据，不做自然语言关系抽取，详见[DEV-098](docs/tasks/DEV-098.md)|
 |问题补采|[指定网址与预授权自动补采](docs/automatic-research.md)；真实零候选可安排一轮，完成后手动再问；没有开放搜索或语义多轮研究|
 |移除、清除与恢复核对|[主题隐私规则](docs/topic-privacy.md)及[恢复只读比较](docs/LOCAL-RUNBOOK.md#恢复费用与删除状态的只读核对dev027)；未知费用不清零，投影相同不自动解除恢复hold|
 |工程评测与后续交付|[中文合成评测](evals/synthetic-scenarios-v1/README.md)、[连续交付计划](docs/OVERNIGHT-MVP.md)；DEV042受限迁移已通过Linux门禁但仍在Draft PR，M1/M9整体验收、真实质量、权威尾账和用户最终签收仍单列|

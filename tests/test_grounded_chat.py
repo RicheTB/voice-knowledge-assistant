@@ -362,6 +362,28 @@ def test_no_evidence_refuses_without_provider():
     assert m.calls == []
 
 
+def test_answer_search_uses_relation_enrichment_and_preserves_limited_context_warning():
+    class RelationAwareSearch(Search):
+        def __init__(self):
+            super().__init__()
+            self.answer_queries = []
+
+        def search_for_answer(self, owner, topic, query, k):
+            self.answer_queries.append((owner, topic, query, k))
+            return {
+                "snapshot": {**SNAPSHOT, "profile_id": "test"},
+                "evidence": self.evidence,
+                "_relation_context_limited": True,
+            }
+
+    repo, search, model = Repository(), RelationAwareSearch(), Runtime()
+    result = run(GroundedChatService(repo, search, model), question="甲如何连接到丙？")
+
+    assert search.answer_queries == [("owner", "topic", "甲如何连接到丙？", 5)]
+    assert model.calls[0]["context_limited"] is True
+    assert result["result"]["context_limited"] is True
+
+
 @pytest.mark.parametrize(
     "mutation,code", [("source", "evidence_changed"), ("memory", "context_changed")]
 )

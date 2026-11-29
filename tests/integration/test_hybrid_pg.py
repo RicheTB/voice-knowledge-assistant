@@ -57,6 +57,40 @@ def test_real_hybrid_ranking_and_deletion(pg_dsn):
     assert repo.status("o", "s")["live_leases"] == 0
 
 
+def test_answer_search_expands_a_two_hop_relation_from_current_postgres_generation(pg_dsn):
+    repo = IndexRepository(pg_dsn)
+    repo.migrate()
+    toward = [1.0] + [0.0] * 1023
+    away = [-1.0] + [0.0] * 1023
+    neutral = [0.0, 1.0] + [0.0] * 1022
+
+    first = document("relation-first", "资料：甲如何连接到乙【关系：甲｜连接｜乙】")
+    second = document("relation-second", "资料：乙进一步属于丙【关系：乙｜属于｜丙】")
+    first["chunks"][0]["vector"] = toward
+    second["chunks"][0]["vector"] = away
+    distractors = [document(f"neutral-{i}", f"中性资料{i}") for i in range(6)]
+    for item in distractors:
+        item["chunks"][0]["vector"] = neutral
+
+    generation = repo.ingest(
+        "o", "s", import_profile(), [first, second, *distractors], "two-hop-answer"
+    )
+    repo.activate("o", "s", generation["generation_id"], PROFILE, 0)
+    service = SearchService(
+        repo, Path("/model"), Path("/assets"), encoder=Mock(return_value=[toward])
+    )
+
+    initial = service.search("o", "s", "甲如何连接到丙？", 5)
+    assert "relation-second" not in {item["source_id"] for item in initial["evidence"]}
+    enriched = service.search_for_answer("o", "s", "甲如何连接到丙？", 5)
+
+    assert {"relation-first", "relation-second"} <= {
+        item["source_id"] for item in enriched["evidence"]
+    }
+    assert enriched["snapshot"]["generation_id"] == generation["generation_id"]
+    assert repo.status("o", "s")["live_leases"] == 0
+
+
 def test_actual_002_upgrade_preserves_active_dense_and_requires_explicit_rebuild(
     pg_dsn, tmp_path, monkeypatch
 ):
