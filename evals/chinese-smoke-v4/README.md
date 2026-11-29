@@ -29,6 +29,24 @@ DEV-087新增本机离线回答回放：`uv run vka-answer-eval --dataset evals/
 
 报告内含固定版本的通用rubric和逐题预判要点；要点文件哈希绑定至运行、最终答案/引用及人工回执。评审人按预先冻结的必答事实/子问、gold段落与不可推断项核对最终回答；报告直接显示实际回答及引文。复制报告中的 `review_template` 对象为独立JSON并填写后，可通过 `--reviews` 导入；缺评审人、缺依据、无答案却通过事实/覆盖、无引用却通过引用支持、调用失败却通过拒答恰当性、评分要点/最终结果哈希不匹配均拒绝计入。人工回执也不会自动批准模型。
 
+### DEV-108：受限 provider 答案评测
+
+开发专用入口 `vka-answer-provider-eval` 固定使用本目录的冻结v4数据、criteria-v2及[`bge-small-reranker-result.json`](bge-small-reranker-result.json) Top-5；q19按criteria的`ambiguous`规则跳过，不进入语义分母。最多19次串行DeepSeek请求，每次30秒、无重试、192输出token、6000字节请求体发送前硬限、空工具/交接且trace关闭。凭据只从权限为0600的外部文件读取到内存，不保存run文件；报告以0600新文件写入，拒绝覆盖并校验凭据字面值不在报告中。仅对这些虚构资料做测试，不能用于用户资料/网站采集。
+
+命令模板（替换两个占位路径；不要把凭据值传入shell参数）：
+
+```sh
+uv run --locked vka-answer-provider-eval \
+  --dataset evals/chinese-smoke-v4/dataset.json \
+  --criteria evals/chinese-smoke-v4/answer-criteria-v2.json \
+  --retrieval-run evals/chinese-smoke-v4/bge-small-reranker-result.json \
+  --credential-file <0600-private-credential-file> \
+  --output <new-private-report-path> \
+  --model deepseek-flash
+```
+
+2026-11-30查阅[DeepSeek官方价格表](https://api-docs.deepseek.com/quick_start/pricing/)：deepseek-flash峰值、输入全按cache-miss估算为$0.30/百万输入token、$1.20/百万输出token。报告的$0.051072为“每次输入不超过8192 token、输出不超过192 token”的有条件估算，不是供应商强制账单上限；请求体另有发送前6000字节限制，返回用量超8192时只停止后续请求并计入本次报告。实际费用估算依据provider返回usage；若任一调用结果未知则标记`estimated_cost_complete=false`。离线阶段已由Agents SDK/MockTransport验证19条合成请求体最大5094字节；本文档更新时真实provider尚未调用，T-031仍未通过，`model_approval=false`，等待人工逐题语义审核。
+
 ## 逐题标注理由
 
 | 题目 | Gold | 理由 |
@@ -133,3 +151,5 @@ Watchdog完成且exit=0，23.811秒；采样峰值RSS 2,244,608,000 bytes，评�
 | v4.0.17 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终只读复核P0–P3=0） | DEV-090修复被排除q19仍阻塞人工评审状态和v1接受ambiguous的问题；review-v3自动排除模板/统计/完成门禁，17项定向测试通过；真实语义质量仍未测 |
 | v4.0.18 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终只读复核） | DEV-090返修终审P0–P3=0；q19排除不再阻塞人工评审完成，v1拒绝ambiguous旁路；17项定向测试通过；T-031仍未测 |
 | v4.0.19 | 2026-11-29 | Codex · gpt-6-luna | DEV-090实现提交83bf893已推送并核实为open/Draft PR #42当前head；冻结dataset与criteria-v1未改，T-031仍未测 |
+| v4.0.21 | 2026-11-30 | Codex · gpt-6-luna；Pascal（独立静态终审） | DEV-108离线218 passed/1 deselected、Ruff/diff通过；最终静态终审P0–P3=0，但审查者未查看/运行测试。指定密钥文件路径未找到，未读取凭据/调用DeepSeek；模型未批准，冻结题集/criteria不变 |
+| v4.0.20 | 2026-11-30 | Codex · gpt-6-luna；Ampere、Pascal（独立静态复核） | DEV-108受限provider评测执行器、发送前请求体限制与离线SDK回归；216 passed/1 deselected、Ruff/diff通过。真实DeepSeek调用和人工语义审核尚未完成；模型未批准，冻结题集/criteria不变 |

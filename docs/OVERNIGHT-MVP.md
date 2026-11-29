@@ -1,6 +1,7 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.23.0）
+## 当前交付状态（v6.25.0）
+DEV-108建立受限DeepSeek合成答案评测执行器：冻结v4/criteria-v2与reranker Top-5，q19跳过，最多19个串行请求；SDK请求体发送前不超过6000字节、超时30秒、无重试/工具、最多192输出token、报告0600私有写入。离线218 passed/1 deselected、Ruff/diff通过，Agents SDK + MockTransport检查全部19个合成请求体最大5094字节。Pascal最终静态终审P0–P3=0，但审查者未运行测试；执行证据来自Codex。费用$0.051072是基于8192输入/192输出token的有条件估算，不是provider硬账单上限；官方价格已于2026-11-30核对。指定密钥路径不存在，未读取凭据或调用provider；待用户确认路径后再运行。`model_approval=false`、T-031与MVP仍开放。详见[tasks/DEV-108.md](tasks/DEV-108.md)。
 DEV-107补强周几与时刻的证据绑定：处理每日排除、营业区间、同句跨地点例外及泛化问题中的背景星期；相关合成回归83 passed/56 deselected，Ruff/diff通过。第五至七轮发现的8项可复现问题已修，1项与已执行测试不符；Boyle第八轮独立只读静态终审P0–P3=0；仅关闭本工程切片，不代表真实模型或MVP整体验收。T-031、M4语义质量、FIRST-TRIAL M1–M9与MVP整体仍开放。没有调用模型/provider/网站或读取aaa凭据。详见[tasks/DEV-107.md](tasks/DEV-107.md)。
 DEV-103完成受限Obsidian子集的服务端工程闭环：21篇合成Markdown中只提交两篇已选同名笔记，经HTTP、真实Worker函数、PG17.11隔离库和SearchService检索；当前代码1项定向集成通过，Ruff/format/diff通过，Curie独立复核P0–P3=0。固定向量仅证明数据流/来源隔离。Ego Lite浏览器未成功向文件控件注入文件，故原生选择器、客户端选择逻辑、真实vault及语义检索仍未验证；临时模拟工作区已正常停止并删除。详见[DEV-103](tasks/DEV-103.md)。
 DEV-102让超限Obsidian vault可按相对路径选择导入子集，只读取勾选笔记。来源ID集合、就绪状态或目录完整性一旦变化，旧预览永久失效；即使集合恢复也须重预览，手选项保留。9项定向回归、TypeScript和diff通过；Mencius最终只读复核P0–P3=0。原生目录选择器、真实vault及M1–M9验收仍开放。详见[DEV-102](tasks/DEV-102.md)。
@@ -21,6 +22,8 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.25.0|2026-11-30|Codex · gpt-6-luna；Pascal（独立静态终审）|DEV-108更新至218项离线回归；终审P0–P3=0，但审查者未查看或运行测试。指定密钥文件不存在，未读取凭据或调用DeepSeek；真实评测等待路径确认，MVP仍开放。|
+|v6.24.0|2026-11-30|Codex · gpt-6-luna；Ampere、Pascal（独立静态复核）|DEV-108执行器及请求发送前6000字节限制；离线216 passed/1 deselected、Ruff/diff通过，MockTransport实测19个SDK请求最大5094字节。真实DeepSeek调用与人工答案审核待执行，T-031/MVP仍开放.|
 |v6.23.0|2026-11-30|Codex · gpt-6-luna；Boyle（独立静态终审）|DEV-107工程切片完成：83 passed/56 deselected，Ruff/diff通过，静态终审P0–P3=0。T-031、M4真实质量及M1–M9用户验收仍开放。|
 |v6.22.0|2026-11-30|Codex · gpt-6-luna；Lorentz、Noether、Schrodinger（只读返修复核）；Boyle（复核中）|DEV-107区分背景星期与目标日；泛化查询只接受无日期限制的日程证据。83 passed/56 deselected，Ruff/diff通过。第八轮独立复核待回，T-031与MVP整体仍开放。|
 |v6.21.0|2026-11-30|Codex · gpt-6-luna；Lorentz、Noether（只读返修复核）；Schrodinger（复核中）|DEV-107修复每日例外、同日区间、句内地点隔离及目标星期提取；82 passed/56 deselected，Ruff/diff通过。第七轮独立复核待回，T-031与MVP整体仍开放。|

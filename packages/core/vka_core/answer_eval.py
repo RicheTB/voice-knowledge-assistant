@@ -1,7 +1,7 @@
-"""Offline replay of captured answer outputs against the frozen synthetic set.
+"""Offline replay of captured mock or provider answer outputs on the frozen synthetic set.
 
 This measures execution-path and output-contract behavior. It does not infer
-semantic answer quality, and this CLI deliberately accepts mock runs only.
+semantic answer quality; the run source remains explicit in every report.
 """
 
 import argparse
@@ -56,7 +56,10 @@ class AnswerCase(StrictModel):
     run_marks_model_invoked: bool
     # Keep malformed Unicode strings available for per-case contract_invalid scoring.
     raw_response: Any = None
-    call_error: Literal["provider_error", "timeout", "cancelled"] | None = None
+    call_error: Literal[
+        "provider_error", "timeout", "cancelled", "sensitive_output_rejected"
+    ] | None = None
+    usage: "AnswerUsage | None" = None
 
     @model_validator(mode="after")
     def execution_is_unambiguous(self):
@@ -75,12 +78,86 @@ class AnswerCase(StrictModel):
 
 
 class AnswerRun(StrictModel):
-    schema_version: Literal["answer-eval-run-v1"]
-    source: Literal["mock"]
+    schema_version: Literal["answer-eval-run-v1", "answer-eval-run-v2"]
+    source: Literal["mock", "provider"]
     run_id: Identifier
     dataset_sha256: SHA256
     criteria_sha256: SHA256
     cases: Annotated[list[AnswerCase], Field(min_length=1, max_length=1000)]
+    provider_evaluation: "ProviderEvaluation | None" = None
+
+    @model_validator(mode="after")
+    def source_matches_schema(self):
+        if self.schema_version == "answer-eval-run-v1":
+            if self.source != "mock" or self.provider_evaluation is not None:
+                raise ValueError("run v1 is reserved for mock runs")
+        else:
+            if self.source != "provider" or self.provider_evaluation is None:
+                raise ValueError("run v2 requires explicit provider metadata")
+            usage_cases = [
+                case.usage
+                for case in self.cases
+                if case.usage is not None and case.usage.input_tokens is not None
+            ]
+            if (
+                self.provider_evaluation.attempted_calls
+                != sum(case.run_marks_model_invoked for case in self.cases)
+                or self.provider_evaluation.failed_calls
+                != sum(case.call_error is not None for case in self.cases)
+                or self.provider_evaluation.complete_usage_count != len(usage_cases)
+                or self.provider_evaluation.input_tokens
+                != sum(usage.input_tokens or 0 for usage in usage_cases)
+                or self.provider_evaluation.output_tokens
+                != sum(usage.output_tokens or 0 for usage in usage_cases)
+            ):
+                raise ValueError("provider run aggregates do not match per-query receipts")
+        return self
+
+
+class AnswerUsage(StrictModel):
+    input_tokens: Annotated[int, Field(ge=0, le=2**63 - 2)] | None = None
+    output_tokens: Annotated[int, Field(ge=0, le=2**63 - 2)] | None = None
+    duration_ms: Annotated[int, Field(ge=0, le=300_000)]
+
+    @model_validator(mode="after")
+    def token_counts_are_paired(self):
+        if (self.input_tokens is None) != (self.output_tokens is None):
+            raise ValueError("input and output token counts must be present together")
+        if (
+            self.input_tokens is not None
+            and self.input_tokens + self.output_tokens > 2**63 - 2
+        ):
+            raise ValueError("provider usage exceeds the runtime receipt limit")
+        return self
+
+
+class ProviderEvaluation(StrictModel):
+    provider: Literal["deepseek"]
+    model_id: Identifier
+    retrieval_run_sha256: SHA256
+    request_limit: Literal[19]
+    max_request_bytes: Literal[6000]
+    input_token_stop_threshold_per_call: Literal[8192]
+    max_output_tokens_per_call: Literal[192]
+    attempted_calls: Annotated[int, Field(ge=0, le=19)]
+    input_tokens: Annotated[int, Field(ge=0)]
+    output_tokens: Annotated[int, Field(ge=0)]
+    complete_usage_count: Annotated[int, Field(ge=0, le=19)]
+    failed_calls: Annotated[int, Field(ge=0, le=19)]
+    pricing_checked_on: Literal["2026-11-30"]
+    pricing_basis: Literal["peak_cache_miss_upper_estimate"]
+    cost_ceiling_assumption: Literal[
+        "input_usage_at_most_8192_tokens_per_call; stop_after_reported_overage; "
+        "not_a_provider_billing_cap"
+    ]
+    pricing_source_url: Literal["https://api-docs.deepseek.com/quick_start/pricing/"]
+    input_price_usd_per_million: float
+    output_price_usd_per_million: float
+    estimated_cost_usd: Annotated[float, Field(ge=0, le=1_000_000_000_000_000)]
+    estimated_cost_complete: bool
+    estimated_cost_ceiling_usd: Literal[0.051072]
+    cost_ceiling_is_hard_provider_cap: Literal[False]
+    runtime_close_failed: bool
 
 
 class AnswerFact(StrictModel):
@@ -490,6 +567,7 @@ def score_answers(
                 "semantic_scoring_eligible": query_criteria.expected_answerability != "ambiguous",
                 "run_marks_model_invoked": case.run_marks_model_invoked,
                 "candidate_count": len(prompt.evidence),
+                "call_error": case.call_error,
                 "raw_contract_valid": valid_contract,
                 "raw_status": raw_status,
                 "final_status": final_status,
@@ -500,6 +578,7 @@ def score_answers(
                 "final_unanswered_questions_sha256": final_unanswered_questions_sha256,
                 "final_citation_count": len(final_citations),
                 "outcome": outcome,
+                "usage": case.usage.model_dump() if case.usage else None,
                 "final_answer_gold_citation_coverage": coverage,
                 "case_sha256": case_sha256,
                 "answer_sha256": answer_sha256,
@@ -611,7 +690,7 @@ def score_answers(
             if criteria.schema_version.endswith("-v2")
             else "answer-eval-report-v2"
         ),
-        "source": "mock",
+        "source": run.source,
         "run_id": run.run_id,
         "dataset_version": dataset.data.version,
         "dataset_sha256": dataset.sha256,
@@ -620,6 +699,11 @@ def score_answers(
         "model_quality": "not_measured",
         "model_approval": False,
         "semantic_answer_quality": "not_measured",
+        "provider_evaluation": (
+            run.provider_evaluation.model_dump()
+            if run.provider_evaluation is not None
+            else None
+        ),
         "raw_contract_valid_count": sum(row["raw_contract_valid"] for row in query_rows),
         "query_count": len(query_rows),
         "semantic_scoring_eligible_count": len(answerable) + len(unanswerable),
@@ -661,7 +745,12 @@ def score_answers(
         },
         "per_query": query_rows,
         "limitations": [
-            "Mock outputs do not measure real model quality, latency, or provider cost.",
+            (
+                "Provider outputs are a synthetic-set sample and require bound human review; "
+                "they do not establish real-user quality or production performance."
+                if run.source == "provider"
+                else "Mock outputs do not measure real model quality, latency, or provider cost."
+            ),
             "Contract and deterministic evidence checks do not establish semantic correctness.",
             "The companion criteria are human-authored review checks, not a universal "
             "semantic answer key or evidence of real model quality.",
@@ -762,7 +851,7 @@ def _write_new_json(path: Path, value):
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Offline replay of mock answer outputs")
+    parser = argparse.ArgumentParser(description="Offline replay of captured answer outputs")
     parser.add_argument("--dataset", required=True, type=Path)
     parser.add_argument("--criteria", required=True, type=Path)
     parser.add_argument("--run", required=True, type=Path)
@@ -791,8 +880,9 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
+    replay_kind = "Provider" if run.source == "provider" else "Mock"
     print(
-        "Mock answer replay saved. Semantic model quality is not measured; "
+        f"{replay_kind} answer replay saved. Semantic model quality is not measured; "
         "model approval remains false."
     )
     return 0

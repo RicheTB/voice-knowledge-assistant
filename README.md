@@ -48,7 +48,7 @@ Python三个包以一个发行包安装：`vka_api`、`vka_worker`、`vka_core`�
 - 产品运行时Agents SDK已用于Conversation；Worker中的Planner、Quality、Knowledge Organizer仍为规划，当前采集/索引使用受控确定性工具。
 - PostgreSQL保存事实、授权、任务和预算；pgvector + 中文词法检索；Redis只做缓存。个人本机MVP先用PG有界原文适配器，S3兼容对象存储留作后续适配器，详见DEV014取舍。
 - 任务队列采用PG持久化表 + Python Worker；首版不引入RabbitMQ、Celery、LangGraph、Neo4j或Milvus。
-- 文本供应商暂选DeepSeek，DEV013要求显式选择已审核模型profile、canonical端点与数值预算；默认不选择模型、不授予外发。BGE-M3 FP32基线已完成合成题集实测，无答案门禁仍未通过；small/reranker/INT8候选及生产选型待验证，不自动切换供应商。
+- 文本供应商暂选DeepSeek，DEV013要求显式选择已审核模型profile、canonical端点与数值预算；默认不选择模型、不授予外发。DEV-108新增仅开发/合成数据使用的答案评测执行器：离线定向回归218 passed/1 deselected；Pascal静态终审P0–P3=0（审查者未运行测试）。指定密钥文件未找到，未读取凭据或调用DeepSeek；待用户确认本机路径。`model_approval=false`。BGE-M3 FP32基线已完成合成题集实测，无答案门禁仍未通过；small/reranker/INT8候选及生产选型待验证，不自动切换供应商。
 - HTTP/SSE用于文本与业务事件，不承担未来双向音频。文本保留完整记录；语音仅持久化总结，不存录音或逐字稿。
 
 ## 开始协作
@@ -127,7 +127,7 @@ TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符of
 
 ## 当前任务与下一步
 
-任务真源为[docs/tasks](docs/tasks/)；DEV001～014、DEV016～018已发布，DEV015本机交付保留草稿PR13。DEV020实现有界长对话摘录，准确状态读任务票；真实语义质量、自动问题驱动补采、保留/RPO和最终MVP体验验收仍待完成。搜索供应商与真实文本模型调用须有明确配置/授权。
+任务真源为[docs/tasks](docs/tasks/)；DEV001～014、DEV016～018已发布，DEV015本机交付保留草稿PR13。DEV020实现有界长对话摘录，准确状态读任务票；当前优先推进DEV-108冻结v4真实模型合成评测及人工语义复核；评测执行器已完成，真实调用等待用户确认本机密钥文件路径（未读取凭据、未调用provider）。真实语义质量、自动问题驱动补采、保留/RPO和最终MVP体验验收仍待完成。搜索供应商与超出DEV-108测试边界的模型调用须有明确配置/授权。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
 

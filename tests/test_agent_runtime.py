@@ -225,6 +225,10 @@ def test_endpoint_is_exact_allowlist(endpoint):
         ("max_output_tokens", 0),
         ("max_output_tokens", 8193),
         ("max_output_tokens", 1.0),
+        ("max_request_bytes", True),
+        ("max_request_bytes", 0),
+        ("max_request_bytes", 32769),
+        ("max_request_bytes", 1.5),
         ("transport", object()),
     ],
 )
@@ -645,6 +649,25 @@ def test_real_default_transport_configuration_without_network(monkeypatch):
 
     asyncio.run(scenario())
     assert constructed == [{"retries": 0, "trust_env": False}]
+
+
+def test_request_byte_cap_rejects_before_transport_send():
+    sent = []
+
+    def handler(request):
+        sent.append(request)
+        return httpx.Response(200, json=completion())
+
+    async def scenario():
+        adapter = make_runtime(handler, max_request_bytes=100)
+        try:
+            with pytest.raises(AgentRuntimeError, match="^invalid_payload$"):
+                await adapter.generate(payload())
+        finally:
+            await adapter.close()
+
+    asyncio.run(scenario())
+    assert sent == []
 
 
 def test_valid_incremental_http_body_and_response_exact_byte_boundary():
