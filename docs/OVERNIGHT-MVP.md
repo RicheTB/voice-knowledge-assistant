@@ -1,6 +1,7 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.19.0）
+## 当前交付状态（v6.23.0）
+DEV-107补强周几与时刻的证据绑定：处理每日排除、营业区间、同句跨地点例外及泛化问题中的背景星期；相关合成回归83 passed/56 deselected，Ruff/diff通过。第五至七轮发现的8项可复现问题已修，1项与已执行测试不符；Boyle第八轮独立只读静态终审P0–P3=0；仅关闭本工程切片，不代表真实模型或MVP整体验收。T-031、M4语义质量、FIRST-TRIAL M1–M9与MVP整体仍开放。没有调用模型/provider/网站或读取aaa凭据。详见[tasks/DEV-107.md](tasks/DEV-107.md)。
 DEV-103完成受限Obsidian子集的服务端工程闭环：21篇合成Markdown中只提交两篇已选同名笔记，经HTTP、真实Worker函数、PG17.11隔离库和SearchService检索；当前代码1项定向集成通过，Ruff/format/diff通过，Curie独立复核P0–P3=0。固定向量仅证明数据流/来源隔离。Ego Lite浏览器未成功向文件控件注入文件，故原生选择器、客户端选择逻辑、真实vault及语义检索仍未验证；临时模拟工作区已正常停止并删除。详见[DEV-103](tasks/DEV-103.md)。
 DEV-102让超限Obsidian vault可按相对路径选择导入子集，只读取勾选笔记。来源ID集合、就绪状态或目录完整性一旦变化，旧预览永久失效；即使集合恢复也须重预览，手选项保留。9项定向回归、TypeScript和diff通过；Mencius最终只读复核P0–P3=0。原生目录选择器、真实vault及M1–M9验收仍开放。详见[DEV-102](tasks/DEV-102.md)。
 
@@ -20,6 +21,10 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.23.0|2026-11-30|Codex · gpt-6-luna；Boyle（独立静态终审）|DEV-107工程切片完成：83 passed/56 deselected，Ruff/diff通过，静态终审P0–P3=0。T-031、M4真实质量及M1–M9用户验收仍开放。|
+|v6.22.0|2026-11-30|Codex · gpt-6-luna；Lorentz、Noether、Schrodinger（只读返修复核）；Boyle（复核中）|DEV-107区分背景星期与目标日；泛化查询只接受无日期限制的日程证据。83 passed/56 deselected，Ruff/diff通过。第八轮独立复核待回，T-031与MVP整体仍开放。|
+|v6.21.0|2026-11-30|Codex · gpt-6-luna；Lorentz、Noether（只读返修复核）；Schrodinger（复核中）|DEV-107修复每日例外、同日区间、句内地点隔离及目标星期提取；82 passed/56 deselected，Ruff/diff通过。第七轮独立复核待回，T-031与MVP整体仍开放。|
+|v6.20.0|2026-11-30|Codex · gpt-6-luna；Lorentz（返修复核待回）|DEV-107补齐每日例外、营业时段区间、跨句排除与背景星期回归；79 passed/56 deselected，Ruff/diff通过。独立返修复核待回，T-031与MVP整体仍开放。|
 |v6.19.0|2026-11-29|Codex · gpt-6-luna；Cicero、Curie（调用ID见DEV-103；模型override未指定，实际继承模型名未返回）|DEV-103当前版本合成服务集成PG17.11 1 passed/0.91s，Ruff/format/diff通过，终审P0–P3=0；明确UI/原生选择器/真实语义仍未验证。临时模拟数据已清理，M1–M9开放。|
 |v6.18.0|2026-11-29|Codex · gpt-6-luna；Plato、Mencius · gpt-6.2-astra/high（只读评审）|DEV-102 vault子集选择、来源快照提交门禁及手选保留回归；9项定向测试、TypeScript/diff通过，终审P0–P3=0；真实vault/M1–M9验收仍开放。|
 |v6.17.0|2026-11-29|Codex · gpt-6-luna；Anscombe · gpt-6.2-astra/medium|DEV-101完整异步导入回归及文档收口完成，定向回归、TypeScript、diff检查通过，终审P0–P3=0；MVP/用户验收仍开放。|
