@@ -7,6 +7,7 @@
 - v5上character-bigram Recall@5=1.0000/MRR@5=0.9792；一次已缓存BGE-small候选及rerank的Recall@5/10与MRR@5均为1.0，达到预声明的合成候选检索gate。cosine/raw-logit/gap三类可答/不可答分数范围仍重叠，因此不支持阈值，`model_approval=false`，答案拒答/忠实度仍`not_measured`。评测12.575秒、RSS峰值约2.38GB，磁盘余量5GiB门槛通过；无外部模型调用或provider费用。
 - 终审提出两项P3：原模型结果未显式列出answerable empty rate，且baseline通用screen的MRR=.80低于本票预注册的.85。已增加stage字段与断言，从已保存排名生成带dataset/result/baseline SHA的派生摘要；README/task明确baseline实测.9792仍通过更严格的本票门槛。受影响定向测试2 passed、Ruff/局部格式/摘要SHA/diff通过；Bernoulli独立只读终审P0–P3=0，模型未重跑。
 - 详细标注、盲审回执、命令、输出SHA与限制见[v5评测记录](evals/chinese-smoke-v5/README.md)、[派生摘要](evals/chinese-smoke-v5/retrieval-summary.json)及[DEV-099](docs/tasks/DEV-099.md)。
+- DEV-099工程切片已关闭并同步到open/Draft PR #42；提交`0e83d43`包含v5实现、结果、任务与验收文档。Basic Memory需求/测试/参与/协作页分别更新为v1.87.0/v1.95.0/v1.246.0/v3.4.0并回读核验。仅关闭本票，T-031和MVP整体验收仍开放。
 
 ## DEV-098 — 显式关系路径进入问答证据（工程切片；MVP仍开放）
 
