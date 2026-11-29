@@ -4,6 +4,7 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.17.0|2026-11-29|DEV-100首次使用引导切片完成：Obsidian入口、发送内容与单批限制说明均已补齐；5项引导回归通过，Aquinas终审P0–P3=0；M2原生选择器/真实vault验收和M1–M9用户签收仍开放。|
 |v3.16.0|2026-11-29|DEV-099工程切片完成：v5候选检索gate通过，独立复核P0–P3=0，提交已同步至open/Draft PR #42，Basic Memory需求/测试/参与/协作四页回读完成；T-031与MVP总体仍开放。|
 |v3.15.0|2026-11-29|DEV-099补充可答空率的可追溯派生摘要，并区分baseline通用MRR .80检查与本票预声明 .85门槛；2项定向测试通过，独立终审P0–P3=0，MVP仍开放。|
 |v3.14.0|2026-11-29|DEV-099独立v5中文合成holdout盲审冻结；BGE-small/reranker达到预声明候选检索gate，但分数范围重叠、不支持阈值；答案拒答与整体验收仍开放。|
@@ -14,7 +15,7 @@
 |v3.9.0|2026-11-29|DEV-097增加同版本恢复 review/activate 工程路径并验证隔离PG17恢复激活；外部费用/删除尾账、独立复核、M9及整体MVP验收仍开放。|
 |v3.8.0|2026-11-29|DEV-096收口：更新GitHub/Basic Memory同步状态；保留R-008/M3、T-031及M1–M9未验收边界。|
 
-版本v3.16.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096/DEV-097/DEV-098/DEV-099。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v3.17.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096/DEV-097/DEV-098/DEV-099/DEV-100。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-099新增独立v5中文合成检索holdout：4个虚构领域、8份文档、32段证据、48题（24可答/24不可答），由独立盲审修复4项P2后冻结SHA-256 `29e0d71a4f76607640c41ec4c25a11a796dc924e508bda78fda87d2bc555ea9e`。预声明Recall@5≥0.90、MRR@5≥0.85、answerable empty=0的候选检索gate在character-bigram与BGE-small/reranker测试中通过。通用baseline screen的MRR .80低于本票.85门槛；baseline实测.9792，另按本票门槛复核仍通过。派生摘要[retrieval-summary.json](../evals/chinese-smoke-v5/retrieval-summary.json)从已存排名计算空列表数并绑定原报告SHA，不重跑模型。cosine/reranker raw logit/gap范围仍重叠，不支持可答性阈值；候选空列表率不表示生成拒答，答案质量、模型审批和M1–M9用户验收仍开放。独立复核P0–P3=0，工程切片已同步至open/Draft PR #42；Basic Memory需求/测试/参与/协作页为v1.87.0/v1.95.0/v1.246.0/v3.4.0并已读回。模型输出和资源回执见[v5评测记录](../evals/chinese-smoke-v5/README.md)与[DEV-099](tasks/DEV-099.md)。
 
@@ -114,7 +115,7 @@ DEV-068补齐Workspace来源目录GET的后台取消与显式恢复：隐藏/初
 |阶段|操作入口|需要的证据|
 |---|---|---|
 |M1 本机准备|[首次试用](FIRST-TRIAL.md)和[正式本机手册](LOCAL-RUNBOOK.md)|环境检查、登录和模型/外发配置；缺条件明确失败|
-|M2 资料|上传TXT/Markdown/文本PDF、受限Obsidian Markdown批次，或已授权指定URL；DEV-094按精确引文区间显示PDF物理页码|任务、原件、版本、索引与引用定位一致；旧PDF无可信页区间时明确提示不可用；搜索发现另验|
+|M2 资料|上传TXT/Markdown/文本PDF、受限Obsidian Markdown批次，或已授权指定URL；DEV-094按精确引文区间显示PDF物理页码；DEV-100引导切片已完成|任务、原件、版本、索引与引用定位一致；旧PDF无可信页区间时明确提示不可用；原生目录选择器/真实vault、搜索发现另验|
 |M3 渐进补采|[有界自动补采](automatic-research.md)|创建主题时可选择仅本机或渐进网页授权；DEV048校验精确host/期限/同意。DEV049可预填最多3个host内的首采URL；DEV051问题补采可从本机模拟目录追加纯URL到草稿；DEV052模拟主题可预览最多3个首采候选，显式采集/索引后把概览问题带入可编辑草稿；DEV-077将首采完成后的概览草稿入口开放给正式渐进主题。只在用户显式发送时创建持久回答；DEV-062验证首次浅采集key跨主题切换后按原主题只读恢复，登出后清除且不重发采集/响应POST。候选逐项反馈重复/容量状态；候选不提交、建题不采集、完成Worker不自动调用模型；既有授权、数据范围和预算门禁保持有效。临时PG+MockTransport浏览器流程已走通，回答只引用合成证据。集中研究、真实搜索、自动研究规划、真实答案质量和整体M3仍待验。|
 |M4 问答质量|[授权对话](authorized-chat.md)、冻结主题评测|DEV046要求缺证子问逐字绑定原问题、完整有效引用/assessment/current snapshot，history作为审计文本与当前响应/snapshot/SSE按各自契约校验。旧DEV042根先SQL006审计，再执行receipt绑定的`migrate-chat`证明；缺少证明不得激活。最新迁移兼容回归覆盖source/target effect后崩溃续行、journal恢复前报告SHA/marker门禁、旧无报告根接管、report-before-step与开放准入保留、两处smart shutdown的连接竞态：重点PG17组合4 passed/99.75s；扩展后的连接竞态用例复跑1 passed/8.50s；迁移单测195 passed，Ruff/py_compile/diff通过。Maxwell对迁移恢复差异独立只读复核P0–P3=0，不代表完整DEV046或M4签收。receipt格式4写入后，旧CLI（仅支持formats 1–3）不可直接回滚使用。普通0.38本机根由`migrate-chat-local`显式inspect、确认baseline hash后升级，并拒绝额外DB客户端。结构契约不证明真实模型会正确拆问；语义评测与M4用户验收仍待进行|
 |M5 多轮记忆|同会话追问、跨主题个人偏好、更正/忘记；DEV-093合成PG17验证两主题/独立会话、主题记忆隔离、偏好更正/忘记和历史保留|结构生命周期已验证；真实模型多轮理解与用户验收仍待进行；有限历史/摘录不等于无限历史语义召回|

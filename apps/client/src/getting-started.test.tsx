@@ -24,6 +24,16 @@ test('shows one instruction at a time, supports collapse, and links each control
   expect(within(guide).getByRole('region', { name: '检索并核验原文' }).hidden).toBe(false);
   fireEvent.click(controls[3]);
   expect(within(guide).queryByRole('region')).toBe(null);
+  fireEvent.click(controls[1]);
+  expect(within(guide).getByRole('region', { name: '上传文件或采集指定网页' })).toBeTruthy();
+  const obsidianHelp = within(guide).getByText(/导入 Obsidian 时/).textContent ?? '';
+  expect(obsidianHelp).toMatch(/\.obsidian、\.trash 和附件会忽略/);
+  expect(obsidianHelp).toMatch(/目录路径.*不会发送/);
+  expect(obsidianHelp).toMatch(/笔记文件名和正文会发送至本机 API/);
+  expect(obsidianHelp).toMatch(/正文中的路径文字也会保留/);
+  expect(obsidianHelp).toMatch(/最多16篇、原文和归一化文本各64 KiB、64块/);
+  expect(obsidianHelp).toMatch(/完整快照/);
+  expect(obsidianHelp).toMatch(/包含所有尚未移除的来源/);
   fireEvent.click(controls[0]);
   expect(within(guide).getByRole('region', { name: '建立或选择主题' })).toBeTruthy();
 });
