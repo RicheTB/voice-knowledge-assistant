@@ -4,7 +4,7 @@
 
 - 新增独立 provider 评测 CLI，固定 DeepSeek endpoint、v4 冻结题集与reranker Top-5；最多19次串行请求，q19 ambiguous 跳过，30秒超时、无重试/工具、输出192 tokens。
 - 增加 provider 来源/模型/usage/费用估算区分、输出secret字面值拒绝、0600原子报告和底层发送前6000字节请求体限制；费用估算明确不构成供应商账单硬上限。
-- 离线定向回归218 passed/1 deselected；Ruff与diff通过；Agents SDK + MockTransport实测19条合成请求体最大5094字节。Pascal静态终审P0–P3=0（未运行测试）；测试证据来自Codex。指定的`/Users/zyb/Desktop/aaa`文件未找到，因此未读取凭据、未调用DeepSeek；待用户确认路径后再运行。人工答案语义评价、T-031和MVP仍开放。详见[DEV-108](docs/tasks/DEV-108.md)。
+- 离线定向回归218 passed/1 deselected；Ruff与diff通过；Agents SDK + MockTransport实测19条合成请求体最大5094字节。Pascal静态终审P0–P3=0（未运行测试）；测试证据来自Codex。用户指定的本机凭据文件未找到，因此未读取凭据、未调用DeepSeek；待用户确认路径后再运行。人工答案语义评价、T-031和MVP仍开放。详见[DEV-108](docs/tasks/DEV-108.md)。
 
 ## DEV-107 — 将营业时刻绑定到问题指定的星期（工程切片完成；MVP整体仍开放）
 
