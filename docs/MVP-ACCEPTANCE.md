@@ -4,6 +4,8 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.19.0|2026-11-29|DEV-101合成异步导入回归及文档收口完成，独立终审P0–P3=0；仅关闭工程覆盖切片，M1–M9仍开放。|
+|v3.18.0|2026-11-29|DEV-101真实异步状态转换回归覆盖202受理、排队UI、前台两秒轮询成功和目录自动更新；返修后1项合成回归通过，未改生产代码，整体验收开放。|
 |v3.17.0|2026-11-29|DEV-100首次使用引导切片完成：Obsidian入口、发送内容与单批限制说明均已补齐；5项引导回归通过，Aquinas终审P0–P3=0；M2原生选择器/真实vault验收和M1–M9用户签收仍开放。|
 |v3.16.0|2026-11-29|DEV-099工程切片完成：v5候选检索gate通过，独立复核P0–P3=0，提交已同步至open/Draft PR #42，Basic Memory需求/测试/参与/协作四页回读完成；T-031与MVP总体仍开放。|
 |v3.15.0|2026-11-29|DEV-099补充可答空率的可追溯派生摘要，并区分baseline通用MRR .80检查与本票预声明 .85门槛；2项定向测试通过，独立终审P0–P3=0，MVP仍开放。|
@@ -15,7 +17,7 @@
 |v3.9.0|2026-11-29|DEV-097增加同版本恢复 review/activate 工程路径并验证隔离PG17恢复激活；外部费用/删除尾账、独立复核、M9及整体MVP验收仍开放。|
 |v3.8.0|2026-11-29|DEV-096收口：更新GitHub/Basic Memory同步状态；保留R-008/M3、T-031及M1–M9未验收边界。|
 
-版本v3.17.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096/DEV-097/DEV-098/DEV-099/DEV-100。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v3.19.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096/DEV-097/DEV-098/DEV-099/DEV-100/DEV-101。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-099新增独立v5中文合成检索holdout：4个虚构领域、8份文档、32段证据、48题（24可答/24不可答），由独立盲审修复4项P2后冻结SHA-256 `29e0d71a4f76607640c41ec4c25a11a796dc924e508bda78fda87d2bc555ea9e`。预声明Recall@5≥0.90、MRR@5≥0.85、answerable empty=0的候选检索gate在character-bigram与BGE-small/reranker测试中通过。通用baseline screen的MRR .80低于本票.85门槛；baseline实测.9792，另按本票门槛复核仍通过。派生摘要[retrieval-summary.json](../evals/chinese-smoke-v5/retrieval-summary.json)从已存排名计算空列表数并绑定原报告SHA，不重跑模型。cosine/reranker raw logit/gap范围仍重叠，不支持可答性阈值；候选空列表率不表示生成拒答，答案质量、模型审批和M1–M9用户验收仍开放。独立复核P0–P3=0，工程切片已同步至open/Draft PR #42；Basic Memory需求/测试/参与/协作页为v1.87.0/v1.95.0/v1.246.0/v3.4.0并已读回。模型输出和资源回执见[v5评测记录](../evals/chinese-smoke-v5/README.md)与[DEV-099](tasks/DEV-099.md)。
 

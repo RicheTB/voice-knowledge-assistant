@@ -2,8 +2,13 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest';
 import { App } from './App';
 import { config as enabledChatConfig, conversation as sampleConversation } from './chat-test-utils';
-import { chooseTopic, connect, deferred, installFetch, job, response, topicA, topicB } from './test-utils';
+import { chooseTopic, connect, deferred, installFetch, job, response, syntheticFile, topicA, topicB } from './test-utils';
 import type { CollectionJob, CollectionPolicy } from './source-contracts';
+
+const { createHash, webcrypto } = await vi.importActual<{
+  createHash: (algorithm: string) => { update: (input: string, encoding: string) => { digest: (encoding: 'hex') => string } };
+  webcrypto: Crypto;
+}>('node:crypto');
 
 describe('session boundary', () => {
   test('prototype-named topic IDs still perform the initial source-policy read', async () => {
@@ -481,22 +486,55 @@ describe('topic creation and pagination', () => {
   });
 });
 
-test('a successful import refreshes topic counts and index status in the directory', async () => {
+test('an asynchronously completed import refreshes topic counts and index status in the directory', async () => {
+  vi.stubGlobal('crypto', webcrypto);
+  const importText = '合成笔记';
+  const contentHash = createHash('sha256').update(importText, 'utf8').digest('hex');
   let directoryReads = 0;
-  installFetch(path => {
+  let sourceReads = 0;
+  let currentJob: typeof job | null = null;
+  let indexed = false;
+  const fetcher = installFetch((path, init) => {
     if (path === '/v1/topics') {
       directoryReads++;
-      return response({ topics: [{ ...topicA, source_count: directoryReads > 1 ? 3 : 0, indexed: directoryReads > 1 }], next_after: null });
+      return response({ topics: [{ ...topicA, source_count: indexed ? 1 : 0, indexed }], next_after: null });
     }
-    if (path.endsWith('/jobs')) return response({ jobs: [{
-      task_id: '12345678-1234-1234-1234-123456789012', state: 'succeeded', attempts: 1,
-      scope_id: 'topic-a', owner_id: 'local', profile_id: 'test', base_data_revision: 0,
-      base_index_revision: 0, result_generation_id: '12345678-1234-1234-1234-123456789012',
-      result_index_revision: 1, result_current: true, error_code: null, inputs: job.inputs,
-    }], has_more: false });
+    if (path === '/v1/topics/topic-a/imports' && init.method === 'POST') {
+      const body = JSON.parse(String(init.body));
+      const input = body.documents[0];
+      const raw = Uint8Array.from(atob(input.content_base64), character => character.charCodeAt(0));
+      expect(input.filename).toBe('notes.md');
+      expect(new TextDecoder().decode(raw)).toBe(importText);
+      currentJob = { ...job, inputs: [{ source_id: input.source_id, raw_sha256: contentHash, raw_size: raw.byteLength, version_sha256: contentHash }] };
+      return response({ job: currentJob }, 202);
+    }
+    if (path === '/v1/topics/topic-a/jobs') {
+      if (!currentJob) return response({ jobs: [], has_more: false });
+      if (!indexed) return response({ jobs: [currentJob], has_more: false });
+      return response({ jobs: [{ ...currentJob, state: 'succeeded', attempts: 1, result_generation_id: currentJob.task_id, result_index_revision: 1, result_current: true }], has_more: false });
+    }
+    if (path === '/v1/topics/topic-a/sources') { sourceReads++; return response({ sources: [], has_more: false }); }
   });
   render(<App />); connect();
   fireEvent.click(await screen.findByRole('button', { name: /主题甲/ }));
-  await screen.findByText('3 个来源 · 已有索引');
-  expect(directoryReads).toBe(2);
+  await screen.findByText('暂无来源，可以开始第一批导入。');
+  fireEvent.click(screen.getByText('高级操作：完整 TXT / Markdown 快照导入'));
+  fireEvent.change(screen.getByLabelText(/选择 TXT \/ Markdown 文件批次/), { target: { files: [syntheticFile('notes.md', importText)] } });
+  await screen.findByText('notes.md');
+  const submit = screen.getByRole('button', { name: '提交完整批次' }) as HTMLButtonElement;
+  await waitFor(() => expect(submit.disabled).toBe(false));
+  fireEvent.click(submit);
+  await screen.findByText(/批次已受理/);
+  await screen.findByText('排队中');
+  const jobRow = screen.getByText(job.task_id).closest('li');
+  expect(jobRow?.textContent).toContain('排队中');
+  expect(screen.getByText('0 个来源 · 待建索引')).toBeTruthy();
+  await waitFor(() => expect(sourceReads).toBe(2));
+  const sourceReadsBeforeCompletion = sourceReads;
+  indexed = true;
+  await waitFor(() => expect(screen.getByText(job.task_id).closest('li')?.textContent).toContain('已成功'), { timeout: 4000 });
+  await screen.findByText('1 个来源 · 已有索引');
+  await waitFor(() => expect(sourceReads).toBeGreaterThan(sourceReadsBeforeCompletion));
+  expect(directoryReads).toBeGreaterThanOrEqual(2);
+  expect(fetcher.mock.calls.filter(([path, init]) => path === '/v1/topics/topic-a/imports' && init.method === 'POST')).toHaveLength(1);
 });
