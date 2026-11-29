@@ -513,7 +513,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
         <p className="field-help">缺口类型是你的说明，系统尚未验证这个判断。</p>
         <label htmlFor="supplement-urls">补采网址（每行一个 HTTPS URL，1–5 个）</label><textarea id="supplement-urls" value={supplementUrls} maxLength={11000} onChange={event => setSupplementUrls(event.target.value)} placeholder="https://docs.example.org/policy" />
         <p className="field-help">仅访问你指定的公开静态网页或文件，不登录。{trialDiscoveryEnabled ? '模拟目录只提供本机候选预览，不会自动提交；' : '不会自动发现网址；'}无需填写来源 ID；系统按规范网址识别来源，同一网址继续更新同一来源。</p>
-        {trialDiscoveryEnabled && <TrialDiscovery api={api} disabled={busy || !!pendingKey} mode="supplement" urls={supplementUrls} onAdd={addTrialSupplementCandidate} />}
+        {trialDiscoveryEnabled && <TrialDiscovery api={api} disabled={busy || !!pendingKey} mode="supplement" urls={supplementUrls} suggestedQuery={question} onAdd={addTrialSupplementCandidate} />}
         {supplementUrls && !supplementTargets && <Notice error>请填写 1–5 个不同的有效 HTTPS 网址；规范化后也不能重复。</Notice>}
         {supplementTargets && !allowedSupplementTargets && <Notice>请核对现有网页采集授权：所有目标须匹配精确主机且在有效期内；子域和重定向主机也须授权。不会为每个问题重复授权或自动扩大范围。</Notice>}
         <label htmlFor="supplement-limit">本轮网页请求上限（1–20，至少为网址数）</label><input id="supplement-limit" inputMode="numeric" value={requestLimit} maxLength={2} onChange={event => setRequestLimit(event.target.value)} placeholder="例如 3" />

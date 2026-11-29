@@ -5,7 +5,7 @@ import { Notice } from './ui';
 
 type Target = { source_id: string; url: string };
 type Candidate = Target & { title: string; excerpt: string };
-type Props = { api: Api; disabled: boolean; urls: string; mode?: 'sources' | 'initial' | 'supplement'; maxSources?: number; onAdd: (candidate: Target) => void };
+type Props = { api: Api; disabled: boolean; urls: string; mode?: 'sources' | 'initial' | 'supplement'; maxSources?: number; suggestedQuery?: string; onAdd: (candidate: Target) => void };
 
 function hasFields(value: unknown, fields: string[]): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -52,10 +52,13 @@ export function appendTrialTarget(current: string, candidate: Target, maxSources
   return next.length <= 11000 && parseTargets(next) ? next : null;
 }
 
-export function TrialDiscovery({ api, disabled, urls, mode = 'sources', maxSources = 5, onAdd }: Props) {
+export function TrialDiscovery({ api, disabled, urls, mode = 'sources', maxSources = 5, suggestedQuery, onAdd }: Props) {
   const queryId = useId();
   const requests = useMemo(() => new Requests(api), [api]);
-  const [query, setQuery] = useState('');
+  const querySuggestion = mode === 'supplement' ? suggestedQuery ?? '' : '';
+  const [query, setQuery] = useState(querySuggestion);
+  const querySuggestionRef = useRef(querySuggestion);
+  const queryEdited = useRef(false);
   const [items, setItems] = useState<Candidate[] | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -69,6 +72,16 @@ export function TrialDiscovery({ api, disabled, urls, mode = 'sources', maxSourc
     setItems(null);
     setError('');
   }
+  useEffect(() => {
+    if (querySuggestionRef.current === querySuggestion) return;
+    querySuggestionRef.current = querySuggestion;
+    requests.cancel();
+    inFlight.current = false;
+    setLoading(false);
+    setItems(null);
+    setError('');
+    if (!queryEdited.current) setQuery(querySuggestion);
+  }, [querySuggestion, requests]);
   useEffect(() => { if (disabled) clearPreview(); }, [disabled, requests]);
 
   const trimmed = trimSupplementQuestion(query);
@@ -101,7 +114,7 @@ export function TrialDiscovery({ api, disabled, urls, mode = 'sources', maxSourc
   }
   return <div className="trial-discovery">
     <h3>模拟目录候选预览</h3>
-    <p className="field-help">输入“费用”“开放”或“借阅”搜索本机示例。候选只会加入草稿；{mode === 'initial'
+    <p className="field-help">输入“费用”“开放”或“借阅”搜索本机示例。{mode === 'supplement' && '查询框会先带入当前补采问题，你可以修改；需手动点击预览。'}候选只会加入草稿；{mode === 'initial'
       ? initialDraftWithinLimit
         ? '在上方字段有效后，请重新确认授权并由你显式创建主题；之后仍需单独启动采集。'
         : '当前首次浅采集草稿格式无效或已超过上限，请修正后再重新确认授权并创建主题。'
@@ -112,7 +125,7 @@ export function TrialDiscovery({ api, disabled, urls, mode = 'sources', maxSourc
         event.preventDefault();
         if (!event.nativeEvent.isComposing) void preview();
       }
-    }} onChange={event => { clearPreview(); setQuery(event.target.value); }} />
+    }} onChange={event => { queryEdited.current = true; clearPreview(); setQuery(event.target.value); }} />
     {query && !valid && <Notice error>请输入 1–120 个字符，并移除控制字符。</Notice>}
     <button type="button" disabled={disabled || loading || !valid} onClick={() => void preview()}>{loading ? '正在预览…' : '预览模拟候选'}</button>
     {error && <Notice error>{error}</Notice>}

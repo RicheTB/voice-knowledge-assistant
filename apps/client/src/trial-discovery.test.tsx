@@ -43,6 +43,70 @@ test('候选状态使用与追加一致的规范化网址判断', async () => {
   expect(screen.queryByRole('button', { name: '无法加入草稿（重复、格式无效或已达上限） · 开放时间' })).toBeNull();
 });
 test('正式界面不显示预览', async () => { await mount(undefined, false); expect(screen.queryByLabelText('模拟目录查询')).toBeNull(); });
+test('问题补采将当前问题带入模拟目录，但仍需用户点击预览', async () => {
+  const question = '这项规则周日开放吗？';
+  const { fetcher } = await mount(path => path === '/v1/trial/discovery-preview' ? response(reply(question, [item])) : undefined, true, 'supplement');
+  const input = screen.getByLabelText('模拟目录查询') as HTMLInputElement;
+  expect(input.value).toBe(question);
+  expect(fetcher.mock.calls.filter(([path]) => path === '/v1/trial/discovery-preview')).toHaveLength(0);
+  preview();
+  expect(await screen.findByRole('button', { name: '添加到补采草稿 · 开放时间' })).toBeTruthy();
+  const requests = fetcher.mock.calls.filter(([path]) => path === '/v1/trial/discovery-preview');
+  expect(requests).toHaveLength(1);
+  expect(JSON.parse(String(requests[0][1].body))).toEqual({ query: question });
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/supplements'))).toHaveLength(0);
+});
+test('未手动改过的目录查询跟随补采问题；手动修改后保留用户查询', async () => {
+  const { fetcher } = await mount(undefined, true, 'supplement');
+  const question = screen.getByLabelText('待补充证据的问题') as HTMLTextAreaElement;
+  const input = screen.getByLabelText('模拟目录查询') as HTMLInputElement;
+  fireEvent.change(question, { target: { value: '最新的费用规则是什么？' } });
+  expect(input.value).toBe('最新的费用规则是什么？');
+  fireEvent.change(input, { target: { value: '借阅期限' } });
+  fireEvent.change(question, { target: { value: '开放时间有没有变化？' } });
+  expect(input.value).toBe('借阅期限');
+  expect(fetcher.mock.calls.filter(([path]) => path === '/v1/trial/discovery-preview')).toHaveLength(0);
+});
+test('补采问题变化清除旧候选和预览错误且不自动重查', async () => {
+  let previews = 0;
+  const { fetcher } = await mount(path => {
+    if (path !== '/v1/trial/discovery-preview') return undefined;
+    return ++previews === 1 ? response(reply('这项规则周日开放吗？', [item])) : response({}, 503);
+  }, true, 'supplement');
+  const question = screen.getByLabelText('待补充证据的问题');
+  preview();
+  expect(await screen.findByRole('button', { name: '添加到补采草稿 · 开放时间' })).toBeTruthy();
+  fireEvent.change(question, { target: { value: '这项规则最近有变化吗？' } });
+  expect(screen.queryByRole('button', { name: '添加到补采草稿 · 开放时间' })).toBeNull();
+  expect(screen.queryByText('开放时间')).toBeNull();
+  expect(previews).toBe(1);
+  preview();
+  expect(await screen.findByText(/请手动重试预览/)).toBeTruthy();
+  fireEvent.change(question, { target: { value: '周日究竟开放到几点？' } });
+  expect(screen.queryByText(/请手动重试预览/)).toBeNull();
+  expect(previews).toBe(2);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/supplements'))).toHaveLength(0);
+});
+test('补采问题变化取消在途预览并隔离迟到回执', async () => {
+  const late = deferred<Response>();
+  const originalQuestion = '这项规则周日开放吗？';
+  let signal!: AbortSignal;
+  const { fetcher } = await mount((path, init) => {
+    if (path !== '/v1/trial/discovery-preview') return undefined;
+    signal = init.signal!;
+    return late.promise;
+  }, true, 'supplement');
+  preview();
+  expect((screen.getByRole('button', { name: '正在预览…' }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText('待补充证据的问题'), { target: { value: '这项规则最近有变化吗？' } });
+  expect(signal.aborted).toBe(true);
+  expect((screen.getByLabelText('模拟目录查询') as HTMLInputElement).value).toBe('这项规则最近有变化吗？');
+  expect(await screen.findByRole('button', { name: '预览模拟候选' })).toBeTruthy();
+  await act(async () => late.resolve(response(reply(originalQuestion, [item]))));
+  expect(screen.queryByText('开放时间')).toBeNull();
+  expect(fetcher.mock.calls.filter(([path]) => path === '/v1/trial/discovery-preview')).toHaveLength(1);
+  expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/supplements'))).toHaveLength(0);
+});
 test('问题补采从模拟目录追加纯网址并保留问题与缺口；选择不提交', async () => {
   const { fetcher } = await mount(path => path === '/v1/trial/discovery-preview' ? response(reply('开放', [item])) : undefined, true, 'supplement');
   const draft = screen.getByLabelText('补采网址（每行一个 HTTPS URL，1–5 个）') as HTMLTextAreaElement;
