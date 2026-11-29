@@ -1,6 +1,6 @@
 # 本机启动、停机与备份恢复
 
-版本v1.7.0；2026-11-26；DEV024当前版本操作手册，DEV029同schema跨版恢复的限定验收证据见[DEV029任务](tasks/DEV-029.md)，DEV042跨schema流程见[DEV042任务](tasks/DEV-042.md)。main上的0.38.0本机正式运行器仍只支持新建数据根；Draft PR #42的DEV042已完成固定0.37.0 profile→全新0.38.0根的显式迁移工程门禁，Ubuntu矩阵通过，但尚未发布或完成M1/M9最终演练。DEV055分支将聊天schema扩至004，并在普通本机根提供显式002/003→004升级；已激活的旧receipt-bound 003目标暂不支持安全后继升级，命令会明确拒绝。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。DEV042/055工程切片不能代表完整MVP、自动降级或真实问答质量已验收。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)。
+版本v1.9.0；2026-11-29；DEV097补充普通同schema恢复后由操作者核对并显式激活的流程（目前仅在Draft PR #42开发分支）；DEV029同schema跨版证据见[DEV029任务](tasks/DEV-029.md)，DEV042跨schema流程见[DEV042任务](tasks/DEV-042.md)。main上的0.38.0正式运行器仍只支持新建数据根。DEV055聊天schema升级边界及已激活旧receipt-bound根限制保持不变。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。DEV042/055/097工程切片不代表完整MVP、恢复尾账、真实问答质量或用户M9验收已通过。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)。
 
 ## 准备固定依赖与私有目录
 
@@ -105,7 +105,34 @@ API端口复用检查先以`SO_REUSEADDR`尝试绑定，再对精确loopback端�
   --review-only
 ```
 
-恢复自动生成新API令牌、空模型密钥，并设置restore_hold；普通run拒绝。review-only禁用sources入口、不启动任何worker、忽略即使后来填入的模型key，允许本地检索/历史/记忆/账本核对。恢复页面只允许GET/HEAD与精确的search/resolve查询POST；新主题、修改记忆、导入、取消、修改授权或核账等业务写请求均返回409 restore_review_only。检索仍会使用短期数据库租约和派生Redis缓存，因此不把该模式等同PostgreSQL只读事务。此版没有自动解除hold或自动重新开放付费运行。
+恢复自动生成新API令牌、空模型密钥，并设置restore_hold；普通run拒绝。review-only禁用sources入口、不启动任何worker、忽略后来填入的模型key，允许本地检索/历史/记忆/账本核对。恢复页面只允许GET/HEAD与精确的search/resolve查询POST；新主题、修改记忆、导入、取消、修改授权或核账等业务写请求均返回409 restore_review_only。检索仍会使用短期数据库租约和派生Redis缓存，因此不把此模式等同PostgreSQL只读事务。默认恢复根继续保持hold，必须完成下述显式核对/激活；激活不会恢复供应商权限。
+
+### 同schema恢复后的显式核对与激活（DEV-097）
+
+仅用于普通同schema `restore` 产生的 held 新根；迁移根仍使用 `migrate-activate`。先停掉服务，保留原根和备份，检查恢复点后的费用、删除和未决账本操作，再执行核对。命令要求精确输入两根绝对路径并逐项提供确认，不会发起外部请求。`approval_sha256` 是本机回执摘要，不是费用凭证或外部账单证明。
+
+```sh
+SOURCE_ROOT='/absolute/path/to/original-root'
+RESTORE_ROOT='/absolute/path/to/restored-root'
+
+.venv/bin/python -I scripts/local_mvp.py restore-review \
+  --source-root "$SOURCE_ROOT" --root "$RESTORE_ROOT" \
+  --confirm-source-root "$SOURCE_ROOT" --confirm-target-root "$RESTORE_ROOT" \
+  --acknowledge-current-source \
+  --acknowledge-costs-reviewed \
+  --acknowledge-deletions-reviewed \
+  --acknowledge-recovery-point \
+  --acknowledge-original-retained \
+  --acknowledge-unresolved-not-replayed
+
+# 从上一条命令的本机回执中人工核对后，替换下方64位摘要。
+.venv/bin/python -I scripts/local_mvp.py restore-activate \
+  --root "$RESTORE_ROOT" \
+  --confirm-source-root "$SOURCE_ROOT" --confirm-target-root "$RESTORE_ROOT" \
+  --expected-approval-sha256 VERIFIED_64_HEX_APPROVAL_SHA256
+```
+
+激活前会再次锁定并比较两根及运行资产；随后恢复根账户被冻结、有效授权停用，原根被置为hold，最后才开放恢复根。未知操作保留，不自动重放；账户余额、已花费/预留金额不被清零。成功后可正常运行本机应用，但模型密钥为空且付费授权已冻结；操作者需要按当前授权流程重新配置，不能将旧凭据或旧授权视为仍有效。报告进入`freezing`时普通`run`拒绝启动；应使用原根、目标根和同一批准摘要安全重试`restore-activate`。摘要不匹配、状态漂移、费用/删除差异或身份变化时停止并保留两根，不手改配置或删除回执。
 
 恢复点是manifest的snapshot_at；之后产生的文本、删除、撤权或真实供应商费用不可能由旧备份凭空恢复。上线前必须核对这些差异和unknown账本，不能直接把旧余额当可花费额度；不能用旧备份恢复被用户要求彻底删除的资料。应用主题清除与同实例删除重放已实现；外部备份/RPO/保留期限仍需决定，当前不自动清理外部备份。原文事实恢复、旧向量读取、从事实重建新派生索引是不同验收，报告分别列出。
 
@@ -168,6 +195,7 @@ API端口复用检查先以`SO_REUSEADDR`尝试绑定，再对精确loopback端�
 |v1.6.0|2026-11-24|同步main 0.38.0新根限制与Draft PR #42固定profile显式迁移门禁；说明不支持原地降级，M1/M9仍待验。|
 |v1.7.0|2026-11-26|记录DEV055普通根002/003→004的可续跑迁移及已激活receipt-bound旧003根的明确拒绝边界。|
 |v1.8.0|2026-11-26|DEV056补充FORMAT3包含主题知识提案及原文证据引用；隔离PG备份恢复、隐私删除重放回归通过，M9用户验收仍开放。|
+|v1.9.0|2026-11-29|DEV097新增同schema恢复后六项操作者确认、计费冻结/授权停用、双根隔离与可恢复freezing状态；PG17合成端到端通过，独立复核及M9用户验收仍开放。|
 
 ### 同schema版本转移（DEV029）
 

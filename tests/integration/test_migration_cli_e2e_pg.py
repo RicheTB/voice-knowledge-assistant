@@ -398,6 +398,7 @@ def prepared_migration(owned_e2e_area):
 def test_local_backup_restore_cli_preserves_knowledge_proposal(owned_e2e_area):
     import importlib.util
 
+    import psycopg
     from vka_core.import_jobs import documents_from_bytes
     from vka_core.knowledge import KnowledgeProposalRepository
     from vka_core.privacy import PrivacyRepository
@@ -469,6 +470,18 @@ def test_local_backup_restore_cli_preserves_knowledge_proposal(owned_e2e_area):
         proposal_repo = KnowledgeProposalRepository(dsn)
         assert proposal_repo.import_current_relations("local", "topic")["created_count"] == 1
         before = proposal_repo.list_proposals("local", "topic")["proposals"]
+        with psycopg.connect(dsn) as conn:
+            conn.execute(
+                "INSERT INTO vka_billing.accounts "
+                "(owner_id,version,monthly_limit_microusd,frozen) "
+                "VALUES ('local',1,100000,false)"
+            )
+            conn.execute(
+                "INSERT INTO vka_billing.grants "
+                "(owner_id,topic_id,version,active,spec,expires_at) "
+                "VALUES ('local','topic',1,true,'{\"kind\":\"synthetic\"}'::jsonb,"
+                "'2099-01-01T00:00:00Z'::timestamptz)"
+            )
     assert len(before) == 1
     assert before[0]["quote"] == "【关系：甲｜属于｜乙】"
 
@@ -483,6 +496,67 @@ def test_local_backup_restore_cli_preserves_knowledge_proposal(owned_e2e_area):
     assert config["restore_hold"] is True
     refusal = _assert_cli_rejected("run", "--root", restored)
     assert refusal["code"] == "restored_stack_requires_review_only"
+
+    attestations = (
+        "--acknowledge-current-source",
+        "--acknowledge-costs-reviewed",
+        "--acknowledge-deletions-reviewed",
+        "--acknowledge-recovery-point",
+        "--acknowledge-original-retained",
+        "--acknowledge-unresolved-not-replayed",
+    )
+    review = _cli(
+        "restore-review",
+        "--source-root",
+        source,
+        "--root",
+        restored,
+        "--confirm-source-root",
+        source,
+        "--confirm-target-root",
+        restored,
+        *attestations,
+    )
+    assert review["status"] == "restore_activation_review_ready"
+    assert review["equal_projection"] is True
+    assert review["restore_hold"] is True
+    review_report = json.loads(Path(review["report"]).read_text())
+    assert review_report["phase"] == "prepared"
+    assert Path(review["report"]).stat().st_mode & 0o777 == 0o600
+
+    activated = _cli(
+        "restore-activate",
+        "--root",
+        restored,
+        "--confirm-source-root",
+        source,
+        "--confirm-target-root",
+        restored,
+        "--expected-approval-sha256",
+        review["approval_sha256"],
+    )
+    assert activated["status"] == "restore_activated_billing_frozen"
+    assert activated["provider_authorization_granted"] is False
+    assert activated["restore_hold"] is False
+    assert activated["source_restore_hold"] is True
+
+    source_config = json.loads((source / "local.json").read_text())
+    restored_config = json.loads((restored / "local.json").read_text())
+    assert source_config["restore_hold"] is True
+    assert restored_config["restore_hold"] is False
+    current_report = json.loads((restored / "restore-activation.json").read_text())
+    assert current_report["phase"] == "activated"
+
+    with local.database(local.config(restored)):
+        with psycopg.connect(local.dsn(restored)) as conn:
+            assert conn.execute(
+                "SELECT version,monthly_limit_microusd,frozen "
+                "FROM vka_billing.accounts WHERE owner_id='local'"
+            ).fetchone() == (2, 100000, True)
+            assert conn.execute(
+                "SELECT version,active,spent,reserved FROM vka_billing.grants "
+                "WHERE owner_id='local' AND topic_id='topic'"
+            ).fetchone() == (2, False, 0, 0)
 
     spec = importlib.util.spec_from_file_location("local_mvp_verify_restored", LOCAL_SCRIPT)
     local = importlib.util.module_from_spec(spec)

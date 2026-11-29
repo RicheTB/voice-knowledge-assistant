@@ -2442,6 +2442,7 @@ def serve(args):
     try:
         with locked_stack(root):
             c = config(root)
+            _assert_restore_activation_launch_allowed(root, c)
             requested_receipt_sha256 = getattr(args, "migration_receipt_sha256", None)
             actual_receipt_sha256 = c.get(MIGRATION_CONFIG_KEY)
             if actual_receipt_sha256 is not None:
@@ -10151,6 +10152,313 @@ def compare_recovery_state(args):
     }
 
 
+def _restore_activation_path(root):
+    return Path(root) / "restore-activation.json"
+
+
+def _restore_activation_identity(root, c):
+    info = root.stat(follow_symlinks=False)
+    if not stat.S_ISDIR(info.st_mode):
+        fail("restore_activation_root_invalid")
+    return {
+        "root": str(root),
+        "device": info.st_dev,
+        "inode": info.st_ino,
+        "system_id": c["system_id"],
+    }
+
+
+def _has_local_file(root, name):
+    try:
+        (Path(root) / name).lstat()
+        return True
+    except FileNotFoundError:
+        return False
+    except OSError:
+        fail("restore_activation_state_invalid")
+
+
+def _read_restore_activation(root):
+    from vka_core import restore_activation
+
+    path = _restore_activation_path(root)
+    if not _has_local_file(root, path.name):
+        return None, None
+    try:
+        if path.lstat().st_nlink != 1:
+            fail("restore_activation_state_invalid")
+    except OSError:
+        fail("restore_activation_state_invalid")
+    raw = read_private(path)
+    try:
+        report = parse_json(raw)
+        restore_activation.validate(report)
+    except (ValueError, TypeError):
+        fail("restore_activation_state_invalid")
+    if raw != _private_json_bytes(report):
+        fail("restore_activation_state_invalid")
+    return report, hashlib.sha256(raw).hexdigest()
+
+
+def _assert_restore_activation_launch_allowed(root, c):
+    report, _ = _read_restore_activation(root)
+    if report is None:
+        return
+    from vka_core import restore_activation
+
+    _assert_restore_activation_identity(report, root, c, "target")
+    if report["phase"] == "freezing":
+        fail("restore_activation_recovery_required")
+    if report["phase"] == "prepared" and not c["restore_hold"]:
+        fail("restore_activation_state_mismatch")
+    if report["phase"] == "activated" and c["restore_hold"]:
+        fail("restore_activation_state_mismatch")
+    restore_activation.validate(report)
+
+
+def _write_restore_activation(root, report, *, replace=False):
+    path = _restore_activation_path(root)
+    if replace:
+        private(path)
+        parent = path.parent
+        temporary = parent / (".restore-activation-" + uuid4().hex)
+        try:
+            write_new(temporary, report)
+            os.replace(temporary, path)
+            fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        finally:
+            try:
+                temporary.unlink()
+            except FileNotFoundError:
+                pass
+    else:
+        write_new(path, report)
+        fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    return hashlib.sha256(_private_json_bytes(report)).hexdigest()
+
+
+def _restore_projection(root, c):
+    from vka_core.recovery_audit import capture
+
+    with database(c), connect(root) as conn:
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        verify_migrations(conn)
+        others = conn.execute(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() "
+            "AND pid<>pg_backend_pid() AND backend_type='client backend'"
+        ).fetchone()[0]
+        if others:
+            fail("other_database_clients_present")
+        return capture(conn, owner_id="local")
+
+
+def restore_review(args):
+    """Bind current source/restore projections and operator attestations."""
+    from vka_core import restore_activation
+
+    source, target = absolute(args.source_root), absolute(args.root)
+    if (
+        source == target
+        or args.confirm_source_root != str(source)
+        or args.confirm_target_root != str(target)
+    ):
+        fail("restore_activation_confirmation_mismatch")
+    if any(
+        _has_local_file(root, "migration-state.json")
+        for root in (source, target)
+    ):
+        fail("cross_schema_restore_requires_migration_activation")
+    with locked_roots(source, target):
+        source_config, target_config = config(source), config(target)
+        if source_config["restore_hold"] or not target_config["restore_hold"]:
+            fail("restore_activation_state_mismatch")
+        if artifact_state(source_config) != source_config["prerequisites"] or artifact_state(
+            target_config
+        ) != target_config["prerequisites"]:
+            fail("runtime_artifacts_changed")
+        source_snapshot = _restore_projection(source, source_config)
+        target_snapshot = _restore_projection(target, target_config)
+        report = restore_activation.prepare(
+            source_snapshot,
+            target_snapshot,
+            target_snapshot,
+            source_identity=_restore_activation_identity(source, source_config),
+            target_identity=_restore_activation_identity(target, target_config),
+            confirmations={
+                "source_is_current": args.acknowledge_current_source,
+                "costs_reviewed": args.acknowledge_costs_reviewed,
+                "deletions_reviewed": args.acknowledge_deletions_reviewed,
+                "recovery_point_accepted": args.acknowledge_recovery_point,
+                "original_and_backup_retained": args.acknowledge_original_retained,
+                "unresolved_operations_will_not_be_replayed": (
+                    args.acknowledge_unresolved_not_replayed
+                ),
+            },
+            prepared_at=datetime.now(timezone.utc).isoformat(),
+        )
+        path = _restore_activation_path(target)
+        replace = False
+        old, _ = _read_restore_activation(target)
+        if old is not None:
+            if (
+                old["phase"] != "prepared"
+                or args.replace_expected_approval_sha256 != old["approval_sha256"]
+            ):
+                fail("restore_activation_report_exists")
+            replace = True
+        elif args.replace_expected_approval_sha256 is not None:
+            fail("restore_activation_report_stale")
+        report_file_sha256 = _write_restore_activation(target, report, replace=replace)
+        return {
+            "status": "restore_activation_review_ready",
+            "report": str(path),
+            "approval_sha256": report["approval_sha256"],
+            "report_file_sha256": report_file_sha256,
+            "equal_projection": True,
+            "unresolved_operations_preserved": report["unresolved_operation_count"],
+            "provider_calls_performed": False,
+            "restore_hold": True,
+            "outside_verification_required": True,
+        }
+
+
+def _assert_restore_activation_identity(report, root, c, side):
+    identity = _restore_activation_identity(root, c)
+    if (
+        report[f"{side}_root"] != identity["root"]
+        or report[f"{side}_device"] != identity["device"]
+        or report[f"{side}_inode"] != identity["inode"]
+        or report[f"{side}_system_id"] != identity["system_id"]
+    ):
+        fail("restore_activation_root_changed")
+
+
+def _freeze_restore_billing(root, c, report):
+    from vka_core import restore_activation
+    from vka_core.recovery_audit import capture
+
+    relations = (
+        "vka_billing.accounts",
+        "vka_billing.months",
+        "vka_billing.grants",
+        "vka_billing.operations",
+        "vka_billing.receipts",
+        "vka_privacy.topic_purges",
+        "vka_vector.scopes",
+    )
+    with database(c), connect(root) as conn:
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        conn.execute("SET LOCAL lock_timeout = '2s'")
+        conn.execute("LOCK TABLE " + ", ".join(relations) + " IN SHARE ROW EXCLUSIVE MODE")
+        others = conn.execute(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() "
+            "AND pid<>pg_backend_pid() AND backend_type='client backend'"
+        ).fetchone()[0]
+        if others:
+            fail("other_database_clients_present")
+        verify_migrations(conn)
+        current = capture(conn, owner_id="local", require_read_only=False)
+        facts = restore_activation.facts_sha256(current)
+        if facts == report["target_facts_sha256"]:
+            conn.execute(
+                "UPDATE vka_billing.accounts SET frozen=true,version=version+1 "
+                "WHERE owner_id='local' AND frozen=false"
+            )
+            conn.execute(
+                "UPDATE vka_billing.grants SET active=false,version=version+1 "
+                "WHERE owner_id='local' AND active=true"
+            )
+        elif facts != report["frozen_facts_sha256"]:
+            fail("restore_activation_state_changed")
+        frozen = capture(conn, owner_id="local", require_read_only=False)
+        if restore_activation.facts_sha256(frozen) != report["frozen_facts_sha256"]:
+            fail("restore_activation_billing_freeze_mismatch")
+    return report["frozen_facts_sha256"]
+
+
+def restore_activate(args):
+    """Freeze restored billing, retire the old root and release the restore hold."""
+    from vka_core import restore_activation
+
+    target = absolute(args.root)
+    report, _ = _read_restore_activation(target)
+    if report is None or args.confirm_target_root != str(target):
+        fail("restore_activation_confirmation_mismatch")
+    source = absolute(Path(report["source_root"]))
+    if (
+        args.confirm_source_root != str(source)
+        or args.expected_approval_sha256 != report["approval_sha256"]
+    ):
+        fail("restore_activation_confirmation_mismatch")
+    if any(_has_local_file(root, "migration-state.json") for root in (source, target)):
+        fail("cross_schema_restore_requires_migration_activation")
+    with locked_roots(source, target):
+        report, _ = _read_restore_activation(target)
+        if report is None or report["approval_sha256"] != args.expected_approval_sha256:
+            fail("restore_activation_approval_changed")
+        source_config, target_config = config(source), config(target)
+        _assert_restore_activation_identity(report, source, source_config, "source")
+        _assert_restore_activation_identity(report, target, target_config, "target")
+        if artifact_state(source_config) != source_config["prerequisites"] or artifact_state(
+            target_config
+        ) != target_config["prerequisites"]:
+            fail("runtime_artifacts_changed")
+        if report["phase"] == "activated":
+            if source_config["restore_hold"] and not target_config["restore_hold"]:
+                return {
+                    "status": "restore_already_activated",
+                    "restore_hold": False,
+                    "provider_authorization_granted": False,
+                }
+            fail("restore_activation_state_mismatch")
+        source_snapshot = _restore_projection(source, source_config)
+        target_snapshot = _restore_projection(target, target_config)
+        if restore_activation.facts_sha256(source_snapshot) != report["source_facts_sha256"]:
+            fail("restore_activation_source_changed")
+        target_facts = restore_activation.facts_sha256(target_snapshot)
+        if target_facts not in {
+            report["target_facts_sha256"],
+            report["frozen_facts_sha256"],
+        }:
+            fail("restore_activation_state_changed")
+        if report["phase"] == "prepared":
+            if source_config["restore_hold"] or not target_config["restore_hold"]:
+                fail("restore_activation_state_mismatch")
+            report = restore_activation.transition(report, "freezing")
+            _write_restore_activation(target, report, replace=True)
+        elif report["phase"] == "freezing":
+            if not target_config["restore_hold"] and not source_config["restore_hold"]:
+                fail("restore_activation_state_mismatch")
+        _freeze_restore_billing(target, target_config, report)
+        if not source_config["restore_hold"]:
+            source_config = dict(source_config, restore_hold=True)
+            update_config(source, source_config)
+        if target_config["restore_hold"]:
+            target_config = dict(target_config, restore_hold=False)
+            update_config(target, target_config)
+        report = restore_activation.transition(
+            report, "activated", activated_at=datetime.now(timezone.utc).isoformat()
+        )
+        _write_restore_activation(target, report, replace=True)
+        return {
+            "status": "restore_activated_billing_frozen",
+            "report": str(_restore_activation_path(target)),
+            "restore_hold": False,
+            "source_restore_hold": source_config["restore_hold"],
+            "provider_authorization_granted": False,
+            "unresolved_operations_preserved": report["unresolved_operation_count"],
+            "outside_verification_required": True,
+        }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -10166,6 +10474,28 @@ def main(argv=None):
         "--migration-receipt-sha256",
         dest="migration_receipt_sha256",
     )
+    restore_review_command = commands.add_parser("restore-review", allow_abbrev=False)
+    restore_review_command.add_argument("--source-root", type=Path, required=True)
+    restore_review_command.add_argument("--root", type=Path, required=True)
+    restore_review_command.add_argument("--confirm-source-root", required=True)
+    restore_review_command.add_argument("--confirm-target-root", required=True)
+    for name in (
+        "current-source",
+        "costs-reviewed",
+        "deletions-reviewed",
+        "recovery-point",
+        "original-retained",
+        "unresolved-not-replayed",
+    ):
+        restore_review_command.add_argument(
+            "--acknowledge-" + name, action="store_true", required=True
+        )
+    restore_review_command.add_argument("--replace-expected-approval-sha256")
+    restore_activate_command = commands.add_parser("restore-activate", allow_abbrev=False)
+    restore_activate_command.add_argument("--root", type=Path, required=True)
+    restore_activate_command.add_argument("--confirm-source-root", required=True)
+    restore_activate_command.add_argument("--confirm-target-root", required=True)
+    restore_activate_command.add_argument("--expected-approval-sha256", required=True)
     reconcile_run = commands.add_parser("run-reconcile", allow_abbrev=False)
     reconcile_run.add_argument("--root", type=Path, required=True)
     reconcile_run.add_argument("--run-id", required=True)
@@ -10285,6 +10615,8 @@ def main(argv=None):
                 "inspect-source": inspect_source,
                 "export-recovery-state": export_recovery_state,
                 "compare-recovery-state": compare_recovery_state,
+                "restore-review": restore_review,
+                "restore-activate": restore_activate,
                 "replay-deletion": privacy_operation,
                 "export-deletion": privacy_operation,
                 "deletion-receipt": privacy_operation,

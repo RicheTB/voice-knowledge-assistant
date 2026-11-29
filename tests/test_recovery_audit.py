@@ -280,6 +280,13 @@ def test_capture_refuses_unstable_or_writable_connection(isolation, read_only):
     assert len(conn.queries) == 1
 
 
+def test_capture_write_mode_is_explicit_and_still_uses_repeatable_read():
+    conn = Connection(read_only="off")
+    value = audit.capture(conn, require_read_only=False)
+    assert value["tables"] == snapshot()["tables"]
+    assert conn.queries[0][0].startswith("SELECT current_setting")
+
+
 def test_capture_does_not_truncate_when_count_limit_is_reached(monkeypatch):
     monkeypatch.setattr(audit, "MAX_ROWS", 1)
     with pytest.raises(ValueError, match="row_limit"):
