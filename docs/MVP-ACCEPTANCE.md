@@ -4,6 +4,7 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.24.0|2026-11-30|DEV-107为明确星期的`HH:MM`回答增加日程绑定及范围/例外校验；相关合成回归75 passed/56 deselected，Ruff和diff通过。前三轮独立审查的具体发现已返修，第四轮请求因平台用量限制无结果，未宣称终审通过。R-047/T-047、T-031、M4真实质量和MVP整体仍开放。|
 |v3.23.0|2026-11-30|DEV-106保护补采恢复过程中的未发送草稿：保留/替换、来源响应有效期、键盘焦点和跨会话草稿回归；返修后8 passed/47 skipped，Node 24 typecheck/Vite构建通过，Helmholtz第三轮P0–P3=0。仅关闭工程切片，M8完整用户验收及整体MVP仍开放。|
 |v3.22.0|2026-11-29|DEV-104完成部分回答缺答项的独立持久授权、007默认关闭迁移、旧客户端兼容和跨触发去重；API/本机集成135项、PG17.11 8项、客户端202项及生产构建通过，Russell终审P0–P3=0；M3与整体MVP仍开放。|
 |v3.21.0|2026-11-29|DEV-103新增合成隔离PG服务集成：选中子集经HTTP、真实Worker代码路径、PG发布和SearchService检索；PG17.11定向1 passed，Ruff/format/diff通过，Curie终审P0–P3=0。固定向量不代表语义质量，UI/原生目录选择器未验证；M1–M9仍开放。|
@@ -21,9 +22,11 @@
 |v3.9.0|2026-11-29|DEV-097增加同版本恢复 review/activate 工程路径并验证隔离PG17恢复激活；外部费用/删除尾账、独立复核、M9及整体MVP验收仍开放。|
 |v3.8.0|2026-11-29|DEV-096收口：更新GitHub/Basic Memory同步状态；保留R-008/M3、T-031及M1–M9未验收边界。|
 
-版本v3.23.0；2026-11-30；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096/DEV-097/DEV-098/DEV-099/DEV-100/DEV-101/DEV-102/DEV-104/DEV-106。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v3.24.0；2026-11-30；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096/DEV-097/DEV-098/DEV-099/DEV-100/DEV-101/DEV-102/DEV-104/DEV-106/DEV-107。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-106修复补采回执恢复会覆盖已有未发送聊天草稿的问题：空或完全相同草稿保留一键恢复；不同草稿明确选择保留或替换，替换前核验响应身份与输入状态。刷新、切换响应、发送、无效回执或切会话会撤销旧选择；两种选择均不POST。定向回归覆盖当前/历史响应、保留与替换后的跨会话往返、空/相同草稿、失效/刷新、全端点POST增量、键盘焦点和旧零宽字符原文。Node 24.22.2/Vitest 5.1.0下8 passed/47 skipped，TypeScript/Vite构建通过；Helmholtz第三轮只读终审P0–P3=0。仅关闭工程切片，M8用户完整验收、T-031和MVP整体仍开放。详见[DEV-106](tasks/DEV-106.md)。
+
+DEV-107要求明确问到周几时，回答中的营业时刻与引文里的同一天绑定；校验周几别名/范围/并列日、前置或紧邻括号后置标签、排除日和每日范围。对回答扩日、日期二选一、限定词串配及模糊表述保守拒答。受影响回归含33个本票参数，合计75 passed/56 deselected；Ruff和diff通过。前三轮只读复核提出的具体问题已返修并覆盖，第四轮审查因Agent平台用量上限无结果，未宣称独立终审通过。未运行真实模型、网站或生产构建；R-047/T-047通用忠实度、T-031及M4/MVP整体仍开放，详见[DEV-107](tasks/DEV-107.md)。
 
 DEV-099新增独立v5中文合成检索holdout：4个虚构领域、8份文档、32段证据、48题（24可答/24不可答），由独立盲审修复4项P2后冻结SHA-256 `29e0d71a4f76607640c41ec4c25a11a796dc924e508bda78fda87d2bc555ea9e`。预声明Recall@5≥0.90、MRR@5≥0.85、answerable empty=0的候选检索gate在character-bigram与BGE-small/reranker测试中通过。通用baseline screen的MRR .80低于本票.85门槛；baseline实测.9792，另按本票门槛复核仍通过。派生摘要[retrieval-summary.json](../evals/chinese-smoke-v5/retrieval-summary.json)从已存排名计算空列表数并绑定原报告SHA，不重跑模型。cosine/reranker raw logit/gap范围仍重叠，不支持可答性阈值；候选空列表率不表示生成拒答，答案质量、模型审批和M1–M9用户验收仍开放。独立复核P0–P3=0，工程切片已同步至open/Draft PR #42；Basic Memory需求/测试/参与/协作页为v1.87.0/v1.95.0/v1.246.0/v3.4.0并已读回。模型输出和资源回执见[v5评测记录](../evals/chinese-smoke-v5/README.md)与[DEV-099](tasks/DEV-099.md)。
 
@@ -127,7 +130,7 @@ DEV-104在用户另行启用并保存策略revision后，才允许已核验部�
 |M1 本机准备|[首次试用](FIRST-TRIAL.md)和[正式本机手册](LOCAL-RUNBOOK.md)|环境检查、登录和模型/外发配置；缺条件明确失败|
 |M2 资料|上传TXT/Markdown/文本PDF、受限Obsidian Markdown批次，或已授权指定URL；DEV-102支持超限vault按相对路径选子集并在来源快照变化后重预览；DEV-103验证选中子集经HTTP→Worker→PG→SearchService的合成服务端链路（PG17.11 1 passed，固定向量）；DEV-094按精确引文区间显示PDF物理页码；DEV-100引导切片已完成|任务、原件、版本、索引与引用定位一致；固定向量不代表语义质量；DEV-103没有驱动客户端选择代码；原生目录选择器/真实vault、搜索发现另验|
 |M3 渐进补采|[有界自动补采](automatic-research.md)|创建主题时可选择仅本机或渐进网页授权；DEV048校验精确host/期限/同意。DEV049可预填最多3个host内的首采URL；DEV051问题补采可从本机模拟目录追加纯URL到草稿；DEV052模拟主题可预览最多3个首采候选，显式采集/索引后把概览问题带入可编辑草稿；DEV-077将首采完成后的概览草稿入口开放给正式渐进主题。只在用户显式发送时创建持久回答；DEV-062验证首次浅采集key跨主题切换后按原主题只读恢复，登出后清除且不重发采集/响应POST。DEV-104增加部分回答缺答项的独立持久授权，复用精确URL/额度，索引完成后由用户显式重新提问。候选逐项反馈重复/容量状态；候选不提交、建题不采集、完成Worker不自动调用模型；既有授权、数据范围和预算门禁保持有效。临时PG+MockTransport浏览器流程已走通，回答只引用合成证据。集中研究、真实搜索、通用自动研究规划、真实答案质量和整体M3仍待验。|
-|M4 问答质量|[授权对话](authorized-chat.md)、冻结主题评测|DEV046要求缺证子问逐字绑定原问题、完整有效引用/assessment/current snapshot，history作为审计文本与当前响应/snapshot/SSE按各自契约校验。旧DEV042根先SQL006审计，再执行receipt绑定的`migrate-chat`证明；缺少证明不得激活。最新迁移兼容回归覆盖source/target effect后崩溃续行、journal恢复前报告SHA/marker门禁、旧无报告根接管、report-before-step与开放准入保留、两处smart shutdown的连接竞态：重点PG17组合4 passed/99.75s；扩展后的连接竞态用例复跑1 passed/8.50s；迁移单测195 passed，Ruff/py_compile/diff通过。Maxwell对迁移恢复差异独立只读复核P0–P3=0，不代表完整DEV046或M4签收。receipt格式4写入后，旧CLI（仅支持formats 1–3）不可直接回滚使用。普通0.38本机根由`migrate-chat-local`显式inspect、确认baseline hash后升级，并拒绝额外DB客户端。结构契约不证明真实模型会正确拆问；语义评测与M4用户验收仍待进行|
+|M4 问答质量|[授权对话](authorized-chat.md)、冻结主题评测|DEV046要求缺证子问逐字绑定原问题、完整有效引用/assessment/current snapshot，history作为审计文本与当前响应/snapshot/SSE按各自契约校验。DEV-107补充显式周几时刻必须由同日引文支持，防止用周六时刻答周日、跨时刻串配或把单日答案扩大为每天；相关合成回归75 passed/56 deselected，Ruff/diff通过，前三轮复核发现已返修，第四轮复核无结果。旧DEV042根先SQL006审计，再执行receipt绑定的`migrate-chat`证明；缺少证明不得激活。最新迁移兼容回归覆盖source/target effect后崩溃续行、journal恢复前报告SHA/marker门禁、旧无报告根接管、report-before-step与开放准入保留、两处smart shutdown的连接竞态：重点PG17组合4 passed/99.75s；扩展后的连接竞态用例复跑1 passed/8.50s；迁移单测195 passed，Ruff/py_compile/diff通过。Maxwell对迁移恢复差异独立只读复核P0–P3=0，不代表完整DEV046或M4签收。receipt格式4写入后，旧CLI（仅支持formats 1–3）不可直接回滚使用。普通0.38本机根由`migrate-chat-local`显式inspect、确认baseline hash后升级，并拒绝额外DB客户端。结构契约不证明真实模型会正确拆问；语义评测与M4用户验收仍待进行|
 |M5 多轮记忆|同会话追问、跨主题个人偏好、更正/忘记；DEV-093合成PG17验证两主题/独立会话、主题记忆隔离、偏好更正/忘记和历史保留|结构生命周期已验证；真实模型多轮理解与用户验收仍待进行；有限历史/摘录不等于无限历史语义召回|
 |M6 持久交付|按原key/事件游标恢复，正常重开|先存后发、快照/全文一致；未知写入不重发|
 |M7 安全删除|[隐私清除](topic-privacy.md)|权限/SSRF/输入限制、普通移除和隐私清除区别、迟到内容不复活|

@@ -43,6 +43,30 @@ _CLOCK = re.compile(
     r"(?<![A-Za-z0-9_])(?<!\d:)(?:[01][0-9]|2[0-3]):[0-5][0-9](?![A-Za-z0-9_]|:\d)"
 )
 _CLAUSE_BREAK = re.compile(r"[。！？!?；;\n]+")
+_WEEKDAY_RANGE = re.compile(
+    r"(?:星期|礼拜|周)(?P<start>[一二三四五六日天])(?!次)\s*(?:至|到|[-—~～])\s*"
+    r"(?:(?:星期|礼拜|周))?(?P<end>[一二三四五六日天])(?!次)"
+)
+_WEEKDAY = re.compile(r"(?:星期|礼拜|周)(?P<day>[一二三四五六日天])(?!次)")
+_DAILY_SCHEDULE = re.compile(r"(?:每日|每天|天天)")
+_DAY_INDEX = {day: index for index, day in enumerate("一二三四五六日")}
+_SCHEDULE_COMMA = re.compile(r"[，,]")
+_SCHEDULE_LIMITER = re.compile(r"(?:工作日|工作天|平日|周末|节假日|休息日|除外|不含|不包括|除)")
+_ANSWER_SCOPE_LIMITER = re.compile(
+    r"(?:工作日|工作天|平日|周末|节假日|假期|寒假|暑假|学期|旺季|淡季|"
+    r"除外|不含|不包括|除|仅限|仅|只有|限于)"
+)
+_WEEKDAY_ALTERNATIVE = re.compile(r"(?:或|或者|还是|/|／)")
+_WEEKDAY_EXCLUSION_PREFIX = re.compile(r"(?:除|不含|不包括|排除)\s*$")
+_WEEKDAY_EXCLUSION_SUFFIX = re.compile(r"^\s*(?:除外|外|休息|不营业|不开放|停业|例外)")
+_CLOCK_PREFIX_GAP = re.compile(
+    r"[\s]*(?:(?:营业|开放|闭馆|开始|结束|发车|发船|"
+    r"时间|时刻|为|是|至|到|上午|下午|早上|晚上|凌晨|中午|傍晚|清晨|午后|晚间))*[\s]*"
+)
+_DAILY_CLOCK_GAP = re.compile(
+    r"[\s]*(?:(?:的|在|开放|营业|闭馆|开馆|关门|开门|时间|时刻|为|是|至|到|从|"
+    r"上午|下午|早上|晚上|凌晨|中午|傍晚|清晨|午后|晚间))*[\s]*"
+)
 _PLACE_CONTEXT_PREFIXES = (
     "麻烦问一下",
     "我想问一下",
@@ -106,6 +130,181 @@ def _has_clock(text, clock):
     return any(match.group() == clock for match in _CLOCK.finditer(text))
 
 
+def _weekday_spans(text):
+    """Return explicit weekday spans and the days each span names."""
+    spans = []
+    for match in _WEEKDAY_RANGE.finditer(text):
+        start = _weekday_index(match.group("start"))
+        end = _weekday_index(match.group("end"))
+        days = {start}
+        while start != end:
+            start = (start + 1) % 7
+            days.add(start)
+        spans.append((match.start(), match.end(), days))
+
+    for match in _WEEKDAY.finditer(text):
+        if any(start <= match.start() < end for start, end, _ in spans):
+            continue
+        spans.append((match.start(), match.end(), {_weekday_index(match.group("day"))}))
+    return sorted(spans)
+
+
+def _weekday_index(day):
+    return _DAY_INDEX["日" if day == "天" else day]
+
+
+def _has_weekday_alternative(text):
+    spans = _weekday_spans(text)
+    return any(
+        _WEEKDAY_ALTERNATIVE.search(text[left[1] : right[0]])
+        for left, right in zip(spans, spans[1:])
+    )
+
+
+def _weekday_is_excluded(text, weekday):
+    for start, end, days in _weekday_spans(text):
+        if weekday not in days:
+            continue
+        before = text[max(0, start - 8) : start]
+        after = text[end : end + 10]
+        if _WEEKDAY_EXCLUSION_PREFIX.search(before) or _WEEKDAY_EXCLUSION_SUFFIX.search(after):
+            return True
+    return False
+
+
+def _schedule_segment(text, position):
+    """Return the comma-bounded phrase containing a schedule clock."""
+    starts = [match.end() for match in _SCHEDULE_COMMA.finditer(text, 0, position)]
+    ends = [match.start() for match in _SCHEDULE_COMMA.finditer(text, position)]
+    start = max(starts, default=0)
+    end = min(ends, default=len(text))
+    return text[start:end], start
+
+
+def _days_before_clock(text, clock_start):
+    spans = [span for span in _weekday_spans(text) if span[1] <= clock_start]
+    if not spans:
+        return set()
+
+    days = set(spans[-1][2])
+    current_start = spans[-1][0]
+    for previous in reversed(spans[:-1]):
+        connector = text[previous[1] : current_start]
+        if not re.fullmatch(r"[\s、和及与]+", connector):
+            break
+        days.update(previous[2])
+        current_start = previous[0]
+
+    if not _CLOCK_PREFIX_GAP.fullmatch(text[spans[-1][1] : clock_start]):
+        return set()
+    return days
+
+
+def _days_after_clock(text, clock_end):
+    spans = [span for span in _weekday_spans(text) if span[0] >= clock_end]
+    if not spans:
+        return set()
+
+    next_clock = next(
+        (match.start() for match in _CLOCK.finditer(text) if match.start() >= clock_end),
+        len(text),
+    )
+    first = spans[0]
+    if first[0] >= next_clock or not re.fullmatch(r"[\s（(【\[]*", text[clock_end : first[0]]):
+        return set()
+
+    days = set(first[2])
+    current_end = first[1]
+    for following in spans[1:]:
+        if following[0] >= next_clock:
+            break
+        connector = text[current_end : following[0]]
+        if not re.fullmatch(r"[\s、和及与]+", connector):
+            break
+        days.update(following[2])
+        current_end = following[1]
+    return days
+
+
+def _days_attached_to_clock(text, clock_match):
+    before = _days_before_clock(text, clock_match.start())
+    after = _days_after_clock(text, clock_match.end())
+    if before and after and before != after:
+        return set()
+    return before or after
+
+
+def _clock_supported_on_weekday(text, clock, weekday, quote_context):
+    """Bind a cited clock to a nearby day, range, or unqualified daily schedule."""
+    for clock_match in _CLOCK.finditer(text):
+        if clock_match.group() != clock:
+            continue
+        segment, offset = _schedule_segment(text, clock_match.start())
+        segment_clock_start = clock_match.start() - offset
+        segment_match = next(
+            (
+                match
+                for match in _CLOCK.finditer(segment)
+                if match.start() == segment_clock_start and match.group() == clock
+            ),
+            None,
+        )
+        if segment_match is None:
+            continue
+        segment_spans = _weekday_spans(segment)
+        segment_days = _days_attached_to_clock(segment, segment_match)
+        if segment_spans and not _SCHEDULE_LIMITER.search(segment):
+            if (
+                not _has_weekday_alternative(segment)
+                and not _weekday_is_excluded(quote_context, weekday)
+                and weekday in segment_days
+            ):
+                return True
+        if not segment_spans and not _weekday_is_excluded(quote_context, weekday):
+            daily = next(_DAILY_SCHEDULE.finditer(segment), None)
+            if (
+                daily
+                and daily.start() < segment_clock_start
+                and _DAILY_CLOCK_GAP.fullmatch(segment[daily.end() : segment_clock_start])
+            ):
+                return True
+    return False
+
+
+def _answer_clock_matches_weekday(text, clock, weekday):
+    """Reject an answer that explicitly assigns its clock to another day."""
+    for clock_match in _CLOCK.finditer(text):
+        if clock_match.group() != clock:
+            continue
+        segment, offset = _schedule_segment(text, clock_match.start())
+        segment_clock_start = clock_match.start() - offset
+        segment_spans = _weekday_spans(segment)
+        if segment_spans:
+            if (
+                _SCHEDULE_LIMITER.search(segment)
+                or _ANSWER_SCOPE_LIMITER.search(segment)
+                or _DAILY_SCHEDULE.search(segment)
+                or _has_weekday_alternative(segment)
+            ):
+                return False
+            segment_match = next(
+                (
+                    match
+                    for match in _CLOCK.finditer(segment)
+                    if match.start() == segment_clock_start and match.group() == clock
+                ),
+                None,
+            )
+            if (
+                segment_match is None
+                or _days_attached_to_clock(segment, segment_match) != {weekday}
+            ):
+                return False
+        elif _ANSWER_SCOPE_LIMITER.search(segment) or _DAILY_SCHEDULE.search(segment):
+            return False
+    return True
+
+
 def schedule_object_supported(question, answer, citations, clock_times):
     """Require a named place and each clock value to co-occur in a cited clause.
 
@@ -114,12 +313,15 @@ def schedule_object_supported(question, answer, citations, clock_times):
     question, fails closed. Citations have already passed exact quote/span
     validation before this function is called.
     """
-    places = _named_places(question)
-    if not places:
-        return True
-    if len(places) != 1:
+    requested_weekdays = {day for _, _, days in _weekday_spans(question) for day in days}
+    if len(requested_weekdays) > 1:
         return False
-    target = next(iter(places))
+    requested_weekday = next(iter(requested_weekdays), None)
+
+    places = _named_places(question)
+    if len(places) > 1:
+        return False
+    target = next(iter(places), None)
 
     answer_clauses = [
         (clause, {clock for clock in clock_times if _has_clock(clause, clock)})
@@ -128,12 +330,22 @@ def schedule_object_supported(question, answer, citations, clock_times):
     answer_clauses = [(clause, clocks) for clause, clocks in answer_clauses if clocks]
     for clause, clocks in answer_clauses:
         answer_places = _named_places(clause)
-        if answer_places and answer_places != {target}:
+        if target is not None and answer_places and answer_places != {target}:
             return False
         for clock in clocks:
+            if requested_weekday is not None and not _answer_clock_matches_weekday(
+                clause, clock, requested_weekday
+            ):
+                return False
             supported = any(
                 _has_clock(cited_clause, clock)
-                and _named_places(cited_clause) == {target}
+                and (target is None or _named_places(cited_clause) == {target})
+                and (
+                    requested_weekday is None
+                    or _clock_supported_on_weekday(
+                        cited_clause, clock, requested_weekday, citation["quote"]
+                    )
+                )
                 for citation in citations
                 for cited_clause in _clauses(citation["quote"])
             )
