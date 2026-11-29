@@ -4,6 +4,7 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.38.0|2026-11-30|Codex；DEV-108完成受限合成DeepSeek评测19/19次、0失败；第二轮估算费用$0.0099276；修复旧报告格式兼容后219 passed/1 deselected。19题人工评分待完成，语义质量未测、模型未批准，T-031/M4/MVP仍开放。|
 |v3.37.0|2026-11-30|Codex；Harvey（两轮只读文档复核）：第二轮P0/P1/P2=0、P3=1（复核状态未登记，现已补记；补记后未复审）；DEV-110修正时序与本次POST路径检查范围，M2/M1–M9仍开放。|
 |v3.36.0|2026-11-30|Codex；Harvey（首轮只读文档复核）：修正DEV-110再次选择时序和路径检查范围；本次捕获的本机POST请求体不含合成vault根路径；人工原生OS对话框/真实vault与M2/M1–M9用户验收仍开放。|
 |v3.35.0|2026-11-30|DEV-110自动化合成浏览器E2E通过：Obsidian文件夹19候选/忽略3项，选择2个同名文件、单次本机提交、索引和检索成功；根路径不在请求体。人工原生OS对话框/真实vault与M2/M1–M9用户验收仍开放。|
@@ -35,7 +36,7 @@
 |v3.9.0|2026-11-29|DEV-097增加同版本恢复 review/activate 工程路径并验证隔离PG17恢复激活；外部费用/删除尾账、独立复核、M9及整体MVP验收仍开放。|
 |v3.8.0|2026-11-29|DEV-096收口：更新GitHub/Basic Memory同步状态；保留R-008/M3、T-031及M1–M9未验收边界。|
 
-版本v3.37.0；2026-11-30；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096/DEV-097/DEV-098/DEV-099/DEV-100/DEV-101/DEV-102/DEV-104/DEV-106/DEV-107/DEV-108/DEV-109/DEV-110。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v3.38.0；2026-11-30；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096/DEV-097/DEV-098/DEV-099/DEV-100/DEV-101/DEV-102/DEV-104/DEV-106/DEV-107/DEV-108/DEV-109/DEV-110。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
 
 DEV-106修复补采回执恢复会覆盖已有未发送聊天草稿的问题：空或完全相同草稿保留一键恢复；不同草稿明确选择保留或替换，替换前核验响应身份与输入状态。刷新、切换响应、发送、无效回执或切会话会撤销旧选择；两种选择均不POST。定向回归覆盖当前/历史响应、保留与替换后的跨会话往返、空/相同草稿、失效/刷新、全端点POST增量、键盘焦点和旧零宽字符原文。Node 24.22.2/Vitest 5.1.0下8 passed/47 skipped，TypeScript/Vite构建通过；Helmholtz第三轮只读终审P0–P3=0。仅关闭工程切片，M8用户完整验收、T-031和MVP整体仍开放。详见[DEV-106](tasks/DEV-106.md)。
 
@@ -43,7 +44,7 @@ DEV-110完成Obsidian目录选择到检索的自动化合成浏览器E2E：19篇
 
 DEV-109进一步限制显式日期问题的日程证据：日期格式仅接受 `YYYY-MM-DD` 与 `YYYY年M月D日`，无效/歧义日期、跨局部片段配对或日期冲突均拒绝。新增15个合成参数；DEV-107/084/082相关回归98 passed/56 deselected，Ruff/diff通过；两轮静态复核发现的3项P2均已修，Mill最终只读终审P0–P3=0（未运行测试/构建）。只关闭确定性规则工程切片，不代表真实模型日期理解、T-031或M4验收。
 
-DEV-108新增受限DeepSeek合成答案评测执行器：冻结v4 + BGE-small/reranker Top-5，19个可评分问题单次串行调用、q19跳过；SDK发送前6000字节请求体限制，报告以0600新文件写入并保留provider来源/模型/usage/估算成本。离线定向218 passed/1 deselected、Ruff与diff通过，MockTransport检查19个真实SDK请求体最大5094字节。Pascal最终静态终审P0–P3=0（审查者未查看/运行测试，测试证据来自Codex）。指定密钥路径未找到，未读取凭据、未调用DeepSeek；待确认路径后运行真实合成评测。`model_approval=false`，T-031与MVP仍开放。详见[DEV-108](tasks/DEV-108.md)。
+DEV-108受限DeepSeek合成答案评测已运行：冻结v4 + BGE-small/reranker Top-5，19次串行调用、q19跳过，384输出token；SDK请求体发送前6000字节限制，报告以0600新文件写入。第二轮19/19调用成功、0失败，usage 25,384输入/1,927输出tokens，估算$0.0099276；条件估算上限$0.0554496，不是账单硬上限。首轮192-token预算运行4次后停止，1次provider_error，原因未确定。旧报告兼容修复后离线定向219 passed/1 deselected、Ruff/diff通过。Pascal实现静态复核P0–P3=0但未运行测试。19条人工语义评分仍待完成，`semantic_answer_quality=not_measured`、`model_approval=false`；T-031、M4与MVP仍开放。私密报告不提交。详见[DEV-108](tasks/DEV-108.md)。
 
 DEV-107要求明确问到周几时，回答中的营业时刻与引文里的同一天绑定；校验周几别名/范围/并列日、前置或紧邻括号后置标签、排除日和每日范围。对回答扩日、日期二选一、限定词串配及模糊表述保守拒答。受影响回归含33个本票参数，合计75 passed/56 deselected；Ruff和diff通过。前三轮只读复核提出的具体问题已返修并覆盖，第四轮审查因Agent平台用量上限无结果，未宣称独立终审通过。未运行真实模型、网站或生产构建；R-047/T-047通用忠实度、T-031及M4/MVP整体仍开放，详见[DEV-107](tasks/DEV-107.md)。
 

@@ -138,7 +138,7 @@ class ProviderEvaluation(StrictModel):
     request_limit: Literal[19]
     max_request_bytes: Literal[6000]
     input_token_stop_threshold_per_call: Literal[8192]
-    max_output_tokens_per_call: Literal[192]
+    max_output_tokens_per_call: Literal[192, 384]
     attempted_calls: Annotated[int, Field(ge=0, le=19)]
     input_tokens: Annotated[int, Field(ge=0)]
     output_tokens: Annotated[int, Field(ge=0)]
@@ -155,9 +155,16 @@ class ProviderEvaluation(StrictModel):
     output_price_usd_per_million: float
     estimated_cost_usd: Annotated[float, Field(ge=0, le=1_000_000_000_000_000)]
     estimated_cost_complete: bool
-    estimated_cost_ceiling_usd: Literal[0.051072]
+    estimated_cost_ceiling_usd: Literal[0.051072, 0.0554496]
     cost_ceiling_is_hard_provider_cap: Literal[False]
     runtime_close_failed: bool
+
+    @model_validator(mode="after")
+    def ceiling_matches_output_limit(self):
+        expected = {192: 0.051072, 384: 0.0554496}[self.max_output_tokens_per_call]
+        if self.estimated_cost_ceiling_usd != expected:
+            raise ValueError("provider cost estimate does not match the output token limit")
+        return self
 
 
 class AnswerFact(StrictModel):

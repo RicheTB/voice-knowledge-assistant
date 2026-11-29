@@ -12,11 +12,12 @@
 - 新增15个合成参数；DEV-109及DEV-107/084/082受影响回归98 passed/56 deselected，Ruff与diff通过。Mill最终独立只读静态终审P0–P3=0，未运行测试/构建；执行证据来自Codex。两轮共发现3项P2，均已增加反例并修复。
 - 无绝对日期问题维持既有规则；不覆盖相对日期、日期区间、节假日、真实模型质量或M1–M9验收。未读取凭据、未调用模型/provider/网站、无外部费用。详见[DEV-109](docs/tasks/DEV-109.md)。
 
-## DEV-108 — 受限 DeepSeek 合成答案质量评测执行器（离线交付完成，真实评测待密钥文件）
+## DEV-108 — 受限 DeepSeek 合成答案质量评测（合成调用完成；人工语义评分待完成）
 
-- 新增独立 provider 评测 CLI，固定 DeepSeek endpoint、v4 冻结题集与reranker Top-5；最多19次串行请求，q19 ambiguous 跳过，30秒超时、无重试/工具、输出192 tokens。
+- 新增独立 provider 评测 CLI，固定 DeepSeek endpoint、v4 冻结题集与reranker Top-5；最多19次串行请求，q19 ambiguous 跳过，30秒超时、无重试/工具、输出384 tokens。
 - 增加 provider 来源/模型/usage/费用估算区分、输出secret字面值拒绝、0600原子报告和底层发送前6000字节请求体限制；费用估算明确不构成供应商账单硬上限。
-- 离线定向回归218 passed/1 deselected；Ruff与diff通过；Agents SDK + MockTransport实测19条合成请求体最大5094字节。Pascal静态终审P0–P3=0（未运行测试）；测试证据来自Codex。用户指定的本机凭据文件未找到，因此未读取凭据、未调用DeepSeek；待用户确认路径后再运行。人工答案语义评价、T-031和MVP仍开放。详见[DEV-108](docs/tasks/DEV-108.md)。
+- 384输出token预算下完成19/19次DeepSeek合成请求，0失败；输入25,384 tokens、输出1,927 tokens，usage完整，估算费用$0.0099276。首轮192预算在4次请求后停止，记录1次provider_error；原因未确定。两轮总估算$0.0120459。官方峰值/cache-miss条件估算上限$0.0554496，不是账单硬上限。
+- 旧192-token报告schema兼容修复后，定向回归219 passed/1 deselected，Ruff/diff通过。Pascal实现静态复核P0–P3=0；未运行测试，执行证据来自Codex。19条答案仍待人工评分，`semantic_answer_quality=not_measured`、`model_approval=false`；T-031、M4与MVP仍开放。两份0600私密报告不提交。详见[DEV-108](docs/tasks/DEV-108.md)。
 
 ## DEV-107 — 将营业时刻绑定到问题指定的星期（工程切片完成；MVP整体仍开放）
 

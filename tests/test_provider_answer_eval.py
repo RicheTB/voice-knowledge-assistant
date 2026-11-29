@@ -1,12 +1,14 @@
 import asyncio
+import copy
 import json
 import stat
 from pathlib import Path
 
 import httpx
 import pytest
+from pydantic import ValidationError
 from vka_core.agent_runtime import AgentRuntime, AgentRuntimeError
-from vka_core.answer_eval import load_criteria
+from vka_core.answer_eval import AnswerRun, load_criteria
 from vka_core.provider_answer_eval import (
     DEFAULT_MODEL_ID,
     MAX_OUTPUT_TOKENS,
@@ -14,6 +16,7 @@ from vka_core.provider_answer_eval import (
     MAX_PROVIDER_REQUEST_BYTES,
     REQUEST_LIMIT,
     TIMEOUT_SECONDS,
+    _collect,
     _load_plan,
     _provider_runtime,
     _read_credential,
@@ -96,7 +99,7 @@ def test_provider_runtime_has_fixed_endpoint_retry_timeout_and_output_caps(monke
         "max_request_bytes": MAX_PROVIDER_REQUEST_BYTES,
     }
     assert TIMEOUT_SECONDS == 30
-    assert MAX_OUTPUT_TOKENS == 192
+    assert MAX_OUTPUT_TOKENS == 384
 
 
 def test_agents_sdk_full_requests_stay_under_preflight_byte_cap():
@@ -174,7 +177,7 @@ def test_successful_provider_run_is_private_and_skips_ambiguous_query(tmp_path):
     assert report["provider_evaluation"]["attempted_calls"] == 19
     assert report["provider_evaluation"]["failed_calls"] == 0
     assert report["provider_evaluation"]["estimated_cost_complete"] is True
-    assert report["provider_evaluation"]["estimated_cost_ceiling_usd"] == 0.051072
+    assert report["provider_evaluation"]["estimated_cost_ceiling_usd"] == 0.0554496
     assert report["provider_evaluation"]["cost_ceiling_is_hard_provider_cap"] is False
     assert "not_a_provider_billing_cap" in report["provider_evaluation"]["cost_ceiling_assumption"]
     assert report["provider_evaluation"]["estimated_cost_usd"] == 0.001026
@@ -183,6 +186,33 @@ def test_successful_provider_run_is_private_and_skips_ambiguous_query(tmp_path):
     assert next(row for row in report["per_query"] if row["query_id"] == "v4-q19")[
         "run_marks_model_invoked"
     ] is False
+
+
+def test_provider_run_v2_loads_legacy_budget_and_rejects_mismatched_pair():
+    dataset, _, criteria_sha, retrieval_sha, plan = _load_plan(DATASET, CRITERIA, RETRIEVAL)
+    runtime = SuccessfulRuntime()
+
+    async def scenario():
+        return await _collect(
+            plan,
+            api_key="synthetic-test-key-never-real",
+            model_id=DEFAULT_MODEL_ID,
+            dataset_sha256=dataset.sha256,
+            criteria_sha256=criteria_sha,
+            retrieval_sha256=retrieval_sha,
+            runtime_factory=lambda **_: runtime,
+        )
+
+    latest = asyncio.run(scenario()).model_dump()
+    legacy = copy.deepcopy(latest)
+    legacy["provider_evaluation"]["max_output_tokens_per_call"] = 192
+    legacy["provider_evaluation"]["estimated_cost_ceiling_usd"] = 0.051072
+    assert AnswerRun.model_validate(legacy).provider_evaluation.max_output_tokens_per_call == 192
+
+    mismatched = copy.deepcopy(legacy)
+    mismatched["provider_evaluation"]["estimated_cost_ceiling_usd"] = 0.0554496
+    with pytest.raises(ValidationError):
+        AnswerRun.model_validate(mismatched)
 
 
 def test_provider_failure_is_not_counted_as_correct_abstention(tmp_path):
