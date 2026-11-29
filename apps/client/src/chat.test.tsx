@@ -22,6 +22,30 @@ function deferredResponse() {
   const promise = new Promise<Response>((done, fail) => { resolve = done; reject = fail; });
   return { promise, resolve, reject };
 }
+function completedSupplementRun(question: string) {
+  const sourceId = `web-${'a'.repeat(64)}`;
+  return {
+    run_id: '52345678-1234-4234-8234-123456789012',
+    response_id: answer.response_id,
+    policy_revision: 1,
+    decision: 'queued',
+    reason: null,
+    created_at: '2026-11-23T00:00:00Z',
+    collection: {
+      task_id: '62345678-1234-4234-8234-123456789012',
+      state: 'succeeded', phase: 'complete', request_count: 1, error_code: null,
+      source_ids: [sourceId],
+      index: {
+        ...job,
+        task_id: '72345678-1234-4234-8234-123456789012',
+        state: 'succeeded', result_generation_id: '82345678-1234-4234-8234-123456789012',
+        result_index_revision: 2, result_current: true,
+        inputs: [{ ...job.inputs[0], source_id: sourceId }],
+      },
+      supplement: { question, gap_kind: 'missing_evidence', request_limit: 3, run_seconds: 120 },
+    },
+  };
+}
 
 test('initial topic overview is an editable draft and creates no response until the user sends it', async () => {
   const overview = '请概览当前主题已索引的资料，列出1–3条有来源支持的要点，每条附引用；再简要列出资料尚未说明的问题。只依据当前资料，不要推断。';
@@ -113,6 +137,265 @@ test('overview waits for an empty conversation and unsent drafts survive convers
   fireEvent.click(screen.getByRole('button', { name: second.title }));
   await waitFor(() => expect((screen.getByLabelText('你的问题') as HTMLTextAreaElement).value).toBe(editedOverview));
   expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/responses') && init.method === 'POST')).toHaveLength(0);
+});
+
+test('supplement restore draft collision keeps and replaces a current-response draft without posting', async () => {
+  const secondConversation = { ...conversation, conversation_id: '32345678-1234-4234-8234-123456789012', title: '另一个会话' };
+  const secondDraft = '乙会话原有草稿';
+  let submitted = false;
+  const fetcher = chatFetch((path, init) => {
+    if (path === '/v1/topics/topic-a/conversations') return response({ conversations: [conversation, secondConversation], next_after: null });
+    if (path === `${conversationPath}/responses` && init.method === 'POST') {
+      submitted = true;
+      return response({ response: answer });
+    }
+    if (path.includes('/history')) {
+      const isSecond = path.includes(secondConversation.conversation_id);
+      return response({ conversation: isSecond ? secondConversation : conversation, messages: isSecond || !submitted ? [] : [
+        { seq: 1, role: 'user', text: answer.question, response_id: answer.response_id },
+        { seq: 2, role: 'assistant', text: answer.result!.answer, response_id: answer.response_id },
+      ], next_after: null });
+    }
+    if (path === responsePath) return response({ response: answer });
+    if (path.endsWith('/research')) return response({ run: completedSupplementRun('中文问题') });
+  });
+  const api = new Api('synthetic', vi.fn());
+  function Harness() {
+    const [drafts, setDrafts] = useState<Record<string, string>>({ [secondConversation.conversation_id]: secondDraft });
+    return <ChatPanel api={api} topicId="topic-a" recovery={{}} remember={() => {}} drafts={drafts}
+      onDraftChange={(id, value) => setDrafts(previous => ({ ...previous, [id]: value }))} />;
+  }
+  render(<Harness />);
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  await screen.findByText('还没有历史消息。');
+  const initialInput = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  fireEvent.change(initialInput, { target: { value: '中文问题' } });
+  fireEvent.click(sendButton());
+  await screen.findByRole('region', { name: '回答与证据' });
+  const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  const restore = await screen.findByRole('button', { name: '带入补采问题（不发送）' });
+  const postCount = () => fetcher.mock.calls.filter(([, init]) => init.method === 'POST').length;
+
+  fireEvent.change(input, { target: { value: '当前会话保留的草稿' } });
+  fireEvent.click(restore);
+  const choice = screen.getByRole('group', { name: '补采问题草稿冲突' });
+  expect(choice).toBeTruthy();
+  expect(document.activeElement).toBe(within(choice).getByRole('button', { name: '保留草稿' }));
+  expect(input.value).toBe('当前会话保留的草稿');
+  expect(postCount()).toBe(1);
+  fireEvent.click(screen.getByRole('button', { name: '保留草稿' }));
+  expect(screen.queryByRole('group', { name: '补采问题草稿冲突' })).toBe(null);
+  expect(input.value).toBe('当前会话保留的草稿');
+  expect(postCount()).toBe(1);
+
+  fireEvent.click(screen.getByRole('button', { name: secondConversation.title }));
+  const secondAfterKeep = await screen.findByLabelText('你的问题') as HTMLTextAreaElement;
+  await waitFor(() => expect(secondAfterKeep.value).toBe(secondDraft));
+  fireEvent.click(screen.getByRole('button', { name: conversation.title }));
+  await screen.findByText('中文问题');
+  const returnedAfterKeep = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  await waitFor(() => expect(returnedAfterKeep.value).toBe('当前会话保留的草稿'));
+  fireEvent.click(screen.getByText('会话历史（审计记录，引用未作当前核验）'));
+  fireEvent.click((await screen.findAllByRole('button', { name: `核验响应 ${answer.response_id}` }))[1]);
+  await screen.findByRole('region', { name: '回答与证据' });
+  const restoreAfterKeep = await screen.findByRole('button', { name: '带入补采问题（不发送）' });
+  const inputAfterKeep = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  expect(inputAfterKeep.value).toBe('当前会话保留的草稿');
+
+  fireEvent.change(inputAfterKeep, { target: { value: '当前会话将被明确替换的草稿' } });
+  fireEvent.click(restoreAfterKeep);
+  fireEvent.click(screen.getByRole('button', { name: '替换草稿' }));
+  expect(inputAfterKeep.value).toBe('中文问题');
+  expect(document.activeElement).toBe(inputAfterKeep);
+  expect(screen.queryByRole('group', { name: '补采问题草稿冲突' })).toBe(null);
+  expect(postCount()).toBe(1);
+
+  fireEvent.click(screen.getByRole('button', { name: secondConversation.title }));
+  const secondInput = await screen.findByLabelText('你的问题') as HTMLTextAreaElement;
+  await waitFor(() => expect(secondInput.value).toBe(secondDraft));
+  fireEvent.click(screen.getByRole('button', { name: conversation.title }));
+  const returnedInput = await screen.findByLabelText('你的问题') as HTMLTextAreaElement;
+  await waitFor(() => expect(returnedInput.value).toBe('中文问题'));
+  expect(postCount()).toBe(1);
+});
+
+test('supplement restore draft collision in history keeps the draft across conversation switches', async () => {
+  const secondConversation = { ...conversation, conversation_id: '32345678-1234-4234-8234-123456789012', title: '另一个会话' };
+  const existingDraft = '甲会话原有草稿';
+  const secondDraft = '乙会话原有草稿';
+  const fetcher = chatFetch((path) => {
+    if (path === '/v1/topics/topic-a/conversations') return response({ conversations: [conversation, secondConversation], next_after: null });
+    if (path.endsWith('/history')) {
+      const selectedConversation = path.includes(secondConversation.conversation_id) ? secondConversation : conversation;
+      return response({ conversation: selectedConversation, messages: selectedConversation === conversation ? [
+        { seq: 1, role: 'user', text: '中文问题', response_id: answer.response_id },
+        { seq: 2, role: 'assistant', text: answer.result!.answer, response_id: answer.response_id },
+      ] : [], next_after: null });
+    }
+    if (path === responsePath) return response({ error: { code: 'snapshot_changed' } }, 409);
+    if (path.endsWith('/research')) return response({ run: completedSupplementRun('历史补采问题') });
+  });
+  const api = new Api('synthetic', vi.fn());
+  function Harness() {
+    const [drafts, setDrafts] = useState<Record<string, string>>({
+      [conversation.conversation_id]: existingDraft,
+      [secondConversation.conversation_id]: secondDraft,
+    });
+    return <ChatPanel api={api} topicId="topic-a" recovery={{}} remember={() => {}} drafts={drafts}
+      onDraftChange={(id, value) => setDrafts(previous => ({ ...previous, [id]: value }))} />;
+  }
+  render(<Harness />);
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  await screen.findByText('中文问题');
+  fireEvent.click(screen.getByText('会话历史（审计记录，引用未作当前核验）'));
+  fireEvent.click((await screen.findAllByRole('button', { name: `核验响应 ${answer.response_id}` }))[1]);
+  await screen.findByText(/原回答与引用已因资料、记忆或授权变化而失效/);
+  fireEvent.click(await screen.findByRole('button', { name: '带入补采问题（不发送）' }));
+
+  const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  expect(input.value).toBe(existingDraft);
+  expect(screen.getByRole('group', { name: '补采问题草稿冲突' })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: secondConversation.title }));
+  const secondInput = await screen.findByLabelText('你的问题') as HTMLTextAreaElement;
+  await waitFor(() => expect(secondInput.value).toBe(secondDraft));
+  expect(screen.queryByRole('group', { name: '补采问题草稿冲突' })).toBe(null);
+  fireEvent.click(screen.getByRole('button', { name: conversation.title }));
+  const returnedInput = await screen.findByLabelText('你的问题') as HTMLTextAreaElement;
+  await waitFor(() => expect(returnedInput.value).toBe(existingDraft));
+  expect(screen.queryByRole('group', { name: '补采问题草稿冲突' })).toBe(null);
+
+  fireEvent.click(screen.getByText('会话历史（审计记录，引用未作当前核验）'));
+  fireEvent.click((await screen.findAllByRole('button', { name: `核验响应 ${answer.response_id}` }))[1]);
+  await screen.findByText(/原回答与引用已因资料、记忆或授权变化而失效/);
+  fireEvent.click(await screen.findByRole('button', { name: '带入补采问题（不发送）' }));
+  expect(screen.getByRole('group', { name: '补采问题草稿冲突' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '替换草稿' }));
+  expect(returnedInput.value).toBe('历史补采问题');
+
+  fireEvent.click(screen.getByRole('button', { name: secondConversation.title }));
+  const secondAfterReplace = await screen.findByLabelText('你的问题') as HTMLTextAreaElement;
+  await waitFor(() => expect(secondAfterReplace.value).toBe(secondDraft));
+  fireEvent.click(screen.getByRole('button', { name: conversation.title }));
+  const returnedAfterReplace = await screen.findByLabelText('你的问题') as HTMLTextAreaElement;
+  await waitFor(() => expect(returnedAfterReplace.value).toBe('历史补采问题'));
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
+test('supplement restore draft collision restores empty and identical drafts in one click without posting', async () => {
+  let submitted = false;
+  const fetcher = chatFetch((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') {
+      submitted = true;
+      return response({ response: answer });
+    }
+    if (path.endsWith('/history')) return response({ conversation, messages: submitted ? [
+      { seq: 1, role: 'user', text: answer.question, response_id: answer.response_id },
+      { seq: 2, role: 'assistant', text: answer.result!.answer, response_id: answer.response_id },
+    ] : [], next_after: null });
+    if (path === responsePath) return response({ response: answer });
+    if (path.endsWith('/research')) return response({ run: completedSupplementRun('中文问题') });
+  });
+  await openChat(); ask();
+  await screen.findByRole('region', { name: '回答与证据' });
+  const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  const restore = await screen.findByRole('button', { name: '带入补采问题（不发送）' });
+  const postCount = () => fetcher.mock.calls.filter(([, init]) => init.method === 'POST').length;
+
+  expect(input.value).toBe('中文问题');
+  fireEvent.click(restore);
+  expect(screen.queryByRole('group', { name: '补采问题草稿冲突' })).toBe(null);
+  expect(document.activeElement).toBe(input);
+  expect(postCount()).toBe(1);
+
+  fireEvent.change(input, { target: { value: '' } });
+  fireEvent.click(restore);
+  expect(input.value).toBe('中文问题');
+  expect(screen.queryByRole('group', { name: '补采问题草稿冲突' })).toBe(null);
+  expect(document.activeElement).toBe(input);
+  expect(postCount()).toBe(1);
+});
+
+test('supplement restore draft collision expires on receipt refresh and another response lookup', async () => {
+  const otherResponseId = '42345678-1234-4234-8234-123456789013';
+  const otherResponsePath = `/v1/topics/topic-a/responses/${otherResponseId}`;
+  let submitted = false;
+  let historyLoads = 0;
+  const fetcher = chatFetch((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') {
+      submitted = true;
+      return response({ response: answer });
+    }
+    if (path.endsWith('/history')) {
+      historyLoads += 1;
+      return response({ conversation, messages: submitted ? [
+        { seq: 1, role: 'user', text: answer.question, response_id: answer.response_id },
+        { seq: 2, role: 'assistant', text: answer.result!.answer, response_id: answer.response_id },
+        { seq: 3, role: 'user', text: '另一条历史问题', response_id: otherResponseId },
+        { seq: 4, role: 'assistant', text: '另一条历史回答', response_id: otherResponseId },
+      ] : [], next_after: null });
+    }
+    if (path === responsePath) return response({ response: answer });
+    if (path === otherResponsePath) return response({ error: { code: 'snapshot_changed' } }, 409);
+    if (path.endsWith(`/responses/${answer.response_id}/research`)) return response({ run: completedSupplementRun('中文问题') });
+    if (path.endsWith('/research')) return response({ run: null });
+  });
+  await openChat(); ask();
+  await screen.findByRole('region', { name: '回答与证据' });
+  const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  fireEvent.change(input, { target: { value: '当前保留的草稿' } });
+  fireEvent.click(await screen.findByRole('button', { name: '带入补采问题（不发送）' }));
+  expect(screen.getByRole('group', { name: '补采问题草稿冲突' })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新此响应补采' }));
+  await screen.findByRole('button', { name: '带入补采问题（不发送）' });
+  expect(screen.queryByRole('group', { name: '补采问题草稿冲突' })).toBe(null);
+  expect(input.value).toBe('当前保留的草稿');
+  expect(historyLoads).toBeGreaterThan(0);
+
+  fireEvent.click(screen.getByRole('button', { name: '带入补采问题（不发送）' }));
+  expect(screen.getByRole('group', { name: '补采问题草稿冲突' })).toBeTruthy();
+  fireEvent.click(screen.getByText('会话历史（审计记录，引用未作当前核验）'));
+  fireEvent.click((await screen.findAllByRole('button', { name: `核验响应 ${otherResponseId}` }))[1]);
+  await screen.findByText(/原回答与引用已因资料、记忆或授权变化而失效/);
+  expect(screen.queryByRole('group', { name: '补采问题草稿冲突' })).toBe(null);
+  expect(input.value).toBe('当前保留的草稿');
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+});
+
+test('supplement restore draft collision is dismissed when refresh invalidates receipt', async () => {
+  let researchReads = 0;
+  let submitted = false;
+  const fetcher = chatFetch((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') {
+      submitted = true;
+      return response({ response: answer });
+    }
+    if (path.endsWith('/history')) return response({ conversation, messages: submitted ? [
+      { seq: 1, role: 'user', text: answer.question, response_id: answer.response_id },
+      { seq: 2, role: 'assistant', text: answer.result!.answer, response_id: answer.response_id },
+    ] : [], next_after: null });
+    if (path === responsePath) return response({ response: answer });
+    if (path === `${responsePath}/research`) {
+      researchReads += 1;
+      return researchReads === 1 ? response({ run: completedSupplementRun('中文问题') }) : response({ error: { code: 'snapshot_changed' } }, 409);
+    }
+  });
+  await openChat(); ask();
+  await screen.findByRole('region', { name: '回答与证据' });
+  const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  fireEvent.change(input, { target: { value: '当前保留的草稿' } });
+  fireEvent.click(await screen.findByRole('button', { name: '带入补采问题（不发送）' }));
+  expect(screen.getByRole('group', { name: '补采问题草稿冲突' })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新此响应补采' }));
+  await waitFor(() => expect((screen.getByRole('button', { name: '刷新此响应补采' }) as HTMLButtonElement).disabled).toBe(false));
+  expect(researchReads).toBe(2);
+  expect(screen.getByRole('region', { name: '此响应的自动补采' }).querySelector('[role="alert"]')).toBeTruthy();
+  expect(screen.queryByRole('group', { name: '补采问题草稿冲突' })).toBe(null);
+  expect(screen.queryByRole('button', { name: '带入补采问题（不发送）' })).toBe(null);
+  expect(input.value).toBe('当前保留的草稿');
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
 });
 
 test('Chinese chat persists one POST, displays current citations as text and clears on 409', async () => {
@@ -372,6 +655,9 @@ test('legacy completed collection preserves its exact question and keeps the war
   fireEvent.click((await screen.findAllByRole('button', { name: `核验响应 ${legacyAnswer.response_id}` }))[1]);
   fireEvent.click(await screen.findByRole('button', { name: '带入补采问题（不发送）' }));
   const input = screen.getByLabelText('你的问题') as HTMLTextAreaElement;
+  expect(input.value).toBe('中文问题');
+  expect(screen.getByRole('group', { name: '补采问题草稿冲突' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '替换草稿' }));
   expect(input.value).toBe(originalQuestion);
   expect(await screen.findByText(/已保留原文，请编辑后再手动发送/)).toBeTruthy();
   fireEvent.change(input, { target: { value: '' } });

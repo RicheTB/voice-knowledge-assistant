@@ -198,6 +198,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   const historyBusyRef = useRef(false);
   const [question, setQuestion] = useState(draft);
   const [questionRestoreWarning, setQuestionRestoreWarning] = useState('');
+  const [questionRestoreChoice, setQuestionRestoreChoice] = useState<{ question: string; responseId: string } | null>(null);
   const [initialQuestionWaiting, setInitialQuestionWaiting] = useState(false);
   const questionInput = useRef<HTMLTextAreaElement | null>(null);
   const initialQuestionApplied = useRef<string | null>(null);
@@ -244,8 +245,31 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
       remember(association.key, running(value));
     }
   }
-  function clear() { current.current = null; setResponse(null); }
-  function restoreQuestion(value: string) {
+  function clear() { current.current = null; setResponse(null); setQuestionRestoreChoice(null); }
+  function isCurrentRestoreSource(responseId: string) {
+    return current.current?.response_id === responseId || staleResearchResponseId === responseId;
+  }
+  function canRestoreQuestion(responseId: string) {
+    const activeResponse = current.current ?? response;
+    return isCurrentRestoreSource(responseId) && !locked && !posting && !busy && !(activeResponse && running(activeResponse));
+  }
+  function invalidateQuestionRestore(responseId: string) {
+    setQuestionRestoreChoice(previous => previous?.responseId === responseId ? null : previous);
+  }
+  function restoreQuestion(value: string, responseId: string) {
+    if (!canRestoreQuestion(responseId)) return;
+    if (question.length > 0 && question !== value) {
+      setQuestionRestoreChoice({ question: value, responseId });
+      return;
+    }
+    applyRestoredQuestion(value, responseId);
+  }
+  function applyRestoredQuestion(value: string, responseId: string) {
+    if (!canRestoreQuestion(responseId)) {
+      invalidateQuestionRestore(responseId);
+      return;
+    }
+    setQuestionRestoreChoice(null);
     setQuestion(value);
     onDraftChange?.(value);
     setQuestionRestoreWarning(validText(value) ? '' : '原问题含聊天输入不接受的字符。已保留原文，请编辑后再手动发送。');
@@ -302,6 +326,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   }, []);
   async function send(event: FormEvent) {
     event.preventDefault(); if (locked || posting || busy || (response && running(response)) || !canSend || !historyReady || !validText(question)) return;
+    setQuestionRestoreChoice(null);
     setStaleResearchResponseId(null);
     control.cancel(); stream.cancel(); clear(); setError(''); setStreamStatus('尚无已保存输出。模型完成全文验证并持久化后才会交付；中止等待不等于取消。');
     const original = crypto.randomUUID(); beginPendingKey(original); setPosting(true);
@@ -312,6 +337,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
     } catch (cause) { if (!aborted(cause)) { failure(cause); setPosting(false); setStreamStatus('提交结果待核对，请使用原 key 查询；404 也不证明未提交。不会自动重发。'); } }
   }
   async function lookup(id?: string, fromHistory = false) {
+    setQuestionRestoreChoice(null);
     setStaleResearchResponseId(null);
     const recoveryKey = id ? undefined : key.trim();
     if (recoveryKey !== undefined) beginPendingKey(recoveryKey);
@@ -379,13 +405,25 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
       <ol>{history.map(message => <li key={message.seq}><strong>{message.role === 'user' ? '你' : '助手'} · #{message.seq}</strong><p className="evidence-text">{message.text}</p><button disabled={busy} onClick={() => void lookup(message.response_id, true)}>核验响应 {message.response_id}</button></li>)}</ol>
       {historyReady && after !== null && <button disabled={historyBusy} onClick={() => void loadHistory(after)}>加载更多历史</button>}
     </details>
-    <form onSubmit={send}><label htmlFor="chat-question">你的问题</label><textarea ref={questionInput} id="chat-question" value={question} onChange={event => { const value = event.target.value; setQuestion(value); onDraftChange?.(value); if (questionRestoreWarning) setQuestionRestoreWarning(validText(value) ? '' : '原问题含聊天输入不接受的字符。已保留原文，请编辑后再手动发送。'); }} maxLength={2000} readOnly={locked || posting || busy} aria-busy={posting || busy} placeholder="基于当前主题资料提问…" /><p className="field-help">问题最多 2000 字；可用中文、换行和制表，不接受隐形控制字符。</p>{questionRestoreWarning && <Notice>{questionRestoreWarning}</Notice>}{initialQuestionWaiting && <Notice>{question ? '当前会话已有未发送草稿，已保留原内容。主题概览问题仍未填入；选择一个没有草稿的会话即可继续。' : '当前草稿已清空，主题概览问题仍未填入。'}{!question && initialQuestion && <button type="button" onClick={() => { setQuestion(initialQuestion); onDraftChange?.(initialQuestion); setInitialQuestionWaiting(false); onInitialQuestionApplied?.(); questionInput.current?.focus(); }}>填入主题概览问题</button>}</Notice>}
+    <form onSubmit={send}>
+      <label htmlFor="chat-question">你的问题</label>
+      <textarea ref={questionInput} id="chat-question" value={question} onChange={event => { const value = event.target.value; setQuestion(value); onDraftChange?.(value); if (questionRestoreWarning) setQuestionRestoreWarning(validText(value) ? '' : '原问题含聊天输入不接受的字符。已保留原文，请编辑后再手动发送。'); }} maxLength={2000} readOnly={locked || posting || busy} aria-busy={posting || busy} placeholder="基于当前主题资料提问…" />
+      <p className="field-help">问题最多 2000 字；可用中文、换行和制表，不接受隐形控制字符。</p>
+      {questionRestoreWarning && <Notice>{questionRestoreWarning}</Notice>}
+      {questionRestoreChoice && <Notice>
+        <span>当前已有不同的未发送草稿。你可以保留草稿，也可以替换为补采回执中的问题。</span>
+        <span className="inline-controls" role="group" aria-label="补采问题草稿冲突">
+          <button type="button" autoFocus onClick={() => { setQuestionRestoreChoice(null); questionInput.current?.focus(); }}>保留草稿</button>
+          <button type="button" disabled={!canRestoreQuestion(questionRestoreChoice.responseId)} onClick={() => applyRestoredQuestion(questionRestoreChoice.question, questionRestoreChoice.responseId)}>替换草稿</button>
+        </span>
+      </Notice>}
+      {initialQuestionWaiting && <Notice>{question ? '当前会话已有未发送草稿，已保留原内容。主题概览问题仍未填入；选择一个没有草稿的会话即可继续。' : '当前草稿已清空，主题概览问题仍未填入。'}{!question && initialQuestion && <button type="button" onClick={() => { setQuestion(initialQuestion); onDraftChange?.(initialQuestion); setInitialQuestionWaiting(false); onInitialQuestionApplied?.(); questionInput.current?.focus(); }}>填入主题概览问题</button>}</Notice>}
       <button className="button-primary" disabled={!canSend || !historyReady || !validText(question)} aria-disabled={locked || posting || busy || !!(response && running(response))} aria-busy={posting || busy}>发送问题</button></form>
     <div className="recovery-details"><label htmlFor="chat-key">原响应恢复 key</label><input id="chat-key" maxLength={128} autoComplete="off" value={key} readOnly={locked && !!key} onChange={event => { linkedResponse.current = null; originalKey.current = event.target.value.trim(); setKey(event.target.value); }} placeholder="刷新前请自行记下原 key" /><button disabled={busy || !key.trim()} onClick={() => void lookup()}>按原 key 查询响应</button><p className="field-help">提交前生成 key，仅在内存保留。超时、404 或断开后继续查原 key；刷新后也可从历史找到响应。没有自动 POST 重试。</p></div>
     {streamStatus && <Notice>{streamStatus}</Notice>}
     {response && <div className="chat-response"><p className="field-help">响应 <code>{response.response_id}</code> · 状态 {response.state === 'succeeded' && !response.result ? '待重新核验' : response.state}</p>
       <div className="inline-controls"><button disabled={busy} onClick={() => void lookup(response.response_id)}>核验当前响应</button><button disabled={busy} onClick={() => void reconnect()}>重连 / 重取快照</button>{running(response) && <button disabled={busy} className="button-danger" onClick={() => void cancel()}>取消响应</button>}</div>
-      <ResearchOutcome api={api} topicId={topicId} responseId={response.response_id} responseState={response.state} question={response.question} missingEvidence={response.result?.evidence_assessment?.outcome === 'no_candidates'} onOpenPolicy={onOpenResearch} onOpenSupplement={onOpenSupplement} onIndexed={onIndexed} onRestoreQuestion={restoreQuestion} restoreDisabled={locked || posting || busy || running(response)} />
+      <ResearchOutcome api={api} topicId={topicId} responseId={response.response_id} responseState={response.state} question={response.question} missingEvidence={response.result?.evidence_assessment?.outcome === 'no_candidates'} onOpenPolicy={onOpenResearch} onOpenSupplement={onOpenSupplement} onIndexed={onIndexed} onRestoreQuestion={restoreQuestion} onRestoreQuestionInvalidated={invalidateQuestionRestore} restoreDisabled={locked || posting || busy || running(response)} />
       {response.state === 'cancelled' && <Notice>响应已取消；取消不代表免收费。</Notice>}
       {response.state === 'failed' && <Notice error>{response.error_code === 'grant_scope_denied' ? '问题或上下文包含未授权的数据类别。请到“模型与授权”核对数据类别（包括新保存的个人或主题记忆），或到“记忆管理”调整记忆，再手动提问。不会自动扩大授权或重发。' : '响应失败，请核对当前资料、授权和费用状态。'}</Notice>}
       {response.state === 'succeeded' && response.result && <ChatResult key={JSON.stringify(response)} api={api} response={response}
@@ -397,7 +435,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
         }} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} />}
     </div>}
     {staleResearchResponseId && !response && <div className="chat-response"><p className="field-help">原回答已因资料、记忆或授权变化而失效；此处不显示旧正文或引用，只查询与其绑定的补采回执。</p>
-      <ResearchOutcome api={api} topicId={topicId} responseId={staleResearchResponseId} onOpenPolicy={onOpenResearch} onIndexed={onIndexed} onRestoreQuestion={restoreQuestion} restoreDisabled={locked || posting || busy} />
+      <ResearchOutcome api={api} topicId={topicId} responseId={staleResearchResponseId} onOpenPolicy={onOpenResearch} onIndexed={onIndexed} onRestoreQuestion={restoreQuestion} onRestoreQuestionInvalidated={invalidateQuestionRestore} restoreDisabled={locked || posting || busy} />
     </div>}
   </div>;
 }

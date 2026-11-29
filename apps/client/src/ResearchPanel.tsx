@@ -288,10 +288,10 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
   </section>;
 }
 
-export function ResearchOutcome({ api, topicId, responseId, responseState, question, missingEvidence, onOpenPolicy, onOpenSupplement, onIndexed, onRestoreQuestion, restoreDisabled }: { api: Api; topicId: string; responseId: string; responseState?: string; question?: string; missingEvidence?: boolean; onOpenPolicy?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onIndexed?: () => void; onRestoreQuestion?: (question: string) => void; restoreDisabled?: boolean }) {
-  return <ConnectedResearchOutcome key={`${researchSession(api, topicId).id}:${topicId}:${responseId}`} api={api} topicId={topicId} responseId={responseId} responseState={responseState} question={question} missingEvidence={missingEvidence} onOpenPolicy={onOpenPolicy} onOpenSupplement={onOpenSupplement} onIndexed={onIndexed} onRestoreQuestion={onRestoreQuestion} restoreDisabled={restoreDisabled} />;
+export function ResearchOutcome({ api, topicId, responseId, responseState, question, missingEvidence, onOpenPolicy, onOpenSupplement, onIndexed, onRestoreQuestion, onRestoreQuestionInvalidated, restoreDisabled }: { api: Api; topicId: string; responseId: string; responseState?: string; question?: string; missingEvidence?: boolean; onOpenPolicy?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onIndexed?: () => void; onRestoreQuestion?: (question: string, responseId: string) => void; onRestoreQuestionInvalidated?: (responseId: string) => void; restoreDisabled?: boolean }) {
+  return <ConnectedResearchOutcome key={`${researchSession(api, topicId).id}:${topicId}:${responseId}`} api={api} topicId={topicId} responseId={responseId} responseState={responseState} question={question} missingEvidence={missingEvidence} onOpenPolicy={onOpenPolicy} onOpenSupplement={onOpenSupplement} onIndexed={onIndexed} onRestoreQuestion={onRestoreQuestion} onRestoreQuestionInvalidated={onRestoreQuestionInvalidated} restoreDisabled={restoreDisabled} />;
 }
-function ConnectedResearchOutcome({ api, topicId, responseId, responseState, question, missingEvidence, onOpenPolicy, onOpenSupplement, onIndexed, onRestoreQuestion, restoreDisabled }: { api: Api; topicId: string; responseId: string; responseState?: string; question?: string; missingEvidence?: boolean; onOpenPolicy?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onIndexed?: () => void; onRestoreQuestion?: (question: string) => void; restoreDisabled?: boolean }) {
+function ConnectedResearchOutcome({ api, topicId, responseId, responseState, question, missingEvidence, onOpenPolicy, onOpenSupplement, onIndexed, onRestoreQuestion, onRestoreQuestionInvalidated, restoreDisabled }: { api: Api; topicId: string; responseId: string; responseState?: string; question?: string; missingEvidence?: boolean; onOpenPolicy?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onIndexed?: () => void; onRestoreQuestion?: (question: string, responseId: string) => void; onRestoreQuestionInvalidated?: (responseId: string) => void; restoreDisabled?: boolean }) {
   const requests = useRequests(api);
   const indexed = useIndexedNotice(onIndexed);
   const { cancel, busy: cancelling, store } = useRunCancel(api, topicId);
@@ -302,6 +302,7 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, que
   const [error, setError] = useState('');
   const [readConfirmed, setReadConfirmed] = useState(false);
   async function load(explicit = false) {
+    onRestoreQuestionInvalidated?.(responseId);
     if (document.hidden || store.outcomeRefreshRequired.has(responseId) && !explicit) {
       if (document.hidden) store.outcomeRefreshRequired.add(responseId);
       setBusy(false); setRun(null); setReadConfirmed(false); setReadPaused(true); return;
@@ -322,6 +323,7 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, que
     const visibility = () => {
       setPageHidden(document.hidden);
       if (!document.hidden) return;
+      onRestoreQuestionInvalidated?.(responseId);
       store.outcomeRefreshRequired.add(responseId);
       requests.cancel(); setBusy(false); setRun(null); setError(''); setReadConfirmed(false); setReadPaused(true);
     };
@@ -338,9 +340,9 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, que
       <button disabled={restoreDisabled || cancelling || pageHidden} onClick={() => onOpenSupplement(question, 'missing_evidence')}>把原问题带入问题补采</button>
       <p className="field-help">问题会作为草稿带入。请自行填写网址并核对授权和限额后提交；不会自动发现网址、授权或启动采集。</p>
     </>}
-    {run && <RunView run={run} busy={busy || cancelling} cancellation={store.cancellations.get(run.run_id)} onCancel={() => void cancel(run).then(value => { if (value) { setRun(value); indexed([value]); } })} />}
+    {run && <RunView run={run} busy={busy || cancelling} cancellation={store.cancellations.get(run.run_id)} onCancel={() => { onRestoreQuestionInvalidated?.(responseId); void cancel(run).then(value => { if (value) { setRun(value); indexed([value]); } }); }} />}
     {restorableQuestion && onRestoreQuestion && <>
-      <button disabled={busy || cancelling || readPaused || restoreDisabled} onClick={() => onRestoreQuestion(restorableQuestion)}>带入补采问题（不发送）</button>
+      <button disabled={busy || cancelling || readPaused || restoreDisabled} onClick={() => onRestoreQuestion(restorableQuestion, responseId)}>带入补采问题（不发送）</button>
       <p className="field-help">只把已保存的问题恢复为聊天草稿并定位输入框；核对后由你手动发送。</p>
     </>}
     {onOpenPolicy && <button onClick={onOpenPolicy}>查看自动补采授权</button>}
