@@ -1136,3 +1136,119 @@ def test_dev107_weekday_clock_is_supported_for_the_requested_day(question, answe
         assert result["status"] == "answered" and result["citations"]
     else:
         assert result["status"] == "insufficient_evidence" and result["citations"] == []
+
+
+@pytest.mark.parametrize(
+    "question,answer,quote,expected",
+    [
+        (
+            "2026-12-12霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑2026-12-12 18:25闭馆。",
+            "citations_validated",
+        ),
+        (
+            "2026-12-12霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑2026年12月12日18:25闭馆。",
+            "citations_validated",
+        ),
+        (
+            "2026年12月12日霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "2026-12-12霜桥书苑18:25闭馆。",
+            "citations_validated",
+        ),
+        (
+            "2026-12-12霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "2026年12月12日霜桥书苑18:25闭馆。",
+            "citations_validated",
+        ),
+        (
+            "2026-02-03霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑2026-02-04 18:25闭馆。",
+            "time_unverified",
+        ),
+        (
+            "2026-12-12霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑2026-12-11，18:25闭馆。",
+            "time_unverified",
+        ),
+        (
+            "2026-12-12霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑2026-12-11或2026-12-12 18:25闭馆。",
+            "time_unverified",
+        ),
+        (
+            "2026-12-12霜桥书苑几点闭馆？",
+            "2026-12-13 18:25闭馆。",
+            "霜桥书苑2026-12-12 18:25闭馆。",
+            "time_unverified",
+        ),
+        (
+            "2026-02-30霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑2026-02-28 18:25闭馆。",
+            "time_unverified",
+        ),
+        (
+            "2026-12-12到2026-12-13霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑2026-12-12 18:25闭馆。",
+            "time_unverified",
+        ),
+        (
+            "2026-12-12周五霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑2026-12-12周六18:25闭馆。",
+            "time_unverified",
+        ),
+        (
+            "周五2026-12-12霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑2026-12-12周六18:25闭馆。",
+            "time_unverified",
+        ),
+        (
+            "2026-12-12霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑2026-12-12周五18:25闭馆。",
+            "time_unverified",
+        ),
+        (
+            "2026-12-12霜桥书苑几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑2026-12-12周五的闭馆时间是18:25。",
+            "time_unverified",
+        ),
+        (
+            "霜桥书苑2026年2月3日几点闭馆？",
+            "18:25闭馆。",
+            "霜桥书苑2026年2月3日18:25闭馆。",
+            "citations_validated",
+        ),
+    ],
+)
+def test_dev109_explicit_calendar_date_is_bound_to_cited_clock(
+    question, answer, quote, expected
+):
+    from vka_core.chat_contracts import assess_evidence
+
+    row = EVIDENCE | {"text": quote, "end": EVIDENCE["start"] + len(quote)}
+    prompt = build_prompt(question, {"revision": 0, "messages": [], "memories": []}, [row])
+    raw = model_answer(
+        answer=answer,
+        citations=[{"chunk_id": row["chunk_id"], "quote": quote}],
+    )
+    result = assess_evidence(
+        validate_answer(raw, prompt), 1, evidence=prompt.evidence, question=question
+    )
+    assert result["evidence_assessment"]["outcome"] == expected
+    if expected == "citations_validated":
+        assert result["status"] == "answered" and result["citations"]
+    else:
+        assert result["status"] == "insufficient_evidence" and result["citations"] == []

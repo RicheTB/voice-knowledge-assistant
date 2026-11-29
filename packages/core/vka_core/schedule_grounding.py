@@ -1,6 +1,7 @@
 """Bind explicit clock claims to a narrowly recognized named Chinese place."""
 
 import re
+from datetime import date
 
 _SUFFIXES = (
     "图书馆",
@@ -42,6 +43,13 @@ _ENTITY_CHAR = re.compile(r"[\u3400-\u9fffA-Za-z0-9·]")
 _CLOCK = re.compile(
     r"(?<![A-Za-z0-9_])(?<!\d:)(?:[01][0-9]|2[0-3]):[0-5][0-9](?![A-Za-z0-9_]|:\d)"
 )
+_ISO_DATE = re.compile(
+    r"(?<!\d)(?P<year>\d{4})-(?P<month>\d{1,2})-(?P<day>\d{1,2})(?=\d{1,2}:|\D|$)"
+)
+_CHINESE_DATE = re.compile(
+    r"(?<!\d)(?P<year>\d{4})年(?P<month>\d{1,2})月(?P<day>\d{1,2})日(?=\d{1,2}:|\D|$)"
+)
+_INVALID_CALENDAR_DATE = object()
 _CLAUSE_BREAK = re.compile(r"[。！？!?；;\n]+")
 _WEEKDAY_RANGE = re.compile(
     r"(?:星期|礼拜|周)(?P<start>[一二三四五六日天])(?!次)\s*(?:至|到|[-—~～])\s*"
@@ -68,7 +76,7 @@ _WEEKDAY_ALTERNATIVE = re.compile(r"(?:或|或者|还是|/|／)")
 _WEEKDAY_EXCLUSION_PREFIX = re.compile(r"(?:除了?|不含|不包括|排除)\s*$")
 _WEEKDAY_EXCLUSION_SUFFIX = re.compile(r"^\s*(?:除外|外|休息|不营业|不开放|停业|例外)")
 _CLOCK_PREFIX_GAP = re.compile(
-    r"[\s]*(?:(?:营业|开放|闭馆|开始|结束|发车|发船|"
+    r"[\s]*(?:(?:的|营业|开放|闭馆|开始|结束|发车|发船|"
     r"时间|时刻|为|是|至|到|上午|下午|早上|晚上|凌晨|中午|傍晚|清晨|午后|晚间))*[\s]*"
 )
 _CLOCK_RANGE_PREFIX = re.compile(
@@ -115,6 +123,8 @@ def _named_places(text):
     stripped; otherwise an unfamiliar lead-in stays in the token and causes
     a conservative mismatch instead of silently shortening the place name.
     """
+    text = _ISO_DATE.sub(" ", text)
+    text = _CHINESE_DATE.sub(" ", text)
     places = set()
     for suffix in _SUFFIXES:
         for match in re.finditer(re.escape(suffix), text):
@@ -141,6 +151,67 @@ def _clauses(text):
 
 def _has_clock(text, clock):
     return any(match.group() == clock for match in _CLOCK.finditer(text))
+
+
+def _explicit_calendar_date(text):
+    """Return one valid explicit date, None, or an invalid/ambiguous sentinel."""
+    matches = sorted(
+        [*_ISO_DATE.finditer(text), *_CHINESE_DATE.finditer(text)],
+        key=lambda match: match.start(),
+    )
+    if not matches:
+        return None
+
+    dates = set()
+    for match in matches:
+        try:
+            dates.add(
+                date(
+                    int(match.group("year")),
+                    int(match.group("month")),
+                    int(match.group("day")),
+                )
+            )
+        except ValueError:
+            return _INVALID_CALENDAR_DATE
+    if len(dates) != 1:
+        return _INVALID_CALENDAR_DATE
+    return next(iter(dates))
+
+
+def _answer_clock_matches_calendar_date(text, clock, requested_date):
+    """Reject an answer clock paired with an explicit conflicting/ambiguous date."""
+    for clock_match in _CLOCK.finditer(text):
+        if clock_match.group() != clock:
+            continue
+        segment, _ = _schedule_segment(text, clock_match.start())
+        stated_date = _explicit_calendar_date(segment)
+        if stated_date is _INVALID_CALENDAR_DATE:
+            return False
+        if stated_date is not None and stated_date != requested_date:
+            return False
+    return True
+
+
+def _cited_clock_matches_calendar_date(text, clock, requested_date):
+    """Require the cited clock and requested date in the same schedule segment."""
+    for clock_match in _CLOCK.finditer(text):
+        if clock_match.group() != clock:
+            continue
+        segment, _ = _schedule_segment(text, clock_match.start())
+        stated_date = _explicit_calendar_date(segment)
+        if stated_date != requested_date:
+            continue
+        segment_clock = next(
+            (match for match in _CLOCK.finditer(segment) if match.group() == clock), None
+        )
+        if segment_clock is None:
+            continue
+        attached_days = _days_attached_to_clock(segment, segment_clock)
+        if attached_days and stated_date.weekday() not in attached_days:
+            continue
+        return True
+    return False
 
 
 def _weekday_spans(text):
@@ -427,7 +498,18 @@ def schedule_object_supported(question, answer, citations, clock_times):
     question, fails closed. Citations have already passed exact quote/span
     validation before this function is called.
     """
-    requested_weekdays = _requested_weekdays(question)
+    requested_calendar_date = _explicit_calendar_date(question)
+    if requested_calendar_date is _INVALID_CALENDAR_DATE:
+        return False
+    weekday_question = _ISO_DATE.sub(" ", question)
+    weekday_question = _CHINESE_DATE.sub(" ", weekday_question)
+    requested_weekdays = _requested_weekdays(weekday_question)
+    if (
+        requested_calendar_date is not None
+        and requested_weekdays
+        and requested_calendar_date.weekday() not in requested_weekdays
+    ):
+        return False
     background_weekday_context = False
     if requested_weekdays is None:
         requested_weekday = None
@@ -454,6 +536,10 @@ def schedule_object_supported(question, answer, citations, clock_times):
         if target is not None and answer_places and answer_places != {target}:
             return False
         for clock in clocks:
+            if requested_calendar_date is not None and not _answer_clock_matches_calendar_date(
+                clause, clock, requested_calendar_date
+            ):
+                return False
             if requested_weekday is not None and not _answer_clock_matches_weekday(
                 clause, clock, requested_weekday
             ):
@@ -474,6 +560,12 @@ def schedule_object_supported(question, answer, citations, clock_times):
                         and _clock_supported_on_weekday(
                         cited_clause, clock, requested_weekday, cited_clause, target
                         )
+                    )
+                )
+                and (
+                    requested_calendar_date is None
+                    or _cited_clock_matches_calendar_date(
+                        cited_clause, clock, requested_calendar_date
                     )
                 )
                 for citation in citations

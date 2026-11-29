@@ -48,7 +48,7 @@ Python三个包以一个发行包安装：`vka_api`、`vka_worker`、`vka_core`�
 - 产品运行时Agents SDK已用于Conversation；Worker中的Planner、Quality、Knowledge Organizer仍为规划，当前采集/索引使用受控确定性工具。
 - PostgreSQL保存事实、授权、任务和预算；pgvector + 中文词法检索；Redis只做缓存。个人本机MVP先用PG有界原文适配器，S3兼容对象存储留作后续适配器，详见DEV014取舍。
 - 任务队列采用PG持久化表 + Python Worker；首版不引入RabbitMQ、Celery、LangGraph、Neo4j或Milvus。
-- 文本供应商暂选DeepSeek，DEV013要求显式选择已审核模型profile、canonical端点与数值预算；默认不选择模型、不授予外发。DEV-108新增仅开发/合成数据使用的答案评测执行器：离线定向回归218 passed/1 deselected；Pascal静态终审P0–P3=0（审查者未运行测试）。指定密钥文件未找到，未读取凭据或调用DeepSeek；待用户确认本机路径。`model_approval=false`。BGE-M3 FP32基线已完成合成题集实测，无答案门禁仍未通过；small/reranker/INT8候选及生产选型待验证，不自动切换供应商。
+- 文本供应商暂选DeepSeek，DEV013要求显式选择已审核模型profile、canonical端点与数值预算；默认不选择模型、不授予外发。DEV-109补充显式日期到引用时刻的离线证据约束，98项相关回归通过；Mill独立只读静态终审P0–P3=0（未运行测试/构建），首审3项P2均已修；DEV-108答案评测执行器已完成离线验证，真实调用仍待用户提供可访问的凭据文件位置，未读取凭据或调用DeepSeek。`model_approval=false`。BGE-M3 FP32基线已完成合成题集实测，无答案门禁仍未通过；small/reranker/INT8候选及生产选型待验证，不自动切换供应商。
 - HTTP/SSE用于文本与业务事件，不承担未来双向音频。文本保留完整记录；语音仅持久化总结，不存录音或逐字稿。
 
 ## 开始协作
@@ -127,7 +127,7 @@ TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符of
 
 ## 当前任务与下一步
 
-任务真源为[docs/tasks](docs/tasks/)；DEV001～014、DEV016～018已发布，DEV015本机交付保留草稿PR13。DEV020实现有界长对话摘录，准确状态读任务票；当前优先推进DEV-108冻结v4真实模型合成评测及人工语义复核；评测执行器已完成，真实调用等待用户确认本机密钥文件路径（未读取凭据、未调用provider）。真实语义质量、自动问题驱动补采、保留/RPO和最终MVP体验验收仍待完成。搜索供应商与超出DEV-108测试边界的模型调用须有明确配置/授权。
+任务真源为[docs/tasks](docs/tasks/)；DEV001～014、DEV016～018已发布，DEV015本机交付保留草稿PR13。DEV020实现有界长对话摘录，准确状态读任务票；当前推进DEV-109日期—时刻引用约束；DEV-108受限执行器已离线完成，真实合成评测等待用户提供可访问的凭据文件位置。真实语义质量、自动问题驱动补采、保留/RPO和最终MVP体验验收仍待完成。搜索供应商与超出DEV-108测试边界的模型调用须有明确配置/授权。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -226,6 +226,10 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 
 |版本|日期|作者|内容|
 |---|---|---|---|
+|v0.41.4-doc|2026-11-30|Codex|DEV-109最终静态终审P0–P3=0，测试证据由Codex执行；保留Draft PR与MVP未验收边界|
+|v0.41.3-doc|2026-11-30|Codex|DEV-109更新至返修后98项相关回归，记录3项静态发现已修和最终复核待回；保留Draft PR与MVP未验收边界|
+|v0.41.2-doc|2026-11-30|Codex|更新DEV-109至返修后97项相关回归，并记录静态复核待回；保留Draft PR与MVP未验收边界|
+|v0.41.1-doc|2026-11-30|Codex|增加DEV-109显式日期与引用时刻的工程状态及本机真实评测等待项；保留Draft PR与MVP未验收边界|
 |v0.15.0|2026-11-05|Codex|补来源模块和运行入口、PG原文取舍；区分工程签收、发布待办与MVP最终验收|
 |v0.15.1-doc|2026-11-05|Codex|更新DEV014工程签收与最终证据入口，保留发布和完整MVP未完成边界|
 |v0.15.4-doc|2026-11-05|Codex|同步已发布/草稿实际边界，增加DEV016模拟优先与分层评测入口；0.15.2/3在DEV015分支|
