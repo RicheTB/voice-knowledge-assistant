@@ -1,5 +1,13 @@
 # 版本记录
 
+## DEV-099 — 独立中文检索holdout与预注册诊断（候选检索通过；T-031/MVP仍开放）
+
+- 新增并独立盲审冻结48题全合成中文holdout：4个虚构领域、24可答/24不可答、32个证据段、8道双证据题。冻结SHA-256为`29e0d71a4f76607640c41ec4c25a11a796dc924e508bda78fda87d2bc555ea9e`；首审4项P2全部返修关闭。
+- small/reranker评测器和watchdog只新增固定v5白名单；v3/v4默认、历史产物与生产配置不变。2项DEV-099定向测试通过；Ruff lint、局部格式和diff检查通过。
+- v5上character-bigram Recall@5=1.0000/MRR@5=0.9792；一次已缓存BGE-small候选及rerank的Recall@5/10与MRR@5均为1.0，达到预声明的合成候选检索gate。cosine/raw-logit/gap三类可答/不可答分数范围仍重叠，因此不支持阈值，`model_approval=false`，答案拒答/忠实度仍`not_measured`。评测12.575秒、RSS峰值约2.38GB，磁盘余量5GiB门槛通过；无外部模型调用或provider费用。
+- 终审提出两项P3：原模型结果未显式列出answerable empty rate，且baseline通用screen的MRR=.80低于本票预注册的.85。已增加stage字段与断言，从已保存排名生成带dataset/result/baseline SHA的派生摘要；README/task明确baseline实测.9792仍通过更严格的本票门槛。受影响定向测试2 passed、Ruff/局部格式/摘要SHA/diff通过；Bernoulli独立只读终审P0–P3=0，模型未重跑。
+- 详细标注、盲审回执、命令、输出SHA与限制见[v5评测记录](evals/chinese-smoke-v5/README.md)、[派生摘要](evals/chinese-smoke-v5/retrieval-summary.json)及[DEV-099](docs/tasks/DEV-099.md)。
+
 ## DEV-098 — 显式关系路径进入问答证据（工程切片；MVP仍开放）
 
 - 普通问答可从当前检索证据中识别完整提及的关系实体，再读取当前PostgreSQL活动代次的显式关系边；只有问题完整点名路径端点时才补入原文证据。检索HTTP响应和数据库schema不变。

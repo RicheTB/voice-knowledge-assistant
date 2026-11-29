@@ -1,0 +1,601 @@
+{
+  "run": {
+    "dataset_sha256": "29e0d71a4f76607640c41ec4c25a11a796dc924e508bda78fda87d2bc555ea9e",
+    "profile_id": "char-bigram-cosine-v1",
+    "stage": "candidate",
+    "rankings": {
+      "v5-a-q01": [
+        "v5-a-e1-01",
+        "v5-b-e1-01",
+        "v5-c-e2-02",
+        "v5-a-e2-01",
+        "v5-c-e1-01"
+      ],
+      "v5-a-q02": [
+        "v5-a-e1-02",
+        "v5-b-e1-02",
+        "v5-b-e2-02"
+      ],
+      "v5-a-q03": [
+        "v5-a-e2-01"
+      ],
+      "v5-a-q04": [
+        "v5-c-e2-03",
+        "v5-a-e2-03"
+      ],
+      "v5-a-q05": [
+        "v5-a-e1-03",
+        "v5-a-e1-01",
+        "v5-a-e2-01",
+        "v5-d-e1-03"
+      ],
+      "v5-a-q06": [
+        "v5-a-e1-01",
+        "v5-a-e2-01",
+        "v5-d-e2-01",
+        "v5-d-e1-03",
+        "v5-a-e1-03"
+      ],
+      "v5-a-q07": [
+        "v5-a-e1-01",
+        "v5-c-e1-04",
+        "v5-b-e2-03"
+      ],
+      "v5-a-q08": [
+        "v5-a-e1-02",
+        "v5-b-e1-02",
+        "v5-b-e2-02"
+      ],
+      "v5-a-q09": [
+        "v5-a-e1-03",
+        "v5-a-e1-01",
+        "v5-d-e1-03"
+      ],
+      "v5-a-q10": [
+        "v5-a-e2-03"
+      ],
+      "v5-a-q11": [
+        "v5-a-e2-01"
+      ],
+      "v5-a-q12": [
+        "v5-a-e2-01",
+        "v5-a-e1-01",
+        "v5-d-e2-01"
+      ],
+      "v5-b-q01": [
+        "v5-b-e1-01",
+        "v5-b-e1-04",
+        "v5-a-e1-01",
+        "v5-c-e1-04"
+      ],
+      "v5-b-q02": [
+        "v5-b-e2-02",
+        "v5-b-e1-02",
+        "v5-a-e1-04",
+        "v5-b-e1-01"
+      ],
+      "v5-b-q03": [
+        "v5-b-e2-01",
+        "v5-b-e1-03",
+        "v5-b-e1-01",
+        "v5-c-e1-03",
+        "v5-c-e1-02"
+      ],
+      "v5-b-q04": [
+        "v5-b-e1-03",
+        "v5-b-e2-01",
+        "v5-b-e1-01",
+        "v5-d-e1-01"
+      ],
+      "v5-b-q05": [
+        "v5-b-e1-01",
+        "v5-b-e2-01",
+        "v5-b-e1-04",
+        "v5-b-e1-03",
+        "v5-c-e1-03"
+      ],
+      "v5-b-q06": [
+        "v5-b-e1-03",
+        "v5-b-e1-01",
+        "v5-b-e1-04",
+        "v5-b-e2-01",
+        "v5-c-e2-03"
+      ],
+      "v5-b-q07": [
+        "v5-b-e1-01",
+        "v5-b-e1-04",
+        "v5-c-e1-04"
+      ],
+      "v5-b-q08": [
+        "v5-b-e2-02",
+        "v5-b-e1-02",
+        "v5-a-e1-04",
+        "v5-b-e1-01",
+        "v5-a-e1-02"
+      ],
+      "v5-b-q09": [
+        "v5-b-e2-01",
+        "v5-b-e1-03",
+        "v5-b-e1-01"
+      ],
+      "v5-b-q10": [
+        "v5-b-e1-03",
+        "v5-b-e2-01",
+        "v5-c-e2-03",
+        "v5-c-e2-02",
+        "v5-b-e2-04"
+      ],
+      "v5-b-q11": [
+        "v5-b-e1-04",
+        "v5-b-e2-04"
+      ],
+      "v5-b-q12": [
+        "v5-b-e1-01",
+        "v5-b-e1-03",
+        "v5-b-e1-04",
+        "v5-b-e2-03",
+        "v5-d-e2-02"
+      ],
+      "v5-c-q01": [
+        "v5-c-e1-01",
+        "v5-c-e1-03",
+        "v5-c-e2-04",
+        "v5-d-e1-01",
+        "v5-d-e2-01"
+      ],
+      "v5-c-q02": [
+        "v5-c-e1-02",
+        "v5-c-e1-01"
+      ],
+      "v5-c-q03": [
+        "v5-c-e2-02",
+        "v5-c-e1-01",
+        "v5-b-e2-04",
+        "v5-a-e1-01"
+      ],
+      "v5-c-q04": [
+        "v5-c-e2-03"
+      ],
+      "v5-c-q05": [
+        "v5-c-e1-03",
+        "v5-c-e1-01",
+        "v5-c-e2-02",
+        "v5-c-e2-04",
+        "v5-b-e2-01"
+      ],
+      "v5-c-q06": [
+        "v5-c-e1-01",
+        "v5-c-e1-04",
+        "v5-c-e1-03",
+        "v5-c-e2-02",
+        "v5-a-e1-04"
+      ],
+      "v5-c-q07": [
+        "v5-c-e1-01",
+        "v5-c-e1-03",
+        "v5-c-e2-04",
+        "v5-d-e1-01",
+        "v5-d-e2-01"
+      ],
+      "v5-c-q08": [
+        "v5-c-e1-02"
+      ],
+      "v5-c-q09": [
+        "v5-c-e2-02",
+        "v5-c-e1-01",
+        "v5-b-e2-04",
+        "v5-c-e2-03",
+        "v5-a-e1-01"
+      ],
+      "v5-c-q10": [
+        "v5-c-e2-03"
+      ],
+      "v5-c-q11": [
+        "v5-c-e1-03",
+        "v5-c-e1-01"
+      ],
+      "v5-c-q12": [
+        "v5-c-e1-04",
+        "v5-c-e1-01",
+        "v5-a-e1-04",
+        "v5-d-e1-01"
+      ],
+      "v5-d-q01": [
+        "v5-d-e1-01",
+        "v5-a-e2-04",
+        "v5-a-e1-04",
+        "v5-c-e1-01"
+      ],
+      "v5-d-q02": [
+        "v5-d-e1-02",
+        "v5-a-e2-04",
+        "v5-a-e1-04",
+        "v5-b-e2-04",
+        "v5-d-e1-04"
+      ],
+      "v5-d-q03": [
+        "v5-d-e2-01",
+        "v5-d-e1-01"
+      ],
+      "v5-d-q04": [
+        "v5-d-e2-02",
+        "v5-d-e1-02"
+      ],
+      "v5-d-q05": [
+        "v5-d-e1-01",
+        "v5-d-e2-01",
+        "v5-a-e2-04",
+        "v5-a-e1-04",
+        "v5-a-e2-02"
+      ],
+      "v5-d-q06": [
+        "v5-d-e2-01",
+        "v5-d-e1-01",
+        "v5-d-e2-04"
+      ],
+      "v5-d-q07": [
+        "v5-d-e1-01",
+        "v5-c-e1-04",
+        "v5-b-e2-03",
+        "v5-b-e2-02",
+        "v5-a-e1-02"
+      ],
+      "v5-d-q08": [
+        "v5-d-e1-02",
+        "v5-a-e2-04",
+        "v5-a-e1-04",
+        "v5-b-e2-04",
+        "v5-d-e1-04"
+      ],
+      "v5-d-q09": [
+        "v5-d-e1-01",
+        "v5-d-e2-01",
+        "v5-d-e2-04",
+        "v5-c-e1-01"
+      ],
+      "v5-d-q10": [
+        "v5-d-e2-02",
+        "v5-d-e1-02"
+      ],
+      "v5-d-q11": [
+        "v5-d-e1-01",
+        "v5-a-e1-04"
+      ],
+      "v5-d-q12": [
+        "v5-d-e2-04",
+        "v5-d-e1-01"
+      ]
+    }
+  },
+  "report": {
+    "report_version": "retrieval-smoke-report-v3",
+    "dataset_version": "chinese-smoke-v5",
+    "dataset_sha256": "29e0d71a4f76607640c41ec4c25a11a796dc924e508bda78fda87d2bc555ea9e",
+    "profile_id": "char-bigram-cosine-v1",
+    "stage": "candidate",
+    "k": 5,
+    "answerable_count": 24,
+    "unanswerable_count": 24,
+    "recall_at_k": 1.0,
+    "mrr_at_k": 0.9791666666666666,
+    "answerable_empty_count": 0,
+    "answerable_empty_rate": 0.0,
+    "unanswerable_empty_count": 0,
+    "unanswerable_empty_rate": 0.0,
+    "unanswerable_candidate_empty_count": 0,
+    "unanswerable_candidate_empty_rate": 0.0,
+    "answerability_abstention": "not_measured",
+    "screen": {
+      "version": "retrieval-prescreen-v2",
+      "scope": "synthetic_retrieval_ranking_only",
+      "thresholds": {
+        "k": 5,
+        "recall": 0.9,
+        "mrr": 0.8
+      },
+      "passed": true,
+      "unanswerable_candidate_empty_rate": 0.0,
+      "answerability_abstention": "not_measured",
+      "model_approval": false
+    },
+    "not_measured": [
+      "answerability_abstention",
+      "answer_faithfulness",
+      "generated_citation_accuracy",
+      "model_memory",
+      "model_latency",
+      "provider_cost",
+      "embedding_quality"
+    ],
+    "per_query": [
+      {
+        "query_id": "v5-a-q01",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-a-q02",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-a-q03",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-a-q04",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.5,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-a-q05",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-a-q06",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-a-q07",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-a-q08",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-a-q09",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-a-q10",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-a-q11",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-a-q12",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-b-q01",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-b-q02",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-b-q03",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-b-q04",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-b-q05",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-b-q06",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-b-q07",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-b-q08",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-b-q09",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-b-q10",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-b-q11",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-b-q12",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-c-q01",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-c-q02",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-c-q03",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-c-q04",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-c-q05",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-c-q06",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-c-q07",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-c-q08",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-c-q09",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-c-q10",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-c-q11",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-c-q12",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-d-q01",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-d-q02",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-d-q03",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-d-q04",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-d-q05",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-d-q06",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "candidate_result_empty": false
+      },
+      {
+        "query_id": "v5-d-q07",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-d-q08",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-d-q09",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-d-q10",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-d-q11",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      },
+      {
+        "query_id": "v5-d-q12",
+        "candidate_result_empty": false,
+        "empty_result": false,
+        "answerability_abstention": "not_measured"
+      }
+    ]
+  }
+}

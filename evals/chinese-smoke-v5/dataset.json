@@ -1,0 +1,757 @@
+{
+  "version": "chinese-smoke-v5",
+  "description": "全合成中文检索holdout草案：4个彼此独立的虚构领域，每域2份文档、每份4个完整段落；48道问题按每域6道可答与6道不可答构成，含近邻缺失事实配对、多证据、明确否定、实体消歧及少量中英混合问题。待独立盲审后冻结；仅供证据检索评估，不定义模型排名、分数或阈值。",
+  "documents": [
+    {
+      "id": "v5-a-doc1",
+      "text": "雾铃温室站的巡检卡WG-17对应作物项目“青梗灯叶”，当班负责人是栖葵；该项目的批次代号为L-4。\n\n泵“涟一”在每班开始前须做一次空转检查；泵“涟二”交班时只核对压力标记，且明确不得空转。\n\n批次L-4每个浮槽补入营养液18毫升，操作结果记在灰页簿的“补液”栏。\n\n遮光帘试验“暮线”在夜班21:10关闭、05:40重新开启。"
+    },
+    {
+      "id": "v5-a-doc2",
+      "text": "青梗灯叶取第三片成熟叶作样；相邻项目“银脉苔”取第二片已展开叶，二者不可互换。\n\n育苗牌LN-6标记的是蜂室组的四行苗床；每行播种后在牌背画一道短线。\n\n传感器“岚扣”连续稳定读数满3分钟后才记一次校准；传感器“雾扣”只记录读数，不在该流程内校准。\n\n备用水箱“细雨”标注容量42升，封签编号为蓝点-9。"
+    },
+    {
+      "id": "v5-b-doc1",
+      "text": "砾弦观测台的计划卡GX-12覆盖目标“绒星-4”，负责人为祁雾；配套观测位写为北翎与南翎。\n\n北翎位的“折光尺”须在首个观测窗前校准；南翎位的“静脉镜”只在交班时核对镜面标记。\n\n目标绒星-4的记录标记是青砂，结果抄入窄页册。\n\n滤片“鸢尾灰”在计划GX-12中用于遮除双环边缘光，配置栏标为第2档。"
+    },
+    {
+      "id": "v5-b-doc2",
+      "text": "绒星-4使用频道C-2；相邻目标“蒲轮-4”使用频道C-3。\n\n北翎位不得在遮光片打开时转动“折光尺”；静脉镜的交班检查不包含转动动作。\n\n观测窗“回声窗”从03:20开始，到03:44结束。\n\n备用盒“穗盒”可放11片滤片，盒盖记录了封签纹样为三点线。"
+    },
+    {
+      "id": "v5-c-doc1",
+      "text": "雾荧织谱库的目录卡TL-08对应织样“栖蓝布”，登记员是颂岚；样本存放于甲格，并安排返色试验“慢银线”。\n\n甲格里的量尺“回针尺”不得沾水；乙格的“柔纹尺”仅用干刷清理，清理记录分别写在格签背面。\n\n织样栖蓝布每块试片使用萤纱粉7粒，配方记录在折页簿的TL-08页。\n\n返色试验“慢银线”静置12分钟后再读色差；计时从最后一次轻拧结束时开始。"
+    },
+    {
+      "id": "v5-c-doc2",
+      "text": "浅纹绡的边缘缺口数是2；相邻织样绕星绢的边缘缺口数是5。\n\n织影码W-3对应双环纹，织影码W-8对应斜格纹；编码只用于辨认纹样，不表示织样尺寸。\n\n青扣样的英文状态卡写作“no-bleach”；该卡只记录护理限制，不记录染料配比。\n\n榆匣装有9张空白目录卡，卡片边缘压有一道横纹。"
+    },
+    {
+      "id": "v5-d-doc1",
+      "text": "澄棱水务试验岛的测绘单SL-21标注水井岬井-3，保管员霁栖；该井的取水路线登记为石环。\n\n回潮阀必须等浮环表干燥标记出现后才开启；开启前不得撕除红色封签。\n\n批次盐纹-5每轮产出26只陶罐，数字记在白砾牌的产出栏。\n\n潮门弯潮门于18:25关闭，并在次日06:15重新开启。"
+    },
+    {
+      "id": "v5-d-doc2",
+      "text": "岬井-3的取样标签是M-2；相邻岬井-8的取样标签是M-8，两个标签不得互换。\n\n浮环表按四个干燥标记完成校准；校准结果写入“短潮册”。\n\n储备缸回声缸容量31只陶罐，封口绳标为两结。\n\n水路石环经绘图校核为三段直线；苔径经校核为五段直线。"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "v5-a-e1-01",
+      "document_id": "v5-a-doc1",
+      "start": 0,
+      "end": 49,
+      "quote": "雾铃温室站的巡检卡WG-17对应作物项目“青梗灯叶”，当班负责人是栖葵；该项目的批次代号为L-4。"
+    },
+    {
+      "id": "v5-a-e1-02",
+      "document_id": "v5-a-doc1",
+      "start": 51,
+      "end": 95,
+      "quote": "泵“涟一”在每班开始前须做一次空转检查；泵“涟二”交班时只核对压力标记，且明确不得空转。"
+    },
+    {
+      "id": "v5-a-e1-03",
+      "document_id": "v5-a-doc1",
+      "start": 97,
+      "end": 132,
+      "quote": "批次L-4每个浮槽补入营养液18毫升，操作结果记在灰页簿的“补液”栏。"
+    },
+    {
+      "id": "v5-a-e1-04",
+      "document_id": "v5-a-doc1",
+      "start": 134,
+      "end": 164,
+      "quote": "遮光帘试验“暮线”在夜班21:10关闭、05:40重新开启。"
+    },
+    {
+      "id": "v5-a-e2-01",
+      "document_id": "v5-a-doc2",
+      "start": 0,
+      "end": 39,
+      "quote": "青梗灯叶取第三片成熟叶作样；相邻项目“银脉苔”取第二片已展开叶，二者不可互换。"
+    },
+    {
+      "id": "v5-a-e2-02",
+      "document_id": "v5-a-doc2",
+      "start": 41,
+      "end": 75,
+      "quote": "育苗牌LN-6标记的是蜂室组的四行苗床；每行播种后在牌背画一道短线。"
+    },
+    {
+      "id": "v5-a-e2-03",
+      "document_id": "v5-a-doc2",
+      "start": 77,
+      "end": 124,
+      "quote": "传感器“岚扣”连续稳定读数满3分钟后才记一次校准；传感器“雾扣”只记录读数，不在该流程内校准。"
+    },
+    {
+      "id": "v5-a-e2-04",
+      "document_id": "v5-a-doc2",
+      "start": 126,
+      "end": 152,
+      "quote": "备用水箱“细雨”标注容量42升，封签编号为蓝点-9。"
+    },
+    {
+      "id": "v5-b-e1-01",
+      "document_id": "v5-b-doc1",
+      "start": 0,
+      "end": 45,
+      "quote": "砾弦观测台的计划卡GX-12覆盖目标“绒星-4”，负责人为祁雾；配套观测位写为北翎与南翎。"
+    },
+    {
+      "id": "v5-b-e1-02",
+      "document_id": "v5-b-doc1",
+      "start": 47,
+      "end": 88,
+      "quote": "北翎位的“折光尺”须在首个观测窗前校准；南翎位的“静脉镜”只在交班时核对镜面标记。"
+    },
+    {
+      "id": "v5-b-e1-03",
+      "document_id": "v5-b-doc1",
+      "start": 90,
+      "end": 113,
+      "quote": "目标绒星-4的记录标记是青砂，结果抄入窄页册。"
+    },
+    {
+      "id": "v5-b-e1-04",
+      "document_id": "v5-b-doc1",
+      "start": 115,
+      "end": 150,
+      "quote": "滤片“鸢尾灰”在计划GX-12中用于遮除双环边缘光，配置栏标为第2档。"
+    },
+    {
+      "id": "v5-b-e2-01",
+      "document_id": "v5-b-doc2",
+      "start": 0,
+      "end": 30,
+      "quote": "绒星-4使用频道C-2；相邻目标“蒲轮-4”使用频道C-3。"
+    },
+    {
+      "id": "v5-b-e2-02",
+      "document_id": "v5-b-doc2",
+      "start": 32,
+      "end": 68,
+      "quote": "北翎位不得在遮光片打开时转动“折光尺”；静脉镜的交班检查不包含转动动作。"
+    },
+    {
+      "id": "v5-b-e2-03",
+      "document_id": "v5-b-doc2",
+      "start": 70,
+      "end": 96,
+      "quote": "观测窗“回声窗”从03:20开始，到03:44结束。"
+    },
+    {
+      "id": "v5-b-e2-04",
+      "document_id": "v5-b-doc2",
+      "start": 98,
+      "end": 127,
+      "quote": "备用盒“穗盒”可放11片滤片，盒盖记录了封签纹样为三点线。"
+    },
+    {
+      "id": "v5-c-e1-01",
+      "document_id": "v5-c-doc1",
+      "start": 0,
+      "end": 52,
+      "quote": "雾荧织谱库的目录卡TL-08对应织样“栖蓝布”，登记员是颂岚；样本存放于甲格，并安排返色试验“慢银线”。"
+    },
+    {
+      "id": "v5-c-e1-02",
+      "document_id": "v5-c-doc1",
+      "start": 54,
+      "end": 98,
+      "quote": "甲格里的量尺“回针尺”不得沾水；乙格的“柔纹尺”仅用干刷清理，清理记录分别写在格签背面。"
+    },
+    {
+      "id": "v5-c-e1-03",
+      "document_id": "v5-c-doc1",
+      "start": 100,
+      "end": 133,
+      "quote": "织样栖蓝布每块试片使用萤纱粉7粒，配方记录在折页簿的TL-08页。"
+    },
+    {
+      "id": "v5-c-e1-04",
+      "document_id": "v5-c-doc1",
+      "start": 135,
+      "end": 171,
+      "quote": "返色试验“慢银线”静置12分钟后再读色差；计时从最后一次轻拧结束时开始。"
+    },
+    {
+      "id": "v5-c-e2-01",
+      "document_id": "v5-c-doc2",
+      "start": 0,
+      "end": 28,
+      "quote": "浅纹绡的边缘缺口数是2；相邻织样绕星绢的边缘缺口数是5。"
+    },
+    {
+      "id": "v5-c-e2-02",
+      "document_id": "v5-c-doc2",
+      "start": 30,
+      "end": 72,
+      "quote": "织影码W-3对应双环纹，织影码W-8对应斜格纹；编码只用于辨认纹样，不表示织样尺寸。"
+    },
+    {
+      "id": "v5-c-e2-03",
+      "document_id": "v5-c-doc2",
+      "start": 74,
+      "end": 115,
+      "quote": "青扣样的英文状态卡写作“no-bleach”；该卡只记录护理限制，不记录染料配比。"
+    },
+    {
+      "id": "v5-c-e2-04",
+      "document_id": "v5-c-doc2",
+      "start": 117,
+      "end": 140,
+      "quote": "榆匣装有9张空白目录卡，卡片边缘压有一道横纹。"
+    },
+    {
+      "id": "v5-d-e1-01",
+      "document_id": "v5-d-doc1",
+      "start": 0,
+      "end": 44,
+      "quote": "澄棱水务试验岛的测绘单SL-21标注水井岬井-3，保管员霁栖；该井的取水路线登记为石环。"
+    },
+    {
+      "id": "v5-d-e1-02",
+      "document_id": "v5-d-doc1",
+      "start": 46,
+      "end": 78,
+      "quote": "回潮阀必须等浮环表干燥标记出现后才开启；开启前不得撕除红色封签。"
+    },
+    {
+      "id": "v5-d-e1-03",
+      "document_id": "v5-d-doc1",
+      "start": 80,
+      "end": 108,
+      "quote": "批次盐纹-5每轮产出26只陶罐，数字记在白砾牌的产出栏。"
+    },
+    {
+      "id": "v5-d-e1-04",
+      "document_id": "v5-d-doc1",
+      "start": 110,
+      "end": 138,
+      "quote": "潮门弯潮门于18:25关闭，并在次日06:15重新开启。"
+    },
+    {
+      "id": "v5-d-e2-01",
+      "document_id": "v5-d-doc2",
+      "start": 0,
+      "end": 39,
+      "quote": "岬井-3的取样标签是M-2；相邻岬井-8的取样标签是M-8，两个标签不得互换。"
+    },
+    {
+      "id": "v5-d-e2-02",
+      "document_id": "v5-d-doc2",
+      "start": 41,
+      "end": 68,
+      "quote": "浮环表按四个干燥标记完成校准；校准结果写入“短潮册”。"
+    },
+    {
+      "id": "v5-d-e2-03",
+      "document_id": "v5-d-doc2",
+      "start": 70,
+      "end": 92,
+      "quote": "储备缸回声缸容量31只陶罐，封口绳标为两结。"
+    },
+    {
+      "id": "v5-d-e2-04",
+      "document_id": "v5-d-doc2",
+      "start": 94,
+      "end": 120,
+      "quote": "水路石环经绘图校核为三段直线；苔径经校核为五段直线。"
+    }
+  ],
+  "queries": [
+    {
+      "id": "v5-a-q01",
+      "text": "巡检卡WG-17对应项目的当班负责人是谁？",
+      "tags": [
+        "single_hop",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-a-e1-01"
+      ]
+    },
+    {
+      "id": "v5-a-q02",
+      "text": "泵涟二交班时是否可以空转？",
+      "tags": [
+        "single_hop",
+        "negation"
+      ],
+      "relevant_ids": [
+        "v5-a-e1-02"
+      ]
+    },
+    {
+      "id": "v5-a-q03",
+      "text": "银脉苔应取第几片叶作样？",
+      "tags": [
+        "single_hop",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-a-e2-01"
+      ]
+    },
+    {
+      "id": "v5-a-q04",
+      "text": "For sensor 岚扣, how long must the reading stay stable before calibration is recorded?",
+      "tags": [
+        "single_hop",
+        "mixed_language"
+      ],
+      "relevant_ids": [
+        "v5-a-e2-03"
+      ]
+    },
+    {
+      "id": "v5-a-q05",
+      "text": "青梗灯叶的批次代号是什么，每个浮槽补入多少营养液？",
+      "tags": [
+        "multi_evidence",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-a-e1-01",
+        "v5-a-e1-03"
+      ]
+    },
+    {
+      "id": "v5-a-q06",
+      "text": "青梗灯叶的批次代号是什么，取样应选哪一片成熟叶？",
+      "tags": [
+        "multi_evidence",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-a-e1-01",
+        "v5-a-e2-01"
+      ]
+    },
+    {
+      "id": "v5-a-q07",
+      "text": "巡检卡WG-17规定的当班结束时间是几点？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-a-q08",
+      "text": "泵涟一交班时是否被明确禁止空转？",
+      "tags": [
+        "unanswerable",
+        "negation",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-a-q09",
+      "text": "批次L-4营养液的酸碱值是多少？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-a-q10",
+      "text": "传感器岚扣的设备序列号是什么？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-a-q11",
+      "text": "银脉苔的叶片长度是多少厘米？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-a-q12",
+      "text": "青梗灯叶取样叶片的厚度是多少毫米？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-b-q01",
+      "text": "计划卡GX-12的负责人是谁？",
+      "tags": [
+        "single_hop",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-b-e1-01"
+      ]
+    },
+    {
+      "id": "v5-b-q02",
+      "text": "北翎位在遮光片打开时可以转动折光尺吗？",
+      "tags": [
+        "single_hop",
+        "negation"
+      ],
+      "relevant_ids": [
+        "v5-b-e2-02"
+      ]
+    },
+    {
+      "id": "v5-b-q03",
+      "text": "绒星-4和蒲轮-4分别使用哪个频道？",
+      "tags": [
+        "single_hop",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-b-e2-01"
+      ]
+    },
+    {
+      "id": "v5-b-q04",
+      "text": "What recording mark is listed for target 绒星-4?",
+      "tags": [
+        "single_hop",
+        "mixed_language"
+      ],
+      "relevant_ids": [
+        "v5-b-e1-03"
+      ]
+    },
+    {
+      "id": "v5-b-q05",
+      "text": "计划GX-12覆盖的目标是什么，该目标使用哪个频道？",
+      "tags": [
+        "multi_evidence",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-b-e1-01",
+        "v5-b-e2-01"
+      ]
+    },
+    {
+      "id": "v5-b-q06",
+      "text": "计划GX-12由谁负责，其目标绒星-4的记录标记是什么？",
+      "tags": [
+        "multi_evidence",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-b-e1-01",
+        "v5-b-e1-03"
+      ]
+    },
+    {
+      "id": "v5-b-q07",
+      "text": "计划卡GX-12的正式启用日期是哪一天？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-b-q08",
+      "text": "南翎位的静脉镜是否被明确禁止在遮光片打开时转动？",
+      "tags": [
+        "unanswerable",
+        "negation",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-b-q09",
+      "text": "绒星-4的频道中心频率是多少？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-b-q10",
+      "text": "目标蒲轮-4对应的记录标记是什么？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-b-q11",
+      "text": "鸢尾灰滤片的透光率百分比是多少？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-b-q12",
+      "text": "窄页册中GX-12观测结果的发布日期是哪天？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-c-q01",
+      "text": "目录卡TL-08的登记员是谁？",
+      "tags": [
+        "single_hop",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-c-e1-01"
+      ]
+    },
+    {
+      "id": "v5-c-q02",
+      "text": "甲格里的回针尺是否可以沾水？",
+      "tags": [
+        "single_hop",
+        "negation"
+      ],
+      "relevant_ids": [
+        "v5-c-e1-02"
+      ]
+    },
+    {
+      "id": "v5-c-q03",
+      "text": "织影码W-8对应哪种纹样？",
+      "tags": [
+        "single_hop",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-c-e2-02"
+      ]
+    },
+    {
+      "id": "v5-c-q04",
+      "text": "For 青扣样, what type of information does its “no-bleach” card record?",
+      "tags": [
+        "single_hop",
+        "mixed_language"
+      ],
+      "relevant_ids": [
+        "v5-c-e2-03"
+      ]
+    },
+    {
+      "id": "v5-c-q05",
+      "text": "目录卡TL-08对应哪种织样，该织样每块试片使用多少粒萤纱粉？",
+      "tags": [
+        "multi_evidence",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-c-e1-01",
+        "v5-c-e1-03"
+      ]
+    },
+    {
+      "id": "v5-c-q06",
+      "text": "TL-08对应的织样安排了哪项返色试验，该试验静置多久后读色差？",
+      "tags": [
+        "multi_evidence",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-c-e1-01",
+        "v5-c-e1-04"
+      ]
+    },
+    {
+      "id": "v5-c-q07",
+      "text": "目录卡TL-08的登记日期是哪一天？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-c-q08",
+      "text": "乙格的柔纹尺用干刷清理时需要刷多少秒？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-c-q09",
+      "text": "织影码W-8对应纹样的织物成分比例是多少？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-c-q10",
+      "text": "青扣样的no-bleach状态卡由谁签发？",
+      "tags": [
+        "unanswerable",
+        "mixed_language",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-c-q11",
+      "text": "萤纱粉由哪家作坊供应给TL-08？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-c-q12",
+      "text": "慢银线试验判定合格所需的色差数值上限是多少？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-d-q01",
+      "text": "测绘单SL-21所标注水井的保管员是谁？",
+      "tags": [
+        "single_hop",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-d-e1-01"
+      ]
+    },
+    {
+      "id": "v5-d-q02",
+      "text": "开启回潮阀前可以撕除红色封签吗？",
+      "tags": [
+        "single_hop",
+        "negation"
+      ],
+      "relevant_ids": [
+        "v5-d-e1-02"
+      ]
+    },
+    {
+      "id": "v5-d-q03",
+      "text": "岬井-8的取样标签是什么？",
+      "tags": [
+        "single_hop",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-d-e2-01"
+      ]
+    },
+    {
+      "id": "v5-d-q04",
+      "text": "How many dry marks are used to calibrate the 浮环表?",
+      "tags": [
+        "single_hop",
+        "mixed_language"
+      ],
+      "relevant_ids": [
+        "v5-d-e2-02"
+      ]
+    },
+    {
+      "id": "v5-d-q05",
+      "text": "测绘单SL-21标注的是哪口井，该井的取样标签是什么？",
+      "tags": [
+        "multi_evidence",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-d-e1-01",
+        "v5-d-e2-01"
+      ]
+    },
+    {
+      "id": "v5-d-q06",
+      "text": "岬井-3的取水路线是什么，它的取样标签又是什么？",
+      "tags": [
+        "multi_evidence",
+        "entity"
+      ],
+      "relevant_ids": [
+        "v5-d-e1-01",
+        "v5-d-e2-01"
+      ]
+    },
+    {
+      "id": "v5-d-q07",
+      "text": "保管员霁栖每班的交接结束时间是几点？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-d-q08",
+      "text": "回潮阀开启前红色封签的编号是什么？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-d-q09",
+      "text": "岬井-8的取水路线登记为何？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-d-q10",
+      "text": "浮环表的设备序列号是什么？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-d-q11",
+      "text": "测绘单SL-21的签发日期是哪一天？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v5-d-q12",
+      "text": "水路石环相对海面的高度是多少米？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    }
+  ]
+}

@@ -86,7 +86,7 @@ def main(argv=None) -> int:
     parser.add_argument("--assets", type=Path)
     parser.add_argument(
         "--candidate-dataset",
-        choices=("v3", "v4"),
+        choices=("v3", "v4", "v5"),
         help="frozen small/reranker dataset (defaults to v3)",
     )
     parser.add_argument(

@@ -4,6 +4,8 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.15.0|2026-11-29|DEV-099补充可答空率的可追溯派生摘要，并区分baseline通用MRR .80检查与本票预声明 .85门槛；2项定向测试通过，独立终审P0–P3=0，MVP仍开放。|
+|v3.14.0|2026-11-29|DEV-099独立v5中文合成holdout盲审冻结；BGE-small/reranker达到预声明候选检索gate，但分数范围重叠、不支持阈值；答案拒答与整体验收仍开放。|
 |v3.13.0|2026-11-29|DEV-098代码、任务票及验收记录已同步至open/Draft PR #42；Basic Memory需求/测试/参与/协作四页更新并读回确认。整体MVP仍开放。|
 |v3.12.0|2026-11-29|DEV-098当前代次显式关系路径问答证据通过8项定向单测、隔离PG17集成与独立复核P0–P3=0；整体MVP仍开放。|
 |v3.11.0|2026-11-29|DEV-097独立返审P0–P3=0；记录真实SIGKILL未注入及M9/整体验收开放边界。|
@@ -11,7 +13,9 @@
 |v3.9.0|2026-11-29|DEV-097增加同版本恢复 review/activate 工程路径并验证隔离PG17恢复激活；外部费用/删除尾账、独立复核、M9及整体MVP验收仍开放。|
 |v3.8.0|2026-11-29|DEV-096收口：更新GitHub/Basic Memory同步状态；保留R-008/M3、T-031及M1–M9未验收边界。|
 
-版本v3.13.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096/DEV-097/DEV-098。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+版本v3.15.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096/DEV-097/DEV-098/DEV-099。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+
+DEV-099新增独立v5中文合成检索holdout：4个虚构领域、8份文档、32段证据、48题（24可答/24不可答），由独立盲审修复4项P2后冻结SHA-256 `29e0d71a4f76607640c41ec4c25a11a796dc924e508bda78fda87d2bc555ea9e`。预声明Recall@5≥0.90、MRR@5≥0.85、answerable empty=0的候选检索gate在character-bigram与BGE-small/reranker测试中通过。通用baseline screen的MRR .80低于本票.85门槛；baseline实测.9792，另按本票门槛复核仍通过。派生摘要[retrieval-summary.json](../evals/chinese-smoke-v5/retrieval-summary.json)从已存排名计算空列表数并绑定原报告SHA，不重跑模型。cosine/reranker raw logit/gap范围仍重叠，不支持可答性阈值；候选空列表率不表示生成拒答，答案质量、模型审批和M1–M9用户验收仍开放。最终受影响定向复验与只读复查待完成。模型输出和资源回执见[v5评测记录](../evals/chinese-smoke-v5/README.md)与[DEV-099](tasks/DEV-099.md)。
 
 DEV-098让普通问答在基础候选含有问题明确提及的关系实体时，沿当前PostgreSQL活动代次补入端点均被完整提及的显式关系事实或两跳路径；两跳证据作为一组优先放入五块上下文预算，放不下时整组跳过并标记受限。关系引文按当前完整块重验，代次变化拒答；只读复核提出的中文复合词误命中与路径被预算拆分问题已修复。8项定向单测、隔离PostgreSQL17集成1项、Ruff lint、相关文件格式检查及diff检查通过；Poincare最终复核P0–P3=0。`tests/test_grounded_chat.py`基线原有格式差异未扩大格式化修改。本票不代表通用图搜索或R-036/MVP整体验收完成，详见[DEV-098](tasks/DEV-098.md)。
 

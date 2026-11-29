@@ -26,9 +26,12 @@ DATASET = Path(__file__).resolve().parents[1] / "evals/chinese-smoke-v3/dataset.
 DATASET_SHA256 = "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36"
 V4_DATASET = Path(__file__).resolve().parents[1] / "evals/chinese-smoke-v4/dataset.json"
 V4_DATASET_SHA256 = "70395eaefb00a7d683744f7a51c48121522bec5f8e8cc1e55dd827cb93ee4238"
+V5_DATASET = Path(__file__).resolve().parents[1] / "evals/chinese-smoke-v5/dataset.json"
+V5_DATASET_SHA256 = "29e0d71a4f76607640c41ec4c25a11a796dc924e508bda78fda87d2bc555ea9e"
 FROZEN_DATASETS = {
     "v3": (DATASET, DATASET_SHA256),
     "v4": (V4_DATASET, V4_DATASET_SHA256),
+    "v5": (V5_DATASET, V5_DATASET_SHA256),
 }
 MODEL_ASSETS = (
     Path(__file__).resolve().parents[1]
@@ -118,6 +121,7 @@ def stage_report(
         "recall_at_5": at_5["recall_at_k"],
         "recall_at_10": at_10["recall_at_k"],
         "mrr_at_5": at_5["mrr_at_k"],
+        "answerable_empty_rate": at_5["answerable_empty_rate"],
         "unanswerable_empty_rate": at_5["unanswerable_empty_rate"],
         "answerable_count": at_5["answerable_count"],
         "unanswerable_count": at_5["unanswerable_count"],

@@ -1,6 +1,8 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.11.0）
+## 当前交付状态（v6.13.0）
+DEV-099完成独立合成holdout与预注册检索诊断：48题/4域/32段由独立盲审修正4项P2后冻结；character-bigram及一次已缓存BGE-small/reranker离线结果达到预声明的候选Recall/MRR gate。终审指出的两项P3已落实到报告：从原排名生成绑定源SHA的可答空率摘要，并明确baseline通用MRR .80低于本票.85标准（实测.9792仍通过）；受影响2项定向测试、Ruff lint、局部格式、摘要来源SHA与diff检查通过，Bernoulli独立终审P0–P3=0。可答/不可答raw分数范围仍重叠，不支持拒答阈值；`model_approval=false`，生成答案质量仍未测。模型未重跑；T-031、M3和M1–M9仍开放。详见[DEV-099](tasks/DEV-099.md)、[v5评测记录](../evals/chinese-smoke-v5/README.md)与[派生摘要](../evals/chinese-smoke-v5/retrieval-summary.json)。
+
 DEV-098将已持久化的显式PG关系边用于普通问答的有界证据扩展：只沿当前活动代次、从已检索证据中的完整实体提及起步，要求路径两端完整出现在问题中；两跳证据成组优先进入五块提示预算，超出时整组省略并标记受限。复核提出的中文复合词误匹配和路径拆分问题已修复；8项定向回归、最终隔离PG17端到端1项、Ruff lint/相关文件格式检查及diff检查通过。Socrates首轮发现的两项P2已修，Goodall/Lagrange/Franklin三轮补充回归复核后，Poincare最终P0–P3=0。DEV-098任务、验收记录和PR正文均已同步至open/Draft PR #42；Basic Memory需求、测试、开发参与和协作总览四页已更新并读回确认。仅推进R-036关系问答切片，不代表通用图搜索、T-031或M1–M9验收完成。详见[DEV-098](tasks/DEV-098.md)。
 
 DEV-097经独立复核发现的两项P2已返修：PG17实测恢复能核验并安全停掉同根的空闲遗留实例；stale PID只有在`pg_ctl`确认停止且路径匹配时清除；冻结→隔离源根→开放目标根有事件顺序回归。账本核对失败仍保持prepared，可重新审查。7项CLI单测、隔离PG17备份恢复激活端到端、Ruff与diff通过；Wegener返审最终P0–P3=0。端到端测试以预启动的同根PG实例模拟遗留现场，没有实际SIGKILL CLI。外部费用/删除尾账与M9签收仍开放。详见[DEV-097](tasks/DEV-097.md)。
@@ -11,6 +13,8 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.13.0|2026-11-29|Codex · gpt-6-luna；Bernoulli · GPT-6（精确变体未验证，独立只读复核）|按终审修复DEV-099两项P3：补齐显式answerable-empty汇总与派生结果SHA，解释通用baseline .80与预注册.85门槛；受影响定向测试2 passed，独立复查P0–P3=0；PR/Basic Memory同步待完成，不重跑模型。|
+|v6.12.0|2026-11-29|Codex · gpt-6-luna；Archimedes · gpt-6-luna（题集作者）；Aristotle · GPT-6（盲审，精确变体未验证）|DEV-099完成v5独立合成题集冻结、v5 benchmark/watchdog白名单、2项专属回归及baseline/BGE-small/reranker本机诊断；候选gate通过但原始分数重叠、不批准阈值；T-031和整体MVP仍开放。|
 |v6.11.0|2026-11-29|Codex · gpt-6-luna|完成DEV-098任务/验收记录、PR正文和Basic Memory四页同步；远端PR保持open/Draft，整体MVP仍开放。|
 |v6.10.0|2026-11-29|Codex · gpt-6-luna；Socrates、Goodall、Lagrange、Franklin、Poincare · 独立复核|DEV-098显式关系边进入有界问答证据；修复两项P2及预算回归覆盖，8项定向回归、PG17集成通过，Poincare最终P0–P3=0；GitHub/Basic Memory收口进行中。|
 |v6.6.0|2026-11-29|Codex · gpt-6-luna|登记DEV-096最终独立复核、GitHub与Basic Memory同步，并保留整体MVP未验收状态。|
