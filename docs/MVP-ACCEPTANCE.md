@@ -1,8 +1,14 @@
 # MVP验收入口
 
-版本v3.7.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+## 版本记录
 
-DEV-096在问题补采表单中将当前问题作为模拟目录查询建议值；未手动修改的查询随问题更新，手动修改后保留，问题变化会清除旧预览并取消在途读取。预填和同步不自动预览/采集；候选仍经用户明确复核与提交。4项新增合成 UI 回归及TypeScript/Vite构建通过；前两轮独立复核提出的P3覆盖缺口均已返修，Hilbert最终复核P0–P3=0。GitHub与Basic Memory同步待完成；仅关闭M3交互便利切片，不关闭M3/R-008、T-031或M1–M9；详见[DEV-096](tasks/DEV-096.md)。
+|版本|日期|内容|
+|---|---|---|
+|v3.8.0|2026-11-29|DEV-096收口：更新GitHub/Basic Memory同步状态；保留R-008/M3、T-031及M1–M9未验收边界。|
+
+版本v3.8.0；2026-11-29；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096。此文件提供可执行顺序；完整需求/测试逐项状态只维护在basic-book项目共享页面，不在这里复制第二套进度。
+
+DEV-096在问题补采表单中将当前问题作为模拟目录查询建议值；未手动修改的查询随问题更新，手动修改后保留，问题变化会清除旧预览并取消在途读取。预填和同步不自动预览/采集；候选仍经用户明确复核与提交。4项新增合成 UI 回归及TypeScript/Vite构建通过；前两轮独立复核提出的P3覆盖缺口均已返修，Hilbert最终复核P0–P3=0。实现提交b72afd9已同步至open/Draft PR #42且PR正文已更新；Basic Memory需求、测试、参与记录与协作总览均已同步。仅关闭M3交互便利切片，不关闭M3/R-008、T-031或M1–M9；详见[DEV-096](tasks/DEV-096.md)。
 
 DEV-095补齐成功零候选回答进入问题补采的人工交接：在无已绑定自动补采run且只读状态核验成功时，原问题预填到既有补采表单并标记`missing_evidence`；点击不发送写请求。用户仍需指定网址、核对授权/限额并显式提交。仅为M3/R-008交互切片，不关闭M3/R-008、T-031或M1–M9；详见[DEV-095](tasks/DEV-095.md)。
 
