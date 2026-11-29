@@ -19,7 +19,7 @@ export async function vaultSourceId(relativePath: string) {
   return `vault-${hex}`;
 }
 
-function normalizedVaultPath(file: File) {
+export function vaultRelativePath(file: File) {
   const parts = file.webkitRelativePath.normalize('NFC').split('/');
   if (parts.length < 2 || parts.some(part => !part || part === '.' || part === '..' || part.includes('\\') || /[\u0000-\u001f\u007f-\u009f]/u.test(part))) {
     throw new Error('无法安全识别所选文件的 vault 相对路径。');
@@ -49,7 +49,7 @@ export async function prepareFiles(files: File[], options: { vaultRelativePaths?
   const prepared: PreparedFile[] = [];
   for (const file of files) {
     if (!/^[^/\\\x00-\x1f\x7f-\x9f]+\.(?:txt|md|markdown)$/i.test(file.name) || Array.from(file.name).length > 255 || !file.size) throw new Error('仅支持非空 .txt、.md 或 .markdown 文件；文件名不得包含控制字符且不得超过 255 字。');
-    const displayPath = options.vaultRelativePaths ? normalizedVaultPath(file) : file.name;
+    const displayPath = options.vaultRelativePaths ? vaultRelativePath(file) : file.name;
     const bytes = new Uint8Array(await file.arrayBuffer());
     let text: string;
     try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/\r\n?/g, '\n').normalize('NFC'); }

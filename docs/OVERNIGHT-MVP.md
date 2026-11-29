@@ -1,6 +1,8 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.17.0）
+## 当前交付状态（v6.18.0）
+DEV-102让超限Obsidian vault可按相对路径选择导入子集，只读取勾选笔记。来源ID集合、就绪状态或目录完整性一旦变化，旧预览永久失效；即使集合恢复也须重预览，手选项保留。9项定向回归、TypeScript和diff通过；Mencius最终只读复核P0–P3=0。原生目录选择器、真实vault及M1–M9验收仍开放。详见[DEV-102](tasks/DEV-102.md)。
+
 DEV-101已用完整合成异步状态转换替换“初始即成功”的弱测试，覆盖HTTP 202受理、排队UI、前台两秒轮询到成功、来源列表重读和目录自动刷新；1项定向回归、TypeScript与diff检查通过，Anscombe终审P0–P3=0。未改生产代码，也未复现生产缺陷。详见[DEV-101](tasks/DEV-101.md)。
 
 DEV-100已补齐首次使用引导中的Obsidian文件夹入口、Markdown过滤、请求携带内容边界和完整快照容量限制；受影响UI回归5项和TypeScript通过，Aquinas独立终审P0–P3=0。该切片只改善发现能力，不代表原生OS目录选择器、真实vault或M2/M8整体验收通过。详见[DEV-100](tasks/DEV-100.md)。
@@ -17,6 +19,7 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.18.0|2026-11-29|Codex · gpt-6-luna；Plato、Mencius · gpt-6.2-astra/high（只读评审）|DEV-102 vault子集选择、来源快照提交门禁及手选保留回归；9项定向测试、TypeScript/diff通过，终审P0–P3=0；真实vault/M1–M9验收仍开放。|
 |v6.17.0|2026-11-29|Codex · gpt-6-luna；Anscombe · gpt-6.2-astra/medium|DEV-101完整异步导入回归及文档收口完成，定向回归、TypeScript、diff检查通过，终审P0–P3=0；MVP/用户验收仍开放。|
 |v6.16.0|2026-11-29|Codex · gpt-6-luna；Anscombe复核中|DEV-101以合成端到端状态转换验证自动目录刷新；首轮P2/P3已返修，独立终审/最终检查中；MVP与用户验收仍开放。|
 |v6.15.0|2026-11-29|Codex · gpt-6-luna；Aquinas · gpt-6.2-astra/medium|DEV-100首次引导工程切片完成；5项UI、TypeScript和diff通过，终审P0–P3=0；原生选择器、真实vault和整体验收保持开放。|

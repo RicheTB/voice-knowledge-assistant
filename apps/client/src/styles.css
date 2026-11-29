@@ -771,6 +771,81 @@ details p {
   margin:17px 0;
 }
 
+.vault-subset {
+  border:1px solid #dbe5d3;
+  border-radius:8px;
+  background:#f8fbf5;
+  margin:14px 0;
+  padding:12px;
+}
+
+.vault-subset h3 {
+  margin:0 0 7px;
+}
+
+.vault-subset > label {
+  display:block;
+  margin:10px 0 5px;
+  font-size:12px;
+  font-weight:600;
+}
+
+.vault-subset > input[type=search] {
+  box-sizing:border-box;
+  width:100%;
+}
+
+.vault-subset-list {
+  max-height:18rem;
+  overflow:auto;
+  border:1px solid #e0e7d9;
+  border-radius:6px;
+  background:#fff;
+  margin:8px 0 12px;
+}
+
+.vault-subset-row {
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  padding:8px 9px;
+  border-bottom:1px solid #edf1e9;
+  cursor:pointer;
+}
+
+.vault-subset-row:last-child {
+  border-bottom:0;
+}
+
+.vault-subset-row > input {
+  box-sizing:border-box;
+  width:18px;
+  height:18px;
+  padding:0;
+  flex:0 0 auto;
+  margin:3px 0 0;
+}
+
+.vault-subset-row > span {
+  display:grid;
+  min-width:0;
+  gap:3px;
+}
+
+.vault-subset-row strong {
+  font-size:12px;
+  overflow-wrap:anywhere;
+}
+
+.vault-subset-row small {
+  color:#718065;
+}
+
+.import-preview-heading:focus-visible {
+  outline:2px solid #456b38;
+  outline-offset:3px;
+}
+
 .file-row {
   border:1px solid #e0e7d9;
   background:#fcfdf9;
