@@ -524,6 +524,16 @@ def test_local_backup_restore_cli_preserves_knowledge_proposal(owned_e2e_area):
     assert review_report["phase"] == "prepared"
     assert Path(review["report"]).stat().st_mode & 0o777 == 0o600
 
+    # Model a CLI hard exit after launching the held target's postmaster. The
+    # next activation must verify and stop this idle owned cluster before retry.
+    local.pg(
+        local.config(restored),
+        "-l",
+        str(restored / "postgres.log"),
+        "-w",
+        "start",
+    )
+
     activated = _cli(
         "restore-activate",
         "--root",

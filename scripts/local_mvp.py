@@ -10260,6 +10260,86 @@ def _restore_projection(root, c):
         return capture(conn, owner_id="local")
 
 
+def _restore_activation_postmaster_pid(root):
+    """Read a postmaster PID file only after binding it to this owned root."""
+    root = Path(root)
+    raw = read_private(root / "pgdata/postmaster.pid", 4096).decode("utf-8")
+    lines = raw.splitlines()
+    try:
+        pid = int(lines[0])
+    except (ValueError, IndexError):
+        fail("restore_activation_postgres_pid_invalid")
+    if (
+        pid < 1
+        or len(lines) < 5
+        or lines[1] != str(root / "pgdata")
+        or lines[3] != "5432"
+        or lines[4] != str(root / "socket")
+    ):
+        fail("restore_activation_postgres_pid_mismatch")
+    return pid
+
+
+def _restore_activation_postgres_status(root, c):
+    try:
+        result = subprocess.run(
+            [binary(c, "pg_ctl"), "-D", str(Path(root) / "pgdata"), "status"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            env=clean_env(),
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        fail("restore_activation_postgres_status_failed")
+    if result.returncode not in {0, 3}:
+        fail("restore_activation_postgres_status_failed")
+    return result.returncode
+
+
+def _recover_restore_activation_postgres(root, c):
+    """Stop a matching idle postmaster or clear its proven stale PID after interruption.
+
+    The caller must hold the restore-operation locks and have a valid prepared
+    or freezing report. That report is durable evidence that this command owns
+    recovery of a database process left behind by an interrupted activation.
+    """
+    root = Path(root)
+    pid_path = root / "pgdata/postmaster.pid"
+    status = _restore_activation_postgres_status(root, c)
+    if status == 3:
+        if pid_path.exists():
+            _restore_activation_postmaster_pid(root)
+            pid_path.unlink()
+            fd = os.open(root / "pgdata", os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        return
+
+    pid = _restore_activation_postmaster_pid(root)
+    if pg_configuration(root) != c["pg_config"]:
+        fail("postgres_config_changed")
+    with connect(root) as conn:
+        system_id = str(
+            conn.execute("SELECT system_identifier FROM pg_control_system()").fetchone()[0]
+        )
+        if system_id != c["system_id"]:
+            fail("database_identity_mismatch")
+        clients = conn.execute(
+            "SELECT count(*) FROM pg_stat_activity "
+            "WHERE pid<>pg_backend_pid() AND backend_type='client backend'"
+        ).fetchone()[0]
+        if clients:
+            fail("restore_activation_postgres_in_use")
+    if _postmaster_pid(root) != pid or _restore_activation_postgres_status(root, c) != 0:
+        fail("restore_activation_postgres_changed")
+    pg(c, "-m", "fast", "-w", "stop")
+    _postgres_stopped_evidence(root, c)
+
+
 def restore_review(args):
     """Bind current source/restore projections and operator attestations."""
     from vka_core import restore_activation
@@ -10419,6 +10499,15 @@ def restore_activate(args):
                     "provider_authorization_granted": False,
                 }
             fail("restore_activation_state_mismatch")
+        if report["phase"] == "prepared":
+            if source_config["restore_hold"] or not target_config["restore_hold"]:
+                fail("restore_activation_state_mismatch")
+        elif not target_config["restore_hold"] and not source_config["restore_hold"]:
+            fail("restore_activation_state_mismatch")
+
+        # A prior interrupted activation may have left either owned PG running.
+        _recover_restore_activation_postgres(source, source_config)
+        _recover_restore_activation_postgres(target, target_config)
         source_snapshot = _restore_projection(source, source_config)
         target_snapshot = _restore_projection(target, target_config)
         if restore_activation.facts_sha256(source_snapshot) != report["source_facts_sha256"]:
@@ -10430,13 +10519,9 @@ def restore_activate(args):
         }:
             fail("restore_activation_state_changed")
         if report["phase"] == "prepared":
-            if source_config["restore_hold"] or not target_config["restore_hold"]:
-                fail("restore_activation_state_mismatch")
+            # Persist the retry gate before the first billing mutation.
             report = restore_activation.transition(report, "freezing")
             _write_restore_activation(target, report, replace=True)
-        elif report["phase"] == "freezing":
-            if not target_config["restore_hold"] and not source_config["restore_hold"]:
-                fail("restore_activation_state_mismatch")
         _freeze_restore_billing(target, target_config, report)
         if not source_config["restore_hold"]:
             source_config = dict(source_config, restore_hold=True)

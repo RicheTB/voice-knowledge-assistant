@@ -156,10 +156,20 @@ def test_restore_activate_freezes_before_holding_source_and_opening_target(
     monkeypatch.setattr(local, "config", lambda root: configs[root])
     monkeypatch.setattr(local, "artifact_state", lambda cfg: cfg["prerequisites"])
     monkeypatch.setattr(local, "_restore_projection", lambda *_: snapshot)
+
+    def update_config(root, cfg):
+        events.append("source held" if root == source else "target opened")
+        configs[root].update(cfg)
+
     monkeypatch.setattr(
         local,
         "update_config",
-        lambda root, cfg: configs[root].update(cfg),
+        update_config,
+    )
+    monkeypatch.setattr(
+        local,
+        "_recover_restore_activation_postgres",
+        lambda root, _: events.append(f"{root.name} postgres recovery checked"),
     )
     monkeypatch.setattr(
         local,
@@ -182,7 +192,13 @@ def test_restore_activate_freezes_before_holding_source_and_opening_target(
     ) == 0
     result = json.loads(capsys.readouterr().out)
     final = json.loads((target / "restore-activation.json").read_text())
-    assert events == ["billing frozen"]
+    assert events == [
+        "source postgres recovery checked",
+        "target postgres recovery checked",
+        "billing frozen",
+        "source held",
+        "target opened",
+    ]
     assert source_config["restore_hold"] is True
     assert target_config["restore_hold"] is False
     assert final["phase"] == "activated"
@@ -220,3 +236,106 @@ def test_activation_rechecks_the_operator_approval_after_acquiring_root_locks(
                 expected_approval_sha256=first["approval_sha256"],
             )
         )
+
+
+def _postmaster_pid_fixture(root):
+    pgdata, socket_dir = root / "pgdata", root / "socket"
+    pgdata.mkdir(parents=True, mode=0o700)
+    socket_dir.mkdir(mode=0o700)
+    path = pgdata / "postmaster.pid"
+    path.write_text(
+        f"4321\n{pgdata}\n1764385200\n5432\n{socket_dir}\n\n\n\nready\n",
+        encoding="utf-8",
+    )
+    path.chmod(0o600)
+    return path
+
+
+def test_interrupted_restore_activation_clears_only_a_proven_stale_pid(
+    monkeypatch, tmp_path
+):
+    root = tmp_path / "root"
+    pid_path = _postmaster_pid_fixture(root)
+    cfg = {"root": str(root), "pg_config": "expected"}
+    monkeypatch.setattr(local, "_restore_activation_postgres_status", lambda *_: 3)
+
+    local._recover_restore_activation_postgres(root, cfg)
+
+    assert not pid_path.exists()
+
+
+def test_interrupted_restore_activation_stops_only_matching_idle_postmaster(
+    monkeypatch, tmp_path
+):
+    root = tmp_path / "root"
+    _postmaster_pid_fixture(root)
+    cfg = {"root": str(root), "pg_config": "expected", "system_id": "100"}
+    events = []
+
+    class Result:
+        def __init__(self, row):
+            self.row = row
+
+        def fetchone(self):
+            return self.row
+
+    class Connection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def execute(self, query):
+            return Result(("100",) if "system_identifier" in query else (0,))
+
+    statuses = iter((0, 0))
+    monkeypatch.setattr(local, "_restore_activation_postgres_status", lambda *_: next(statuses))
+    monkeypatch.setattr(local, "pg_configuration", lambda _: "expected")
+    monkeypatch.setattr(local, "connect", lambda *_args, **_kwargs: Connection())
+    monkeypatch.setattr(local, "_postmaster_pid", lambda _: 4321)
+    monkeypatch.setattr(local, "pg", lambda _, *args: events.append(args))
+    monkeypatch.setattr(
+        local,
+        "_postgres_stopped_evidence",
+        lambda *_: events.append("stopped evidence verified"),
+    )
+
+    local._recover_restore_activation_postgres(root, cfg)
+
+    assert events == [("-m", "fast", "-w", "stop"), "stopped evidence verified"]
+
+
+def test_interrupted_restore_activation_refuses_postgres_with_other_clients(
+    monkeypatch, tmp_path
+):
+    root = tmp_path / "root"
+    _postmaster_pid_fixture(root)
+    cfg = {"root": str(root), "pg_config": "expected", "system_id": "100"}
+
+    class Result:
+        def __init__(self, row):
+            self.row = row
+
+        def fetchone(self):
+            return self.row
+
+    class Connection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def execute(self, query):
+            return Result(("100",) if "system_identifier" in query else (1,))
+
+    stopped = []
+    monkeypatch.setattr(local, "_restore_activation_postgres_status", lambda *_: 0)
+    monkeypatch.setattr(local, "pg_configuration", lambda _: "expected")
+    monkeypatch.setattr(local, "connect", lambda *_args, **_kwargs: Connection())
+    monkeypatch.setattr(local, "pg", lambda *_args: stopped.append(True))
+
+    with pytest.raises(local.LocalError, match="restore_activation_postgres_in_use"):
+        local._recover_restore_activation_postgres(root, cfg)
+    assert stopped == []
