@@ -4,7 +4,7 @@
 
 - 记忆管理页说明个人记忆跨用户主题/会话、主题记忆仅限当前主题；模型发送仍受显式授权的数据类别控制。
 - 新增隔离PostgreSQL 17合成集成回归：两个主题/会话验证个人记忆共享、主题记忆隔离；更正后旧上下文失效且新调用使用新值；忘记后不再注入，历史审计保留。
-- 定向PG与UI回归、TypeScript/Vite生产构建、Ruff及diff检查通过。Galileo（`gpt-6.2-astra/high`）独立只读复核发现的任务票回执P3已补齐，文档复查P0–P3=0；详情和精确命令见[DEV-093](docs/tasks/DEV-093.md)。MockTransport与合成资料，不调用真实模型/网站或产生费用；真实模型多轮语义质量与M1–M9用户验收仍开放。
+- 定向PG与UI回归、TypeScript/Vite生产构建、Ruff及diff检查通过。Galileo（`gpt-6.2-astra/high`）独立只读复核发现的任务票回执P3已补齐，文档复查P0–P3=0；详情和精确命令见[DEV-093](docs/tasks/DEV-093.md)。实现提交[f75288a](https://github.com/RicheTB/voice-knowledge-assistant/commit/f75288a9fad2f9fd63c2dc2f6c460952d3c70950)已推送至open/Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)。MockTransport与合成资料，不调用真实模型/网站或产生费用；真实模型多轮语义质量与M1–M9用户验收仍开放。
 
 ## DEV-092 — 干净检出后的合成端到端用户流程（记录v0.6.0）
 
