@@ -285,10 +285,10 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
   </section>;
 }
 
-export function ResearchOutcome({ api, topicId, responseId, responseState, onOpenPolicy, onIndexed, onRestoreQuestion, restoreDisabled }: { api: Api; topicId: string; responseId: string; responseState?: string; onOpenPolicy?: () => void; onIndexed?: () => void; onRestoreQuestion?: (question: string) => void; restoreDisabled?: boolean }) {
-  return <ConnectedResearchOutcome key={`${researchSession(api, topicId).id}:${topicId}:${responseId}`} api={api} topicId={topicId} responseId={responseId} responseState={responseState} onOpenPolicy={onOpenPolicy} onIndexed={onIndexed} onRestoreQuestion={onRestoreQuestion} restoreDisabled={restoreDisabled} />;
+export function ResearchOutcome({ api, topicId, responseId, responseState, question, missingEvidence, onOpenPolicy, onOpenSupplement, onIndexed, onRestoreQuestion, restoreDisabled }: { api: Api; topicId: string; responseId: string; responseState?: string; question?: string; missingEvidence?: boolean; onOpenPolicy?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onIndexed?: () => void; onRestoreQuestion?: (question: string) => void; restoreDisabled?: boolean }) {
+  return <ConnectedResearchOutcome key={`${researchSession(api, topicId).id}:${topicId}:${responseId}`} api={api} topicId={topicId} responseId={responseId} responseState={responseState} question={question} missingEvidence={missingEvidence} onOpenPolicy={onOpenPolicy} onOpenSupplement={onOpenSupplement} onIndexed={onIndexed} onRestoreQuestion={onRestoreQuestion} restoreDisabled={restoreDisabled} />;
 }
-function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onOpenPolicy, onIndexed, onRestoreQuestion, restoreDisabled }: { api: Api; topicId: string; responseId: string; responseState?: string; onOpenPolicy?: () => void; onIndexed?: () => void; onRestoreQuestion?: (question: string) => void; restoreDisabled?: boolean }) {
+function ConnectedResearchOutcome({ api, topicId, responseId, responseState, question, missingEvidence, onOpenPolicy, onOpenSupplement, onIndexed, onRestoreQuestion, restoreDisabled }: { api: Api; topicId: string; responseId: string; responseState?: string; question?: string; missingEvidence?: boolean; onOpenPolicy?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onIndexed?: () => void; onRestoreQuestion?: (question: string) => void; restoreDisabled?: boolean }) {
   const requests = useRequests(api);
   const indexed = useIndexedNotice(onIndexed);
   const { cancel, busy: cancelling, store } = useRunCancel(api, topicId);
@@ -297,21 +297,22 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onO
   const [run, setRun] = useState<ResearchRun | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [readConfirmed, setReadConfirmed] = useState(false);
   async function load(explicit = false) {
     if (document.hidden || store.outcomeRefreshRequired.has(responseId) && !explicit) {
       if (document.hidden) store.outcomeRefreshRequired.add(responseId);
-      setBusy(false); setRun(null); setReadPaused(true); return;
+      setBusy(false); setRun(null); setReadConfirmed(false); setReadPaused(true); return;
     }
-    requests.cancel(); const version = requests.revision; setBusy(true); setError(''); setRun(null);
+    requests.cancel(); const version = requests.revision; setBusy(true); setError(''); setRun(null); setReadConfirmed(false);
     try {
       if (!researchUuid(responseId)) throw new ApiError(502, 'invalid_response');
       const expected = [...store.known.values()].find(item => item.response_id === responseId);
       const value = researchOutcome(await requests.get<unknown>(`${topicPath(topicId)}/responses/${responseId}/research`), responseId, expected, topicId);
       if (value) rememberResearchRun(store, value);
-      setRun(value); if (value) indexed([value]);
+      setRun(value); setReadConfirmed(true); if (value) indexed([value]);
       if (explicit) store.outcomeRefreshRequired.delete(responseId);
       setReadPaused(store.outcomeRefreshRequired.has(responseId));
-    } catch (cause) { if (!aborted(cause)) setError(unavailable(cause)); }
+    } catch (cause) { setReadConfirmed(false); if (!aborted(cause)) setError(unavailable(cause)); }
     finally { if (version === requests.revision) setBusy(false); }
   }
   useEffect(() => {
@@ -319,7 +320,7 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onO
       setPageHidden(document.hidden);
       if (!document.hidden) return;
       store.outcomeRefreshRequired.add(responseId);
-      requests.cancel(); setBusy(false); setRun(null); setError(''); setReadPaused(true);
+      requests.cancel(); setBusy(false); setRun(null); setError(''); setReadConfirmed(false); setReadPaused(true);
     };
     document.addEventListener('visibilitychange', visibility);
     void load();
@@ -329,7 +330,11 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, onO
   return <section className="research-outcome" aria-label="此响应的自动补采"><div className="section-heading"><h3>此响应的自动补采</h3><button disabled={busy || cancelling || pageHidden} onClick={() => void load(true)}>刷新此响应补采</button></div>
     {readPaused && <Notice>页面处于后台暂停状态；回到前台后请手动刷新此响应的补采决定。</Notice>}
     {busy && <Notice>正在只读查询原响应的补采决定…</Notice>}{error && <Notice error>{error}</Notice>}
-    {!readPaused && !busy && !error && !run && <p>此响应暂无已绑定的补采决定。查询不会触发采集，也不会自动重新提问。</p>}
+    {!readPaused && readConfirmed && !busy && !error && !run && <p>此响应暂无已绑定的补采决定。查询不会触发采集，也不会自动重新提问。</p>}
+    {!readPaused && readConfirmed && !busy && !error && !run && responseState === 'succeeded' && missingEvidence && question && onOpenSupplement && <>
+      <button disabled={restoreDisabled || cancelling || pageHidden} onClick={() => onOpenSupplement(question, 'missing_evidence')}>把原问题带入问题补采</button>
+      <p className="field-help">问题会作为草稿带入。请自行填写网址并核对授权和限额后提交；不会自动发现网址、授权或启动采集。</p>
+    </>}
     {run && <RunView run={run} busy={busy || cancelling} cancellation={store.cancellations.get(run.run_id)} onCancel={() => void cancel(run).then(value => { if (value) { setRun(value); indexed([value]); } })} />}
     {restorableQuestion && onRestoreQuestion && <>
       <button disabled={busy || cancelling || readPaused || restoreDisabled} onClick={() => onRestoreQuestion(restorableQuestion)}>带入原问题（不发送）</button>

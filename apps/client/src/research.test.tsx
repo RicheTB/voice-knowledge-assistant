@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test, vi } from 'vitest';
 import { Api } from './api';
 import { ResearchOutcome, ResearchPanel } from './ResearchPanel';
@@ -411,6 +412,73 @@ test('outcome null is read-only; saved response state transition refreshes origi
   rerender(<ResearchOutcome api={connection} topicId="topic-a" responseId={responseId} responseState="succeeded" onOpenPolicy={open} />);
   await screen.findByText(/停止原因/); fireEvent.click(button('查看自动补采授权')); expect(open).toHaveBeenCalledOnce();
   expect(fetcher.mock.calls).toHaveLength(2); expect(writes(fetcher)).toHaveLength(0);
+});
+
+test('zero-candidate response carries its exact question into manual supplement without a write', async () => {
+  const question = '中文问题';
+  const missing = { ...answer, question, result: { ...answer.result!, status: 'insufficient_evidence', answer: '当前资料没有相关证据，请补充资料后再问。', citations: [], snapshot: null, evidence_assessment: { outcome: 'no_candidates', provided_count: 0 }, model_id: null, usage: { input_tokens: 0, output_tokens: 0 } } };
+  const fetcher = chatFetch((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: missing });
+    if (path.endsWith('/research')) return response({ run: null });
+    if (path.endsWith('/research-policy')) return response(empty);
+    if (path.endsWith('/research-runs')) return response({ runs: [], has_more: false });
+    if (path.endsWith('/collection-policy')) return response({ policy: network });
+    return undefined;
+  });
+  await openChat(); ask();
+  const outcome = await screen.findByLabelText('此响应的自动补采');
+  fireEvent.click(within(outcome).getByRole('button', { name: '把原问题带入问题补采' }));
+  await screen.findByRole('heading', { name: '围绕问题补采指定网址' });
+  expect(screen.getByDisplayValue(question)).toBeTruthy();
+  expect((screen.getByLabelText('你认为的资料缺口') as HTMLSelectElement).value).toBe('missing_evidence');
+  expect(writes(fetcher).map(([path]) => String(path))).toEqual([`${conversationPath}/responses`]);
+});
+
+test('zero-candidate handoff is absent until the initial read confirms no bound run', () => {
+  const markup = renderToStaticMarkup(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} responseState="succeeded" question="中文问题" missingEvidence onOpenSupplement={vi.fn()} />);
+  expect(markup).not.toContain('把原问题带入问题补采');
+  expect(markup).not.toContain('此响应暂无已绑定的补采决定');
+});
+
+test.each([
+  ['failed response', 'failed', true, { run: null }, 200, false],
+  ['existing automatic decision', 'succeeded', true, { run: queued }, 200, false],
+  ['failed decision read', 'succeeded', true, { error: { code: 'internal_error' } }, 503, false],
+  ['background paused read', 'succeeded', true, { run: null }, 200, true],
+])('zero-candidate supplement CTA stays hidden for %s', async (_name, responseState, missingEvidence, payload, status, hidden) => {
+  pageHidden(false);
+  if (hidden) pageHidden(true);
+  const fetcher = install(path => path.endsWith('/research') ? response(payload, status) : undefined);
+  const openSupplement = vi.fn();
+  const view = render(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} responseState={responseState} question="中文问题" missingEvidence={missingEvidence} onOpenSupplement={openSupplement} />);
+  if (hidden) await screen.findByText(/页面处于后台暂停状态/);
+  else if (status >= 400) await screen.findByRole('alert');
+  else if ('run' in payload && payload.run) await screen.findByText('采集排队');
+  else await screen.findByText(/暂无已绑定的补采决定/);
+  expect(screen.queryByRole('button', { name: '把原问题带入问题补采' })).toBeNull();
+  expect(openSupplement).not.toHaveBeenCalled();
+  expect(writes(fetcher)).toHaveLength(0);
+  view.unmount();
+  pageHidden(false);
+});
+
+test.each([
+  ['ordinary answer', { ...answer, result: { ...answer.result!, evidence_assessment: { outcome: 'citations_validated' as const, provided_count: 1 } } }],
+  ['model refusal', { ...answer, result: { ...answer.result!, status: 'insufficient_evidence', answer: '已检索到资料片段，但模型未能据此给出有证据支持的回答。请补充相关资料，或缩小问题范围后重试。', citations: [], snapshot: null, evidence_assessment: { outcome: 'model_abstained' as const, provided_count: 1 }, model_id: 'synthetic-model', usage: { input_tokens: 12, output_tokens: 5 } } }],
+])('real %s response does not expose the zero-candidate supplement handoff', async (_name, chatResponse) => {
+  const fetcher = chatFetch((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: chatResponse });
+    if (path.endsWith('/research')) return response({ run: null });
+    if (path.endsWith('/research-policy')) return response(empty);
+    if (path.endsWith('/research-runs')) return response({ runs: [], has_more: false });
+    if (path.endsWith('/collection-policy')) return response({ policy: network });
+  });
+  pageHidden(false);
+  await openChat(); ask();
+  const outcome = await screen.findByLabelText('此响应的自动补采');
+  await within(outcome).findByText(/暂无已绑定的补采决定/);
+  expect(within(outcome).queryByRole('button', { name: '把原问题带入问题补采' })).toBeNull();
+  expect(writes(fetcher).map(([path]) => String(path))).toEqual([`${conversationPath}/responses`]);
 });
 
 test('outcome clears progress on an invalid or null read for the known original response', async () => {
