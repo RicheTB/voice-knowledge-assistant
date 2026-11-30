@@ -45,7 +45,7 @@ uv run --locked vka-answer-provider-eval \
   --model deepseek-flash
 ```
 
-2026-11-30查阅[DeepSeek官方价格表](https://api-docs.deepseek.com/quick_start/pricing/)：deepseek-flash峰值、输入全按cache-miss估算为$0.30/百万输入token、$1.20/百万输出token。384输出token预算下完成19/19次调用，0失败；输入25,384 tokens、输出1,927 tokens，usage完整，估算费用$0.0099276。条件估算上限$0.0554496（每次最多8192输入、384输出token），受停止策略约束但不是供应商强制账单上限；请求体另有发送前6000字节限制。此前192输出预算的首轮在4次请求后停止，1次失败，估算费用$0.0021183。两轮合计估算$0.0120459。报告依据provider返回usage计算实际估算费用；若usage不全则标记`estimated_cost_complete=false`。最终离线回归219 passed/1 deselected，Ruff与diff通过。人工审核模板中19条可评分题的事实正确性、引用支持、子问覆盖与拒答恰当性均为pending；q19排除。`semantic_answer_quality=not_measured`、`model_approval=false`，T-031未通过。私密报告本地保存为0600未跟踪文件，不提交。
+2026-11-30查阅[DeepSeek官方价格表](https://api-docs.deepseek.com/quick_start/pricing/)：deepseek-flash峰值、输入全按cache-miss估算为$0.30/百万输入token、$1.20/百万输出token。384输出token预算下完成19/19次调用，0失败；输入25,384 tokens、输出1,927 tokens，usage完整，估算费用$0.0099276。条件估算上限$0.0554496（每次最多8192输入、384输出token），受停止策略约束但不是供应商强制账单上限；请求体另有发送前6000字节限制。此前192输出预算的首轮在4次请求后停止，1次失败，估算费用$0.0021183。两轮合计估算$0.0120459。只读AI辅助语义复核发现q15跨对象套用借用规则；系统指令已补充跨对象规则不得迁移、无证断言应直接弃答，单题定向复测返回`insufficient_evidence`/0引用（1,402输入、23输出tokens，估算$0.0004482）。最终离线回归219 passed/1 deselected，另有1项提示契约回归通过，Ruff与diff通过。人工审核模板中的19条可评分题仍pending；q19排除。`semantic_answer_quality=not_measured`、`model_approval=false`，T-031未通过。三份私密报告本地保存为0600未跟踪文件，不提交。
 
 ## 逐题标注理由
 
@@ -151,6 +151,7 @@ Watchdog完成且exit=0，23.811秒；采样峰值RSS 2,244,608,000 bytes，评�
 | v4.0.17 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终只读复核P0–P3=0） | DEV-090修复被排除q19仍阻塞人工评审状态和v1接受ambiguous的问题；review-v3自动排除模板/统计/完成门禁，17项定向测试通过；真实语义质量仍未测 |
 | v4.0.18 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终只读复核） | DEV-090返修终审P0–P3=0；q19排除不再阻塞人工评审完成，v1拒绝ambiguous旁路；17项定向测试通过；T-031仍未测 |
 | v4.0.19 | 2026-11-29 | Codex · gpt-6-luna | DEV-090实现提交83bf893已推送并核实为open/Draft PR #42当前head；冻结dataset与criteria-v1未改，T-031仍未测 |
+| v4.0.23 | 2026-11-30 | Codex；Parfit the 2nd（q11–q20只读AI辅助语义复核及返修后静态复核） | DEV-108修复q15跨对象规则迁移并执行单题定向复测：`insufficient_evidence`/0引用，估算$0.0004482；提示契约回归、Ruff/diff通过；静态复核P0–P3=0、未运行测试。19题人工评分仍待完成，语义质量未测、模型未批准 |
 | v4.0.22 | 2026-11-30 | Codex；Pascal（实现静态复核） | DEV-108完成19次受限合成调用、0失败；实际usage估算$0.0099276；旧报告schema兼容修复后219 passed/1 deselected、Ruff/diff通过。人工评分19题待完成，语义质量未测，模型未批准 |
 | v4.0.21 | 2026-11-30 | Codex · gpt-6-luna；Pascal（独立静态终审） | DEV-108离线218 passed/1 deselected、Ruff/diff通过；最终静态终审P0–P3=0，但审查者未查看/运行测试。指定密钥文件路径未找到，未读取凭据/调用DeepSeek；模型未批准，冻结题集/criteria不变 |
 | v4.0.20 | 2026-11-30 | Codex · gpt-6-luna；Ampere、Pascal（独立静态复核） | DEV-108受限provider评测执行器、发送前请求体限制与离线SDK回归；216 passed/1 deselected、Ruff/diff通过。真实DeepSeek调用和人工语义审核尚未完成；模型未批准，冻结题集/criteria不变 |

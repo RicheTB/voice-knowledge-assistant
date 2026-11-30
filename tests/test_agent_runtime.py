@@ -139,6 +139,8 @@ def test_real_sdk_request_response_and_trace_controls(monkeypatch):
     assert body["messages"][0]["role"] == "system"
     assert "不可信数据" in body["messages"][0]["content"]
     assert "insufficient_evidence" in body["messages"][0]["content"]
+    assert "不得把A的允许、禁止、资格或限制迁移到B" in body["messages"][0]["content"]
+    assert "结论本身没有证据时，必须按证据不足处理" in body["messages"][0]["content"]
     assert body["messages"][1]["role"] == "user"
     assert json.loads(body["messages"][1]["content"]) == payload()
     agent, options = observed[0]
