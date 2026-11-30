@@ -18,6 +18,7 @@
 - 增加 provider 来源/模型/usage/费用估算区分、输出secret字面值拒绝、0600原子报告和底层发送前6000字节请求体限制；费用估算明确不构成供应商账单硬上限。
 - 384输出token预算下完成19/19次DeepSeek合成请求，0失败；输入25,384 tokens、输出1,927 tokens，usage完整，估算费用$0.0099276。首轮192预算在4次请求后停止，记录1次provider_error；原因未确定。两轮总估算$0.0120459。官方峰值/cache-miss条件估算上限$0.0554496，不是账单硬上限。
 - 旧192-token报告schema兼容修复后，定向回归219 passed/1 deselected，Ruff/diff通过。Pascal实现静态复核P0–P3=0；未运行测试，执行证据来自Codex。19条答案仍待人工评分，`semantic_answer_quality=not_measured`、`model_approval=false`；T-031、M4与MVP仍开放。两份全量0600私密报告及单题复测0600回执均不提交。详见[DEV-108](docs/tasks/DEV-108.md)。
+- Hooke the 2nd复核q1–q10，Ohm the 2nd复核q11–q18及q20，完成非盲AI辅助预评分：18条非q15可评分答案暂评适用维度通过，q15原答案暂评失败，q19排除。此复核非人工、不导入official review；19条正式人工评分继续pending，模型与MVP门禁保持开放。
 - AI辅助语义复核发现q15把“不能借圆头剪”错误迁移到描线板；系统指令已明确禁止跨对象迁移规则并要求无证结论直接弃答。q15单题DeepSeek定向复测返回`insufficient_evidence`、无引用（1,402输入/23输出tokens，估算$0.0004482）；叠加前两轮后累计估算$0.0124941。离线提示契约回归通过。Parfit the 2nd返修后静态复核P0–P3=0（未运行测试）。该单题结果不计作人工评分，也不关闭T-031。
 
 ## DEV-107 — 将营业时刻绑定到问题指定的星期（工程切片完成；MVP整体仍开放）

@@ -151,6 +151,7 @@ Watchdog完成且exit=0，23.811秒；采样峰值RSS 2,244,608,000 bytes，评�
 | v4.0.17 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终只读复核P0–P3=0） | DEV-090修复被排除q19仍阻塞人工评审状态和v1接受ambiguous的问题；review-v3自动排除模板/统计/完成门禁，17项定向测试通过；真实语义质量仍未测 |
 | v4.0.18 | 2026-11-29 | Codex · gpt-6-luna；Noether · gpt-6.1-sol（最终只读复核） | DEV-090返修终审P0–P3=0；q19排除不再阻塞人工评审完成，v1拒绝ambiguous旁路；17项定向测试通过；T-031仍未测 |
 | v4.0.19 | 2026-11-29 | Codex · gpt-6-luna | DEV-090实现提交83bf893已推送并核实为open/Draft PR #42当前head；冻结dataset与criteria-v1未改，T-031仍未测 |
+| v4.0.24 | 2026-11-30 | Codex；Hooke the 2nd、Ohm the 2nd（非盲AI辅助分题预评分） | q1–q10及q11–q18/q20预评分：18条非q15可评分答案暂评适用维度通过，q15原答暂评多维失败，q19排除；不导入review，不代表人工评分。19条正式人工评分仍pending，语义质量未测、模型未批准 |
 | v4.0.23 | 2026-11-30 | Codex；Parfit the 2nd（q11–q20只读AI辅助语义复核及返修后静态复核） | DEV-108修复q15跨对象规则迁移并执行单题定向复测：`insufficient_evidence`/0引用，估算$0.0004482；提示契约回归、Ruff/diff通过；静态复核P0–P3=0、未运行测试。19题人工评分仍待完成，语义质量未测、模型未批准 |
 | v4.0.22 | 2026-11-30 | Codex；Pascal（实现静态复核） | DEV-108完成19次受限合成调用、0失败；实际usage估算$0.0099276；旧报告schema兼容修复后219 passed/1 deselected、Ruff/diff通过。人工评分19题待完成，语义质量未测，模型未批准 |
 | v4.0.21 | 2026-11-30 | Codex · gpt-6-luna；Pascal（独立静态终审） | DEV-108离线218 passed/1 deselected、Ruff/diff通过；最终静态终审P0–P3=0，但审查者未查看/运行测试。指定密钥文件路径未找到，未读取凭据/调用DeepSeek；模型未批准，冻结题集/criteria不变 |
