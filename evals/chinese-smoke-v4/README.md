@@ -45,7 +45,7 @@ uv run --locked vka-answer-provider-eval \
   --model deepseek-flash
 ```
 
-2026-11-30查阅[DeepSeek官方价格表](https://api-docs.deepseek.com/quick_start/pricing/)：deepseek-flash峰值、输入全按cache-miss估算为$0.30/百万输入token、$1.20/百万输出token。384输出token预算下完成19/19次调用，0失败；输入25,384 tokens、输出1,927 tokens，usage完整，估算费用$0.0099276。条件估算上限$0.0554496（每次最多8192输入、384输出token），受停止策略约束但不是供应商强制账单上限；请求体另有发送前6000字节限制。此前192输出预算的首轮在4次请求后停止，1次失败，估算费用$0.0021183。两轮合计估算$0.0120459。只读AI辅助语义复核发现q15跨对象套用借用规则；系统指令已补充跨对象规则不得迁移、无证断言应直接弃答，单题定向复测返回`insufficient_evidence`/0引用（1,402输入、23输出tokens，估算$0.0004482）。最终离线回归219 passed/1 deselected，另有1项提示契约回归通过，Ruff与diff通过。人工审核模板中的19条可评分题仍pending；q19排除。`semantic_answer_quality=not_measured`、`model_approval=false`，T-031未通过。三份私密报告本地保存为0600未跟踪文件，不提交。
+2026-11-30查阅[DeepSeek官方价格表](https://api-docs.deepseek.com/quick_start/pricing/)：deepseek-flash峰值、输入全按cache-miss估算为$0.30/百万输入token、$1.20/百万输出token。384输出token预算下完成19/19次调用，0失败；输入25,384 tokens、输出1,927 tokens，usage完整，估算费用$0.0099276。条件估算上限$0.0554496（每次最多8192输入、384输出token），受停止策略约束但不是供应商强制账单上限；请求体另有发送前6000字节限制。此前192输出预算的首轮在4次请求后停止，1次失败，估算费用$0.0021183。两轮合计估算$0.0120459。只读AI辅助语义复核发现q15跨对象套用借用规则；系统指令已补充跨对象规则不得迁移、无证断言应直接弃答，单题定向复测返回`insufficient_evidence`/0引用（1,402输入、23输出tokens，估算$0.0004482），三轮累计估算$0.0124941。最终离线回归219 passed/1 deselected，另有1项提示契约回归通过，Ruff与diff通过。人工审核模板中的19条可评分题仍pending；q19排除。`semantic_answer_quality=not_measured`、`model_approval=false`，T-031未通过。三份私密报告本地保存为0600未跟踪文件，不提交。
 
 ## 逐题标注理由
 
