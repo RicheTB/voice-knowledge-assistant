@@ -4,6 +4,8 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.45.0|2026-11-30|DEV-113隐私清除隔离测试工程切片完成：同owner/同source_id下清除目标topic，核验target chunks/generation/物理表消失，另一topic source/version/chunks/generation/物理向量行保留。隔离PG17.11 1 passed，Ruff与diff通过；Laplace最终只读复审无具体缺陷且未运行测试。M2/MVP仍开放。|
+|v3.44.0|2026-11-30|DEV-113增加同owner、不同topic但相同source_id的隐私清除隔离回归；目标chunks/generation/物理表须删除，另一主题来源、chunks、generation元数据和物理向量行须保留。隔离PG17.11 1 passed，Ruff与diff通过；最终独立复审待回。M2/MVP仍开放。|
 |v3.43.0|2026-11-30|DEV-112工程切片完成：Obsidian预览指纹绑定排序后的source_id/version_sha256；来源排序、版本改变、异步准备竞态及sourcesReady/hasMore独立变化恢复回归23/23通过，TypeScript与diff通过。Erdos最终只读复审未发现问题且未运行测试。DEV-111原生目录选择与M2/MVP仍开放。|
 |v3.42.0|2026-11-30|DEV-112为Obsidian预览指纹加入source_id与version_sha256；来源重排、版本变化、异步竞态及就绪/完整状态独立回归共23/23通过，TypeScript与diff通过；最终独立复审待回。DEV-111原生目录选择与M2/MVP仍开放。|
 |v3.41.0|2026-11-30|将DEV-111原生目录选择器合成验收列为当前任务；用户选择仍待确认，导入/索引/检索/清理均未验证，M2/M1–M9/MVP不记为通过。|
@@ -41,13 +43,15 @@
 |v3.9.0|2026-11-29|DEV-097增加同版本恢复 review/activate 工程路径并验证隔离PG17恢复激活；外部费用/删除尾账、独立复核、M9及整体MVP验收仍开放。|
 |v3.8.0|2026-11-29|DEV-096收口：更新GitHub/Basic Memory同步状态；保留R-008/M3、T-031及M1–M9未验收边界。|
 
-版本v3.43.0；2026-11-30；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096/DEV-097/DEV-098/DEV-099/DEV-100/DEV-101/DEV-102/DEV-104/DEV-106/DEV-107/DEV-108/DEV-109/DEV-110/DEV-111/DEV-112。DEV-112客户端预览版本失效切片和回归通过，Erdos最终只读复审未发现问题且未运行测试；DEV-111仍等待原生目录选择，未验证导入/索引/检索/隐私清理。DEV-108 q15返修为单题工程结果、AI预评分非盲且非人工，均不视作人工语义评分或M4/T-031验收；完整需求/测试逐项状态只维护在basic-book项目共享页面。
+版本v3.45.0；2026-11-30；DEV033/DEV043/DEV044/DEV045/DEV046/DEV047/DEV048/DEV049/DEV050/DEV051/DEV052/DEV053/DEV056/DEV057/DEV058/DEV059/DEV060/DEV061/DEV062/DEV063/DEV064/DEV065/DEV066/DEV067/DEV068/DEV069/DEV070/DEV071/DEV072/DEV073/DEV074/DEV075/DEV076/DEV077/DEV078/DEV079/DEV080/DEV081/DEV082/DEV083/DEV084/DEV085/DEV086/DEV087/DEV088/DEV089/DEV090/DEV091/DEV092/DEV093/DEV094/DEV-095/DEV-096/DEV-097/DEV-098/DEV-099/DEV-100/DEV-101/DEV-102/DEV-104/DEV-106/DEV-107/DEV-108/DEV-109/DEV-110/DEV-111/DEV-112/DEV-113。DEV-113隐私清除隔离测试切片通过隔离PG17.11，Laplace最终只读复审无具体缺陷且未运行测试；DEV-112客户端预览版本失效切片完成，Erdos最终只读复审未发现问题。DEV-111仍等待原生目录选择，未验证导入/索引/检索/隐私清理。DEV-108 q15返修为单题工程结果、AI预评分非盲且非人工，均不视作人工语义评分或M4/T-031验收；完整需求/测试逐项状态只维护在basic-book项目共享页面。
 
 DEV-106修复补采回执恢复会覆盖已有未发送聊天草稿的问题：空或完全相同草稿保留一键恢复；不同草稿明确选择保留或替换，替换前核验响应身份与输入状态。刷新、切换响应、发送、无效回执或切会话会撤销旧选择；两种选择均不POST。定向回归覆盖当前/历史响应、保留与替换后的跨会话往返、空/相同草稿、失效/刷新、全端点POST增量、键盘焦点和旧零宽字符原文。Node 24.22.2/Vitest 5.1.0下8 passed/47 skipped，TypeScript/Vite构建通过；Helmholtz第三轮只读终审P0–P3=0。仅关闭工程切片，M8用户完整验收、T-031和MVP整体仍开放。详见[DEV-106](tasks/DEV-106.md)。
 
 DEV-110完成Obsidian目录选择到检索的自动化合成浏览器E2E：19篇Markdown候选、忽略3个配置/回收站/非Markdown项；两篇同名笔记按相对路径区分，经单次本机POST、索引和检索返回。本次捕获的POST请求体未含合成vault根路径。Harvey第二轮只读文档复核P0/P1/P2=0、P3=1（复核状态记录缺失，现已补记；补记后未再复审）。自动化文件选择器事件不代替人工OS对话框、真实vault或M2用户签收；详见[DEV-110](tasks/DEV-110.md)。
 
 DEV-112修复Obsidian预览快照遗漏来源内容版本的问题：指纹按(source_id, version_sha256)排序，同ID内容变化会使旧预览失效，来源数组单纯重排则不会。23项ImportPanel回归、TypeScript与diff通过；Erdos首轮复核后的状态独立覆盖已补，最终复审待回。仅关闭客户端确定性工程切片，不代表DEV-111/M2/MVP用户验收完成，详见[DEV-112](tasks/DEV-112.md)。
+
+DEV-113增加跨主题隐私清除隔离验证：同一owner两个topic使用同一个source_id，purge目标topic后其source/version/chunks/generation/relation/lease与物理向量表均删除，另一topic内容、索引元数据、chunks、generation和物理向量表行保留。测试断言数据库为PG17；通过scripts/test_pg_queue.py在私有Unix socket隔离PG17.11执行，1 passed。Laplace首轮审查发现的目标chunks、另一topic generation及运行时版本断言均已补；最终复审未发现具体缺陷，审查者未运行测试或核验运行器。仅关闭隐私清除测试工程切片，M2/MVP签收仍开放，详见[DEV-113](tasks/DEV-113.md)。
 
 DEV-109进一步限制显式日期问题的日程证据：日期格式仅接受 `YYYY-MM-DD` 与 `YYYY年M月D日`，无效/歧义日期、跨局部片段配对或日期冲突均拒绝。新增15个合成参数；DEV-107/084/082相关回归98 passed/56 deselected，Ruff/diff通过；两轮静态复核发现的3项P2均已修，Mill最终只读终审P0–P3=0（未运行测试/构建）。只关闭确定性规则工程切片，不代表真实模型日期理解、T-031或M4验收。
 

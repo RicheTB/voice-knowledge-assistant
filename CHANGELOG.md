@@ -1,5 +1,11 @@
 # 版本记录
 
+## DEV-113 — 隐私清除不得影响同用户其他主题的已索引来源（测试工程切片完成；独立复审无发现）
+
+- 在同一 owner 的两个 topic 中索引相同 `source_id`，清除目标 topic 后验证其 source/version/chunks/generation/relation/lease 和物理向量表删除；另一个 topic 的 source 内容、chunks、generation 元数据及物理向量行保持可用。
+- 精确隔离 PostgreSQL 17.11 回归1 passed；Ruff check、format与diff通过。测试自身核验PostgreSQL主版本为17；provider凭据均从进程环境排除。本票不改产品逻辑。
+- Laplace首轮复审提出目标chunks、保留generation元数据和PG17运行时断言缺口，均已补齐；最终只读复审未发现具体缺陷，审查者未运行测试或核验运行器。M2/MVP用户验收仍开放，详见[DEV-113](docs/tasks/DEV-113.md)。
+
 ## DEV-112 — Obsidian 预览绑定来源内容版本（工程切片完成；独立复审无发现）
 
 - 客户端预览指纹现包含排序后的来源 ID 与 `version_sha256`，同一来源内容更新时旧预览会失效；来源顺序变化不误判为新快照。

@@ -1,6 +1,7 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.39.0）
+## 当前交付状态（v6.41.0）
+DEV-113补上同用户不同topic共用source_id时的隐私清除隔离回归：清除目标主题后核验目标scope和物理向量表已清除，同时另一主题source/version/chunks/generation及物理向量行仍在。隔离PostgreSQL 17.11定向回归1 passed，Ruff check/format与diff通过；Laplace最终只读复审未发现具体缺陷（未运行测试或核验运行器）。测试使用合成数据，未调用provider，详见[tasks/DEV-113.md](tasks/DEV-113.md)。
 DEV-112修复Obsidian预览指纹遗漏来源`version_sha256`的问题：旧预览随来源内容版本变化失效，来源排序本身不作废预览。导入组件测试23/23通过，TypeScript与diff检查通过；Erdos最终只读复审未发现问题（审查者未运行测试）。本工程切片已完成，不替代DEV-111原生选择器验收或M2签收，详见[tasks/DEV-112.md](tasks/DEV-112.md)。
 DEV-111原生目录选择器验收包已建立，已将本轮专用合成目录选择交给用户操作；截至本记录，用户尚未确认选择，导入、索引、检索与隐私清理均未验证。仅用该票内合成资料，应用保持运行；不停止或清空保留工作区。详见[tasks/DEV-111.md](tasks/DEV-111.md)。
 DEV-108已完成分题AI辅助预评分（非盲、非人工）：18条非q15可评分答案暂评适用维度通过，q15原答暂评失败，q19排除；不导入官方review。19条人工评分仍待完成，`semantic_answer_quality=not_measured`、`model_approval=false`，T-031/M4/MVP保持开放。
@@ -28,6 +29,8 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.41.0|2026-11-30|Codex；Laplace the 2nd（最终只读复审）|新增同owner/同source_id跨topic清除隔离回归；目标chunks/物理表清除和另一topic source/version/chunks/generation/向量保留，PG17.11隔离回归1 passed，Ruff与diff通过；Laplace最终未发现具体缺陷，未运行测试。DEV-111原生目录选择仍待用户。|
+|v6.40.0|2026-11-30|Codex；Laplace the 2nd（最终只读复审待回）|新增同owner/同source_id跨topic清除隔离回归；目标chunks/物理表清除和另一topic source/version/chunks/generation/向量保留，PG17.11隔离回归1 passed，Ruff与diff通过。DEV-111原生目录选择仍待用户。|
 |v6.39.0|2026-11-30|Codex；Erdos the 2nd（最终只读复审）|修复Obsidian预览快照漏检来源内容版本的问题；来源重排、版本更新、异步竞态和独立就绪/完整状态回归23项通过；Erdos最终审查未发现问题（未运行测试）。DEV-111人工原生目录选择仍待用户。|
 |v6.37.0|2026-11-30|Codex|将DEV-111纳入当前推进顺序，显式记录原生对话框仍等待用户选择，后续导入/索引/检索/清理未验证；不把交接视为通过。|
 |v6.36.0|2026-11-30|Codex；Hooke the 2nd、Ohm the 2nd（非盲AI辅助预评分）|分题复核q1–q10与q11–q18/q20：18条非q15可评分答案暂评适用维度通过，q15原答暂评多维失败，q19排除。非人工、不导入review；DEV-111原生目录选择验收仍等用户操作，尚无导入/检索/清理结果。|
@@ -113,6 +116,7 @@ DEV-074完成聊天页父级会话目录/config GET后台暂停、迟到结果�
 
 |顺序|范围与状态|交付门禁|
 |---|---|---|
+|DEV-113 隐私清除跨主题索引隔离（测试工程切片完成；独立复审无发现）|同owner两个topic索引同source_id；清除目标数据和物理表，保留另一topic的source/version/chunks/generation/vector rows|隔离PG17.11精确回归1 passed，Ruff check/format/diff通过；Laplace最终只读复审无具体缺陷且未运行测试；未改生产代码|
 |DEV-112 Obsidian预览版本失效（工程切片完成；独立复审无发现）|预览指纹绑定排序后的(source_id, version_sha256)，来源顺序不使预览误失效|导入组件23/23、TypeScript与diff通过；Erdos最终只读复审无发现且未运行测试；该工程修复不代表M2/MVP验收|
 |DEV-111 macOS原生目录选择器合成验收（等待用户操作；未验证）|使用两篇合成Markdown和隔离主题，完成原生目录选择、预览、单次导入、Worker索引、检索与精确范围隐私清除；当前停在原生文件夹对话框|用户选择尚未确认；导入请求、索引、检索、精确topic ID/计数门禁与清理均不得提前记为通过|
 |DEV-110 Obsidian文件夹→检索自动化合成E2E（工程集成证据通过；M2用户验收开放）|浏览器目录输入→相对路径筛选→选中预览→一次本机提交→索引→检索；同名文件按vault相对路径生成不同来源ID|19篇候选、忽略3项、选中2篇/89字节；Worker成功，两条原文可检索；本次捕获的POST body为449字节且未含合成vault根路径；Ego Lite自动化文件选择器事件，不代表人工原生OS对话框/真实vault通过|
