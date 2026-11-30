@@ -51,7 +51,8 @@ export function ImportPanel({ api, topicId, sources, sourcesReady, hasMore, reco
   const previewHeading = useRef<HTMLHeadingElement>(null);
   const focusVaultPreview = useRef(false);
   const sourceIdsKey = sources.map(source => source.source_id).sort().join('\0');
-  const sourceStateKey = `${sourceIdsKey}\0${sourcesReady ? 'ready' : 'loading'}\0${hasMore ? 'truncated' : 'complete'}`;
+  const sourceVersionsKey = JSON.stringify(sources.map(source => [source.source_id, source.version_sha256]).sort(([leftId, leftVersion], [rightId, rightVersion]) => leftId.localeCompare(rightId) || leftVersion.localeCompare(rightVersion)));
+  const sourceStateKey = `${sourceVersionsKey}\0${sourcesReady ? 'ready' : 'loading'}\0${hasMore ? 'truncated' : 'complete'}`;
   const sourceGeneration = useRef({ key: sourceStateKey, revision: 0 });
   if (sourceGeneration.current.key !== sourceStateKey) {
     sourceGeneration.current = { key: sourceStateKey, revision: sourceGeneration.current.revision + 1 };

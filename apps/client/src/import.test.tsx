@@ -16,13 +16,14 @@ function ImportRecoveryHarness({ onJob, sources = [] }: { onJob: () => void; sou
   return <ImportPanel api={api} topicId="topic-a" sources={sources} sourcesReady hasMore={false} recoveryKey={recoveryKey} rememberKey={rememberKey} onJob={onJob} />;
 }
 
-function ImportSourceUpdateHarness({ snapshots }: { snapshots: Source[][] }) {
+function ImportSourceUpdateHarness({ snapshots, readinessSnapshots }: { snapshots: Source[][]; readinessSnapshots?: { sourcesReady: boolean; hasMore: boolean }[] }) {
   const [api] = useState(() => new Api('synthetic-import-token', vi.fn()));
   const [snapshotIndex, setSnapshotIndex] = useState(0);
   const [recoveryKey, rememberKey] = useState('');
+  const readiness = readinessSnapshots?.[snapshotIndex] ?? { sourcesReady: true, hasMore: false };
   return <>
     <button type="button" onClick={() => setSnapshotIndex(index => Math.min(index + 1, snapshots.length - 1))}>刷新来源快照</button>
-    <ImportPanel api={api} topicId="topic-a" sources={snapshots[snapshotIndex]} sourcesReady hasMore={false} recoveryKey={recoveryKey} rememberKey={rememberKey} onJob={vi.fn()} />
+    <ImportPanel api={api} topicId="topic-a" sources={snapshots[snapshotIndex]} {...readiness} recoveryKey={recoveryKey} rememberKey={rememberKey} onJob={vi.fn()} />
   </>;
 }
 
@@ -266,6 +267,145 @@ test('a source snapshot change after preview blocks stale submission until re-pr
   expect(fetcher.mock.calls.filter(([path, init]) => path === '/v1/topics/topic-a/imports' && init.method === 'POST')).toHaveLength(1);
   expect(request?.documents.map(document => document.filename)).toEqual(['b.md']);
   expect(request?.documents[0].source_id).toBe(await vaultSourceId('Notes/b.md'));
+});
+
+test('a source version change after preview blocks submission until re-preview', async () => {
+  vi.stubGlobal('crypto', webcrypto);
+  let request: { documents: { filename: string; source_id: string; content_base64: string }[] } | undefined;
+  const fetcher = installFetch((path, init) => {
+    if (path === '/v1/topics/topic-a/imports' && init.method === 'POST') {
+      request = JSON.parse(String(init.body));
+      return response({ job });
+    }
+  });
+  const idA = await vaultSourceId('Notes/a.md');
+  const before: Source = { source_id: idA, version_sha256: 'a'.repeat(64), char_count: 1 };
+  const after: Source = { ...before, version_sha256: 'b'.repeat(64) };
+  const fileA = trackedVaultFile('Vault/Notes/a.md', 'a.md', '笔记A');
+  const fileB = trackedVaultFile('Vault/Notes/b.md', 'b.md', '笔记B');
+
+  render(<ImportSourceUpdateHarness snapshots={[[before], [after]]} />);
+  fireEvent.change(screen.getByLabelText(/选择 Obsidian vault 文件夹/), { target: { files: [fileA.file, fileB.file] } });
+  await screen.findByText(/已选 1 篇/);
+  fireEvent.click(screen.getByRole('checkbox', { name: /Notes\/b\.md/ }));
+  fireEvent.click(screen.getByRole('button', { name: '预览选中笔记' }));
+  await screen.findByRole('heading', { name: '已选资料预览' });
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源快照' }));
+  await waitFor(() => expect((screen.getByRole('button', { name: '提交完整批次' }) as HTMLButtonElement).disabled).toBe(true));
+  expect(screen.queryByRole('heading', { name: '已选资料预览' })).toBeNull();
+  expect(screen.getByText(/来源列表已变化；请重新预览/)).toBeTruthy();
+  expect((screen.getByRole('checkbox', { name: /Notes\/a\.md/ }) as HTMLInputElement).checked).toBe(true);
+  const manualChoice = screen.getByRole('checkbox', { name: /Notes\/b\.md/ }) as HTMLInputElement;
+  expect(manualChoice.checked).toBe(true);
+  expect(manualChoice.disabled).toBe(false);
+
+  fireEvent.submit(screen.getByRole('button', { name: '提交完整批次' }).closest('form')!);
+  expect(fetcher.mock.calls.filter(([path, init]) => path === '/v1/topics/topic-a/imports' && init.method === 'POST')).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: '预览选中笔记' }));
+  await screen.findByRole('heading', { name: '已选资料预览' });
+  fireEvent.click(screen.getByRole('button', { name: '提交完整批次' }));
+  await screen.findByText(/批次已受理/);
+  expect(fetcher.mock.calls.filter(([path, init]) => path === '/v1/topics/topic-a/imports' && init.method === 'POST')).toHaveLength(1);
+  expect(request?.documents.map(document => document.filename)).toEqual(['a.md', 'b.md']);
+});
+
+test('a source version change during vault preview preparation discards the stale preview', async () => {
+  const idA = await vaultSourceId('Notes/a.md');
+  const before: Source = { source_id: idA, version_sha256: 'a'.repeat(64), char_count: 1 };
+  const after: Source = { ...before, version_sha256: 'b'.repeat(64) };
+  const fileA = trackedVaultFile('Vault/Notes/a.md', 'a.md', '笔记A');
+  const bytesB = new TextEncoder().encode('笔记B');
+  const fileB = new File([bytesB], 'b.md', { type: 'text/markdown' });
+  Object.defineProperty(fileB, 'webkitRelativePath', { configurable: true, value: 'Vault/Notes/b.md' });
+  const pendingRead = deferred<ArrayBuffer>();
+  const readB = vi.fn(() => pendingRead.promise);
+  Object.defineProperty(fileB, 'arrayBuffer', { value: readB });
+
+  render(<ImportSourceUpdateHarness snapshots={[[before], [after]]} />);
+  fireEvent.change(screen.getByLabelText(/选择 Obsidian vault 文件夹/), { target: { files: [fileA.file, fileB] } });
+  await screen.findByText(/已选 1 篇/);
+  fireEvent.click(screen.getByRole('checkbox', { name: /Notes\/b\.md/ }));
+  fireEvent.click(screen.getByRole('button', { name: '预览选中笔记' }));
+  await waitFor(() => expect(readB).toHaveBeenCalledTimes(1));
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源快照' }));
+  await screen.findByText(/已选 2 篇/);
+  await act(async () => { pendingRead.resolve(bytesB.buffer); await pendingRead.promise; });
+  await screen.findByText(/来源列表在预览期间发生变化/);
+  expect(screen.queryByRole('heading', { name: '已选资料预览' })).toBeNull();
+  expect(screen.getByRole('heading', { name: '选择本次要导入的 Markdown 笔记' })).toBeTruthy();
+  expect((screen.getByRole('checkbox', { name: /Notes\/a\.md/ }) as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByRole('checkbox', { name: /Notes\/b\.md/ }) as HTMLInputElement).checked).toBe(true);
+});
+
+test('reordering the same sources does not invalidate a vault preview', async () => {
+  vi.stubGlobal('crypto', webcrypto);
+  let request: { documents: { filename: string; source_id: string; content_base64: string }[] } | undefined;
+  const fetcher = installFetch((path, init) => {
+    if (path === '/v1/topics/topic-a/imports' && init.method === 'POST') {
+      request = JSON.parse(String(init.body));
+      return response({ job });
+    }
+  });
+  const sourceA: Source = { source_id: await vaultSourceId('Notes/a.md'), version_sha256: 'a'.repeat(64), char_count: 1 };
+  const sourceB: Source = { source_id: await vaultSourceId('Notes/b.md'), version_sha256: 'b'.repeat(64), char_count: 1 };
+  const fileA = trackedVaultFile('Vault/Notes/a.md', 'a.md', '笔记A');
+  const fileB = trackedVaultFile('Vault/Notes/b.md', 'b.md', '笔记B');
+
+  render(<ImportSourceUpdateHarness snapshots={[[sourceA, sourceB], [sourceB, sourceA]]} />);
+  fireEvent.change(screen.getByLabelText(/选择 Obsidian vault 文件夹/), { target: { files: [fileA.file, fileB.file] } });
+  await screen.findByText(/已选 2 篇/);
+  fireEvent.click(screen.getByRole('button', { name: '预览选中笔记' }));
+  await screen.findByRole('heading', { name: '已选资料预览' });
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源快照' }));
+  expect(screen.getByRole('heading', { name: '已选资料预览' })).toBeTruthy();
+  expect(screen.queryByText(/来源列表已变化；请重新预览/)).toBeNull();
+  expect((screen.getByRole('button', { name: '提交完整批次' }) as HTMLButtonElement).disabled).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: '提交完整批次' }));
+  await screen.findByText(/批次已受理/);
+  expect(fetcher.mock.calls.filter(([path, init]) => path === '/v1/topics/topic-a/imports' && init.method === 'POST')).toHaveLength(1);
+  expect(request?.documents.map(document => document.filename)).toEqual(['a.md', 'b.md']);
+});
+
+const sourceStateTransitions: { name: string; states: { sourcesReady: boolean; hasMore: boolean }[] }[] = [
+  { name: 'readiness', states: [{ sourcesReady: true, hasMore: false }, { sourcesReady: false, hasMore: false }, { sourcesReady: true, hasMore: false }] },
+  { name: 'completeness', states: [{ sourcesReady: true, hasMore: false }, { sourcesReady: true, hasMore: true }, { sourcesReady: true, hasMore: false }] },
+];
+
+test.each(sourceStateTransitions)('$name changes invalidate a preview even after the original state returns', async ({ states }) => {
+  vi.stubGlobal('crypto', webcrypto);
+  const fetcher = installFetch((path, init) => path === '/v1/topics/topic-a/imports' && init.method === 'POST' ? response({ job }) : undefined);
+  const sourceA: Source = { source_id: await vaultSourceId('Notes/a.md'), version_sha256: 'a'.repeat(64), char_count: 1 };
+  const fileA = trackedVaultFile('Vault/Notes/a.md', 'a.md', '笔记A');
+  const fileB = trackedVaultFile('Vault/Notes/b.md', 'b.md', '笔记B');
+
+  render(<ImportSourceUpdateHarness
+    snapshots={states.map(() => [sourceA])}
+    readinessSnapshots={states}
+  />);
+  fireEvent.change(screen.getByLabelText(/选择 Obsidian vault 文件夹/), { target: { files: [fileA.file, fileB.file] } });
+  await screen.findByText(/已选 1 篇/);
+  fireEvent.click(screen.getByRole('checkbox', { name: /Notes\/b\.md/ }));
+  fireEvent.click(screen.getByRole('button', { name: '预览选中笔记' }));
+  await screen.findByRole('heading', { name: '已选资料预览' });
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源快照' }));
+  await waitFor(() => expect((screen.getByRole('button', { name: '提交完整批次' }) as HTMLButtonElement).disabled).toBe(true));
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源快照' }));
+  await waitFor(() => expect((screen.getByRole('button', { name: '预览选中笔记' }) as HTMLButtonElement).disabled).toBe(false));
+  expect(screen.queryByRole('heading', { name: '已选资料预览' })).toBeNull();
+  expect((screen.getByRole('button', { name: '提交完整批次' }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole('checkbox', { name: /Notes\/b\.md/ }) as HTMLInputElement).checked).toBe(true);
+  fireEvent.submit(screen.getByRole('button', { name: '提交完整批次' }).closest('form')!);
+  expect(fetcher.mock.calls.filter(([path, init]) => path === '/v1/topics/topic-a/imports' && init.method === 'POST')).toHaveLength(0);
+
+  fireEvent.click(screen.getByRole('button', { name: '预览选中笔记' }));
+  await screen.findByRole('heading', { name: '已选资料预览' });
+  fireEvent.click(screen.getByRole('button', { name: '提交完整批次' }));
+  await screen.findByText(/批次已受理/);
+  expect(fetcher.mock.calls.filter(([path, init]) => path === '/v1/topics/topic-a/imports' && init.method === 'POST')).toHaveLength(1);
 });
 
 test('a preview stays invalid if the source set changes and later returns to its original IDs', async () => {
