@@ -4,7 +4,7 @@
 
 - The Knowledge Review page now cancels and clears its proposal-list read when hidden, ignores late read completions, and waits for an explicit refresh after return.
 - Import/review writes use a separate request lifecycle and are not cancelled by page visibility. If a write overlaps hiding or its outcome is unknown, another write stays locked until explicit readback.
-- Synthetic KnowledgePanel suite: 12 passed; TypeScript and Vite production build (49 modules) passed; `git diff --check` passed. Node 23.11.0 was used; the repository pins 24.22.2. Tesla's initial P2/P3 were fixed; McClintock's final independent review returned P0–P3=0. This closes only the engineering slice, not overall M8/MVP acceptance.
+- Synthetic KnowledgePanel suite: 12 passed; TypeScript and Vite production build (49 modules) passed; `git diff --check` passed. Node 23.11.0 was used; the repository pins 24.22.2. Tesla's initial P2/P3 were fixed; McClintock's final independent review returned P0–P3=0. GitHub Linux migration matrix run ID 46996149217 passed on the implementation commit; this PR-level migration gate is separate from client validation. This closes only the engineering slice, not overall M8/MVP acceptance.
 
 ## DEV-116 — 最近任务失败原因与安全处理建议
 

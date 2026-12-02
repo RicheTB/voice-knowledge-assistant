@@ -1,7 +1,7 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.47.0）
-DEV-117为R-077/T-077补齐知识审核页后台候选读取暂停：隐藏时仅取消GET、清除过期候选并拒绝迟到回执；返回后需显式刷新。导入/审核POST与GET控制器分离；隐藏期间或结果未知时写入继续锁定到显式读回。KnowledgePanel定向套件12项通过（含隐藏读失败重试、两种写路径及未知结果时序）；TypeScript/Vite生产构建49 modules、diff通过。Node 23.11.0，仓库要求24.22.2，差异保留。Tesla初审P2/P3已针对性补齐；McClintock独立最终复核P0–P3=0。本工程切片关闭，R-077/T-077与M8/MVP整体仍开放，详见[tasks/DEV-117.md](tasks/DEV-117.md)。
+## 当前交付状态（v6.48.0）
+DEV-117为R-077/T-077补齐知识审核页后台候选读取暂停：隐藏时仅取消GET、清除过期候选并拒绝迟到回执；返回后需显式刷新。导入/审核POST与GET控制器分离；隐藏期间或结果未知时写入继续锁定到显式读回。KnowledgePanel定向套件12项通过（含隐藏读失败重试、两种写路径及未知结果时序）；TypeScript/Vite生产构建49 modules、diff通过。Node 23.11.0，仓库要求24.22.2，差异保留。Tesla初审P2/P3已针对性补齐；McClintock独立最终复核P0–P3=0。GitHub Linux migration matrix run ID 46996149217在实现提交上通过；这是独立PR迁移门禁，不替代客户端验证。本工程切片关闭，R-077/T-077与M8/MVP整体仍开放，详见[tasks/DEV-117.md](tasks/DEV-117.md)。
 DEV-116实现M8最近任务失败说明：8种已知任务错误码显示中文原因、处理建议和原始诊断码；格式受限的未来错误码保留任务列表并安全显示通用建议。没有自动重试、重新提交或供应商切换。Schrodinger二审关闭首轮P2/P3，最终P0–P3=0；返修后定向UI回归27 passed，TypeScript/生产构建和diff检查通过。执行环境Node 23.11.0，仓库要求24.22.2，差异保留。GitHub Linux migration matrix run 187（ID 46991061895）在实现提交fdbe16a上通过。本工程切片关闭；M8整体和M1–M9/MVP用户验收仍开放，详见[tasks/DEV-116.md](tasks/DEV-116.md)。
 DEV-115新增隐私清除后对同一会话ID重放`begin()`的隔离PG17回归：请求被拒绝，旧响应保持取消和脱敏，幂等新键无响应行，消息/事件不复活，清除tombstone仍在。PostgreSQL 17.11精确回归1 passed，Ruff check/format与diff通过；Boole最终独立只读复核P0–P3=0，未运行测试。无生产代码/provider调用；仅关闭本工程切片，M7/M1–M9/MVP整体仍开放，详见[tasks/DEV-115.md](tasks/DEV-115.md)。
 DEV-114补上聊天完成与主题隐私清除的双向事务竞态回归：通过PostgreSQL锁等待证据确认竞争顺序；完成先发生时旧预览失效并须重新确认，清除先发生时迟到完成被拒绝且不能复活内容。隔离PostgreSQL 17.11定向回归1 passed，Ruff check/format与diff通过。Pascal独立只读复核最终P0–P3=0；指出的验收措辞问题经两次修订后确认已精确对应哨兵断言：问题文本等于预期、保留2条消息、对应响应事件至少1条。无生产代码/provider调用。仅关闭本工程回归切片；M1–M9、T-031和MVP用户验收仍开放，详见[tasks/DEV-114.md](tasks/DEV-114.md)。
@@ -33,6 +33,7 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.48.0|2026-12-03|Codex；Tesla（初审P2/P3，返修关闭）；McClintock（最终独立复核P0–P3=0）|DEV-117暂停KnowledgePanel后台候选GET，隔离import/review POST，隐藏后显式读回；12项定向测试、TypeScript/Vite构建、diff通过；GitHub Linux migration matrix run ID 46996149217在实现提交上通过。Node 23.11.0与锁定24.22.2不一致。仅关闭本切片，R-077/T-077/M8/MVP仍开放。|
 |v6.47.0|2026-12-03|Codex；Tesla（初审P2/P3，返修关闭）；McClintock（最终独立复核P0–P3=0）|DEV-117暂停KnowledgePanel后台候选GET，隔离import/review POST，隐藏后显式读回；12项定向测试、TypeScript/Vite构建、diff通过。Node 23.11.0与锁定24.22.2不一致。仅关闭本切片，R-077/T-077/M8/MVP仍开放。|
 |v6.46.0|2026-12-03|Codex；Tesla（初审发现P2/P3）；McClintock（最终独立复核待回）|DEV-117暂停KnowledgePanel后台候选GET，隔离import/review POST，隐藏后显式读回；12项定向测试、TypeScript/Vite构建、diff通过。Node 23.11.0与锁定24.22.2不一致；初审缺口已补，最终复核待回。仅关闭本切片后可记工程完成，R-077/T-077/M8/MVP仍开放。|
 |v6.45.0|2026-12-03|Codex|记录DEV-116实现提交fdbe16a的GitHub Linux workflow run 187成功；明确其不替代本机27项UI回归和Node 24.22.2锁定版本差异。工程切片关闭，整体M8/MVP仍开放。|
@@ -126,7 +127,7 @@ DEV-074完成聊天页父级会话目录/config GET后台暂停、迟到结果�
 
 |顺序|范围与状态|交付门禁|
 |---|---|---|
-|DEV-117 知识审核后台读暂停（工程切片关闭；整体R-077/M8仍开放）|隐藏期间取消知识候选GET、清空旧证据、返回后显式刷新；Import/Review POST隔离并保持未知结果锁定|KnowledgePanel 12 passed、TypeScript/Vite 49 modules与diff通过；Node23.11/锁定24.22.2差异；Tesla首审P2/P3已返修，McClintock终审P0–P3=0；仅本票范围，不表示R-077/T-077/M8/MVP整体通过|
+|DEV-117 知识审核后台读暂停（工程切片关闭；整体R-077/M8仍开放）|隐藏期间取消知识候选GET、清空旧证据、返回后显式刷新；Import/Review POST隔离并保持未知结果锁定|KnowledgePanel 12 passed、TypeScript/Vite 49 modules与diff通过；Node23.11/锁定24.22.2差异；Tesla首审P2/P3已返修，McClintock终审P0–P3=0；GitHub Linux run ID 46996149217通过（不替代客户端验证）；仅本票范围，不表示R-077/T-077/M8/MVP整体通过|
 |DEV-116 最近任务失败说明（工程切片关闭；整体M8仍开放）|将8种已知import job错误码转成中文原因、处置建议并保留诊断码；未知格式受限码安全降级|Schrodinger二审P0–P3=0；返修后27项定向回归、TypeScript、生产构建和diff通过；Node 23.11.0（仓库要求24.22.2）；无自动重试/重发、额外POST、provider或外部网络调用|
 |DEV-113 隐私清除跨主题索引隔离（测试工程切片完成；独立复审无发现）|同owner两个topic索引同source_id；清除目标数据和物理表，保留另一topic的source/version/chunks/generation/vector rows|隔离PG17.11精确回归1 passed，Ruff check/format/diff通过；Laplace最终只读复审无具体缺陷且未运行测试；未改生产代码|
 |DEV-112 Obsidian预览版本失效（工程切片完成；独立复审无发现）|预览指纹绑定排序后的(source_id, version_sha256)，来源顺序不使预览误失效|导入组件23/23、TypeScript与diff通过；Erdos最终只读复审无发现且未运行测试；该工程修复不代表M2/MVP验收|

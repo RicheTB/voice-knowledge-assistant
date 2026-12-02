@@ -4,6 +4,7 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.52.0|2026-12-03|DEV-117实现提交对应GitHub Linux PostgreSQL 17 deadline matrix run ID 46996149217成功；该PR级迁移门禁与KnowledgePanel客户端12项定向回归、TypeScript/Vite构建分别记录。仅代表workflow通过，不代表M8/MVP整体验收。|
 |v3.51.0|2026-12-03|DEV-117 KnowledgePanel隐藏页候选GET取消/清空/迟到隔离及前台显式刷新，导入/审核POST独立不取消；12项定向测试、TypeScript/Vite构建、diff通过。Node 23.11.0，仓库锁定24.22.2；Tesla初审P2/P3已修，McClintock最终独立复核P0–P3=0。仅关闭R-077/T-077一个工程切片，M8/MVP整体仍开放。|
 |v3.50.0|2026-12-03|DEV-117为KnowledgePanel补充隐藏页候选GET取消/清空/迟到隔离及前台显式刷新，导入/审核POST独立不取消；12项定向测试、TypeScript/Vite构建、diff通过。Node 23.11.0，仓库锁定24.22.2；初审P2/P3已补，最终复核待回。仅记录R-077/T-077工程切片，M8/MVP整体仍开放。|
 |v3.49.0|2026-12-03|DEV-116实现提交fdbe16a的GitHub Linux PostgreSQL 17 deadline matrix run 187（ID 46991061895）成功；与本地任务组件27/27、TypeScript和生产构建证据分列。Node为23.11.0，仓库锁定24.22.2。仅记录工程切片CI，不代表整体M8/MVP通过。|
@@ -171,7 +172,7 @@ DEV-104在用户另行启用并保存策略revision后，才允许已核验部�
 |M5 多轮记忆|同会话追问、跨主题个人偏好、更正/忘记；DEV-093合成PG17验证两主题/独立会话、主题记忆隔离、偏好更正/忘记和历史保留|结构生命周期已验证；真实模型多轮理解与用户验收仍待进行；有限历史/摘录不等于无限历史语义召回|
 |M6 持久交付|按原key/事件游标恢复，正常重开|先存后发、快照/全文一致；未知写入不重发|
 |M7 安全删除|[隐私清除](topic-privacy.md)|权限/SSRF/输入限制、普通移除和隐私清除区别、迟到内容不复活；DEV-114覆盖chat finish与purge双向锁顺序，DEV-115覆盖purge后同会话begin重放拒绝|
-|M8 可用体验|资料→问答→证据→补采→记忆/删除；DEV050补键盘焦点/播报，DEV058纠正检索空态提示，DEV-106保护草稿恢复，DEV-116将8种导入任务错误码呈现为中文原因与处理建议并保留诊断码；DEV-117为知识审核候选GET增加隐藏暂停和显式恢复，隔离审核/导入POST|DEV-117 KnowledgePanel 12项定向回归、TypeScript/Vite生产构建、diff通过；Tesla首审P2/P3返修补测，McClintock最终独立复核P0–P3=0。DEV-116任务组件27/27与GitHub Linux run187通过。Node 23.11.0（仓库锁定24.22.2）。未增加自动重试/写请求/provider或外部调用；空/加载/失败/超限/partial、移动设备/读屏和M8/MVP完整验收仍待填|
+|M8 可用体验|资料→问答→证据→补采→记忆/删除；DEV050补键盘焦点/播报，DEV058纠正检索空态提示，DEV-106保护草稿恢复，DEV-116将8种导入任务错误码呈现为中文原因与处理建议并保留诊断码；DEV-117为知识审核候选GET增加隐藏暂停和显式恢复，隔离审核/导入POST|DEV-117 KnowledgePanel 12项定向回归、TypeScript/Vite生产构建、diff通过；Tesla首审P2/P3返修补测，McClintock最终独立复核P0–P3=0。DEV-117 GitHub Linux run ID 46996149217通过（不替代客户端验证）；DEV-116任务组件27/27与run187通过。Node 23.11.0（仓库锁定24.22.2）。未增加自动重试/写请求/provider或外部调用；空/加载/失败/超限/partial、移动设备/读屏和M8/MVP完整验收仍待填|
 |M9 交付恢复|[正式本机手册](LOCAL-RUNBOOK.md)|DEV-097提供同schema核对、冻结账本授权、中断PG恢复与受控解除hold；返审、外部费用/删除尾账、RPO/保留期及用户演练仍开放|
 
 DEV-088补齐M4离线部分回答报告：最终用户可见文本包含缺答子问，逐题SHA绑定展示文本和结构化缺答项；只用合成双子问回归，不修改冻结v4，不测真实模型质量。详见[DEV-088](tasks/DEV-088.md)。
