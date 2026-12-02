@@ -972,6 +972,15 @@ details p {
   overflow-wrap:anywhere;
 }
 
+.job-error p {
+  margin:6px 0;
+}
+
+.job-error-code {
+  color:#89947f;
+  font-size:10px;
+}
+
 .search-panel>.muted {
   font-size:12px;
 }

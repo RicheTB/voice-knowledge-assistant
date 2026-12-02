@@ -42,8 +42,9 @@ const uuid = (value: unknown): value is string => typeof value === 'string' && /
 const hash = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 const integer = (value: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max;
 const date = (value: unknown): value is string => text(value, 64) && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value));
-const importCodes = ['encoding_failed', 'resource_limit', 'monitor_failed', 'snapshot_stale', 'input_invalid', 'index_failed', 'cancelled', 'retry_exhausted'];
-const code = (value: unknown) => value === null || typeof value === 'string' && importCodes.includes(value);
+const importCodes = ['encoding_failed', 'resource_limit', 'monitor_failed', 'snapshot_stale', 'input_invalid', 'index_failed', 'cancelled', 'retry_exhausted'] as const;
+export type ImportJobErrorCode = typeof importCodes[number];
+const code = (value: unknown) => value === null || typeof value === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(value);
 const collectionCode = (value: unknown) => value === null || typeof value === 'string' && (collectionErrorCodes as readonly string[]).includes(value);
 const states = ['queued', 'running', 'succeeded', 'failed', 'cancelled'];
 const list = <T,>(value: unknown, check: (v: unknown) => v is T, min: number, max: number): value is T[] => Array.isArray(value) && value.length >= min && value.length <= max && value.every(check);
@@ -302,4 +303,45 @@ export function sourceError(error: unknown) {
     if (error.status === 413) return '上传最多 20 MiB；网址请求也须遵守输入容量限制。';
   }
   return errorMessage(error);
+}
+
+export type ImportJobErrorGuidance = { summary: string; nextStep: string };
+export const importJobErrorGuidance: Record<ImportJobErrorCode, ImportJobErrorGuidance> = {
+  encoding_failed: {
+    summary: '本机向量编码失败，本次新索引未发布。',
+    nextStep: '检查本机 Embedding 模型文件和 Worker 状态；确认服务恢复后，再自行决定是否重新提交。不会自动切换供应商或重发任务。',
+  },
+  resource_limit: {
+    summary: '本机资源达到处理上限，任务已停止，本次新索引未发布。',
+    nextStep: '检查可用内存、任务规模和本机处理时限；确认任务已停止后，再自行决定是否重新提交。不会自动重试。',
+  },
+  monitor_failed: {
+    summary: '本机无法确认处理进程状态，任务已停止，本次新索引未发布。',
+    nextStep: '先检查本机 Worker 状态和任务日志，再核对任务是否已结束；不会自动重发。',
+  },
+  snapshot_stale: {
+    summary: '处理期间资料版本发生变化，本次结果未被接受。',
+    nextStep: '刷新来源列表并确认当前资料版本，再自行决定是否重新提交。不会自动重试。',
+  },
+  input_invalid: {
+    summary: '任务输入未通过校验，本次新索引未发布。',
+    nextStep: '刷新任务和来源状态，核对所选资料及主题容量；若仍失败，记录任务 ID 并查看本机日志。不会自动重发。',
+  },
+  index_failed: {
+    summary: '本机索引未完成，本次新资料版本未发布到检索。',
+    nextStep: '先检查本机 Worker 和索引服务，再刷新任务状态；确认原因后再自行决定是否重新提交。不会自动重试。',
+  },
+  cancelled: {
+    summary: '任务已取消，本次索引未完成。',
+    nextStep: '刷新任务和来源状态，确认是否还需要导入；不会自动重新提交。',
+  },
+  retry_exhausted: {
+    summary: '队列已达到自动重试上限，任务仍未完成。',
+    nextStep: '先刷新任务状态并检查本机 Worker 与任务日志；确认没有运行中的同一任务后，再自行决定是否重新提交。不会自动重试。',
+  },
+};
+
+export function importJobErrorHelp(code: string): ImportJobErrorGuidance {
+  if (Object.hasOwn(importJobErrorGuidance, code)) return importJobErrorGuidance[code as ImportJobErrorCode];
+  return { summary: '任务未能完成。', nextStep: '刷新任务状态并查看本机日志；不会自动重试、重发或切换供应商。' };
 }

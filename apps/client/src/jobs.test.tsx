@@ -2,7 +2,39 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, test, vi } from 'vitest';
 import { Api } from './api';
 import { Jobs } from './Jobs';
+import { importJobErrorGuidance, importJobErrorHelp } from './source-contracts';
 import { deferred, installFetch, job, response } from './test-utils';
+
+test.each(Object.entries(importJobErrorGuidance))('failed task %s shows safe, actionable guidance without a write request', async (code, guidance) => {
+  const fetcher = installFetch(path => path.endsWith('/jobs')
+    ? response({ jobs: [{ ...job, state: 'failed', error_code: code }], has_more: false })
+    : response({}));
+  render(<Jobs api={new Api('synthetic', () => {})} topicId="topic-a" refreshVersion={0} onSuccess={() => {}} />);
+  expect(await screen.findByText(guidance.summary)).toBeTruthy();
+  expect(screen.getByText(guidance.nextStep)).toBeTruthy();
+  expect(screen.getByText(code, { selector: 'code' })).toBeTruthy();
+  expect(fetcher.mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+test('unknown task error codes use generic guidance without echoing server text', () => {
+  const unknown = importJobErrorHelp('<server detail>');
+  expect(unknown.summary).toBe('任务未能完成。');
+  expect(unknown.nextStep).not.toContain('<server detail>');
+  expect(unknown.nextStep).toContain('不会自动重试、重发或切换供应商');
+  expect(importJobErrorHelp('toString').summary).toBe('任务未能完成。');
+});
+
+test('a bounded unknown error code keeps the task list readable and uses generic guidance', async () => {
+  const fetcher = installFetch(path => path.endsWith('/jobs')
+    ? response({ jobs: [{ ...job, state: 'failed', error_code: 'future_code' }], has_more: false })
+    : response({}));
+  render(<Jobs api={new Api('synthetic', () => {})} topicId="topic-a" refreshVersion={0} onSuccess={() => {}} />);
+  expect(await screen.findByText('任务未能完成。')).toBeTruthy();
+  expect(screen.getByText('future_code', { selector: 'code' })).toBeTruthy();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true);
+});
 
 test('polling has one in-flight request, pauses while hidden, then resumes after visibility pause', async () => {
   vi.useFakeTimers();
