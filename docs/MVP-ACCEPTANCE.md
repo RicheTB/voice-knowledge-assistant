@@ -4,6 +4,7 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.46.0|2026-12-03|DEV-114补齐聊天完成与主题隐私清除竞态回归，覆盖两种锁顺序并通过PG17.11定向测试1项；Ruff/format/diff通过。Pascal最终独立只读复核P0–P3=0，验收文字精确对应哨兵断言：预期问题文本、2条消息、至少1条响应事件。仅关闭本工程切片，不代表M7/M1–M9/MVP整体验收。|
 |v3.45.0|2026-11-30|DEV-113隐私清除隔离测试工程切片完成：同owner/同source_id下清除目标topic，核验target chunks/generation/物理表消失，另一topic source/version/chunks/generation/物理向量行保留。隔离PG17.11 1 passed，Ruff与diff通过；Laplace最终只读复审无具体缺陷且未运行测试。M2/MVP仍开放。|
 |v3.44.0|2026-11-30|DEV-113增加同owner、不同topic但相同source_id的隐私清除隔离回归；目标chunks/generation/物理表须删除，另一主题来源、chunks、generation元数据和物理向量行须保留。隔离PG17.11 1 passed，Ruff与diff通过；最终独立复审待回。M2/MVP仍开放。|
 |v3.43.0|2026-11-30|DEV-112工程切片完成：Obsidian预览指纹绑定排序后的source_id/version_sha256；来源排序、版本改变、异步准备竞态及sourcesReady/hasMore独立变化恢复回归23/23通过，TypeScript与diff通过。Erdos最终只读复审未发现问题且未运行测试。DEV-111原生目录选择与M2/MVP仍开放。|

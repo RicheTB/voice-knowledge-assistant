@@ -1,5 +1,11 @@
 # 版本记录
 
+## DEV-114 — 并发聊天完成与主题隐私清除（工程回归切片完成；独立复核无发现）
+
+- 新增 M7 PostgreSQL 并发回归，覆盖聊天完成先持锁与隐私清除先持锁两种顺序，并等待数据库确认竞争事务确实处于锁等待。
+- 完成先发生时，旧隐私预览因消息计数变化返回 `version_conflict`；刷新预览后再次明确确认，消息与响应事件删除，保留的响应/会话行按既有契约脱敏。清除先发生时，迟到的 `finish()` 被 `TopicPurged` 拒绝，内容不复活。哨兵主题只验证问题文本等于预期、保留2条消息且对应响应至少有1条事件。
+- 隔离 PostgreSQL 17.11 精确回归 1 passed（0.23s）；Ruff check、format 和 diff check 通过。Pascal最终独立只读复核P0–P3=0；复核者未运行测试。两次初跑只修正了测试对既有异常/NULL 结果契约的预期，没有改生产代码。仅关闭DEV-114工程回归切片；M1–M9、T-031 和 MVP 用户验收仍开放。详见[DEV-114](docs/tasks/DEV-114.md)。
+
 ## DEV-113 — 隐私清除不得影响同用户其他主题的已索引来源（测试工程切片完成；独立复审无发现）
 
 - 在同一 owner 的两个 topic 中索引相同 `source_id`，清除目标 topic 后验证其 source/version/chunks/generation/relation/lease 和物理向量表删除；另一个 topic 的 source 内容、chunks、generation 元数据及物理向量行保持可用。

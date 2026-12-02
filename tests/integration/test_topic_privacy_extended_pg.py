@@ -284,21 +284,17 @@ def test_privacy_extended_billing_evidence_and_late_settlement(pg_dsn):
             "synthetic private reason",
             "synthetic private actor",
         )
-    assert (
-        b.settle(
-            "owner",
-            historic["operation"]["operation_id"],
-            historic["dispatch_token"],
-            4,
-            2,
-            "historic-key",
-        )
-        == historic_result
-        | {
-            "spec": historic_result["spec"]
-            | {"model_id": "privacy-redacted", "price_version": "privacy-redacted"}
-        }
-    )
+    assert b.settle(
+        "owner",
+        historic["operation"]["operation_id"],
+        historic["dispatch_token"],
+        4,
+        2,
+        "historic-key",
+    ) == historic_result | {
+        "spec": historic_result["spec"]
+        | {"model_id": "privacy-redacted", "price_version": "privacy-redacted"}
+    }
     with pytest.raises(BillingError, match="^idempotency_conflict$"):
         b.settle(
             "owner",
@@ -439,6 +435,243 @@ def test_privacy_extended_source_child_purge_serializes_late_publish(pg_dsn, mon
         assert c.execute("SELECT count(*) FROM vka_source.runs").fetchone()[0] == 0
         assert c.execute("SELECT count(*) FROM vka_queue.import_jobs").fetchone()[0] == 0
         assert c.execute("SELECT count(*) FROM vka_vector.versions").fetchone()[0] == 0
+
+
+def test_privacy_extended_chat_finish_races_topic_purge(pg_dsn, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from time import monotonic, sleep
+
+    from psycopg.conninfo import make_conninfo
+    from vka_core.chat_contracts import assess_evidence
+    from vka_core.chat_store import ChatError
+    from vka_core.workspace import WorkspaceError
+
+    p = PrivacyRepository(pg_dsn)
+    p.migrate()
+    topics = ("finish-first", "purge-first", "untouched")
+    for topic in topics:
+        p.create_topic("owner", topic, f"synthetic {topic}")
+    chat = ChatRepository(pg_dsn)
+
+    def start_response(topic):
+        conversation_id = str(uuid4())
+        question = f"synthetic-private-question-{topic}"
+        chat.create_conversation("owner", topic, conversation_id, f"private {topic}")
+        begun = chat.begin("owner", topic, conversation_id, str(uuid4()), question, str(uuid4()))
+        context = chat.context("owner", topic, conversation_id)
+        result = assess_evidence(
+            {
+                "status": "insufficient_evidence",
+                "citations": [],
+                "model_id": None,
+                "usage": {"input_tokens": 0, "output_tokens": 0},
+            },
+            0,
+            question=question,
+        )
+        result.update(
+            snapshot=context["snapshot"],
+            context_revision=context["revision"],
+            context_limited=False,
+        )
+        args = (
+            "owner",
+            topic,
+            begun["response"]["response_id"],
+            begun["token"],
+            result,
+            context["snapshot"],
+            context["revision"],
+        )
+        return conversation_id, question, args
+
+    def purge_args(topic):
+        preview = p.preview("owner", topic)
+        return (
+            "owner",
+            topic,
+            str(uuid4()),
+            preview["confirmation_sha256"],
+            topic,
+            True,
+        )
+
+    def assert_redacted(topic, response_id, conversation_id, expected_state, expected_result):
+        with psycopg.connect(pg_dsn) as conn:
+            row = conn.execute(
+                "SELECT r.state,r.question,r.key,r.request_hash,r.snapshot,r.result,"
+                "c.deleted,c.title FROM vka_chat.responses r JOIN vka_chat.conversations c "
+                "USING(owner_id,topic_id,conversation_id) WHERE r.owner_id=%s "
+                "AND r.topic_id=%s AND r.response_id=%s",
+                ("owner", topic, response_id),
+            ).fetchone()
+            assert row is not None
+            assert row[:5] == (
+                expected_state,
+                "",
+                f"purged-{response_id}",
+                "0" * 64,
+                None,
+            )
+            assert row[5] == expected_result
+            assert row[6:] == (True, "")
+            assert (
+                conn.execute(
+                    "SELECT count(*) FROM vka_chat.messages WHERE owner_id=%s AND topic_id=%s",
+                    ("owner", topic),
+                ).fetchone()[0]
+                == 0
+            )
+            assert (
+                conn.execute(
+                    "SELECT count(*) FROM vka_chat.response_events WHERE response_id=%s",
+                    (response_id,),
+                ).fetchone()[0]
+                == 0
+            )
+            assert (
+                conn.execute(
+                    "SELECT count(*) FROM vka_privacy.topic_purges "
+                    "WHERE owner_id=%s AND topic_id=%s",
+                    ("owner", topic),
+                ).fetchone()[0]
+                == 1
+            )
+            assert conn.execute(
+                "SELECT deleted,title FROM vka_chat.conversations "
+                "WHERE owner_id=%s AND topic_id=%s AND conversation_id=%s",
+                ("owner", topic, conversation_id),
+            ).fetchone() == (True, "")
+
+    def wait_for_lock(application_name):
+        deadline = monotonic() + 1.5
+        with psycopg.connect(pg_dsn) as observer:
+            while monotonic() < deadline:
+                row = observer.execute(
+                    "SELECT wait_event_type FROM pg_stat_activity "
+                    "WHERE application_name=%s AND state='active'",
+                    (application_name,),
+                ).fetchone()
+                if row and row[0] == "Lock":
+                    return
+                sleep(0.01)
+        pytest.fail(f"backend {application_name} did not wait on a PostgreSQL lock")
+
+    # Seed a second topic as a scope-isolation sentinel before either race.
+    _, untouched_question, untouched_args = start_response("untouched")
+    assert chat.finish(*untouched_args)
+
+    # Ordering 1: finish has written the response and message but has not committed.
+    first_cid, _, first_args = start_response("finish-first")
+    first_rid = first_args[2]
+    first_purge_args = purge_args("finish-first")
+    finish_held, release_finish, purge_entered = Event(), Event(), Event()
+
+    def hold_finish(conn, owner, topic, response_id):
+        finish_held.set()
+        assert release_finish.wait(5)
+
+    original_purge_lock = PrivacyRepository._lock
+
+    def observe_purge_lock(conn, owner, topic):
+        purge_entered.set()
+        return original_purge_lock(conn, owner, topic)
+
+    monkeypatch.setattr(chat, "_after_finish", hold_finish)
+    monkeypatch.setattr(p, "_lock", observe_purge_lock)
+    purge_app = "dev114-purge-first-race"
+    p._dsn = make_conninfo(pg_dsn, application_name=purge_app)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        finishing = pool.submit(chat.finish, *first_args)
+        deletion = None
+        try:
+            assert finish_held.wait(5)
+            deletion = pool.submit(p.purge, *first_purge_args)
+            assert purge_entered.wait(5)
+            wait_for_lock(purge_app)
+        finally:
+            release_finish.set()
+        assert finishing.result(timeout=10) is True
+        with pytest.raises(WorkspaceError) as stale_preview:
+            deletion.result(timeout=10)
+        assert stale_preview.value.code == "version_conflict"
+    with psycopg.connect(pg_dsn) as conn:
+        assert conn.execute(
+            "SELECT state,question FROM vka_chat.responses "
+            "WHERE owner_id=%s AND topic_id=%s AND response_id=%s",
+            ("owner", "finish-first", first_rid),
+        ).fetchone() == ("succeeded", "synthetic-private-question-finish-first")
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM vka_chat.messages WHERE owner_id=%s AND topic_id=%s",
+                ("owner", "finish-first"),
+            ).fetchone()[0]
+            == 2
+        )
+    fresh_purge_args = purge_args("finish-first")
+    assert p.purge(*fresh_purge_args)["state"] == "purged"
+    monkeypatch.setattr(chat, "_after_finish", lambda conn, owner, topic, response_id: None)
+    assert_redacted(
+        "finish-first",
+        first_rid,
+        first_cid,
+        "succeeded",
+        {"status": "insufficient_evidence", "answer": "", "citations": []},
+    )
+
+    # Ordering 2: purge owns the same lock while a late finish waits behind it.
+    second_cid, _, second_args = start_response("purge-first")
+    second_rid = second_args[2]
+    second_purge_args = purge_args("purge-first")
+    erase_held, release_erase = Event(), Event()
+    original_erase = p._erase
+
+    def hold_erase(conn, owner, topic):
+        erase_held.set()
+        assert release_erase.wait(5)
+        return original_erase(conn, owner, topic)
+
+    monkeypatch.setattr(p, "_lock", original_purge_lock)
+    monkeypatch.setattr(p, "_erase", hold_erase)
+    purge_app = "dev114-purge-second-race"
+    finish_app = "dev114-late-finish"
+    p._dsn = make_conninfo(pg_dsn, application_name=purge_app)
+    chat._dsn = make_conninfo(pg_dsn, application_name=finish_app)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        deletion = pool.submit(p.purge, *second_purge_args)
+        finishing = None
+        try:
+            assert erase_held.wait(5)
+            finishing = pool.submit(chat.finish, *second_args)
+            wait_for_lock(finish_app)
+        finally:
+            release_erase.set()
+        assert deletion.result(timeout=10)["state"] == "purged"
+        with pytest.raises((ChatError, TopicPurged)):
+            finishing.result(timeout=10)
+    assert_redacted("purge-first", second_rid, second_cid, "cancelled", None)
+
+    with psycopg.connect(pg_dsn) as conn:
+        assert conn.execute(
+            "SELECT question FROM vka_chat.responses WHERE owner_id=%s AND topic_id=%s "
+            "AND response_id=%s",
+            ("owner", "untouched", untouched_args[2]),
+        ).fetchone() == (untouched_question,)
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM vka_chat.messages WHERE owner_id=%s AND topic_id=%s",
+                ("owner", "untouched"),
+            ).fetchone()[0]
+            == 2
+        )
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM vka_chat.response_events WHERE response_id=%s",
+                (untouched_args[2],),
+            ).fetchone()[0]
+            > 0
+        )
 
 
 def test_privacy_extended_manual_reconcile_after_purge_keeps_numeric_evidence_anonymous(pg_dsn):
