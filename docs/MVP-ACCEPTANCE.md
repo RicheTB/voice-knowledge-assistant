@@ -4,6 +4,7 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.47.0|2026-12-03|DEV-115增加清除后重放同一会话ID调用`begin()`的PG17.11回归，验证拒绝后无新response/message/event、旧response取消并脱敏、tombstone保留；1项定向测试，Ruff/format/diff通过。Boole最终独立只读复核P0–P3=0，未运行测试。仅关闭M7工程切片，不代表M7/M1–M9/MVP整体验收。|
 |v3.46.0|2026-12-03|DEV-114补齐聊天完成与主题隐私清除竞态回归，覆盖两种锁顺序并通过PG17.11定向测试1项；Ruff/format/diff通过。Pascal最终独立只读复核P0–P3=0，验收文字精确对应哨兵断言：预期问题文本、2条消息、至少1条响应事件。仅关闭本工程切片，不代表M7/M1–M9/MVP整体验收。|
 |v3.45.0|2026-11-30|DEV-113隐私清除隔离测试工程切片完成：同owner/同source_id下清除目标topic，核验target chunks/generation/物理表消失，另一topic source/version/chunks/generation/物理向量行保留。隔离PG17.11 1 passed，Ruff与diff通过；Laplace最终只读复审无具体缺陷且未运行测试。M2/MVP仍开放。|
 |v3.44.0|2026-11-30|DEV-113增加同owner、不同topic但相同source_id的隐私清除隔离回归；目标chunks/generation/物理表须删除，另一主题来源、chunks、generation元数据和物理向量行须保留。隔离PG17.11 1 passed，Ruff与diff通过；最终独立复审待回。M2/MVP仍开放。|
@@ -165,7 +166,7 @@ DEV-104在用户另行启用并保存策略revision后，才允许已核验部�
 |M4 问答质量|[授权对话](authorized-chat.md)、冻结主题评测|DEV046要求缺证子问逐字绑定原问题、完整有效引用/assessment/current snapshot，history作为审计文本与当前响应/snapshot/SSE按各自契约校验。DEV-109要求显式日期问题的每个时刻由同一局部引文片段中的同日证据支持；15个新增合成参数及DEV-107/084/082兼容回归共98 passed/56 deselected，Ruff/diff通过；3项静态复核发现均已修，Mill最终只读终审P0–P3=0（未运行测试/构建）。DEV-107补充显式周几时刻必须由同日引文支持，防止用周六时刻答周日、跨时刻串配或把单日答案扩大为每天；相关合成回归83 passed/56 deselected，Ruff/diff通过；第五至七轮发现的8项可复现问题已修，Boyle第八轮独立静态终审P0–P3=0。此结论不替代真实语义或M4用户验收。旧DEV042根先SQL006审计，再执行receipt绑定的`migrate-chat`证明；缺少证明不得激活。最新迁移兼容回归覆盖source/target effect后崩溃续行、journal恢复前报告SHA/marker门禁、旧无报告根接管、report-before-step与开放准入保留、两处smart shutdown的连接竞态：重点PG17组合4 passed/99.75s；扩展后的连接竞态用例复跑1 passed/8.50s；迁移单测195 passed，Ruff/py_compile/diff通过。Maxwell对迁移恢复差异独立只读复核P0–P3=0，不代表完整DEV046或M4签收。receipt格式4写入后，旧CLI（仅支持formats 1–3）不可直接回滚使用。普通0.38本机根由`migrate-chat-local`显式inspect、确认baseline hash后升级，并拒绝额外DB客户端。结构契约不证明真实模型会正确拆问；语义评测与M4用户验收仍待进行|
 |M5 多轮记忆|同会话追问、跨主题个人偏好、更正/忘记；DEV-093合成PG17验证两主题/独立会话、主题记忆隔离、偏好更正/忘记和历史保留|结构生命周期已验证；真实模型多轮理解与用户验收仍待进行；有限历史/摘录不等于无限历史语义召回|
 |M6 持久交付|按原key/事件游标恢复，正常重开|先存后发、快照/全文一致；未知写入不重发|
-|M7 安全删除|[隐私清除](topic-privacy.md)|权限/SSRF/输入限制、普通移除和隐私清除区别、迟到内容不复活|
+|M7 安全删除|[隐私清除](topic-privacy.md)|权限/SSRF/输入限制、普通移除和隐私清除区别、迟到内容不复活；DEV-114覆盖chat finish与purge双向锁顺序，DEV-115覆盖purge后同会话begin重放拒绝|
 |M8 可用体验|资料→问答→证据→补采→记忆/删除；DEV050补键盘焦点/播报，DEV058纠正检索空态的来源与索引提示，并以合成浏览器检查390px/320px窄屏登录页和工作区；DEV-106保护草稿恢复、回执失效和跨会话恢复|DEV-106工程回归已通过；窄屏工程检查无横向溢出；空/加载/失败/超限/partial整体可理解性、实体移动设备/读屏及M8完整用户验收仍待填|
 |M9 交付恢复|[正式本机手册](LOCAL-RUNBOOK.md)|DEV-097提供同schema核对、冻结账本授权、中断PG恢复与受控解除hold；返审、外部费用/删除尾账、RPO/保留期及用户演练仍开放|
 

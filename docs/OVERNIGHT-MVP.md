@@ -1,6 +1,7 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.42.0）
+## 当前交付状态（v6.43.0）
+DEV-115新增隐私清除后对同一会话ID重放`begin()`的隔离PG17回归：请求被拒绝，旧响应保持取消和脱敏，幂等新键无响应行，消息/事件不复活，清除tombstone仍在。PostgreSQL 17.11精确回归1 passed，Ruff check/format与diff通过；Boole最终独立只读复核P0–P3=0，未运行测试。无生产代码/provider调用；仅关闭本工程切片，M7/M1–M9/MVP整体仍开放，详见[tasks/DEV-115.md](tasks/DEV-115.md)。
 DEV-114补上聊天完成与主题隐私清除的双向事务竞态回归：通过PostgreSQL锁等待证据确认竞争顺序；完成先发生时旧预览失效并须重新确认，清除先发生时迟到完成被拒绝且不能复活内容。隔离PostgreSQL 17.11定向回归1 passed，Ruff check/format与diff通过。Pascal独立只读复核最终P0–P3=0；指出的验收措辞问题经两次修订后确认已精确对应哨兵断言：问题文本等于预期、保留2条消息、对应响应事件至少1条。无生产代码/provider调用。仅关闭本工程回归切片；M1–M9、T-031和MVP用户验收仍开放，详见[tasks/DEV-114.md](tasks/DEV-114.md)。
 DEV-113补上同用户不同topic共用source_id时的隐私清除隔离回归：清除目标主题后核验目标scope和物理向量表已清除，同时另一主题source/version/chunks/generation及物理向量行仍在。隔离PostgreSQL 17.11定向回归1 passed，Ruff check/format与diff通过；Laplace最终只读复审未发现具体缺陷（未运行测试或核验运行器）。测试使用合成数据，未调用provider，详见[tasks/DEV-113.md](tasks/DEV-113.md)。
 DEV-112修复Obsidian预览指纹遗漏来源`version_sha256`的问题：旧预览随来源内容版本变化失效，来源排序本身不作废预览。导入组件测试23/23通过，TypeScript与diff检查通过；Erdos最终只读复审未发现问题（审查者未运行测试）。本工程切片已完成，不替代DEV-111原生选择器验收或M2签收，详见[tasks/DEV-112.md](tasks/DEV-112.md)。
@@ -30,6 +31,7 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.43.0|2026-12-03|Codex；Boole（最终只读复核P0–P3=0，未运行测试）|新增清除后重放同一聊天会话`begin()`的PG17回归，拒绝重用且不复活response/message/event，原响应保持取消和脱敏；tombstone保留。隔离PG17.11 1 passed，Ruff/format/diff通过；仅关闭本工程切片，整体M7/MVP验收仍开放。|
 |v6.42.0|2026-12-03|Codex；Pascal（最终只读复核P0–P3=0，未运行测试）|新增聊天完成与主题隐私清除两种事务顺序的PG17集成回归，确认数据库锁等待；旧预览失效、迟到完成拒绝、清除后脱敏；哨兵断言限于预期问题文本、2条消息与至少1条响应事件。定向回归1 passed，Ruff/format/diff通过；仅关闭本切片，M1–M9与MVP验收仍开放。|
 |v6.41.0|2026-11-30|Codex；Laplace the 2nd（最终只读复审）|新增同owner/同source_id跨topic清除隔离回归；目标chunks/物理表清除和另一topic source/version/chunks/generation/向量保留，PG17.11隔离回归1 passed，Ruff与diff通过；Laplace最终未发现具体缺陷，未运行测试。DEV-111原生目录选择仍待用户。|
 |v6.40.0|2026-11-30|Codex；Laplace the 2nd（最终只读复审待回）|新增同owner/同source_id跨topic清除隔离回归；目标chunks/物理表清除和另一topic source/version/chunks/generation/向量保留，PG17.11隔离回归1 passed，Ruff与diff通过。DEV-111原生目录选择仍待用户。|

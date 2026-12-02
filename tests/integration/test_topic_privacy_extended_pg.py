@@ -7,7 +7,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 from vka_core.billing import BillingError, BillingRepository
-from vka_core.chat_store import ChatRepository
+from vka_core.chat_store import ChatError, ChatRepository
 from vka_core.import_jobs import ImportJobError, ImportRepository, documents_from_bytes
 from vka_core.privacy import PrivacyRepository
 from vka_core.source_extract import extract_source
@@ -18,6 +18,61 @@ from vka_core.vector_store import TopicPurged
 def purge(repo):
     preview = repo.preview("owner", "topic")
     return repo.purge("owner", "topic", str(uuid4()), preview["confirmation_sha256"], "topic", True)
+
+
+def test_privacy_extended_chat_begin_rejects_purged_conversation(pg_dsn):
+    p = PrivacyRepository(pg_dsn)
+    p.migrate()
+    p.create_topic("owner", "topic", "synthetic topic")
+    chat = ChatRepository(pg_dsn)
+    conversation_id = str(uuid4())
+    chat.create_conversation("owner", "topic", conversation_id, "synthetic chat")
+    first = chat.begin(
+        "owner", "topic", conversation_id, "before-purge", "private question", str(uuid4())
+    )
+
+    purge(p)
+
+    late_key = "after-purge"
+    with pytest.raises(ChatError, match="^not_found$"):
+        chat.begin(
+            "owner", "topic", conversation_id, late_key, "late private question", str(uuid4())
+        )
+
+    with psycopg.connect(pg_dsn) as conn:
+        assert conn.execute(
+            "SELECT state,question FROM vka_chat.responses WHERE response_id=%s",
+            (first["response"]["response_id"],),
+        ).fetchone() == ("cancelled", "")
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM vka_chat.responses "
+                "WHERE owner_id=%s AND topic_id=%s AND key=%s",
+                ("owner", "topic", late_key),
+            ).fetchone()[0]
+            == 0
+        )
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM vka_chat.messages WHERE owner_id=%s AND topic_id=%s",
+                ("owner", "topic"),
+            ).fetchone()[0]
+            == 0
+        )
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM vka_chat.response_events WHERE response_id=%s",
+                (first["response"]["response_id"],),
+            ).fetchone()[0]
+            == 0
+        )
+        assert (
+            conn.execute(
+                "SELECT privacy_purged FROM vka_vector.scopes WHERE owner_id=%s AND scope_id=%s",
+                ("owner", "topic"),
+            ).fetchone()[0]
+            is True
+        )
 
 
 def docs():

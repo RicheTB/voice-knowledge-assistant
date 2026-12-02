@@ -1,5 +1,10 @@
 # 版本记录
 
+## DEV-115 — purge后不得通过旧会话ID重启聊天（工程回归切片完成；独立复核无发现）
+
+- 新增隔离PG回归：创建运行中的聊天响应并执行明确主题清除后，使用同一conversation ID和新幂等键调用`ChatRepository.begin()`，得到`ChatError(not_found)`；无新response/message/response event，原响应保持cancelled并清空question，scope tombstone保留。
+- PostgreSQL 17.11精确回归1 passed（0.28s）；Ruff check、format和diff check通过。首跑发现测试误将owner/topic列用于仅含response_id的事件表，已按真实schema修正；无产品缺陷或生产代码变动。Boole最终独立只读复核P0–P3=0，未运行测试。仅关闭本工程切片；M1–M9、T-031和MVP用户验收仍开放。详见[DEV-115](docs/tasks/DEV-115.md)。
+
 ## DEV-114 — 并发聊天完成与主题隐私清除（工程回归切片完成；独立复核无发现）
 
 - 新增 M7 PostgreSQL 并发回归，覆盖聊天完成先持锁与隐私清除先持锁两种顺序，并等待数据库确认竞争事务确实处于锁等待。
