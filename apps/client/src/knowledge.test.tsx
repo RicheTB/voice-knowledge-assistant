@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { Api } from './api';
 import { KnowledgePanel } from './KnowledgePanel';
 import { knowledgeProposals } from './knowledge-contracts';
 import type { KnowledgeProposal } from './knowledge-contracts';
-import { installFetch, response } from './test-utils';
+import { deferred, installFetch, response } from './test-utils';
 
 const topic = 'topic-a';
 const proposalId = '12345678-1234-4234-8234-123456789012';
@@ -18,6 +18,12 @@ const proposal: KnowledgeProposal = {
   created_at: '2026-11-26T00:00:00Z', reviewed_at: null,
 };
 const listPath = `/v1/topics/${topic}/knowledge-proposals`;
+
+beforeEach(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: false }); });
+function visibility(hidden: boolean) {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+  act(() => document.dispatchEvent(new Event('visibilitychange')));
+}
 
 test('knowledge proposal response rejects cross-topic, malformed, and dangling conflict data', () => {
   expect(() => knowledgeProposals({ topic_id: 'topic-b', proposals: [] }, topic)).toThrow();
@@ -81,4 +87,179 @@ test('unknown review result locks writes until a read-only refresh confirms the 
   await waitFor(() => expect(reads).toBe(2));
   await screen.findByText('甲 · 位于 · 乙');
   expect(posts).toBe(1);
+});
+
+test('initially hidden knowledge review waits for an explicit foreground refresh', async () => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+  const fetcher = installFetch(path => path === listPath ? response({ topic_id: topic, proposals: [] }) : undefined);
+  render(<KnowledgePanel api={new Api('synthetic', vi.fn())} topicId={topic} />);
+  expect(fetcher).not.toHaveBeenCalled();
+
+  visibility(false);
+  await act(async () => {});
+  expect(fetcher).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '刷新候选' }));
+  await screen.findByText(/尚无候选/);
+  expect(fetcher.mock.calls.filter(([path, init]) => path === listPath && init.method === 'GET')).toHaveLength(1);
+});
+
+test('hiding cancels a proposal read and ignores a late response until manual refresh', async () => {
+  const late = deferred<Response>(); let signal!: AbortSignal; let reads = 0;
+  installFetch((path, init) => {
+    if (path !== listPath || init.method !== 'GET') return undefined;
+    reads++; signal = init.signal!;
+    return reads === 1 ? late.promise : response({ topic_id: topic, proposals: [proposal] });
+  });
+  render(<KnowledgePanel api={new Api('synthetic', vi.fn())} topicId={topic} />);
+  await waitFor(() => expect(reads).toBe(1));
+
+  visibility(true);
+  expect(signal.aborted).toBe(true);
+  expect(screen.queryByText('甲 · 位于 · 乙')).toBeNull();
+  await act(async () => { late.resolve(response({ topic_id: topic, proposals: [proposal] })); await late.promise; });
+  expect(screen.queryByText('甲 · 位于 · 乙')).toBeNull();
+  expect(screen.queryByText(/正在读取当前主题候选/)).toBeNull();
+
+  visibility(false);
+  expect(reads).toBe(1);
+  fireEvent.click(screen.getByRole('button', { name: '刷新候选' }));
+  await screen.findByText('甲 · 位于 · 乙');
+  expect(reads).toBe(2);
+});
+
+test('hiding ignores a late proposal-read rejection and keeps recovery manual', async () => {
+  let reject!: (reason: unknown) => void; let reads = 0;
+  const late = new Promise<Response>((_resolve, rejectPromise) => { reject = rejectPromise; });
+  installFetch(path => {
+    if (path !== listPath) return undefined;
+    reads++;
+    return reads === 1 ? late : response({ topic_id: topic, proposals: [] });
+  });
+  render(<KnowledgePanel api={new Api('synthetic', vi.fn())} topicId={topic} />);
+  await waitFor(() => expect(reads).toBe(1));
+
+  visibility(true);
+  await act(async () => { reject(new TypeError('late synthetic failure')); await Promise.resolve(); });
+  expect(screen.getByText(/页面隐藏期间已暂停候选读取/)).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
+  visibility(false);
+  expect(reads).toBe(1);
+  fireEvent.click(screen.getByRole('button', { name: '刷新候选' }));
+  await screen.findByText(/尚无候选/);
+  expect(reads).toBe(2);
+});
+
+test('hiding after proposals were displayed clears stale evidence and foreground does not reload', async () => {
+  const fetcher = installFetch(path => path === listPath ? response({ topic_id: topic, proposals: [proposal] }) : undefined);
+  render(<KnowledgePanel api={new Api('synthetic', vi.fn())} topicId={topic} />);
+  await screen.findByText('甲 · 位于 · 乙');
+  expect(fetcher.mock.calls.filter(([path, init]) => path === listPath && init.method === 'GET')).toHaveLength(1);
+
+  visibility(true);
+  expect(screen.queryByText('甲 · 位于 · 乙')).toBeNull();
+  visibility(false);
+  expect(fetcher.mock.calls.filter(([path, init]) => path === listPath && init.method === 'GET')).toHaveLength(1);
+  expect(screen.getByText(/返回后请显式刷新/)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新候选' }));
+  await screen.findByText('甲 · 位于 · 乙');
+  expect(fetcher.mock.calls.filter(([path, init]) => path === listPath && init.method === 'GET')).toHaveLength(2);
+});
+
+test('failed visibility recovery stays retryable without claiming a write is uncertain', async () => {
+  let reads = 0;
+  installFetch(path => {
+    if (path !== listPath) return undefined;
+    reads++;
+    if (reads === 1) return response({ topic_id: topic, proposals: [proposal] });
+    if (reads === 2) return Promise.reject(new TypeError('synthetic offline'));
+    return response({ topic_id: topic, proposals: [] });
+  });
+  render(<KnowledgePanel api={new Api('synthetic', vi.fn())} topicId={topic} />);
+  await screen.findByText('甲 · 位于 · 乙');
+  visibility(true); visibility(false);
+  fireEvent.click(screen.getByRole('button', { name: '刷新候选' }));
+  await screen.findByRole('alert');
+  expect(screen.queryByText('甲 · 位于 · 乙')).toBeNull();
+  expect(screen.queryByText(/写入核对仍未完成/)).toBeNull();
+  expect(screen.getByText(/返回后请显式刷新/)).toBeTruthy();
+  expect(reads).toBe(2);
+  fireEvent.click(screen.getByRole('button', { name: '刷新候选' }));
+  await screen.findByText(/尚无候选/);
+  expect(reads).toBe(3);
+});
+
+test('hiding never aborts an in-flight proposal write and requires readback before another write', async () => {
+  const late = deferred<Response>(); let postSignal!: AbortSignal; let posts = 0; let reads = 0;
+  installFetch((path, init) => {
+    if (path === listPath && init.method === 'GET') { reads++; return response({ topic_id: topic, proposals: [proposal] }); }
+    if (path === `${listPath}/import` && init.method === 'POST') { posts++; postSignal = init.signal!; return late.promise; }
+    return undefined;
+  });
+  render(<KnowledgePanel api={new Api('synthetic', vi.fn())} topicId={topic} />);
+  await screen.findByText('甲 · 位于 · 乙');
+  fireEvent.click(screen.getByRole('button', { name: '从当前索引生成候选' }));
+  await waitFor(() => expect(posts).toBe(1));
+
+  visibility(true);
+  expect(postSignal.aborted).toBe(false);
+  await act(async () => { late.resolve(response({ created_count: 0, existing_count: 1 })); await late.promise; });
+  expect(posts).toBe(1);
+  expect(reads).toBe(1);
+  visibility(false);
+  expect(reads).toBe(1);
+  expect((screen.getByRole('button', { name: '从当前索引生成候选' }) as HTMLButtonElement).disabled).toBe(true);
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新候选' }));
+  await screen.findByText('已按当前主题状态完成只读核对。');
+  expect(posts).toBe(1);
+  expect(reads).toBe(2);
+  expect((screen.getByRole('button', { name: '从当前索引生成候选' }) as HTMLButtonElement).disabled).toBe(false);
+});
+
+test.each([
+  { name: 'review receipt while hidden', outcome: 'success', foregroundBeforeReturn: false },
+  { name: 'unknown review outcome while hidden', outcome: 'unknown', foregroundBeforeReturn: false },
+  { name: 'unknown review outcome after foreground return', outcome: 'unknown', foregroundBeforeReturn: true },
+] as const)('keeps review writes isolated: $name', async ({ outcome, foregroundBeforeReturn }) => {
+  let resolvePost!: (value: Response) => void; let rejectPost!: (reason: unknown) => void;
+  let reviewed = proposal; let posts = 0; let reads = 0; let postSignal!: AbortSignal;
+  const pending = new Promise<Response>((resolve, reject) => { resolvePost = resolve; rejectPost = reject; });
+  const reviewPath = `${listPath}/${proposalId}/review`;
+  installFetch((path, init) => {
+    if (path === listPath && init.method === 'GET') { reads++; return response({ topic_id: topic, proposals: [reviewed] }); }
+    if (path === reviewPath && init.method === 'POST') { posts++; postSignal = init.signal!; return pending; }
+    return undefined;
+  });
+  render(<KnowledgePanel api={new Api('synthetic', vi.fn())} topicId={topic} />);
+  await screen.findByText('甲 · 位于 · 乙');
+  fireEvent.click(screen.getByRole('button', { name: '接受此提案' }));
+  await waitFor(() => expect(posts).toBe(1));
+
+  visibility(true);
+  expect(postSignal.aborted).toBe(false);
+  if (foregroundBeforeReturn) visibility(false);
+  await act(async () => {
+    if (outcome === 'success') {
+      reviewed = { ...proposal, status: 'accepted', version: 2, reviewed_at: '2026-12-03T00:00:00Z' };
+      resolvePost(response({ proposal_id: proposalId, status: 'accepted', version: 2 }));
+    } else rejectPost(new TypeError('synthetic lost review response'));
+    await pending.catch(() => undefined);
+    await Promise.resolve();
+  });
+
+  expect(reads).toBe(1);
+  expect(posts).toBe(1);
+  if (!foregroundBeforeReturn) visibility(false);
+  expect(reads).toBe(1);
+  expect((screen.getByRole('button', { name: '刷新候选' }) as HTMLButtonElement).disabled).toBe(false);
+  if (outcome === 'success') await screen.findByText(/审核请求已返回/);
+  else await screen.findByText(/请刷新候选列表核对结果/);
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新候选' }));
+  await screen.findByText('已按当前主题状态完成只读核对。');
+  expect(reads).toBe(2);
+  expect(posts).toBe(1);
+  if (outcome === 'success') expect(screen.getByText('已接受')).toBeTruthy();
+  else expect(screen.getByRole('button', { name: '接受此提案' })).toBeTruthy();
 });

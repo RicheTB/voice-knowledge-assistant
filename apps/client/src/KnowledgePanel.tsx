@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Api, aborted, errorMessage } from './api';
 import { knowledgeImportReceipt, knowledgeProposals, knowledgeReviewReceipt } from './knowledge-contracts';
 import type { KnowledgeProposal } from './knowledge-contracts';
@@ -10,58 +10,114 @@ const datePart = (value: string | null) => value ? value.slice(0, 10) : '';
 const labels = { pending: '待审核', accepted: '已接受', rejected: '已拒绝' };
 
 export function KnowledgePanel({ api, topicId }: { api: Api; topicId: string }) {
-  const requests = useRequests(api);
+  const readRequests = useRequests(api);
+  const writeRequests = useRequests(api);
+  const readRevision = useRef(0);
+  const writeInFlight = useRef(false);
+  const manualRefreshRequired = useRef(document.hidden);
   const [proposals, setProposals] = useState<KnowledgeProposal[]>([]);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [pageHidden, setPageHidden] = useState(document.hidden);
+  const [readPaused, setReadPaused] = useState(document.hidden);
   const [busy, setBusy] = useState<string | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
-  async function load(recover = false) {
-    requests.cancel(); setLoading(true); setReady(false); setError('');
+  async function load(recover = false, manual = false) {
+    if (document.hidden) {
+      manualRefreshRequired.current = true;
+      setPageHidden(true); setReadPaused(true); setReady(false); setProposals([]); setLoading(false);
+      return;
+    }
+    if (manualRefreshRequired.current && !manual) return;
+    const currentRead = ++readRevision.current;
+    readRequests.cancel(); setLoading(true); setReady(false); setProposals([]); setError('');
     try {
-      const value = knowledgeProposals(await requests.get<unknown>(path(topicId)), topicId);
+      const value = knowledgeProposals(await readRequests.get<unknown>(path(topicId)), topicId);
+      if (currentRead !== readRevision.current || document.hidden) return;
       setProposals(value); setReady(true); setUncertain(false);
+      manualRefreshRequired.current = false;
+      setReadPaused(false);
       if (recover) setMessage('已按当前主题状态完成只读核对。');
     } catch (cause) {
-      if (!aborted(cause)) {
+      if (currentRead === readRevision.current && !document.hidden && !aborted(cause)) {
         setProposals([]); setError(`${errorMessage(cause)}${recover ? ' 写入核对仍未完成，请保持本页并刷新。' : ''}`);
-        if (recover) setUncertain(true);
+        if (recover) {
+          setUncertain(true); manualRefreshRequired.current = true; setReadPaused(true);
+        }
       }
-    } finally { setLoading(false); }
+    } finally {
+      if (currentRead === readRevision.current && !document.hidden) setLoading(false);
+    }
   }
 
-  useEffect(() => { void load(); return () => requests.cancel(); }, []);
+  useEffect(() => {
+    const visibility = () => {
+      const hidden = document.hidden;
+      setPageHidden(hidden);
+      if (!hidden) return;
+      manualRefreshRequired.current = true;
+      readRevision.current++;
+      readRequests.cancel();
+      setReadPaused(true); setReady(false); setProposals([]); setLoading(false); setError(''); setMessage('');
+      if (writeInFlight.current) setUncertain(true);
+    };
+    document.addEventListener('visibilitychange', visibility);
+    if (document.hidden) visibility(); else void load();
+    return () => {
+      readRevision.current++;
+      readRequests.cancel(); writeRequests.cancel();
+      document.removeEventListener('visibilitychange', visibility);
+    };
+  }, []);
 
   async function importCurrent() {
-    if (!ready || loading || busy || uncertain) return;
+    if (document.hidden || pageHidden || readPaused || !ready || loading || busy || uncertain) return;
     setBusy('import'); setError(''); setMessage('');
+    writeInFlight.current = true;
     try {
-      const receipt = knowledgeImportReceipt(await requests.get<unknown>(`${path(topicId)}/import`, {}, 'POST'));
+      const receipt = knowledgeImportReceipt(await writeRequests.get<unknown>(`${path(topicId)}/import`, {}, 'POST'));
+      if (document.hidden || manualRefreshRequired.current) {
+        setReady(false); setProposals([]); setReadPaused(true); setUncertain(true);
+        setMessage('生成请求已返回；请显式刷新候选列表核对当前状态。');
+        return;
+      }
       setMessage(`候选已生成：新增 ${receipt.created_count} 条，已有 ${receipt.existing_count} 条。正在核对列表…`);
       setUncertain(true);
-      await load(true);
+      await load(true, false);
     } catch (cause) {
-      if (!aborted(cause)) { setError(`${errorMessage(cause)} 请刷新候选列表核对提交结果。`); setUncertain(true); }
-    } finally { setBusy(null); }
+      if (!aborted(cause)) {
+        setError(`${errorMessage(cause)} 请刷新候选列表核对提交结果。`); setUncertain(true);
+        manualRefreshRequired.current = true; setReadPaused(true);
+      }
+    } finally { writeInFlight.current = false; setBusy(null); }
   }
 
   async function review(proposal: KnowledgeProposal, decision: 'accepted' | 'rejected', from: string, until: string) {
-    if (busy || uncertain) return;
+    if (document.hidden || pageHidden || readPaused || busy || uncertain) return;
     if (from && until && from >= until) { setError('生效日期必须早于失效日期。'); return; }
     setBusy(proposal.proposal_id); setError(''); setMessage('');
+    writeInFlight.current = true;
     try {
-      const receipt = knowledgeReviewReceipt(await requests.get<unknown>(`${path(topicId)}/${proposal.proposal_id}/review`, {
+      const receipt = knowledgeReviewReceipt(await writeRequests.get<unknown>(`${path(topicId)}/${proposal.proposal_id}/review`, {
         decision, expected_version: proposal.version, valid_from: dateValue(from), valid_until: dateValue(until),
       }, 'POST'), proposal.proposal_id, decision, proposal.version);
+      if (document.hidden || manualRefreshRequired.current) {
+        setReady(false); setProposals([]); setReadPaused(true); setUncertain(true);
+        setMessage('审核请求已返回；请显式刷新候选列表核对当前状态。');
+        return;
+      }
       setMessage(`${labels[receipt.status]}已保存，正在核对当前列表…`);
       setUncertain(true);
-      await load(true);
+      await load(true, false);
     } catch (cause) {
-      if (!aborted(cause)) { setError(`${errorMessage(cause)} 请刷新候选列表核对结果；不要重复提交。`); setUncertain(true); }
-    } finally { setBusy(null); }
+      if (!aborted(cause)) {
+        setError(`${errorMessage(cause)} 请刷新候选列表核对结果；不要重复提交。`); setUncertain(true);
+        manualRefreshRequired.current = true; setReadPaused(true);
+      }
+    } finally { writeInFlight.current = false; setBusy(null); }
   }
 
   const byId = new Map(proposals.map(proposal => [proposal.proposal_id, proposal]));
@@ -69,9 +125,10 @@ export function KnowledgePanel({ api, topicId }: { api: Api; topicId: string }) 
     <p className="eyebrow">KNOWLEDGE REVIEW</p><h2 id="knowledge-title">知识审核</h2>
     <p className="field-help">只从当前索引中已明确标记的“关系”语法生成候选。每条保留来源原文和版本；接受或拒绝由你确认。这里不会调用模型，也不会把接受项写入个人记忆或自动交给回答模型。</p>
     <div className="section-heading"><h3>当前主题候选</h3>
-      <div><button disabled={loading || !!busy} onClick={() => void load(true)}>刷新候选</button>{' '}
-        <button className="button-primary" disabled={!ready || loading || !!busy || uncertain} onClick={() => void importCurrent()}>从当前索引生成候选</button></div>
+      <div><button disabled={pageHidden || loading || !!busy} onClick={() => void load(uncertain, true)}>刷新候选</button>{' '}
+        <button className="button-primary" disabled={pageHidden || readPaused || !ready || loading || !!busy || uncertain} onClick={() => void importCurrent()}>从当前索引生成候选</button></div>
     </div>
+    {readPaused && <Notice>页面隐藏期间已暂停候选读取；返回后请显式刷新，以核对当前主题状态。</Notice>}
     {uncertain && <Notice error>上次写入结果正在核对；当前已锁定新写入。请刷新候选列表。</Notice>}
     {error && <Notice error>{error}</Notice>}{message && !error && <Notice>{message}</Notice>}
     {loading && <Notice>正在读取当前主题候选…</Notice>}

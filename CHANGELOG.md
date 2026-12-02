@@ -1,5 +1,11 @@
 # 版本记录
 
+## DEV-117 — Pause knowledge proposal reads in the background
+
+- The Knowledge Review page now cancels and clears its proposal-list read when hidden, ignores late read completions, and waits for an explicit refresh after return.
+- Import/review writes use a separate request lifecycle and are not cancelled by page visibility. If a write overlaps hiding or its outcome is unknown, another write stays locked until explicit readback.
+- Synthetic KnowledgePanel suite: 12 passed; TypeScript and Vite production build (49 modules) passed; `git diff --check` passed. Node 23.11.0 was used; the repository pins 24.22.2. Tesla's initial P2/P3 were fixed; McClintock's final independent review returned P0–P3=0. This closes only the engineering slice, not overall M8/MVP acceptance.
+
 ## DEV-116 — 最近任务失败原因与安全处理建议
 
 - 为导入任务的8种已知失败码增加中文原因、下一步检查建议和原始诊断码；格式受限的未来错误码使用通用建议，不会导致整个任务列表失效。
