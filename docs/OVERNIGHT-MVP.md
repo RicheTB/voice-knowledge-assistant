@@ -1,7 +1,7 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.44.0）
-DEV-116实现M8最近任务失败说明：8种已知任务错误码显示中文原因、处理建议和原始诊断码；格式受限的未来错误码保留任务列表并安全显示通用建议。没有自动重试、重新提交或供应商切换。Schrodinger二审关闭首轮P2/P3，最终P0–P3=0；返修后定向UI回归27 passed，TypeScript/生产构建和diff检查通过。执行环境Node 23.11.0，仓库要求24.22.2，差异保留。本工程切片关闭；M8整体和M1–M9/MVP用户验收仍开放，详见[tasks/DEV-116.md](tasks/DEV-116.md)。
+## 当前交付状态（v6.45.0）
+DEV-116实现M8最近任务失败说明：8种已知任务错误码显示中文原因、处理建议和原始诊断码；格式受限的未来错误码保留任务列表并安全显示通用建议。没有自动重试、重新提交或供应商切换。Schrodinger二审关闭首轮P2/P3，最终P0–P3=0；返修后定向UI回归27 passed，TypeScript/生产构建和diff检查通过。执行环境Node 23.11.0，仓库要求24.22.2，差异保留。GitHub Linux migration matrix run 187（ID 46991061895）在实现提交fdbe16a上通过。本工程切片关闭；M8整体和M1–M9/MVP用户验收仍开放，详见[tasks/DEV-116.md](tasks/DEV-116.md)。
 DEV-115新增隐私清除后对同一会话ID重放`begin()`的隔离PG17回归：请求被拒绝，旧响应保持取消和脱敏，幂等新键无响应行，消息/事件不复活，清除tombstone仍在。PostgreSQL 17.11精确回归1 passed，Ruff check/format与diff通过；Boole最终独立只读复核P0–P3=0，未运行测试。无生产代码/provider调用；仅关闭本工程切片，M7/M1–M9/MVP整体仍开放，详见[tasks/DEV-115.md](tasks/DEV-115.md)。
 DEV-114补上聊天完成与主题隐私清除的双向事务竞态回归：通过PostgreSQL锁等待证据确认竞争顺序；完成先发生时旧预览失效并须重新确认，清除先发生时迟到完成被拒绝且不能复活内容。隔离PostgreSQL 17.11定向回归1 passed，Ruff check/format与diff通过。Pascal独立只读复核最终P0–P3=0；指出的验收措辞问题经两次修订后确认已精确对应哨兵断言：问题文本等于预期、保留2条消息、对应响应事件至少1条。无生产代码/provider调用。仅关闭本工程回归切片；M1–M9、T-031和MVP用户验收仍开放，详见[tasks/DEV-114.md](tasks/DEV-114.md)。
 DEV-113补上同用户不同topic共用source_id时的隐私清除隔离回归：清除目标主题后核验目标scope和物理向量表已清除，同时另一主题source/version/chunks/generation及物理向量行仍在。隔离PostgreSQL 17.11定向回归1 passed，Ruff check/format与diff通过；Laplace最终只读复审未发现具体缺陷（未运行测试或核验运行器）。测试使用合成数据，未调用provider，详见[tasks/DEV-113.md](tasks/DEV-113.md)。
@@ -32,6 +32,7 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.45.0|2026-12-03|Codex|记录DEV-116实现提交fdbe16a的GitHub Linux workflow run 187成功；明确其不替代本机27项UI回归和Node 24.22.2锁定版本差异。工程切片关闭，整体M8/MVP仍开放。|
 |v6.44.0|2026-12-03|Codex；Huygens（候选任务只读评估）；Schrodinger（DEV-116二审P0–P3=0）|“最近任务”对8种失败码提供中文原因、检查建议和诊断码；未来格式受限的错误码通用降级，不触发自动重试/写请求或模型/供应商调用。首轮P2/P3已返修，二审关闭；返修后27项任务组件回归、TypeScript/生产构建/diff通过。Node 23.11.0与锁定24.22.2不一致，明确保留。仅推进M8可理解性，不关闭整体M8/MVP。|
 |v6.43.0|2026-12-03|Codex；Boole（最终只读复核P0–P3=0，未运行测试）|新增清除后重放同一聊天会话`begin()`的PG17回归，拒绝重用且不复活response/message/event，原响应保持取消和脱敏；tombstone保留。隔离PG17.11 1 passed，Ruff/format/diff通过；仅关闭本工程切片，整体M7/MVP验收仍开放。|
 |v6.42.0|2026-12-03|Codex；Pascal（最终只读复核P0–P3=0，未运行测试）|新增聊天完成与主题隐私清除两种事务顺序的PG17集成回归，确认数据库锁等待；旧预览失效、迟到完成拒绝、清除后脱敏；哨兵断言限于预期问题文本、2条消息与至少1条响应事件。定向回归1 passed，Ruff/format/diff通过；仅关闭本切片，M1–M9与MVP验收仍开放。|
