@@ -15,7 +15,7 @@ export function Topics({ api, selected, onSelect, refreshVersion }: Props) {
   const createRequests = useRequests(api);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [after, setAfter] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
@@ -99,7 +99,7 @@ export function Topics({ api, selected, onSelect, refreshVersion }: Props) {
     {error && <Notice error>{error}</Notice>}
     <nav className="topic-list" aria-label="选择主题">{topics.map(topic => <button className={`topic-button ${selected === topic.topic_id ? 'is-selected' : ''}`} key={topic.topic_id} onClick={() => onSelect(topic, 'directory')} aria-current={selected === topic.topic_id ? 'page' : undefined}><span className="topic-icon" aria-hidden="true">▤</span><span className="topic-copy"><strong>{topic.name}</strong><span className="topic-id">{topic.topic_id}</span><span className="topic-meta">{topic.source_count} 个来源 · {topic.indexed ? '已有索引' : '待建索引'}</span></span></button>)}</nav>
     {loading && <Notice>正在读取主题目录…</Notice>}
-    {!loading && !error && topics.length === 0 && <Empty>还没有主题。先为你的资料建立一个空间。</Empty>}
+    {!loading && !error && topics.length === 0 && <Empty status>还没有主题。先为你的资料建立一个空间。</Empty>}
     {after && <button className="button-quiet full" disabled={loading} onClick={() => void load(after)}>加载下一页（每页 50 条）</button>}
     <p className="sidebar-note">主题与任务保存在本机。退出只清空页面，不会取消服务端任务。</p>
   </aside>;

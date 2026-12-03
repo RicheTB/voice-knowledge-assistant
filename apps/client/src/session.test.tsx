@@ -11,6 +11,16 @@ const { createHash, webcrypto } = await vi.importActual<{
 }>('node:crypto');
 
 describe('session boundary', () => {
+  test('topic directory announces an empty state only after the directory read succeeds', async () => {
+    const directory = deferred<Response>();
+    installFetch(path => path === '/v1/topics' ? directory.promise : undefined);
+    render(<App />); connect();
+
+    expect(screen.queryByText('还没有主题。先为你的资料建立一个空间。')).toBe(null);
+    await act(async () => directory.resolve(response({ topics: [], next_after: null })));
+    const empty = await screen.findByText('还没有主题。先为你的资料建立一个空间。');
+    expect(empty.closest('[role="status"]')).toBeTruthy();
+  });
   test('prototype-named topic IDs still perform the initial source-policy read', async () => {
     let policyReads = 0;
     const topic = { ...topicA, topic_id: 'constructor' };

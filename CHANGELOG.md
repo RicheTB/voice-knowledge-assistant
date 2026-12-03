@@ -1,10 +1,17 @@
 # 版本记录
 
+## DEV-123 — 仅为已核实的空目录/任务列表播报辅助技术状态（独立复核中）
+
+- 共用 `Empty` 仅在显式传入状态标记时使用 `role="status"`。Topics 在成功读取后为空时播报；Jobs 仅在成功读取当前主题后为空时播报。SearchPanel 初始引导和零结果说明保持静态，其现有候选数 live region 仍是唯一零结果播报。
+- 修复复核发现的两个P2：目录首屏过早播报，以及搜索零结果重复播报；另以主题ID栅栏防止Jobs切换主题时误报。第二轮确认P2关闭后发现隐藏初始挂载时未核实空列表的P3，已用`topicId=null`快照门禁及后台挂载/前台读回回归修复。
+- Node 24.22.2五项定向回归5 passed/43 skipped；TypeScript、Vite生产构建49 modules及`git diff --check`通过。Peirce最终只读复核待回；DEV-123工程切片及真实读屏、R-074/T-074、M8/MVP验收保持开放，详见[DEV-123](docs/tasks/DEV-123.md)。
+
 ## DEV-122 — 为会话目录补充可访问分组语义（工程切片完成）
 
 - 会话选择容器现在声明 `role="group"` 并保留“会话列表”可访问名称；键盘操作、选择和请求行为未变。
 - 新增回归先在旧标记上稳定失败（无法按命名分组定位），修复后1 passed/59 skipped；Node 24.22.2 TypeScript检查、Vite生产构建49 modules及`git diff --check`通过。Banach最终独立只读复核P0–P3=0；审查者未编辑或运行测试/构建。
 - 交付提交 `3292e7c` 对应GitHub Actions run 197成功，Linux PostgreSQL 17迁移矩阵24/24；前一DEV-121提交的run196也已通过。两项CI分别记录，不替代本地UI回归或真实读屏验收。
+- 文档收口head `d8f8aba` 对应GitHub Actions run 198成功，Linux PostgreSQL 17迁移矩阵24/24；该结果只验证文档收口head。
 - DEV-121前一PR head `eed7f0d` 对应GitHub Actions run 196通过，Linux PostgreSQL 17迁移矩阵24/24；该结果不代表DEV-122的CI、R-074/T-074、真实读屏/M8或MVP验收通过。仅本地合成UI响应，无模型/provider/网站调用或费用。详见[DEV-122](docs/tasks/DEV-122.md)。
 
 ## DEV-121 — 会话列表只在读取后展示空态

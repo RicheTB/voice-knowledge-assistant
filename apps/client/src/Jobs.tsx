@@ -22,8 +22,9 @@ export function Jobs({ api, topicId, refreshVersion, onSuccess }: {
 }) {
   const requests = useRequests(api);
   const mutations = useRequests(api);
-  const [list, setList] = useState<{ topicId: string; jobs: Job[]; hasMore: boolean }>({ topicId, jobs: [], hasMore: false });
-  const { jobs, hasMore } = list.topicId === topicId ? list : { jobs: [], hasMore: false };
+  const [list, setList] = useState<{ topicId: string | null; jobs: Job[]; hasMore: boolean }>({ topicId: null, jobs: [], hasMore: false });
+  const currentTopicList = list.topicId === topicId;
+  const { jobs, hasMore } = currentTopicList ? list : { jobs: [], hasMore: false };
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
@@ -100,7 +101,7 @@ export function Jobs({ api, topicId, refreshVersion, onSuccess }: {
   }
   return <section className="panel" aria-labelledby="jobs-title"><div className="section-heading"><div><p className="eyebrow">02 / PROCESSING</p><h2 id="jobs-title">最近任务</h2></div><button className="button-quiet" disabled={loading || !!cancelling} onClick={() => setRefresh(value => value + 1)}>刷新任务</button></div><p className="field-help">等待或运行时每 2 秒查询；切到后台暂停。排队不代表 Worker 健康。</p>
     {paused && <Notice>页面处于后台，轮询已暂停。</Notice>}{loading && <p className="field-help" role="status">正在查询任务状态…</p>}{error && <Notice error>{error}</Notice>}{message && <Notice>{message}</Notice>}
-    {!loading && !error && jobs.length === 0 && <Empty>还没有导入任务。提交资料后，任务会出现在这里。</Empty>}
+    {!loading && !error && currentTopicList && jobs.length === 0 && <Empty status>还没有导入任务。提交资料后，任务会出现在这里。</Empty>}
     <ul className="job-list">{jobs.map(job => <li className="job-card" key={job.task_id}><div className="job-topline"><span className={`state state-${job.state}`}>{states[job.state]}</span><span className="muted">{job.inputs.length} 个来源 · 尝试 {job.attempts} 次</span></div><p className="job-id mono">{job.task_id}</p><p className="field-help break-word">{job.inputs.map(input => input.source_id).join(' / ')}</p>{job.state === 'succeeded' && <p className="field-help">{job.result_current ? '结果仍是当前有效索引' : '历史结果已失效，请以当前索引为准'}</p>}{job.error_code && <div className="job-error"><p><strong>未完成原因：</strong>{importJobErrorHelp(job.error_code).summary}</p><p><strong>处理建议：</strong>{importJobErrorHelp(job.error_code).nextStep}</p><p className="job-error-code">诊断代码：<code>{job.error_code}</code></p></div>}{pending(job) && <button className="button-danger" onClick={() => void cancel(job)} disabled={!!cancelling}>{cancelling === job.task_id ? '取消请求中…' : '取消任务'}</button>}</li>)}</ul>
     {hasMore && <p className="field-help">仅展示最近 20 个任务。更早的任务可使用原 key 找回。</p>}
   </section>;

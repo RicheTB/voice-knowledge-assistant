@@ -19,6 +19,15 @@ function pageVisibility(hidden: boolean) {
 test('empty state describes all supported source paths and waits for indexing', () => {
   installFetch(); mount();
   expect(screen.getByText('先在“采集资料”添加本地文件或指定网址，等待索引完成后再检索。')).toBeTruthy();
+  expect(screen.getByText('先在“采集资料”添加本地文件或指定网址，等待索引完成后再检索。').closest('[role="status"]')).toBe(null);
+});
+test('zero-result search uses the existing count announcement without a second live empty state', async () => {
+  const emptyResult = { ...searchResult, evidence: [] };
+  installFetch(path => path.endsWith('/search') ? response(emptyResult) : undefined);
+  mount(); search();
+  const empty = await screen.findByText('本次没有候选片段。可调整关键词；空结果不能证明资料中没有答案。');
+  expect(empty.closest('[role="status"]')).toBe(null);
+  expect(screen.getByRole('status').textContent).toBe('0 条候选证据。');
 });
 test('query edit discards a delayed search result even if fetch ignores abort', async () => {
   const old = deferred<Response>();

@@ -1,7 +1,9 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.54.0）
-DEV-122修复聊天会话选择容器只有`aria-label`而没有可访问分组角色的问题。旧标记下新增回归失败，增加`role="group"`后按“会话列表”命名组可定位并包含会话按钮；Node24.22.2定向1 passed/59 skipped，TypeScript/Vite生产构建49 modules与diff通过。Banach首轮未发现P0–P2，指出任务票工作日志缺少实现/验证证据（P3）；已补齐，最终只读确认待回。仅局部M8实现，真实读屏、R-074/T-074及M8/MVP验收仍开放，详见[tasks/DEV-122.md](tasks/DEV-122.md)。
+## 当前交付状态（v6.58.0）
+DEV-123仅在成功确认主题目录或当前主题任务列表为空时启用共享`Empty`的`role="status"`。主题首屏加载先行；Jobs用topic ID及已读快照门禁，包括隐藏状态初次挂载；SearchPanel零结果沿用现有候选数播报，避免重复状态区。Node24.22.2五项定向回归5 passed/43 skipped，TypeScript/Vite生产构建49 modules和diff通过。Peirce最终复核待回；仅当前工程切片，真实读屏、R-074/T-074及M8/MVP验收仍开放，详见[tasks/DEV-123.md](tasks/DEV-123.md)。
+
+DEV-122的实现commit `3292e7c`对应run197通过24项Linux PostgreSQL17迁移矩阵；文档收口head `d8f8aba`对应run198也通过24/24。Banach终审P0–P3=0。PR #42保持open/Draft/未合并，真实读屏、R-074/T-074及M8/MVP验收仍开放，详见[tasks/DEV-122.md](tasks/DEV-122.md)。
 
 DEV-121让会话目录状态更准确：首次读取/刷新/分页GET均有状态提示；仅已核实的空目录显示创建引导；未知创建回执和读取失败不再与空态混淆。Node 24.22.2下四项聚焦回归4 passed/55 skipped，TypeScript/Vite生产构建49 modules及diff通过；Linnaeus最终独立只读复核P0–P3=0。仅关闭会话目录状态反馈工程切片；R-074/T-074、M8及MVP仍开放，详见[tasks/DEV-121.md](tasks/DEV-121.md)。
 DEV-120在主“当前来源”区显示成功读取后的空态或已核对数量；更多结果时提示目录被截断，零行但服务端标记有更多结果时提示无法确认是否为空。隐私页清除工作区快照后，从聊天返回资料会经过标准导航并重新读取。Node 24.22.2下聚焦回归5 passed/10 skipped；TypeScript/Vite生产构建49 modules、diff通过；Erdos最终独立只读复核P0–P3=0。当前PR head `f4785a8` 对应GitHub Actions run 194在Linux通过24项PostgreSQL 17迁移矩阵。仅关闭当前来源体验工程切片；R-074/T-074及M8/MVP仍开放，详见[tasks/DEV-120.md](tasks/DEV-120.md)。
@@ -39,6 +41,7 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.58.0|2026-12-03|Codex；Peirce（两轮独立只读复核，最终待回）|DEV-123将status语义限定于已核实为空的当前主题列表，修复首屏/主题切换/SearchPanel重复播报，并以null快照门禁覆盖隐藏初始挂载；5项定向回归、Node24.22.2 TypeScript/Vite49 modules构建和diff通过；DEV-122 run197实现head及run198文档head迁移矩阵24/24通过；M8/MVP验收仍开放|
 |v6.57.0|2026-12-03|Codex；Banach（最终独立只读复核P0–P3=0）|DEV-122交付commit `3292e7c` 对应run197成功，Linux PostgreSQL17迁移矩阵24/24；Node24.22.2客户端1项回归/TypeScript/Vite49 modules/diff和终审分别记录。真实读屏、M8/MVP仍开放。|
 |v6.56.0|2026-12-03|Codex；Banach（最终独立只读复核P0–P3=0）|DEV-122会话列表命名分组切片完成：修复前回归失败、修复后1 passed/59 skipped，Node24.22.2 TypeScript/Vite49 modules及diff通过；DEV-121前一PR head `eed7f0d` 的run196通过24项Linux PG17迁移矩阵。DEV-122新head CI、真实读屏、M8/MVP仍开放。|
 |v6.55.0|2026-12-03|Codex；Banach（首轮独立只读复核）|DEV-122添加命名会话分组语义；回归修复前失败、修复后1 passed/59 skipped，Node24.22.2 TypeScript/Vite49 modules及diff通过；Banach未发现P0–P2，P3工作日志证据已补，终审待回；真实读屏、R-074/T-074与MVP仍开放。|
@@ -230,7 +233,7 @@ flowchart LR
 |M5 多轮记忆|DEV017指代、DEV020最近6轮+较早最多12轮摘录、显式偏好；DEV-093以合成PG17验证个人记忆跨主题/会话、更正/忘记、主题记忆隔离及审计历史保留|真实模型多轮理解与用户验收仍开放；有限摘录不等于无限历史语义召回|
 |M6 持久交付|DEV012/013完整文本/事件、断线恢复、unknown费用不重发；DEV030合成资料正常重开已测|DEV024正常启停/同版恢复已测；不伪造被拒信号探针通过，异常现场不自动续用|
 |M7 安全与删除|本机鉴权/授权、SSRF与输入限制、版本栅栏|DEV024恢复保留unknown并重放删除已测；DEV027可核对有界投影差异；参考尾账是否权威/完整和解除hold仍需明确|
-|M8 可用Web流程|建主题、导入/采集、检索、聊天、授权、记忆；DEV030本机保留试用入口；DEV050键盘/播报、DEV058检索空态提示、DEV-106草稿保护、DEV-116任务错误中文解释、DEV-117知识审核后台读取保护、DEV-119来源读取失败恢复提示、DEV-120来源空态/数量/截断说明、DEV-121会话目录读取/空态/未知创建/分页失败反馈均完成各自工程切片|DEV-119/120/121覆盖特定读取与恢复路径；DEV-116覆盖8种已知任务错误码；仍需覆盖其他组件空/加载/失败/超限/partial、真实移动设备/读屏和M8用户验收。移动端/语音不在本期|
+|M8 可用Web流程|建主题、导入/采集、检索、聊天、授权、记忆；DEV030本机保留试用入口；DEV050键盘/播报、DEV058检索空态提示、DEV-106草稿保护、DEV-116任务错误中文解释、DEV-117知识审核后台读取保护、DEV-119来源读取失败恢复提示、DEV-120来源空态/数量/截断说明、DEV-121会话目录反馈、DEV-122会话目录分组、DEV-123已核实为空的主题/任务状态播报均形成各自工程切片|DEV-119/120/121覆盖特定读取与恢复路径；DEV-123四项定向回归4 passed/43 skipped、Node24.22.2 TypeScript/Vite构建通过，独立复核待回；DEV-116覆盖8种已知任务错误码。仍需覆盖其他组件空/加载/失败/超限/partial、真实移动设备/读屏和M8用户验收。移动端/语音不在本期|
 |M9 交付与恢复|DEV024同版恢复、DEV029同schema跨版恢复、DEV042跨schema迁移、DEV097普通同schema核对/激活|DEV097返修后隔离PG17残留实例恢复和restore→review→activate通过，账户/授权冻结并保留账目；独立返审、外部费用/删除尾账、RPO/保留期及M9用户验收仍开放；不支持原地schema降级|
 
 ## 授权和执行纪律
