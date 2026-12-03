@@ -4,6 +4,7 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.57.0|2026-12-03|补记DEV-120当前head触发的GitHub Actions run 194成功：Linux PostgreSQL 17迁移矩阵24/24；该PR级CI与DEV-120本地5项聚焦回归和构建分开记录，不代表M8/MVP验收。|
 |v3.56.0|2026-12-03|DEV-120补齐主工作区来源空态/数量与截断反馈、隐私页返回聊天再回资料时重读；5 passed/10 skipped，Node 24.22.2 TypeScript/Vite构建与diff通过，Erdos终审P0–P3=0。仅工程切片，不代表R-074/M8/MVP验收。|
 |v3.55.0|2026-12-03|DEV-119提交`56aefc9`的GitHub Actions run 192（ID 47003721572）Linux PostgreSQL 17迁移矩阵24项成功；与本地12项workspace体验回归、TypeScript/Vite构建及Erdos终审分开记录。仅PR级CI证据，不代表M8/MVP验收。|
 |v3.54.0|2026-12-03|DEV-119补齐来源GET失败在主工作区的恢复提示；合成体验回归12/12，最终新增回归1/11 skipped，TypeScript/Vite构建与diff通过。Erdos最终独立只读复核P0–P3=0。仅工程切片，不代表M8/MVP验收。|
