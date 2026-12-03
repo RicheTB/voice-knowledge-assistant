@@ -4,6 +4,7 @@
 
 - 会话选择容器现在声明 `role="group"` 并保留“会话列表”可访问名称；键盘操作、选择和请求行为未变。
 - 新增回归先在旧标记上稳定失败（无法按命名分组定位），修复后1 passed/59 skipped；Node 24.22.2 TypeScript检查、Vite生产构建49 modules及`git diff --check`通过。Banach最终独立只读复核P0–P3=0；审查者未编辑或运行测试/构建。
+- 交付提交 `3292e7c` 对应GitHub Actions run 197成功，Linux PostgreSQL 17迁移矩阵24/24；前一DEV-121提交的run196也已通过。两项CI分别记录，不替代本地UI回归或真实读屏验收。
 - DEV-121前一PR head `eed7f0d` 对应GitHub Actions run 196通过，Linux PostgreSQL 17迁移矩阵24/24；该结果不代表DEV-122的CI、R-074/T-074、真实读屏/M8或MVP验收通过。仅本地合成UI响应，无模型/provider/网站调用或费用。详见[DEV-122](docs/tasks/DEV-122.md)。
 
 ## DEV-121 — 会话列表只在读取后展示空态

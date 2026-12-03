@@ -4,6 +4,7 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.61.0|2026-12-03|DEV-122提交`3292e7c`对应Actions run197成功，24项Linux PostgreSQL17迁移矩阵全部通过；Banach终审P0–P3=0，Node24.22.2下命名group聚焦回归1 passed/59 skipped、TypeScript/Vite构建49 modules和diff通过。仅代码提交CI与局部体验工程切片通过，真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.60.0|2026-12-03|DEV-122会话选择列表`role=group`无障碍切片完成；修复前回归失败、修复后1 passed/59 skipped，Node24.22.2 TypeScript/Vite构建49 modules和diff通过；Banach终审P0–P3=0。DEV-121前一head `eed7f0d` 的Actions run196通过24项Linux PostgreSQL17迁移矩阵。仅局部工程证据，真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.59.0|2026-12-03|DEV-122修复会话列表只有aria-label而无分组语义的问题；回归在修复前失败、修复后1 passed/59 skipped，Node24.22.2 TypeScript/Vite构建49 modules及diff通过，独立只读复核待回。仅局部无障碍工程实现，R-074/T-074、M8/MVP仍开放。|
 |v3.58.0|2026-12-03|DEV-121补齐会话目录待读取/已核实空态、未知创建结果、选中会话刷新及分页失败状态；定向4 passed/55 skipped、Node24.22.2 TypeScript/Vite构建49 modules、diff通过，Linnaeus最终独立复核P0–P3=0。仅工程切片，R-074/T-074、M8/MVP仍开放。|

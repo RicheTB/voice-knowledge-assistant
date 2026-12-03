@@ -39,6 +39,7 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.57.0|2026-12-03|Codex；Banach（最终独立只读复核P0–P3=0）|DEV-122交付commit `3292e7c` 对应run197成功，Linux PostgreSQL17迁移矩阵24/24；Node24.22.2客户端1项回归/TypeScript/Vite49 modules/diff和终审分别记录。真实读屏、M8/MVP仍开放。|
 |v6.56.0|2026-12-03|Codex；Banach（最终独立只读复核P0–P3=0）|DEV-122会话列表命名分组切片完成：修复前回归失败、修复后1 passed/59 skipped，Node24.22.2 TypeScript/Vite49 modules及diff通过；DEV-121前一PR head `eed7f0d` 的run196通过24项Linux PG17迁移矩阵。DEV-122新head CI、真实读屏、M8/MVP仍开放。|
 |v6.55.0|2026-12-03|Codex；Banach（首轮独立只读复核）|DEV-122添加命名会话分组语义；回归修复前失败、修复后1 passed/59 skipped，Node24.22.2 TypeScript/Vite49 modules及diff通过；Banach未发现P0–P2，P3工作日志证据已补，终审待回；真实读屏、R-074/T-074与MVP仍开放。|
 |v6.54.0|2026-12-03|Codex；Linnaeus（最终独立只读复核P0–P3=0）|DEV-121补会话目录读取/已核实空态，保护未知创建结果，覆盖选中会话刷新及分页失败；四项定向回归、Node24.22.2 TypeScript/Vite构建与diff通过。仅关闭M8体验工程切片，整体R-074/M8/MVP仍开放。|
@@ -141,7 +142,7 @@ DEV-074完成聊天页父级会话目录/config GET后台暂停、迟到结果�
 
 |顺序|范围与状态|交付门禁|
 |---|---|---|
-|DEV-122 会话列表可访问分组（工程切片关闭；当前head CI待核）|聊天会话选择容器添加`group`角色和“会话列表”名称，辅助技术可将会话操作作为一组定位|新回归修复前失败、修复后1 passed/59 skipped；Node24.22.2 TypeScript/Vite49 modules和diff通过；Banach最终复核确认首轮P3已关闭，P0–P3=0；DEV-122提交后的CI待核，真实读屏与M8/MVP验收仍开放|
+|DEV-122 会话列表可访问分组（工程切片关闭）|聊天会话选择容器添加`group`角色和“会话列表”名称，辅助技术可将会话操作作为一组定位|新回归修复前失败、修复后1 passed/59 skipped；Node24.22.2 TypeScript/Vite49 modules和diff通过；Banach最终复核P0–P3=0；交付commit `3292e7c`的run197通过Linux PostgreSQL17迁移矩阵24/24，真实读屏与M8/MVP验收仍开放|
 |DEV-121 会话目录加载与已核实空态（工程切片关闭）|首次读取/刷新/分页显示状态，仅成功空读显示引导；失败/未知创建不报空|聚焦4 passed/55 skipped、Node24.22.2 TypeScript/Vite49 modules和diff通过；Linnaeus终审P0–P3=0；前一head `eed7f0d` 对应run196成功，Linux PostgreSQL 17迁移矩阵24/24通过|
 |DEV-120 主工作区来源空态/数量（工程切片关闭）|核实成功后显示空态、数量/截断；隐私页经聊天返回时重读|聚焦5 passed/10 skipped、TypeScript/Vite49 modules和diff通过、Erdos终审P0–P3=0；实现提交run194迁移矩阵24/24通过|
 |DEV-119 来源读取失败恢复提示（工程切片关闭）|主工作区呈现具体GET错误与刷新引导；失败期间锁住导入/移除|workspace体验12/12及最终新增用例1 passed/11 skipped、TypeScript/Vite49 modules和diff通过；Erdos终审P0–P3=0；run192迁移矩阵24/24通过|
