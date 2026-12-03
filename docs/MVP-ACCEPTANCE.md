@@ -4,6 +4,7 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.67.0|2026-12-03|DEV-124提交`88f54c7`已同步PR #42；Knowledge Review已核实空候选单播，返修后6项聚焦回归、TypeScript、Vite49 modules及diff通过，Huygens终审P0–P3=0；Actions run202迁移矩阵24/24通过。PR保持Draft；真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.66.0|2026-12-03|DEV-124在Knowledge Review仅对成功核实的当前主题空候选列表进行单一状态播报；返修后6项聚焦回归通过/8项跳过、TypeScript与Vite49 modules通过，Huygens终审P0–P3=0。PR同步及新head CI待核；真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.65.0|2026-12-03|DEV-123验收摘要核对为5项聚焦回归（5 passed/43 skipped），修正M8状态行残留的终审待回；Actions run200在PR文档head `2b870a2`通过24项Linux PostgreSQL17迁移矩阵。真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.64.0|2026-12-03|DEV-123仅在成功确认主题目录或当前主题任务列表为空时启用`role=status`；Topics首屏加载、Jobs当前topic快照/隐藏初始挂载有门禁，SearchPanel零结果复用现有单一候选数播报。Node24.22.2五项聚焦回归5 passed/43 skipped，TypeScript/Vite49 modules及diff通过；Peirce终审P0–P3=0（只读，未运行测试/构建）；PR head d5a5cf6的Actions run199通过24项Linux PostgreSQL17迁移矩阵。真实读屏、R-074/T-074、M8/MVP仍开放。|

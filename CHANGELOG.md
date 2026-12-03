@@ -1,10 +1,10 @@
 # 版本记录
 
-## DEV-124 — 知识审核已核实空态单一播报（M8工程切片）
+## DEV-124 — 知识审核已核实空态单一播报（工程切片完成）
 
 - Knowledge Review仅在当前主题候选列表成功读取且确认为空后播报“尚无候选”；待读取、隐藏、失败、过期及非空状态不播报空结果。
 - 候选生成/审核后的空列表读回由现有`Notice`单独播报，避免空态说明与结果状态形成两个并行live region；不改变API、Worker、数据库、队列、模型或provider。
-- 返修后`knowledge.test.tsx`聚焦选择6 passed/8 skipped，Node24.22.2 TypeScript检查通过；Vite生产构建49 modules通过（构建后生产代码未变），最终`git diff --check`通过。Huygens两轮独立只读复核最终P0–P3=0，首轮P3已关闭。DEV-124工程切片完成后仍需PR同步/CI；真实读屏、R-074/T-074、M8/MVP整体验收仍开放，详见[DEV-124](docs/tasks/DEV-124.md)。
+- 返修后`knowledge.test.tsx`聚焦选择6 passed/8 skipped，Node24.22.2 TypeScript检查通过；Vite生产构建49 modules通过（构建后生产代码未变），最终`git diff --check`通过。Huygens两轮独立只读复核最终P0–P3=0，首轮P3已关闭。实现提交`88f54c7`对应Actions run202通过Linux PostgreSQL17迁移矩阵24/24；PR #42保持open/Draft/未合并。真实读屏、R-074/T-074、M8/MVP整体验收仍开放，详见[DEV-124](docs/tasks/DEV-124.md)。
 
 ## DEV-123 — 仅为已核实的空目录/任务列表播报辅助技术状态（工程切片完成）
 
