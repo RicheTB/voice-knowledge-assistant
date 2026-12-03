@@ -62,6 +62,14 @@ test('initial topic overview is an editable draft and creates no response until 
   expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/responses') && init.method === 'POST')).toHaveLength(0);
 });
 
+test('ChatPanel exposes the conversation directory as a named group', async () => {
+  chatFetch();
+  render(<ChatPanel api={new Api('synthetic', vi.fn())} topicId="topic-a" recovery={{}} remember={() => {}} />);
+
+  const directory = await screen.findByRole('group', { name: '会话列表' });
+  expect(within(directory).getByRole('button', { name: conversation.title })).toBeTruthy();
+});
+
 test('ChatPanel shows an empty directory only after a successful read and recovery', async () => {
   const firstRead = deferredResponse(); const failedRefresh = deferredResponse(); let directoryReads = 0;
   const fetcher = chatFetch((path, init) => {

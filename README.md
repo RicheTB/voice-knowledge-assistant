@@ -226,6 +226,8 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 
 |版本|日期|作者|内容|
 |---|---|---|---|
+|v0.42.1-doc|2026-12-03|Codex + Banach|DEV-122终审P0–P3=0，补齐会话列表group无障碍语义；1项聚焦回归、Node24.22.2 TypeScript/Vite构建与diff通过。DEV-121前一PR head run196的24项Linux迁移矩阵通过；当前PR仍Draft，M8/MVP仍开放|
+|v0.42.0-doc|2026-12-03|Codex|DEV-122为聊天会话选择列表补充分组可访问语义；1项回归修复前失败、修复后通过，Node24.22.2 TypeScript/Vite构建通过，独立复核发现的任务票证据缺口已补、终审待回；R-074/M8/MVP仍开放|
 |v0.41.9-doc|2026-12-03|Codex|DEV-121补充会话目录加载与已核实空态，覆盖未知创建、选中会话刷新和分页失败；四项聚焦回归、Node24.22.2构建与独立终审通过，M8/MVP仍开放|
 |v0.41.8-doc|2026-12-03|Codex|记录DEV-120主工作区当前来源空态/数量反馈、隐私页返回后重新读取、5项聚焦回归及独立终审；M8/MVP仍未验收|
 |v0.41.7-doc|2026-12-03|Codex|记录DEV-119提交对应GitHub Linux PostgreSQL 17迁移矩阵run 192成功（24/24）；不把CI等同于M8或MVP验收|

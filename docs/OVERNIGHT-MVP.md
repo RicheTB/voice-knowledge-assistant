@@ -1,6 +1,8 @@
 # 最小可验证MVP连续交付计划
 
 ## 当前交付状态（v6.54.0）
+DEV-122修复聊天会话选择容器只有`aria-label`而没有可访问分组角色的问题。旧标记下新增回归失败，增加`role="group"`后按“会话列表”命名组可定位并包含会话按钮；Node24.22.2定向1 passed/59 skipped，TypeScript/Vite生产构建49 modules与diff通过。Banach首轮未发现P0–P2，指出任务票工作日志缺少实现/验证证据（P3）；已补齐，最终只读确认待回。仅局部M8实现，真实读屏、R-074/T-074及M8/MVP验收仍开放，详见[tasks/DEV-122.md](tasks/DEV-122.md)。
+
 DEV-121让会话目录状态更准确：首次读取/刷新/分页GET均有状态提示；仅已核实的空目录显示创建引导；未知创建回执和读取失败不再与空态混淆。Node 24.22.2下四项聚焦回归4 passed/55 skipped，TypeScript/Vite生产构建49 modules及diff通过；Linnaeus最终独立只读复核P0–P3=0。仅关闭会话目录状态反馈工程切片；R-074/T-074、M8及MVP仍开放，详见[tasks/DEV-121.md](tasks/DEV-121.md)。
 DEV-120在主“当前来源”区显示成功读取后的空态或已核对数量；更多结果时提示目录被截断，零行但服务端标记有更多结果时提示无法确认是否为空。隐私页清除工作区快照后，从聊天返回资料会经过标准导航并重新读取。Node 24.22.2下聚焦回归5 passed/10 skipped；TypeScript/Vite生产构建49 modules、diff通过；Erdos最终独立只读复核P0–P3=0。当前PR head `f4785a8` 对应GitHub Actions run 194在Linux通过24项PostgreSQL 17迁移矩阵。仅关闭当前来源体验工程切片；R-074/T-074及M8/MVP仍开放，详见[tasks/DEV-120.md](tasks/DEV-120.md)。
 DEV-119让当前来源读取的加载/失败反馈显示在主“当前来源”区域；即使高级导入折叠，503原因与明确刷新指引仍可见。失败期间完整批次导入、来源移除保持锁定；用户显式GET刷新成功后错误消失、导入与移除恢复。workspace-experience.test.tsx 12/12通过，最后补齐断言后的新增目标回归1 passed/11 skipped；TypeScript/Vite 49 modules生产构建与diff通过。Node 23.11.0，仓库锁定24.22.2；Erdos最终独立只读复核P0–P3=0。GitHub Linux PostgreSQL 17 run 192（ID 47003721572）成功验证24项迁移矩阵。无API/Worker/DB/隐私/模型/provider改动；M8及MVP整体验收仍开放，详见[tasks/DEV-119.md](tasks/DEV-119.md)。
@@ -37,6 +39,8 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.56.0|2026-12-03|Codex；Banach（最终独立只读复核P0–P3=0）|DEV-122会话列表命名分组切片完成：修复前回归失败、修复后1 passed/59 skipped，Node24.22.2 TypeScript/Vite49 modules及diff通过；DEV-121前一PR head `eed7f0d` 的run196通过24项Linux PG17迁移矩阵。DEV-122新head CI、真实读屏、M8/MVP仍开放。|
+|v6.55.0|2026-12-03|Codex；Banach（首轮独立只读复核）|DEV-122添加命名会话分组语义；回归修复前失败、修复后1 passed/59 skipped，Node24.22.2 TypeScript/Vite49 modules及diff通过；Banach未发现P0–P2，P3工作日志证据已补，终审待回；真实读屏、R-074/T-074与MVP仍开放。|
 |v6.54.0|2026-12-03|Codex；Linnaeus（最终独立只读复核P0–P3=0）|DEV-121补会话目录读取/已核实空态，保护未知创建结果，覆盖选中会话刷新及分页失败；四项定向回归、Node24.22.2 TypeScript/Vite构建与diff通过。仅关闭M8体验工程切片，整体R-074/M8/MVP仍开放。|
 |v6.53.0|2026-12-03|Codex|补记DEV-120当前PR head的GitHub Actions run 194成功（Linux PostgreSQL 17迁移矩阵24/24）；CI单独记录，不代替客户端回归或M8/MVP整体验收。|
 |v6.52.0|2026-12-03|Codex；Erdos（最终独立只读复核P0–P3=0）|DEV-120修复隐私→聊天→资料导航未重读、零行has_more误报为空等M8状态缺口；5项聚焦UI回归、Node 24.22.2 TypeScript/Vite构建、diff通过；R-074/M8/MVP仍开放。|
@@ -137,6 +141,10 @@ DEV-074完成聊天页父级会话目录/config GET后台暂停、迟到结果�
 
 |顺序|范围与状态|交付门禁|
 |---|---|---|
+|DEV-122 会话列表可访问分组（工程切片关闭；当前head CI待核）|聊天会话选择容器添加`group`角色和“会话列表”名称，辅助技术可将会话操作作为一组定位|新回归修复前失败、修复后1 passed/59 skipped；Node24.22.2 TypeScript/Vite49 modules和diff通过；Banach最终复核确认首轮P3已关闭，P0–P3=0；DEV-122提交后的CI待核，真实读屏与M8/MVP验收仍开放|
+|DEV-121 会话目录加载与已核实空态（工程切片关闭）|首次读取/刷新/分页显示状态，仅成功空读显示引导；失败/未知创建不报空|聚焦4 passed/55 skipped、Node24.22.2 TypeScript/Vite49 modules和diff通过；Linnaeus终审P0–P3=0；前一head `eed7f0d` 对应run196成功，Linux PostgreSQL 17迁移矩阵24/24通过|
+|DEV-120 主工作区来源空态/数量（工程切片关闭）|核实成功后显示空态、数量/截断；隐私页经聊天返回时重读|聚焦5 passed/10 skipped、TypeScript/Vite49 modules和diff通过、Erdos终审P0–P3=0；实现提交run194迁移矩阵24/24通过|
+|DEV-119 来源读取失败恢复提示（工程切片关闭）|主工作区呈现具体GET错误与刷新引导；失败期间锁住导入/移除|workspace体验12/12及最终新增用例1 passed/11 skipped、TypeScript/Vite49 modules和diff通过；Erdos终审P0–P3=0；run192迁移矩阵24/24通过|
 |DEV-117 知识审核后台读暂停（工程切片关闭；整体R-077/M8仍开放）|隐藏期间取消知识候选GET、清空旧证据、返回后显式刷新；Import/Review POST隔离并保持未知结果锁定|KnowledgePanel 12 passed、TypeScript/Vite 49 modules与diff通过；Node23.11/锁定24.22.2差异；Tesla首审P2/P3已返修，McClintock终审P0–P3=0；GitHub Linux run ID 46996149217通过（不替代客户端验证）；仅本票范围，不表示R-077/T-077/M8/MVP整体通过|
 |DEV-116 最近任务失败说明（工程切片关闭；整体M8仍开放）|将8种已知import job错误码转成中文原因、处置建议并保留诊断码；未知格式受限码安全降级|Schrodinger二审P0–P3=0；返修后27项定向回归、TypeScript、生产构建和diff通过；Node 23.11.0（仓库要求24.22.2）；无自动重试/重发、额外POST、provider或外部网络调用|
 |DEV-113 隐私清除跨主题索引隔离（测试工程切片完成；独立复审无发现）|同owner两个topic索引同source_id；清除目标数据和物理表，保留另一topic的source/version/chunks/generation/vector rows|隔离PG17.11精确回归1 passed，Ruff check/format/diff通过；Laplace最终只读复审无具体缺陷且未运行测试；未改生产代码|
