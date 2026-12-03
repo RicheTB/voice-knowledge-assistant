@@ -62,6 +62,99 @@ test('initial topic overview is an editable draft and creates no response until 
   expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/responses') && init.method === 'POST')).toHaveLength(0);
 });
 
+test('ChatPanel shows an empty directory only after a successful read and recovery', async () => {
+  const firstRead = deferredResponse(); const failedRefresh = deferredResponse(); let directoryReads = 0;
+  const fetcher = chatFetch((path, init) => {
+    if (path !== '/v1/topics/topic-a/conversations' || init.method !== 'GET') return;
+    directoryReads++;
+    if (directoryReads === 1) return firstRead.promise;
+    if (directoryReads === 2) return failedRefresh.promise;
+    return response({ conversations: [], next_after: null });
+  });
+  render(<ChatPanel api={new Api('synthetic', vi.fn())} topicId="topic-a" recovery={{}} remember={() => {}} />);
+
+  const loading = screen.getByText('正在读取会话目录…');
+  expect(loading.getAttribute('role')).toBe('status');
+  expect(screen.queryByText(/当前主题还没有会话/)).toBeNull();
+  await act(async () => firstRead.resolve(response({ conversations: [], next_after: null })));
+  expect(await screen.findByText('当前主题还没有会话。创建会话开始多轮提问。')).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新会话' }));
+  expect(screen.getByText('正在读取会话目录…').getAttribute('role')).toBe('status');
+  expect(screen.queryByText(/当前主题还没有会话/)).toBeNull();
+  await act(async () => failedRefresh.resolve(response({ detail: 'Unavailable' }, 503)));
+  await screen.findByText(/会话目录尚未完成核对/);
+  expect(screen.queryByText(/当前主题还没有会话/)).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新会话' }));
+  expect(screen.getByText('正在读取会话目录…').getAttribute('role')).toBe('status');
+  await screen.findByText('当前主题还没有会话。创建会话开始多轮提问。');
+  expect(directoryReads).toBe(3);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
+test('ChatPanel hides the verified empty prompt while a conversation create receipt is unknown', async () => {
+  const empty = { conversations: [], next_after: null };
+  const fetcher = chatFetch((path, init) => {
+    if (path === '/v1/topics/topic-a/conversations' && init.method === 'GET') return response(empty);
+    if (path === '/v1/topics/topic-a/conversations' && init.method === 'POST') return Promise.reject(new TypeError('synthetic lost create receipt'));
+  });
+  render(<ChatPanel api={new Api('synthetic', vi.fn())} topicId="topic-a" recovery={{}} remember={() => {}} />);
+  await screen.findByText('当前主题还没有会话。创建会话开始多轮提问。');
+
+  fireEvent.change(screen.getByLabelText('新会话标题'), { target: { value: '新会话' } });
+  fireEvent.click(screen.getByRole('button', { name: '创建会话' }));
+  await screen.findByText(/待核对的会话 ID/);
+  await screen.findByText(/请刷新会话目录核对原 ID/);
+  expect(screen.queryByText(/当前主题还没有会话/)).toBeNull();
+  expect((screen.getByRole('button', { name: '创建会话' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+});
+
+test('ChatPanel announces a directory refresh with a selected conversation', async () => {
+  const refresh = deferredResponse(); let directoryReads = 0;
+  const fetcher = chatFetch((path, init) => {
+    if (path !== '/v1/topics/topic-a/conversations' || init.method !== 'GET') return;
+    directoryReads++;
+    if (directoryReads === 1) return response({ conversations: [conversation], next_after: null });
+    return refresh.promise;
+  });
+  render(<ChatPanel api={new Api('synthetic', vi.fn())} topicId="topic-a" recovery={{}} remember={() => {}} />);
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  await screen.findByText('还没有历史消息。');
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新会话' }));
+  expect(screen.getByText('正在读取会话目录…').getAttribute('role')).toBe('status');
+  await act(async () => refresh.resolve(response({ conversations: [conversation], next_after: null })));
+  expect(screen.queryByText('正在读取会话目录…')).toBeNull();
+  expect(directoryReads).toBe(2);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
+test('ChatPanel hides the chooser after a next-page directory read fails', async () => {
+  const page = [conversation, ...Array.from({ length: 49 }, (_, index) => ({
+    ...conversation,
+    conversation_id: `${(0x12345679 + index).toString(16).padStart(8, '0')}-1234-4234-8234-123456789012`,
+    title: `测试会话${index + 2}`,
+  }))];
+  const cursor = page[page.length - 1].conversation_id; let directoryReads = 0;
+  const fetcher = chatFetch((path, init) => {
+    if (!path.startsWith('/v1/topics/topic-a/conversations') || init.method !== 'GET') return;
+    directoryReads++;
+    if (directoryReads === 1) return response({ conversations: page, next_after: cursor });
+    return response({ detail: 'Unavailable' }, 503);
+  });
+  render(<ChatPanel api={new Api('synthetic', vi.fn())} topicId="topic-a" recovery={{}} remember={() => {}} />);
+  await screen.findByRole('button', { name: conversation.title });
+  expect(screen.getByText(/选择已有会话或创建会话开始。/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '加载更多会话' }));
+  expect(screen.getByText('正在读取会话目录…').getAttribute('role')).toBe('status');
+  await screen.findByText(/会话目录尚未完成核对/);
+  expect(screen.queryByText(/选择已有会话或创建会话开始。/)).toBeNull();
+  expect(directoryReads).toBe(2);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
 test('explicitly sending the overview uses the normal response path and reads its saved history', async () => {
   const overview = '请概览当前主题已索引的资料，列出1–3条有来源支持的要点，每条附引用；再简要列出资料尚未说明的问题。只依据当前资料，不要推断。';
   const overviewResponse = { ...answer, question: overview, result: { ...answer.result!, answer: '【模拟概览】当前主题包含一条有来源支持的合成要点。', citations: [{ ...answer.result!.citations[0], quote: '合成原文' }] } };

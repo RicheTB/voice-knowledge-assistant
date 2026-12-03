@@ -31,6 +31,8 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
   const [configBusy, setConfigBusy] = useState(false);
   const [configurationPaused, setConfigurationPaused] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [directoryReading, setDirectoryReading] = useState(false);
+  const [directoryReady, setDirectoryReady] = useState(false);
   const [after, setAfter] = useState<string | null>(null);
   const [directoryPaused, setDirectoryPaused] = useState(false);
   const [pageHidden, setPageHidden] = useState(document.hidden);
@@ -87,19 +89,20 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
     const generation = ++directoryGeneration.current;
     const requestRevision = directoryReads.revision;
     directoryInFlight.current = true;
-    setBusy(true); setError('');
+    setBusy(true); setDirectoryReading(true); if (!cursor) setDirectoryReady(false); setDirectoryPaused(false); setError('');
     try {
       const result = conversationPage(await directoryReads.get<unknown>(`${path}${cursor ? `?after=${encodeURIComponent(cursor)}` : ''}`), topicId, cursor);
       if (generation !== directoryGeneration.current || requestRevision !== directoryReads.revision) return;
-      setDirectoryPaused(false);
+      setDirectoryReady(true); setDirectoryPaused(false);
       setConversations(previous => cursor ? [...previous.filter(item => !result.conversations.some(next => next.conversation_id === item.conversation_id)), ...result.conversations] : result.conversations); setAfter(result.next_after);
       const created = result.conversations.find(item => item.conversation_id === createId);
       if (created) { setSelected(created); setCreateId(''); setTitle(''); }
     } catch (cause) {
-      if (generation === directoryGeneration.current && requestRevision === directoryReads.revision && !aborted(cause)) { setDirectoryPaused(true); setError(errorMessage(cause)); }
+      if (generation === directoryGeneration.current && requestRevision === directoryReads.revision && !aborted(cause)) { if (!cursor) setDirectoryReady(false); setDirectoryPaused(true); setError(errorMessage(cause)); }
     } finally {
       if (generation === directoryGeneration.current && requestRevision === directoryReads.revision) {
         directoryInFlight.current = false;
+        setDirectoryReading(false);
         setBusy(false);
       }
     }
@@ -133,8 +136,8 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
       const cancelledDirectoryRead = directoryInFlight.current;
       directoryInFlight.current = false;
       directoryReads.cancel();
-      if (cancelledDirectoryRead && !createInFlight.current) setBusy(false);
-      setDirectoryPaused(true);
+      if (cancelledDirectoryRead) { setDirectoryReading(false); if (!createInFlight.current) setBusy(false); }
+      setDirectoryReady(false); setDirectoryPaused(true);
       configurationGeneration.current++;
       const cancelledConfigurationRead = configurationInFlight.current;
       configurationInFlight.current = false;
@@ -170,7 +173,9 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
     {createId && <Notice>待核对的会话 ID：<code>{createId}</code>。刷新目录确认，未找到仍不重复创建。</Notice>}
     <div className="view-tabs conversation-list" aria-label="会话列表">{conversations.map(conversation => <button key={conversation.conversation_id} disabled={pageHidden || directoryPaused || busy || removing || inaccessible(conversation)} aria-pressed={selected?.conversation_id === conversation.conversation_id} onClick={() => { setRemoveSelection(null); setSelected(conversation); }}>{conversation.title || '未命名会话'}</button>)}</div>
     {after && <button disabled={pageHidden || directoryPaused || busy} onClick={() => void load(after)}>加载更多会话</button>}
-    {!selected && <p className="field-help">{initialQuestion ? '概览问题已准备好。创建或选择会话后会作为可编辑草稿填入；问题尚未发送。' : '选择或创建会话开始。响应和凭据仅留在当前页面内存，刷新后从服务端会话历史定位。'}</p>}
+    {directoryReading && <Notice>正在读取会话目录…</Notice>}
+    {!selected && !busy && !createId && !directoryPaused && directoryReady && conversations.length === 0 && <p className="field-help">{initialQuestion ? '当前主题还没有会话。概览问题已准备好；创建会话后会作为可编辑草稿填入，问题尚未发送。' : '当前主题还没有会话。创建会话开始多轮提问。'}</p>}
+    {!selected && !busy && !createId && !directoryPaused && directoryReady && conversations.length > 0 && <p className="field-help">{initialQuestion ? '概览问题已准备好。选择或创建会话后会作为可编辑草稿填入；问题尚未发送。' : '选择已有会话或创建会话开始。响应和凭据仅留在当前页面内存，刷新后从服务端会话历史定位。'}</p>}
     {selected && <button className="button-danger" disabled={pageHidden || directoryPaused || busy || removing || !!removeSelection || removals.some(item => item.conversation.conversation_id === selected.conversation_id)} onClick={() => setRemoveSelection({ ...selected })}>移除此会话</button>}
     {removeSelection && <div className="removal-confirm" role="group" aria-label="确认移除会话">
       <h3>确认移除会话 {removeSelection.title}</h3><p className="mono break-word">原会话 ID {removeSelection.conversation_id}</p>

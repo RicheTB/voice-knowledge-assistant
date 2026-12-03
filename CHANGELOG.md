@@ -1,5 +1,11 @@
 # 版本记录
 
+## DEV-121 — 会话列表只在读取后展示空态
+
+- 会话目录GET期间显示可访问的读取状态；仅成功验证的空响应展示“当前主题还没有会话”。未知创建回执、读取失败/需手动恢复和分页失败不会残留误导性的空列表或操作提示。
+- 四项定向合成回归通过（`chat.test.tsx` 4 passed/55 skipped）；Node 24.22.2下TypeScript与Vite生产构建49 modules通过，`git diff --check`通过。Linnaeus最终独立只读复核P0–P3=0。
+- 仅关闭会话目录状态反馈工程切片；R-074/T-074、M8和MVP验收仍开放。无模型/provider/用户资料/外网调用或费用。详见[DEV-121](docs/tasks/DEV-121.md)。
+
 ## DEV-120 — 主工作区显示当前来源空态与数量
 
 - GitHub Actions PR run 194（ID `47007560398`）在当前 head `f4785a8` 上通过，Linux PostgreSQL 17迁移矩阵24/24成功。CI与本地客户端回归、构建分别记录；不代表M8/MVP验收。
