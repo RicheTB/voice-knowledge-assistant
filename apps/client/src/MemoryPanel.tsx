@@ -198,8 +198,8 @@ function MemoryScope({ api, mutation, scopeId, topicId, manualRefreshRequired, o
   function submit(event: FormEvent) { event.preventDefault(); if (validKey && validText(value) && !busy && !uncertain && !editingStale && ready) void mutate(false); }
   return <>
     <div className="section-heading"><h3>{topicId === null ? '个人范围' : '当前主题范围'}</h3><button disabled={busy || reading} onClick={() => void load(true)}>刷新记忆</button></div>
-    {error && <Notice error>{error}</Notice>}{readPaused && <Notice>页面进入后台后已暂停记忆读取；返回后请手动刷新以核对当前记忆。</Notice>}{reading && <Notice>正在读取记忆…</Notice>}
-    {ready && !reading && memories.length === 0 && <p className="field-help" role="status">此范围暂无记忆。</p>}
+    {error && <Notice error>{error}</Notice>}
+    <p className="field-help" role="status" aria-live="polite" aria-atomic="true">{reading ? '正在读取记忆…' : readPaused ? '页面进入后台后已暂停记忆读取；返回后请手动刷新以核对当前记忆。' : ready && memories.length === 0 ? '此范围暂无记忆。' : ''}</p>
     {editingStale && <Notice error>此记忆已在其他位置更新。你的草稿仍保留，但不能用旧版本覆盖；请取消更正或从当前列表重新选择。</Notice>}
     <ul className="evidence-list">{memories.map(memory => <li className="evidence-card" key={memory.key}><strong className="break-word">{memory.key}</strong><p className="evidence-text">{memory.value}</p><p className="field-help">版本 {memory.version}</p>
       <button disabled={busy || uncertain || !ready} onClick={() => { editingRef.current = memory; setEditing(memory); setEditingStale(false); setKey(memory.key); setValue(memory.value); setForget(null); }}>更正 {memory.key}</button>

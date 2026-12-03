@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { expect, test, vi } from 'vitest';
 import { Api } from './api';
@@ -21,11 +21,13 @@ test('announces an empty memory scope only after its current read succeeds', asy
   open();
   const memoryScope = within(screen.getByRole('heading', { name: '记忆管理' }).closest('section')!);
   expect(memoryScope.queryByText('此范围暂无记忆。')).toBeNull();
-  expect(memoryScope.getByRole('status').textContent).toContain('正在读取记忆…');
+  const status = memoryScope.getByRole('status');
+  expect(status.textContent).toContain('正在读取记忆…');
 
   await act(async () => { pending.resolve(response({ memories: [] })); await pending.promise; });
   const empty = await memoryScope.findByText('此范围暂无记忆。');
   expect(empty.closest('[role="status"]')).toBeTruthy();
+  expect(memoryScope.getByRole('status')).toBe(status);
   expect(memoryScope.getAllByRole('status')).toHaveLength(1);
 });
 
@@ -33,10 +35,11 @@ test('announces the confirmed empty scope once after forgetting its last memory'
   let hasMemory = true;
   let reads = 0;
   let writes = 0;
+  const readback = deferred<Response>();
   installFetch((_path, init) => {
     if (init.method === 'POST') { writes++; hasMemory = false; return response({ deleted: true }); }
     reads++;
-    return response({ memories: hasMemory ? [memory] : [] });
+    return reads === 1 ? response({ memories: [memory] }) : readback.promise;
   });
   open();
   const memoryScope = within(screen.getByRole('heading', { name: '记忆管理' }).closest('section')!);
@@ -45,8 +48,16 @@ test('announces the confirmed empty scope once after forgetting its last memory'
   fireEvent.click(screen.getByRole('button', { name: '忘记 language' }));
   fireEvent.click(screen.getByRole('button', { name: '确认忘记' }));
 
+  await waitFor(() => expect(reads).toBe(2));
+  const status = memoryScope.getByRole('status');
+  expect(status.textContent).toContain('正在读取记忆…');
+  expect(memoryScope.queryByText('此范围暂无记忆。')).toBeNull();
+  expect(memoryScope.getAllByRole('status')).toHaveLength(1);
+
+  await act(async () => { readback.resolve(response({ memories: hasMemory ? [memory] : [] })); await readback.promise; });
   const empty = await memoryScope.findByText('此范围暂无记忆。');
   expect(empty.closest('[role="status"]')).toBeTruthy();
+  expect(memoryScope.getByRole('status')).toBe(status);
   expect(memoryScope.getAllByRole('status')).toHaveLength(1);
   expect({ reads, writes }).toEqual({ reads: 2, writes: 1 });
 });
