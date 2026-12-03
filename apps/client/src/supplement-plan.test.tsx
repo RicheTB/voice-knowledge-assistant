@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import { Api, ApiError } from './api';
 import { SupplementPlan, decodeSupplementPlan } from './SupplementPlan';
 import { SourcePanel } from './SourcePanel';
-import { answer, ask, chatFetch, conversationPath, openChat } from './chat-test-utils';
+import { answer, ask, chatFetch, conversationPath, openChat, responsePath } from './chat-test-utils';
 import { deferred, installFetch, response } from './test-utils';
 import type { ChatResponse } from './chat-contracts';
 
@@ -139,6 +139,35 @@ test('chat conflict flows through workspace into the chosen manual draft', async
   expect((screen.getByLabelText('补采网址（每行一个 HTTPS URL，1–5 个）') as HTMLTextAreaElement).value).toBe('');
   expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/supplement-plan'))).toHaveLength(2);
   expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/supplements') && init.method === 'POST')).toHaveLength(0);
+});
+
+test('partial answer flows through workspace into the exact missing-evidence draft without starting collection', async () => {
+  const fetcher = chatFetch((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: partial });
+    if (path === `${responsePath}/supplement-plan` && init.method === 'GET') return response(partialPlan());
+  });
+
+  await openChat();
+  fireEvent.change(screen.getByLabelText('你的问题'), { target: { value: partialQuestion } });
+  fireEvent.click(screen.getByRole('button', { name: '发送问题' }));
+  await screen.findByText('部分问题已回答');
+  expect(screen.getByText(missingQuestion)).toBeTruthy();
+  const chatRequest = fetcher.mock.calls.find(([path, init]) => String(path) === `${conversationPath}/responses` && init.method === 'POST');
+  expect(chatRequest).toBeTruthy();
+  expect(JSON.parse(chatRequest![1].body as string).question).toBe(partialQuestion);
+
+  const beforePlan = fetcher.mock.calls.length;
+  fireEvent.click(screen.getByText('读取未答问题'));
+  await screen.findByText('选择此问题');
+  const planReads = () => fetcher.mock.calls.filter(([path, init]) => String(path) === `${responsePath}/supplement-plan` && init.method === 'GET');
+  expect(planReads()).toHaveLength(1);
+  fireEvent.click(screen.getByText('选择此问题'));
+
+  expect((await screen.findByLabelText('待补充证据的问题') as HTMLTextAreaElement).value).toBe(missingQuestion);
+  expect((screen.getByLabelText('你认为的资料缺口') as HTMLSelectElement).value).toBe('missing_evidence');
+  expect((screen.getByLabelText('补采网址（每行一个 HTTPS URL，1–5 个）') as HTMLTextAreaElement).value).toBe('');
+  expect(planReads()).toHaveLength(2);
+  expect(fetcher.mock.calls.slice(beforePlan).filter(([, init]) => (init.method ?? 'GET').toUpperCase() !== 'GET')).toHaveLength(0);
 });
 
 test('network failure on selection clears the preview', async () => {

@@ -1,5 +1,11 @@
 # 版本记录
 
+## DEV-118 — 部分回答进入手动问题补充草稿
+
+- 补充完整合成工作区回归：提交原问题、展示部分回答、读取并重新核验补充建议、将精确未答子问题带入手动草稿；草稿标记为缺少证据、网址为空，选择过程没有任何新增写请求。
+- 定向回归1 passed/13 skipped，TypeScript/Vite生产构建49 modules通过，diff检查通过；Fermat（gpt-6.2-astra）最终独立只读复核P0–P3=0。Node 23.11.0与仓库锁定24.22.2不一致。仅关闭M4集成界面工程切片，不代表语义质量、M4或MVP整体验收。
+- GitHub核实仓库为public；README同步公开状态及未配置许可证的说明。密钥/个人数据仍禁止提交。
+
 ## DEV-117 — Pause knowledge proposal reads in the background
 
 - The Knowledge Review page now cancels and clears its proposal-list read when hidden, ignores late read completions, and waits for an explicit refresh after return.
