@@ -27,8 +27,13 @@ export type SearchResult = {
   schema_version: 1; result_kind: 'evidence_candidates'; retrieval_mode: 'dense' | 'hybrid';
   snapshot: Snapshot; evidence: (Evidence & { score: number })[];
 };
+export type PDFPageMap = {
+  page_count: number | null;
+  ranges: { page: number; start: number; end: number }[] | null;
+};
 export type ResolveResult = {
-  schema_version: 1; snapshot: Snapshot; evidence: Evidence[]; missing_chunk_ids: string[];
+  schema_version: 1; snapshot: Snapshot;
+  evidence: (Evidence & { pdf_page_map: PDFPageMap | null })[]; missing_chunk_ids: string[];
 };
 export type UploadDocument = { source_id: string; filename: string; content_base64: string };
 export const identifier = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;

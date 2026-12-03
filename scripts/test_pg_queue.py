@@ -3,13 +3,44 @@
 import argparse
 import os
 import shutil
+import signal
+import stat
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class HarnessTerminated(RuntimeError):
+    """Controlled termination requested while pytest owns isolated processes."""
+
+
+_MAIN_SIGNAL_REQUESTS = []
+
+
+def _record_main_signal(signum, _frame):
+    if not _MAIN_SIGNAL_REQUESTS:
+        _MAIN_SIGNAL_REQUESTS.append(signum)
+
+
+def _check_main_signal():
+    if _MAIN_SIGNAL_REQUESTS:
+        _raise_harness_signal(_MAIN_SIGNAL_REQUESTS[0])
+
+
+def _pg_test_temp_parent():
+    """Choose a short writable temp parent for private Unix-socket clusters."""
+    try:
+        path = Path("/tmp").resolve(strict=True)
+    except OSError as exc:
+        raise RuntimeError("/tmp is unavailable for the PG test cluster") from exc
+    if path.is_dir() and os.access(path, os.W_OK | os.X_OK):
+        return path
+    raise RuntimeError("/tmp is not writable for the PG test cluster")
 
 
 def _save_import_failure(path, stage):
@@ -33,7 +64,210 @@ def _save_import_failure(path, stage):
         print("Failure report could not be saved; verification remains failed.", file=sys.stderr)
 
 
-def main() -> int:
+def _restore_child_signal_mask(mask):
+    """Undo only the launcher's temporary mask, preserving the caller's mask."""
+    signal.pthread_sigmask(signal.SIG_SETMASK, mask)
+
+
+def _run_pytest(command, *, cwd, env, timeout):
+    """Run pytest in an owned process group and bound timeout cleanup."""
+    process = None
+    requested_signals = []
+
+    def request_shutdown(signum, _frame):
+        if not requested_signals:
+            requested_signals.append(signum)
+
+    previous_handlers = {
+        sig: signal.signal(sig, request_shutdown)
+        for sig in (signal.SIGINT, signal.SIGTERM)
+    }
+    handlers_installed = True
+    try:
+        old_mask = signal.pthread_sigmask(
+            signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM}
+        )
+        try:
+            already_requested = (
+                requested_signals[0]
+                if requested_signals
+                else _MAIN_SIGNAL_REQUESTS[0]
+                if _MAIN_SIGNAL_REQUESTS
+                else None
+            )
+            if already_requested is not None:
+                _raise_harness_signal(already_requested)
+            process = subprocess.Popen(
+                command,
+                cwd=cwd,
+                env=env,
+                start_new_session=True,
+                preexec_fn=lambda: _restore_child_signal_mask(old_mask),
+            )
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, old_mask)
+        deadline = time.monotonic() + timeout
+        while process.returncode is None and not requested_signals:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired(command, timeout)
+            try:
+                process.wait(timeout=min(0.25, remaining))
+            except subprocess.TimeoutExpired:
+                continue
+        if requested_signals:
+            _stop_pytest_group(process)
+            _raise_harness_signal(requested_signals[0])
+        assert process is not None
+        if _process_group_exists(process.pid):
+            raise RuntimeError("pytest left child processes running; retaining owned PG roots")
+
+        handoff_mask = signal.pthread_sigmask(
+            signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM}
+        )
+        pending_signum = requested_signals[0] if requested_signals else None
+        try:
+            for sig, handler in previous_handlers.items():
+                signal.signal(sig, handler)
+            handlers_installed = False
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, handoff_mask)
+        if pending_signum is not None:
+            _raise_harness_signal(pending_signum)
+        return process.returncode
+    except subprocess.TimeoutExpired:
+        if process is not None:
+            _stop_pytest_group(process)
+        raise subprocess.TimeoutExpired(command, timeout)
+    except KeyboardInterrupt:
+        if process is not None:
+            _stop_pytest_group(process)
+        raise
+    except HarnessTerminated:
+        if process is not None:
+            _stop_pytest_group(process)
+        raise
+    finally:
+        if handlers_installed:
+            for sig, handler in previous_handlers.items():
+                signal.signal(sig, handler)
+
+
+def _raise_harness_signal(signum):
+    if signum == signal.SIGINT:
+        raise KeyboardInterrupt
+    raise HarnessTerminated("test harness received SIGTERM")
+
+
+def _process_group_exists(pgid):
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _stop_pytest_group(process):
+    """Stop pytest; escalate only while its unreaped leader still proves group ownership."""
+    if process.returncode is not None:
+        if _process_group_exists(process.pid):
+            raise RuntimeError("pytest leader was reaped; preserving owned PG roots")
+        return
+    previous_handlers = {
+        sig: signal.signal(sig, signal.SIG_IGN)
+        for sig in (signal.SIGINT, signal.SIGTERM)
+    }
+    try:
+        for sig, grace in ((signal.SIGINT, 20), (signal.SIGTERM, 10), (signal.SIGKILL, 5)):
+            try:
+                os.killpg(process.pid, sig)
+            except ProcessLookupError:
+                process.wait()
+                return
+            try:
+                process.wait(timeout=grace)
+            except subprocess.TimeoutExpired:
+                continue
+            if _process_group_exists(process.pid):
+                raise RuntimeError(
+                    "pytest leader exited but its process group remains; preserving owned PG roots"
+                )
+            return
+        raise RuntimeError("pytest leader did not stop; retaining owned PG roots")
+    finally:
+        for sig, handler in previous_handlers.items():
+            signal.signal(sig, handler)
+
+
+def _owned_e2e_roots(parent):
+    """Validate the runner's private e2e parent and direct marked children."""
+    parent = Path(parent)
+    root = parent.parent
+    root_info = root.lstat()
+    root_marker_info = (root / "DEV002_TEST_CLUSTER").lstat()
+    parent_info = parent.lstat()
+    marker = parent / "DEV042_E2E_PARENT"
+    marker_info = marker.lstat()
+    if (
+        parent.name != "e2e"
+        or not root.name.startswith("vka-pg-")
+        or root.parent != _pg_test_temp_parent()
+        or root_info.st_uid != os.getuid()
+        or not stat.S_ISDIR(root_info.st_mode)
+        or stat.S_IMODE(root_info.st_mode) != 0o700
+        or root_marker_info.st_uid != os.getuid()
+        or not stat.S_ISREG(root_marker_info.st_mode)
+        or stat.S_IMODE(root_marker_info.st_mode) != 0o600
+        or root_marker_info.st_size != 0
+        or parent_info.st_uid != os.getuid()
+        or not stat.S_ISDIR(parent_info.st_mode)
+        or stat.S_IMODE(parent_info.st_mode) != 0o700
+        or marker_info.st_uid != os.getuid()
+        or not stat.S_ISREG(marker_info.st_mode)
+        or stat.S_IMODE(marker_info.st_mode) != 0o600
+        or marker_info.st_size != 0
+    ):
+        raise RuntimeError("DEV042 e2e parent ownership is unknown; preserving PG test root")
+
+    children = []
+    for child in parent.iterdir():
+        if child.name == "DEV042_E2E_PARENT":
+            continue
+        info = child.lstat()
+        child_marker = child / "DEV042_E2E_ROOTS"
+        marker_info = child_marker.lstat()
+        if (
+            child.parent != parent
+            or not child.name.startswith("e-")
+            or info.st_uid != os.getuid()
+            or not stat.S_ISDIR(info.st_mode)
+            or stat.S_IMODE(info.st_mode) != 0o700
+            or marker_info.st_uid != os.getuid()
+            or not stat.S_ISREG(marker_info.st_mode)
+            or stat.S_IMODE(marker_info.st_mode) != 0o600
+            or marker_info.st_size != 0
+        ):
+            raise RuntimeError("DEV042 e2e child ownership is unknown; preserving PG test root")
+        for path in child.rglob("*"):
+            if path.is_symlink():
+                raise RuntimeError("DEV042 e2e root contains a symlink; preserving PG test root")
+        children.append(child)
+    return children
+
+
+def _cleanup_owned_e2e_roots(parent):
+    """Remove the marked parent only after fixtures removed every e2e child root."""
+    parent_marker = Path(parent) / "DEV042_E2E_PARENT"
+    children = _owned_e2e_roots(parent)
+    if children:
+        raise RuntimeError("DEV042 fixture left owned roots; preserving them for recovery")
+    parent_marker.unlink()
+    parent.rmdir()
+
+
+def _run_main() -> int:
     parser = argparse.ArgumentParser(description="Disposable PG17 integration verification")
     parser.add_argument("--vector-batch", type=Path)
     parser.add_argument("--vector-report", type=Path)
@@ -48,7 +282,33 @@ def main() -> int:
     parser.add_argument("--model-root", type=Path)
     parser.add_argument("--assets", type=Path)
     parser.add_argument("--import-smoke-only", action="store_true")
+    parser.add_argument("--pytest-k", help="pytest -k expression for integration selection")
+    parser.add_argument(
+        "--pytest-node",
+        help="one exact tests/integration pytest node ID (cannot combine with --pytest-k)",
+    )
+    parser.add_argument(
+        "--pytest-timeout",
+        type=int,
+        default=180,
+        help="maximum seconds for the integration pytest subprocess (default: 180)",
+    )
     args = parser.parse_args()
+    if args.pytest_timeout <= 0:
+        parser.error("--pytest-timeout must be positive")
+    if args.pytest_k and args.pytest_node:
+        parser.error("--pytest-k and --pytest-node cannot be combined")
+    if args.pytest_node:
+        node_path, separator, selector = args.pytest_node.partition("::")
+        candidate = (ROOT / node_path).resolve()
+        integration_root = (ROOT / "tests/integration").resolve()
+        if (
+            not separator
+            or not selector
+            or not candidate.is_file()
+            or not candidate.is_relative_to(integration_root)
+        ):
+            parser.error("--pytest-node must identify a file under tests/integration and a node")
     modes = (
         args.scenario_report,
         args.import_report,
@@ -97,16 +357,21 @@ def main() -> int:
     if " 17." not in version:
         print("This integration baseline requires PostgreSQL 17.", file=sys.stderr)
         return 2
-    root = Path(tempfile.mkdtemp(prefix="vka-pg-", dir="/private/tmp"))
+    root = Path(tempfile.mkdtemp(prefix="vka-pg-", dir=_pg_test_temp_parent()))
     os.chmod(root, 0o700)
     data, sock, log = root / "data", root / "socket", root / "postgres.log"
     sock.mkdir(mode=0o700)
     (root / "DEV002_TEST_CLUSTER").touch(mode=0o600)
+    e2e_parent = root / "e2e"
+    e2e_parent.mkdir(mode=0o700)
+    (e2e_parent / "DEV042_E2E_PARENT").touch(mode=0o600)
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("VKA_", "PG"))}
     env.pop("PYTHONPATH", None)
     started = False
+    preserve_root = False
     stage = "cluster_init"
     try:
+        _check_main_signal()
         subprocess.run(
             [
                 required["initdb"],
@@ -125,6 +390,7 @@ def main() -> int:
             capture_output=True,
             timeout=60,
         )
+        _check_main_signal()
         # No TCP endpoint; 0700 parent and socket permissions isolate the trust-only test role.
         with (data / "postgresql.conf").open("a") as f:
             f.write(f"\nlisten_addresses = ''\nunix_socket_directories = '{sock}'\n")
@@ -137,23 +403,51 @@ def main() -> int:
             timeout=30,
         )
         started = True
+        _check_main_signal()
         env["PGTEST_DSN"] = f"host={sock} user=vka_test dbname=postgres connect_timeout=3"
         env["PGTEST_CLUSTER_ROOT"] = str(root)
+        env["PGTEST_E2E_PARENT"] = str(e2e_parent)
         print(f"Isolated {version}; private Unix socket, no TCP", flush=True)
         if not args.import_smoke_only:
             stage = "pg_regression"
-            tests = subprocess.run(
-                [sys.executable, "-m", "pytest", "tests/integration", "-ra"],
-                cwd=ROOT,
-                env=env,
-                timeout=180,
-            )
-            if tests.returncode:
+            pytest_target = args.pytest_node or "tests/integration"
+            pytest_command = [sys.executable, "-m", "pytest", pytest_target, "-ra"]
+            if args.pytest_k:
+                pytest_command.extend(("-k", args.pytest_k))
+            try:
+                returncode = _run_pytest(
+                    pytest_command,
+                    cwd=ROOT,
+                    env=env,
+                    timeout=args.pytest_timeout,
+                )
+                _check_main_signal()
+            except (
+                subprocess.TimeoutExpired,
+                RuntimeError,
+                KeyboardInterrupt,
+                HarnessTerminated,
+            ):
                 _save_import_failure(import_report, stage)
-                return tests.returncode
+                preserve_root = True
+                print(
+                    "Preserving owned PG test root after pytest did not complete cleanly: "
+                    f"{root}",
+                    file=sys.stderr,
+                )
+                raise
+            if returncode:
+                preserve_root = True
+                print(
+                    f"Preserving owned PG test root after pytest failure ({returncode}): {root}",
+                    file=sys.stderr,
+                )
+                _save_import_failure(import_report, stage)
+                return returncode
         else:
             print("SKIP: PG regression; explicit real import smoke only", flush=True)
 
+        _check_main_signal()
         from vka_core.queue import QueueRepository
 
         stage = "queue_prepare"
@@ -207,6 +501,7 @@ def main() -> int:
 
             import_state = prepare_import(env["PGTEST_DSN"])
         stage = "pg_restart"
+        _check_main_signal()
         subprocess.run(
             [required["pg_ctl"], "-D", str(data), "-m", "fast", "-w", "restart", "-l", str(log)],
             env=env,
@@ -214,6 +509,7 @@ def main() -> int:
             capture_output=True,
             timeout=30,
         )
+        _check_main_signal()
         after = QueueRepository(env["PGTEST_DSN"])
         if after.get(task["id"])["state"] != "queued" or after.events(task["id"]) != before:
             raise RuntimeError("restart changed queued task or events")
@@ -299,22 +595,74 @@ def main() -> int:
                 else "PASS: durable import, supervised CPU encoding, two PG restarts and search",
                 flush=True,
             )
+        _check_main_signal()
         return 0
     except BaseException:
         _save_import_failure(import_report, stage)
         raise
     finally:
-        # Never remove an active cluster if stop fails. Only this script's fresh directory is owned.
-        if started or (data / "postmaster.pid").exists():
-            stopped = subprocess.run(
-                [required["pg_ctl"], "-D", str(data), "-m", "fast", "-w", "stop"],
-                env=env,
-                capture_output=True,
-                timeout=30,
+        # Preserve fixture roots unless their own teardown removed them; always stop our PG.
+        try:
+            if not preserve_root:
+                _cleanup_owned_e2e_roots(e2e_parent)
+        except Exception:
+            preserve_root = True
+            print(
+                f"Preserving owned PG test root after e2e cleanup failure: {root}",
+                file=sys.stderr,
             )
-            if stopped.returncode:
-                raise RuntimeError(f"Test cluster stop failed; retained for recovery: {root}")
-        shutil.rmtree(root)
+            raise
+        finally:
+            if started or (data / "postmaster.pid").exists():
+                stopped = subprocess.run(
+                    [required["pg_ctl"], "-D", str(data), "-m", "fast", "-w", "stop"],
+                    env=env,
+                    capture_output=True,
+                    timeout=30,
+                )
+                if stopped.returncode:
+                    preserve_root = True
+                    raise RuntimeError(f"Test cluster stop failed; retained for recovery: {root}")
+            if not preserve_root:
+                shutil.rmtree(root)
+            else:
+                print(f"Preserved owned PG test root for recovery: {root}", file=sys.stderr)
+
+
+def main() -> int:
+    """Keep cancellation controlled until the owned PostgreSQL cluster is stopped."""
+    _MAIN_SIGNAL_REQUESTS.clear()
+    signals = (signal.SIGINT, signal.SIGTERM)
+    previous_handlers = {sig: signal.signal(sig, _record_main_signal) for sig in signals}
+    handlers_installed = True
+    try:
+        try:
+            result = _run_main()
+        except KeyboardInterrupt:
+            result = 130
+        except HarnessTerminated:
+            result = 143
+        handoff_mask = signal.pthread_sigmask(signal.SIG_BLOCK, signals)
+        try:
+            eligible = tuple(sig for sig in signals if sig not in handoff_mask)
+            recorded = set(_MAIN_SIGNAL_REQUESTS).intersection(eligible)
+            pending = set(signal.sigpending()).intersection(eligible)
+            pending_signum = next((sig for sig in signals if sig in recorded | pending), None)
+            if pending_signum is not None:
+                result = 130 if pending_signum == signal.SIGINT else 143
+            for sig in signals:
+                if sig in pending:
+                    signal.sigwait({sig})
+            for sig, handler in previous_handlers.items():
+                signal.signal(sig, handler)
+            handlers_installed = False
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, handoff_mask)
+        return result
+    finally:
+        if handlers_installed:
+            for sig, handler in previous_handlers.items():
+                signal.signal(sig, handler)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,279 @@
+{
+  "run": {
+    "dataset_sha256": "70395eaefb00a7d683744f7a51c48121522bec5f8e8cc1e55dd827cb93ee4238",
+    "profile_id": "char-bigram-cosine-v1",
+    "stage": "candidate",
+    "rankings": {
+      "v4-q01": [
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1"
+      ],
+      "v4-q02": [
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p4"
+      ],
+      "v4-q03": [
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p4"
+      ],
+      "v4-q04": [
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-entry-p3"
+      ],
+      "v4-q05": [
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p3",
+        "doc-xieyu-forms-p4"
+      ],
+      "v4-q06": [
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1"
+      ],
+      "v4-q07": [
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p4"
+      ],
+      "v4-q08": [
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p2"
+      ],
+      "v4-q09": [
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p3"
+      ],
+      "v4-q10": [
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1"
+      ],
+      "v4-q11": [
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p2"
+      ],
+      "v4-q12": [
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1"
+      ],
+      "v4-q13": [
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p4"
+      ],
+      "v4-q14": [
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p3"
+      ],
+      "v4-q15": [
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p4"
+      ],
+      "v4-q16": [
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p3"
+      ],
+      "v4-q17": [
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p4"
+      ],
+      "v4-q18": [
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p1"
+      ],
+      "v4-q19": [
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p2"
+      ],
+      "v4-q20": [
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p4"
+      ]
+    }
+  },
+  "report": {
+    "report_version": "retrieval-smoke-report-v2",
+    "dataset_version": "chinese-smoke-v4",
+    "dataset_sha256": "70395eaefb00a7d683744f7a51c48121522bec5f8e8cc1e55dd827cb93ee4238",
+    "profile_id": "char-bigram-cosine-v1",
+    "stage": "candidate",
+    "k": 5,
+    "answerable_count": 12,
+    "unanswerable_count": 8,
+    "recall_at_k": 1.0,
+    "mrr_at_k": 0.9583333333333334,
+    "answerable_empty_count": 0,
+    "answerable_empty_rate": 0.0,
+    "unanswerable_empty_count": 0,
+    "unanswerable_empty_rate": 0.0,
+    "screen": {
+      "version": "engineering-prescreen-v1",
+      "scope": "synthetic_development_only",
+      "thresholds": {
+        "k": 5,
+        "recall": 0.9,
+        "mrr": 0.8,
+        "empty_rate": 1.0
+      },
+      "passed": false,
+      "model_approval": false
+    },
+    "not_measured": [
+      "answer_faithfulness",
+      "generated_citation_accuracy",
+      "model_memory",
+      "model_latency",
+      "provider_cost",
+      "embedding_quality"
+    ],
+    "per_query": [
+      {
+        "query_id": "v4-q01",
+        "empty_result": false
+      },
+      {
+        "query_id": "v4-q02",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      {
+        "query_id": "v4-q03",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      {
+        "query_id": "v4-q04",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      {
+        "query_id": "v4-q05",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      {
+        "query_id": "v4-q06",
+        "empty_result": false
+      },
+      {
+        "query_id": "v4-q07",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      {
+        "query_id": "v4-q08",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      {
+        "query_id": "v4-q09",
+        "empty_result": false
+      },
+      {
+        "query_id": "v4-q10",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      {
+        "query_id": "v4-q11",
+        "empty_result": false
+      },
+      {
+        "query_id": "v4-q12",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      {
+        "query_id": "v4-q13",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 0.5
+      },
+      {
+        "query_id": "v4-q14",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      {
+        "query_id": "v4-q15",
+        "empty_result": false
+      },
+      {
+        "query_id": "v4-q16",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      {
+        "query_id": "v4-q17",
+        "empty_result": false
+      },
+      {
+        "query_id": "v4-q18",
+        "recall_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      {
+        "query_id": "v4-q19",
+        "empty_result": false
+      },
+      {
+        "query_id": "v4-q20",
+        "empty_result": false
+      }
+    ]
+  }
+}

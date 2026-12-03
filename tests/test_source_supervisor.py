@@ -11,14 +11,16 @@ from vka_core import source_supervisor as s
 
 
 def output(**changes):
-    return dict(
+    value = dict(
         text="项目资料",
         title="",
         page_count=None,
+        page_ranges=None,
         media_type="text/plain",
         parser_version="fixture-v1",
-        **changes,
     )
+    value.update(changes)
+    return value
 
 
 @pytest.fixture
@@ -257,6 +259,7 @@ def test_static_child_error_roundtrip(owned_child, code):
         {"title": "x" * 201},
         {"page_count": True},
         {"page_count": 1},
+        {"page_ranges": []},
         {"media_type": "application/pdf"},
         {"parser_version": "v 1"},
         {"parser_version": ""},
@@ -268,6 +271,43 @@ def test_parent_revalidates_child_values(change):
     value.update(change)
     with pytest.raises(s.SourceProcessError, match="^parse_failed$"):
         s._result(json.dumps(value).encode(), 0, "text/plain")
+
+
+def test_parent_validates_pdf_page_ranges_and_blank_pages():
+    value = output(
+        text="--- Page 1 ---\n😀引文\n\n--- Page 2 ---\n\n\n--- Page 3 ---\n😀引文",
+        page_count=3,
+        page_ranges=[
+            {"page": 1, "start": 15, "end": 18},
+            {"page": 2, "start": 35, "end": 35},
+            {"page": 3, "start": 52, "end": 55},
+        ],
+        media_type="application/pdf",
+    )
+    assert s._result(json.dumps(value).encode(), 0, "application/pdf")["page_ranges"] == value[
+        "page_ranges"
+    ]
+
+
+@pytest.mark.parametrize(
+    "page_ranges",
+    [
+        [{"page": 2, "start": 0, "end": 1}],
+        [{"page": 1, "start": True, "end": 1}],
+        [{"page": 1, "start": 2, "end": 1}],
+        [{"page": 1, "start": 0, "end": 999}],
+        [{"page": 1, "start": 0, "end": 1, "ignored": "x"}],
+    ],
+)
+def test_parent_rejects_malformed_pdf_page_ranges(page_ranges):
+    value = output(
+        text="PDF text",
+        page_count=1,
+        page_ranges=page_ranges,
+        media_type="application/pdf",
+    )
+    with pytest.raises(s.SourceProcessError, match="^parse_failed$"):
+        s._result(json.dumps(value).encode(), 0, "application/pdf")
 
 
 @pytest.mark.parametrize(

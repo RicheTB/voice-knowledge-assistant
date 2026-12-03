@@ -16,7 +16,7 @@ export function PrivacyRecovery({ api, onStart, onPurged }: {
 }) {
   return <PrivacyView key={privacySession(api).id} api={api} onStart={onStart} onPurged={onPurged} />;
 }
-const labels = { sources: '来源', conversations: '会话', messages: '消息', memory_versions: '记忆版本', raw_bytes: '原件字节', pending_tasks: '在途任务' };
+const labels = { sources: '来源', conversations: '会话', messages: '消息', memory_versions: '记忆版本', knowledge_proposals: '知识提案', raw_bytes: '原件字节', pending_tasks: '在途任务' };
 function PrivacyView({ api, topicId, onStart, onPurged }: { api: Api; topicId?: string; onStart?: (topicId: string) => void; onPurged?: (topicId: string) => void }) {
   const requests = useRequests(api);
   const session = privacySession(api);

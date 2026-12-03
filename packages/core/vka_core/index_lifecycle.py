@@ -447,8 +447,13 @@ class IndexRepository(VectorRepository):
             raise ValueError("duplicate chunk IDs")
         with self._transaction() as conn:
             lease, table = self._lock_current_snapshot(conn, owner, scope, token, profile)
+            has_source_metadata = conn.execute(
+                "SELECT to_regclass('vka_source.items') IS NOT NULL AS available", ()
+            ).fetchone()["available"]
             rows = conn.execute(
-                self._visible_query(table, provenance=True)
+                self._visible_query(
+                    table, provenance=True, source_metadata=has_source_metadata
+                )
                 + sql.SQL("AND c.chunk_id=ANY(%s::text[])"),
                 (str(lease["generation_id"]), profile, owner, scope, chunk_ids),
             ).fetchall()

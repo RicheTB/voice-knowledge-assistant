@@ -1,0 +1,70 @@
+{
+  "summary_version": "dev099-retrieval-summary-v1",
+  "derived_from_existing_result": true,
+  "derivation": "Empty-list counts were derived from the persisted rankings and frozen query labels. Ranking metrics were copied from the bound reports. No model was loaded or rerun, no threshold was fit.",
+  "source_artifacts": {
+    "dataset": {
+      "path": "evals/chinese-smoke-v5/dataset.json",
+      "sha256": "29e0d71a4f76607640c41ec4c25a11a796dc924e508bda78fda87d2bc555ea9e"
+    },
+    "model_result": {
+      "path": "evals/chinese-smoke-v5/bge-small-reranker-result.json",
+      "sha256": "579a4cdb1121865e153873530cd431f9342ae613e56f0c186125e7d39bfee066"
+    },
+    "baseline": {
+      "path": "evals/chinese-smoke-v5/baseline.json",
+      "sha256": "bd75eb1c246a57b2e32791d719fcd081026ee0f14abb37784563cbc768e3d878"
+    }
+  },
+  "baseline": {
+    "recall_at_5": 1.0,
+    "mrr_at_5": 0.9791666666666666,
+    "answerable_empty_count": 0,
+    "answerable_empty_rate": 0.0,
+    "unanswerable_candidate_empty_count": 0,
+    "unanswerable_candidate_empty_rate": 0.0,
+    "generic_screen_mrr_min": 0.8,
+    "dev099_mrr_min": 0.85,
+    "dev099_candidate_retrieval_gate_passed": true
+  },
+  "candidate": {
+    "query_count": 48,
+    "answerable_count": 24,
+    "unanswerable_count": 24,
+    "recall_at_5": 1.0,
+    "recall_at_10": 1.0,
+    "mrr_at_5": 1.0,
+    "answerable_empty_count": 0,
+    "answerable_empty_rate": 0.0,
+    "unanswerable_candidate_empty_count": 0,
+    "unanswerable_candidate_empty_rate": 0.0,
+    "dev099_candidate_retrieval_gate": {
+      "recall_at_5_min": 0.9,
+      "mrr_at_5_min": 0.85,
+      "answerable_empty_count_max": 0,
+      "passed": true
+    }
+  },
+  "reranked": {
+    "query_count": 48,
+    "answerable_count": 24,
+    "unanswerable_count": 24,
+    "recall_at_5": 1.0,
+    "recall_at_10": 1.0,
+    "mrr_at_5": 1.0,
+    "answerable_empty_count": 0,
+    "answerable_empty_rate": 0.0,
+    "unanswerable_candidate_empty_count": 0,
+    "unanswerable_candidate_empty_rate": 0.0,
+    "dev099_candidate_retrieval_gate": {
+      "recall_at_5_min": 0.9,
+      "mrr_at_5_min": 0.85,
+      "answerable_empty_count_max": 0,
+      "passed": true
+    }
+  },
+  "answerability_abstention": "not_measured",
+  "answerability_threshold": null,
+  "model_approval": false,
+  "interpretation": "The DEV-099 candidate-retrieval gate passes on this synthetic holdout. Answerable and unanswerable score ranges overlap; no answerability threshold or generated-answer refusal quality is established."
+}

@@ -87,3 +87,94 @@ def test_pages_are_bounded_stable_and_jobs_history_excludes_private_fields(repo)
     assert not any(
         x in json.dumps(result) for x in ("payload", "lease_token", "normalized_text", "user_key")
     )
+
+
+def saved_policy(conn, scope):
+    return conn.execute(
+        "SELECT mode, allowed_hosts, revision, expires_at FROM vka_source.policies "
+        "WHERE owner_id='owner' AND scope_id=%s",
+        (scope,),
+    ).fetchone()
+
+
+PROGRESSIVE = dict(
+    collection_mode="progressive",
+    allowed_hosts=["Z.example", "a.example"],
+    ttl_seconds=600,
+    consent=True,
+)
+
+
+def test_create_policy_is_atomic_idempotent_and_never_schedules(repo, pg_dsn):
+    from datetime import timedelta
+
+    from vka_core.source_jobs import SourceRepository
+
+    with psycopg.connect(pg_dsn) as conn:
+        before = conn.execute("SELECT clock_timestamp()").fetchone()[0]
+        local = repo.create_topic("owner", "local", "仅本地")
+        progressive = repo.create_topic("owner", "web", "渐进", **PROGRESSIVE)
+        after = conn.execute("SELECT clock_timestamp()").fetchone()[0]
+        assert saved_policy(conn, "local") == ("local_only", [], 1, None)
+        initial = saved_policy(conn, "web")
+        assert initial[:3] == ("progressive", ["a.example", "z.example"], 1)
+        assert before + timedelta(seconds=600) <= initial[3] <= after + timedelta(seconds=600)
+        assert repo.create_topic("owner", "local", "仅本地", **PROGRESSIVE) == local
+        assert saved_policy(conn, "local") == ("local_only", [], 1, None)
+        assert repo.create_topic("owner", "web", "渐进", **PROGRESSIVE) == progressive
+        assert saved_policy(conn, "web") == initial
+
+        SourceRepository(pg_dsn).set_policy(
+            "owner", "web", mode="local_only", allowed_hosts=[], ttl_seconds=0
+        )
+        assert repo.create_topic("owner", "web", "渐进", **PROGRESSIVE) == progressive
+        with pytest.raises(WorkspaceError, match="topic_conflict"):
+            repo.create_topic("owner", "web", "其他名称", **PROGRESSIVE)
+        assert saved_policy(conn, "web") == ("local_only", [], 2, None)
+        assert conn.execute("SELECT count(*) FROM vka_queue.tasks").fetchone() == (0,)
+        assert conn.execute("SELECT count(*) FROM vka_source.requests").fetchone() == (0,)
+
+
+def test_create_policy_insert_failure_rolls_back_scope_and_label(repo, pg_dsn):
+    from vka_core.queue import QueueError
+
+    with psycopg.connect(pg_dsn) as conn:
+        conn.execute("ALTER TABLE vka_source.policies ADD CHECK (scope_id <> 'fault')")
+    with pytest.raises(QueueError):
+        repo.create_topic("owner", "fault", "模拟写入故障", **PROGRESSIVE)
+    with psycopg.connect(pg_dsn) as conn:
+        assert saved_policy(conn, "fault") is None
+        assert conn.execute("SELECT count(*) FROM vka_vector.scopes").fetchone() == (0,)
+        assert conn.execute("SELECT count(*) FROM vka_vector.topic_labels").fetchone() == (0,)
+        assert conn.execute("SELECT count(*) FROM vka_queue.tasks").fetchone() == (0,)
+
+
+def test_create_policy_preserves_legacy_implicit_local_only(repo, pg_dsn):
+    from vka_core.source_jobs import SourceRepository
+
+    with psycopg.connect(pg_dsn) as conn:
+        conn.execute("INSERT INTO vka_vector.scopes(owner_id,scope_id) VALUES ('owner','old')")
+    repo.submit("owner", "pending", documents(), "initial")
+    for scope in ("old", "pending"):
+        repo.create_topic("owner", scope, "合成旧主题", **PROGRESSIVE)
+        with psycopg.connect(pg_dsn) as conn:
+            assert saved_policy(conn, scope) is None
+        policy = SourceRepository(pg_dsn).get_policy("owner", scope)
+        assert policy["mode"] == "local_only" and not policy["network_authorized"]
+    with psycopg.connect(pg_dsn) as conn:
+        assert conn.execute("SELECT count(*) FROM vka_source.runs").fetchone() == (0,)
+
+
+def test_create_policy_direct_call_rejects_invalid_authorization(repo):
+    for invalid in (
+        {"collection_mode": "other"},
+        {"ttl_seconds": 0},
+        {"allowed_hosts": []},
+        PROGRESSIVE | {"allowed_hosts": ["*.example"]},
+        PROGRESSIVE | {"ttl_seconds": True},
+        PROGRESSIVE | {"consent": 1},
+        PROGRESSIVE | {"ttl_seconds": 86401},
+    ):
+        with pytest.raises(ValueError):
+            repo.create_topic("owner", "bad", "合成主题", **invalid)
+    assert repo.topics("owner")["topics"] == []

@@ -7,6 +7,7 @@ Full history is audit data; only successful, current-version rounds enter contex
 import json
 import re
 import unicodedata
+from collections.abc import Mapping
 from contextlib import contextmanager
 from hashlib import sha256
 from importlib.resources import files
@@ -14,7 +15,7 @@ from uuid import UUID, uuid4
 
 from psycopg.types.json import Jsonb
 
-from vka_core.chat_contracts import AnswerError, validate_evidence_assessment
+from vka_core.chat_contracts import AnswerError, display_answer_text, validate_evidence_assessment
 from vka_core.conversation_digest import (
     KIND,
     MAX_SUMMARY_BYTES,
@@ -41,6 +42,9 @@ _ERRORS = frozenset(
         "version_conflict",
         "memory_deleted",
         "memory_limit",
+        "index_not_ready",
+        "knowledge_proposal_limit",
+        "stale_evidence",
         "migration_missing",
         "migration_unknown",
         "migration_checksum",
@@ -141,7 +145,8 @@ def _result(value, snapshot, revision):
     # Semantic citation/format validation belongs to the service. Bind its result
     # to the exact version checked in this transaction, including null snapshots.
     if (
-        result.get("status") not in ("answered", "insufficient_evidence", "conflicting_evidence")
+        result.get("status")
+        not in ("answered", "partially_answered", "insufficient_evidence", "conflicting_evidence")
         or not isinstance(result.get("answer"), str)
         or "\0" in result["answer"]
         or result.get("snapshot") != snapshot
@@ -214,6 +219,11 @@ class ChatRepository(QueueRepository):
             raise ChatError("operation_failed") from None
 
     def migrate(self):
+        with self._transaction() as conn:
+            self.migrate_on_connection(conn)
+
+    @staticmethod
+    def migration_manifest():
         resources = sorted(
             (
                 p
@@ -224,28 +234,54 @@ class ChatRepository(QueueRepository):
         )
         if not resources:
             raise ChatError("migration_missing")
-        with self._transaction() as conn:
+        return {
+            p.name: sha256(p.read_bytes()).hexdigest()
+            for p in resources
+        }
+
+    @staticmethod
+    def migrate_on_connection(conn):
+        """Apply packaged chat migrations on an already-owned transaction connection."""
+        resources = sorted(
+            (
+                p
+                for p in files("vka_core").joinpath("chat_sql").iterdir()
+                if p.name.endswith(".sql")
+            ),
+            key=lambda p: p.name,
+        )
+        expected = ChatRepository.migration_manifest()
+        if not resources or set(expected) != {p.name for p in resources}:
+            raise ChatError("migration_missing")
+        with conn.transaction():
             conn.execute("SELECT pg_advisory_xact_lock(846271930131)")
-            exists = conn.execute("SELECT to_regnamespace('vka_chat') AS schema").fetchone()[
-                "schema"
-            ]
+            # Repository-owned connections use dict rows, while operator-held
+            # connections use psycopg's default tuple rows.
+            schema_row = conn.execute(
+                "SELECT to_regnamespace('vka_chat') AS schema"
+            ).fetchone()
+            exists = schema_row["schema"] if isinstance(schema_row, Mapping) else schema_row[0]
             if exists is None:
                 conn.execute("CREATE SCHEMA vka_chat")
                 conn.execute(
                     "CREATE TABLE vka_chat.migrations "
                     "(version text PRIMARY KEY, checksum text NOT NULL)"
                 )
-            applied = {
-                r["version"]: r["checksum"]
-                for r in conn.execute("SELECT version, checksum FROM vka_chat.migrations")
-            }
+            applied = {}
+            for row in conn.execute("SELECT version, checksum FROM vka_chat.migrations"):
+                version, checksum = (
+                    (row["version"], row["checksum"])
+                    if isinstance(row, Mapping)
+                    else row
+                )
+                applied[version] = checksum
             if exists is not None and not applied:
                 raise ChatError("migration_unrecognized")
-            if applied.keys() - {p.name for p in resources}:
+            if applied.keys() - expected.keys():
                 raise ChatError("migration_unknown")
             for resource in resources:
                 statement = resource.read_text(encoding="utf-8")
-                checksum = sha256(statement.encode("utf-8")).hexdigest()
+                checksum = expected[resource.name]
                 if resource.name in applied:
                     if applied[resource.name] != checksum:
                         raise ChatError("migration_checksum")
@@ -254,6 +290,7 @@ class ChatRepository(QueueRepository):
                 conn.execute(
                     "INSERT INTO vka_chat.migrations VALUES (%s,%s)", (resource.name, checksum)
                 )
+        return expected
 
     @staticmethod
     def _owner(conn, owner):
@@ -484,6 +521,10 @@ class ChatRepository(QueueRepository):
             revision = self._owner(conn, owner)
             scope = self._scope(conn, owner, topic)
             row = self._response(conn, owner, topic, response_id)
+            try:
+                validate_evidence_assessment(result, question=row["question"])
+            except AnswerError:
+                raise ChatError("invalid_request") from None
             if row["state"] != "running" or row["token"] != token:
                 return False
             if not conn.execute(
@@ -514,7 +555,7 @@ class ChatRepository(QueueRepository):
                 row["conversation_id"],
                 response_id,
                 "assistant",
-                result["answer"],
+                display_answer_text(result),
             )
             self._after_finish(conn, owner, topic, response_id)
             return True

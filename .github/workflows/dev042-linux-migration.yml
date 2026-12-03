@@ -1,0 +1,217 @@
+name: DEV042 Linux migration matrix
+
+on:
+  push:
+    branches:
+      - codex/dev042-safe-cross-schema-migration
+    paths:
+      - .github/workflows/dev042-linux-migration.yml
+      - .python-version
+      - evals/schema-upgrade-v1/source-profile-0.37.0.json
+      - packages/core/**
+      - pyproject.toml
+      - scripts/**
+      - tests/**
+      - uv.lock
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/dev042-linux-migration.yml
+      - .python-version
+      - evals/schema-upgrade-v1/source-profile-0.37.0.json
+      - packages/core/**
+      - pyproject.toml
+      - scripts/**
+      - tests/**
+      - uv.lock
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pg17-migration-deadline-matrix:
+    name: PostgreSQL 17 deadline matrix on Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out full Git history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Install PostgreSQL 17, pgvector 0.8.6, and Redis
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            build-essential ca-certificates curl git gnupg procps redis-server postgresql-common
+
+          pgdg_source_state="$(python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          needle = "apt.postgresql.org/pub/repos/apt"
+
+          def is_pgdg_uri(uri):
+              return uri.split("://", 1)[-1].rstrip("/") == needle
+
+          def fields(stanza):
+              result = {}
+              current = None
+              for line in stanza.splitlines():
+                  if not line.strip() or line.lstrip().startswith("#"):
+                      continue
+                  if line[:1].isspace() and current:
+                      result[current] += " " + line.strip()
+                  elif ":" in line:
+                      current, value = line.split(":", 1)
+                      result[current.lower()] = value.strip()
+                      current = current.lower()
+              return result
+
+          files = [Path("/etc/apt/sources.list")]
+          source_dir = Path("/etc/apt/sources.list.d")
+          if source_dir.exists():
+              files.extend(path for path in source_dir.iterdir() if path.suffix in {".list", ".sources"})
+          active_pgdg_types = set()
+          for path in files:
+              if not path.is_file():
+                  continue
+              text = path.read_text(errors="replace")
+              if path.suffix == ".list":
+                  for line in text.splitlines():
+                      active = line.split("#", 1)[0].strip().split()
+                      if active and active[0] in {"deb", "deb-src"}:
+                          uri = next((token for token in active[1:] if "://" in token), "")
+                          if is_pgdg_uri(uri):
+                              active_pgdg_types.add(active[0])
+                  continue
+              for stanza in re.split(r"\n\s*\n", text):
+                  values = fields(stanza)
+                  uris = values.get("uris", "").split()
+                  types = values.get("types", "deb").split()
+                  enabled = values.get("enabled", "yes").lower()
+                  if enabled != "no" and any(is_pgdg_uri(uri) for uri in uris):
+                      active_pgdg_types.update(types)
+          if "deb" in active_pgdg_types:
+              print("binary")
+          elif active_pgdg_types:
+              print("source-only")
+          else:
+              print("none")
+          PY
+          )"
+          pg17_candidates=1
+          for package in postgresql-17 postgresql-client-17 postgresql-server-dev-17; do
+            if ! apt-cache policy "$package" | grep -Eq 'Candidate: [^(]'; then
+              pg17_candidates=0
+            fi
+          done
+          if [ "$pg17_candidates" -eq 0 ]; then
+            if [ "$pgdg_source_state" = "source-only" ]; then
+              echo "An active PGDG source-only entry exists without binary packages; refusing to add a conflicting source." >&2
+              exit 1
+            fi
+            if [ "$pgdg_source_state" = "none" ]; then
+              sudo install -d -m 0755 /etc/apt/keyrings
+              keyring_path="$(sudo mktemp /etc/apt/keyrings/vka-postgresql.XXXXXX)"
+              source_path="$(sudo mktemp --suffix=.list /etc/apt/sources.list.d/vka-pgdg.XXXXXX)"
+              key_temp="$RUNNER_TEMP/vka-postgresql.gpg"
+              curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+                | gpg --dearmor --output "$key_temp"
+              sudo install -o root -g root -m 0644 "$key_temp" "$keyring_path"
+              . /etc/os-release
+              echo "deb [signed-by=$keyring_path] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
+                | sudo tee "$source_path" >/dev/null
+              sudo chmod 0644 "$source_path"
+            fi
+            sudo apt-get update
+          fi
+          for package in postgresql-17 postgresql-client-17 postgresql-server-dev-17; do
+            if ! apt-cache policy "$package" | grep -Eq 'Candidate: [^(]'; then
+              echo "No apt candidate for required package: $package" >&2
+              exit 1
+            fi
+          done
+          sudo apt-get install --no-install-recommends -y \
+            postgresql-17 postgresql-client-17 postgresql-server-dev-17
+          export PATH="/usr/lib/postgresql/17/bin:$PATH"
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+          pgvector_sha="8ee86c96f0fd72390f890aa8a336fda6d3ab4c6c"
+          git init "$RUNNER_TEMP/pgvector"
+          git -C "$RUNNER_TEMP/pgvector" remote add origin https://github.com/pgvector/pgvector.git
+          git -C "$RUNNER_TEMP/pgvector" fetch --depth 1 origin "$pgvector_sha"
+          git -C "$RUNNER_TEMP/pgvector" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/pgvector" rev-parse HEAD)" = "$pgvector_sha"
+          make -C "$RUNNER_TEMP/pgvector" PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config
+          sudo make -C "$RUNNER_TEMP/pgvector" PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config install
+          grep -F "default_version = '0.8.6'" /usr/share/postgresql/17/extension/vector.control
+
+          for bin in postgres initdb pg_ctl pg_dump pg_restore pg_controldata; do
+            resolved="$(readlink -f "$(command -v "$bin")")"
+            test "$(dirname "$resolved")" = /usr/lib/postgresql/17/bin
+            "$bin" --version | grep -E ' 17\.'
+          done
+          redis-server --version
+          test "$(id -u)" -ne 0
+
+      - name: Set up pinned uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: 0.12.16
+
+      - name: Install the locked Python environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          python_version="$(cat .python-version)"
+          uv python install "$python_version"
+          uv sync --locked --python "$python_version"
+          git cat-file -e '79f4783de765abe7b398fca6699b7e6b1b6aa86f^{commit}'
+
+      - name: Run the 24-case migration matrix and verify every case ran
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/dev042-linux-matrix.xml"
+          export PYTEST_ADDOPTS="--junitxml=$report"
+          uv run --locked --python "$(cat .python-version)" python scripts/test_pg_queue.py \
+            --pytest-node tests/integration/test_migration_deadline_pg.py::test_restore_deadline_fails_consistently_and_stops_owned_pg \
+            --pytest-timeout 900
+          python3 - "$report" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          cases = ET.parse(sys.argv[1]).findall(".//testcase")
+          expected = {
+              "test_restore_deadline_fails_consistently_and_stops_owned_pg[" + case + "]"
+              for case in (
+                  "target_start", "source_start", "target_stop", "source_stop", "rows",
+                  "final_receipt", "success_commit", "total_budget", "target_cleanup_entry",
+                  "source_cleanup_entry", "first_config", "sql006_target_stop",
+                  "target_cleanup_sigterm_entry", "source_cleanup_sigterm_entry",
+                  "ready_replaced_target", "sql006_sigchld_ignore_success",
+                  "sql006_sigchld_ignore_final_check_failure", "preexisting_source", "spaces",
+                  "cleanup_failure_before_unlock", "start_race_source", "identity_capture",
+                  "replaced_source", "late_replaced_source",
+              )
+          }
+          names = [case.get("name", "") for case in cases]
+          bad = [
+              case
+              for case in cases
+              if any(case.find(tag) is not None for tag in ("skipped", "failure", "error"))
+          ]
+          if len(cases) != 24 or len(set(names)) != 24 or set(names) != expected or bad:
+              raise SystemExit(
+                  f"DEV042 matrix incomplete: cases={len(cases)}, unique={len(set(names))}, "
+                  f"missing={sorted(expected - set(names))}, extra={sorted(set(names) - expected)}, "
+                  f"bad={len(bad)}"
+              )
+          print("DEV042 Linux matrix passed: 24 unique cases; 0 skipped.")
+          PY
+          echo "DEV042 Linux migration matrix: 24 distinct cases passed, zero skipped." >> "$GITHUB_STEP_SUMMARY"

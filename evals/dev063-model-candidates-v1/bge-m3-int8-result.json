@@ -1,0 +1,1270 @@
+{
+  "run": {
+    "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+    "profile_id": "bge-m3-5617a9f-onnx-int8-cpu-dev063",
+    "stage": "candidate",
+    "rankings": {
+      "q01": [
+        "doc-aurora-p2",
+        "doc-aurora-p3",
+        "doc-aurora-p5",
+        "doc-cirrus-p5",
+        "doc-cirrus-p4",
+        "doc-aurora-p4",
+        "doc-cirrus-p3",
+        "doc-cirrus-p2",
+        "doc-aurora-p6",
+        "doc-boreal-p3"
+      ],
+      "q02": [
+        "doc-aurora-p3",
+        "doc-aurora-p4",
+        "doc-cirrus-p4",
+        "doc-boreal-p6",
+        "doc-boreal-p4",
+        "doc-aurora-p1",
+        "doc-cirrus-p5",
+        "doc-cirrus-p2",
+        "doc-aurora-p6",
+        "doc-boreal-p3"
+      ],
+      "q03": [
+        "doc-aurora-p4",
+        "doc-aurora-p3",
+        "doc-boreal-p6",
+        "doc-boreal-p4",
+        "doc-cirrus-p2",
+        "doc-cirrus-p4",
+        "doc-cirrus-p1",
+        "doc-cirrus-p3",
+        "doc-cirrus-p6",
+        "doc-boreal-p1"
+      ],
+      "q04": [
+        "doc-aurora-p5",
+        "doc-aurora-p1",
+        "doc-aurora-p2",
+        "doc-cirrus-p3",
+        "doc-boreal-p3",
+        "doc-cirrus-p1",
+        "doc-aurora-p4",
+        "doc-cirrus-p2",
+        "doc-aurora-p3",
+        "doc-aurora-p6"
+      ],
+      "q05": [
+        "doc-cirrus-p6",
+        "doc-aurora-p6",
+        "doc-boreal-p1",
+        "doc-boreal-p2",
+        "doc-cirrus-p4",
+        "doc-boreal-p3",
+        "doc-aurora-p4",
+        "doc-boreal-p4",
+        "doc-cirrus-p1",
+        "doc-boreal-p6"
+      ],
+      "q06": [
+        "doc-boreal-p2",
+        "doc-boreal-p1",
+        "doc-boreal-p6",
+        "doc-aurora-p1",
+        "doc-cirrus-p6",
+        "doc-cirrus-p2",
+        "doc-boreal-p3",
+        "doc-aurora-p6",
+        "doc-boreal-p4",
+        "doc-cirrus-p4"
+      ],
+      "q07": [
+        "doc-boreal-p3",
+        "doc-aurora-p1",
+        "doc-boreal-p4",
+        "doc-aurora-p3",
+        "doc-boreal-p6",
+        "doc-aurora-p6",
+        "doc-cirrus-p3",
+        "doc-cirrus-p2",
+        "doc-boreal-p1",
+        "doc-aurora-p4"
+      ],
+      "q08": [
+        "doc-boreal-p4",
+        "doc-boreal-p3",
+        "doc-aurora-p4",
+        "doc-cirrus-p6",
+        "doc-aurora-p3",
+        "doc-boreal-p6",
+        "doc-cirrus-p1",
+        "doc-cirrus-p2",
+        "doc-aurora-p1",
+        "doc-cirrus-p3"
+      ],
+      "q09": [
+        "doc-boreal-p5",
+        "doc-aurora-p6",
+        "doc-boreal-p6",
+        "doc-boreal-p2",
+        "doc-cirrus-p6",
+        "doc-cirrus-p4",
+        "doc-aurora-p4",
+        "doc-cirrus-p2",
+        "doc-cirrus-p1",
+        "doc-cirrus-p3"
+      ],
+      "q10": [
+        "doc-boreal-p2",
+        "doc-boreal-p1",
+        "doc-boreal-p6",
+        "doc-cirrus-p6",
+        "doc-aurora-p6",
+        "doc-cirrus-p4",
+        "doc-cirrus-p2",
+        "doc-boreal-p4",
+        "doc-cirrus-p1",
+        "doc-cirrus-p3"
+      ],
+      "q11": [
+        "doc-cirrus-p2",
+        "doc-cirrus-p4",
+        "doc-cirrus-p5",
+        "doc-cirrus-p1",
+        "doc-cirrus-p3",
+        "doc-aurora-p4",
+        "doc-aurora-p6",
+        "doc-aurora-p3",
+        "doc-boreal-p4",
+        "doc-aurora-p1"
+      ],
+      "q12": [
+        "doc-cirrus-p4",
+        "doc-cirrus-p2",
+        "doc-cirrus-p1",
+        "doc-cirrus-p5",
+        "doc-cirrus-p3",
+        "doc-aurora-p6",
+        "doc-boreal-p6",
+        "doc-aurora-p4",
+        "doc-boreal-p4",
+        "doc-boreal-p1"
+      ],
+      "q13": [
+        "doc-cirrus-p2",
+        "doc-cirrus-p4",
+        "doc-cirrus-p3",
+        "doc-cirrus-p5",
+        "doc-cirrus-p1",
+        "doc-aurora-p4",
+        "doc-boreal-p3",
+        "doc-boreal-p4",
+        "doc-boreal-p6",
+        "doc-aurora-p1"
+      ],
+      "q14": [
+        "doc-cirrus-p5",
+        "doc-cirrus-p3",
+        "doc-cirrus-p2",
+        "doc-aurora-p6",
+        "doc-cirrus-p4",
+        "doc-boreal-p6",
+        "doc-aurora-p2",
+        "doc-cirrus-p1",
+        "doc-aurora-p3",
+        "doc-boreal-p5"
+      ],
+      "q15": [
+        "doc-cirrus-p2",
+        "doc-cirrus-p1",
+        "doc-cirrus-p6",
+        "doc-cirrus-p5",
+        "doc-aurora-p1",
+        "doc-boreal-p6",
+        "doc-boreal-p1",
+        "doc-cirrus-p3",
+        "doc-boreal-p4",
+        "doc-boreal-p2"
+      ],
+      "q16": [
+        "doc-aurora-p3",
+        "doc-aurora-p2",
+        "doc-aurora-p4",
+        "doc-boreal-p3",
+        "doc-aurora-p5",
+        "doc-boreal-p4",
+        "doc-cirrus-p3",
+        "doc-cirrus-p6",
+        "doc-cirrus-p4",
+        "doc-cirrus-p2"
+      ],
+      "q17": [
+        "doc-cirrus-p2",
+        "doc-cirrus-p1",
+        "doc-cirrus-p5",
+        "doc-aurora-p3",
+        "doc-aurora-p1",
+        "doc-aurora-p4",
+        "doc-boreal-p4",
+        "doc-boreal-p3",
+        "doc-aurora-p5",
+        "doc-aurora-p6"
+      ]
+    }
+  },
+  "reports": {
+    "5": {
+      "report_version": "retrieval-smoke-report-v1",
+      "dataset_version": "chinese-smoke-v3",
+      "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+      "profile_id": "bge-m3-5617a9f-onnx-int8-cpu-dev063",
+      "stage": "candidate",
+      "k": 5,
+      "answerable_count": 15,
+      "unanswerable_count": 2,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 0.888888888888889,
+      "unanswerable_empty_rate": 0.0,
+      "screen": {
+        "version": "engineering-prescreen-v1",
+        "scope": "synthetic_development_only",
+        "thresholds": {
+          "k": 5,
+          "recall": 0.9,
+          "mrr": 0.8,
+          "empty_rate": 1.0
+        },
+        "passed": false,
+        "model_approval": false
+      },
+      "not_measured": [
+        "answer_faithfulness",
+        "generated_citation_accuracy",
+        "real_topic_generalization",
+        "reranker_quality",
+        "hardware_energy_cost"
+      ],
+      "per_query": [
+        {
+          "query_id": "q01",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q02",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q03",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q04",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q05",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 0.5
+        },
+        {
+          "query_id": "q06",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q07",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q08",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q09",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q10",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 0.3333333333333333
+        },
+        {
+          "query_id": "q11",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q12",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q13",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q14",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q15",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 0.5
+        },
+        {
+          "query_id": "q16",
+          "empty_result": false
+        },
+        {
+          "query_id": "q17",
+          "empty_result": false
+        }
+      ]
+    },
+    "10": {
+      "report_version": "retrieval-smoke-report-v1",
+      "dataset_version": "chinese-smoke-v3",
+      "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+      "profile_id": "bge-m3-5617a9f-onnx-int8-cpu-dev063",
+      "stage": "candidate",
+      "k": 10,
+      "answerable_count": 15,
+      "unanswerable_count": 2,
+      "recall_at_k": 1.0,
+      "mrr_at_k": 0.888888888888889,
+      "unanswerable_empty_rate": 0.0,
+      "screen": {
+        "version": "engineering-prescreen-v1",
+        "scope": "synthetic_development_only",
+        "thresholds": {
+          "k": 5,
+          "recall": 0.9,
+          "mrr": 0.8,
+          "empty_rate": 1.0
+        },
+        "passed": null,
+        "model_approval": false
+      },
+      "not_measured": [
+        "answer_faithfulness",
+        "generated_citation_accuracy",
+        "real_topic_generalization",
+        "reranker_quality",
+        "hardware_energy_cost"
+      ],
+      "per_query": [
+        {
+          "query_id": "q01",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q02",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q03",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q04",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q05",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 0.5
+        },
+        {
+          "query_id": "q06",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q07",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q08",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q09",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q10",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 0.3333333333333333
+        },
+        {
+          "query_id": "q11",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q12",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q13",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q14",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 1.0
+        },
+        {
+          "query_id": "q15",
+          "recall_at_k": 1.0,
+          "mrr_at_k": 0.5
+        },
+        {
+          "query_id": "q16",
+          "empty_result": false
+        },
+        {
+          "query_id": "q17",
+          "empty_result": false
+        }
+      ]
+    }
+  },
+  "similarities": {
+    "q01": [
+      {
+        "evidence_id": "doc-aurora-p2",
+        "cosine": 0.7428555263307942
+      },
+      {
+        "evidence_id": "doc-aurora-p3",
+        "cosine": 0.5148982369868329
+      },
+      {
+        "evidence_id": "doc-aurora-p5",
+        "cosine": 0.4245763348232835
+      },
+      {
+        "evidence_id": "doc-cirrus-p5",
+        "cosine": 0.35717371298454725
+      },
+      {
+        "evidence_id": "doc-cirrus-p4",
+        "cosine": 0.3538310888904977
+      },
+      {
+        "evidence_id": "doc-aurora-p4",
+        "cosine": 0.344528950540601
+      },
+      {
+        "evidence_id": "doc-cirrus-p3",
+        "cosine": 0.34369967838525783
+      },
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.32022084786647664
+      },
+      {
+        "evidence_id": "doc-aurora-p6",
+        "cosine": 0.3167529693445365
+      },
+      {
+        "evidence_id": "doc-boreal-p3",
+        "cosine": 0.3139253687391448
+      }
+    ],
+    "q02": [
+      {
+        "evidence_id": "doc-aurora-p3",
+        "cosine": 0.5799641496135364
+      },
+      {
+        "evidence_id": "doc-aurora-p4",
+        "cosine": 0.5350932153061243
+      },
+      {
+        "evidence_id": "doc-cirrus-p4",
+        "cosine": 0.4407724038716214
+      },
+      {
+        "evidence_id": "doc-boreal-p6",
+        "cosine": 0.4286356849193112
+      },
+      {
+        "evidence_id": "doc-boreal-p4",
+        "cosine": 0.41987827267902633
+      },
+      {
+        "evidence_id": "doc-aurora-p1",
+        "cosine": 0.4100850835263092
+      },
+      {
+        "evidence_id": "doc-cirrus-p5",
+        "cosine": 0.39876401969645003
+      },
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.3974003558410241
+      },
+      {
+        "evidence_id": "doc-aurora-p6",
+        "cosine": 0.3939679829064832
+      },
+      {
+        "evidence_id": "doc-boreal-p3",
+        "cosine": 0.3922239290911231
+      }
+    ],
+    "q03": [
+      {
+        "evidence_id": "doc-aurora-p4",
+        "cosine": 0.7494362634271168
+      },
+      {
+        "evidence_id": "doc-aurora-p3",
+        "cosine": 0.6241289301655297
+      },
+      {
+        "evidence_id": "doc-boreal-p6",
+        "cosine": 0.49771784249645523
+      },
+      {
+        "evidence_id": "doc-boreal-p4",
+        "cosine": 0.4908696739672149
+      },
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.47188002549996394
+      },
+      {
+        "evidence_id": "doc-cirrus-p4",
+        "cosine": 0.4707457207683493
+      },
+      {
+        "evidence_id": "doc-cirrus-p1",
+        "cosine": 0.46621175018661276
+      },
+      {
+        "evidence_id": "doc-cirrus-p3",
+        "cosine": 0.44762553526121146
+      },
+      {
+        "evidence_id": "doc-cirrus-p6",
+        "cosine": 0.44458509209469527
+      },
+      {
+        "evidence_id": "doc-boreal-p1",
+        "cosine": 0.42914636272648843
+      }
+    ],
+    "q04": [
+      {
+        "evidence_id": "doc-aurora-p5",
+        "cosine": 0.8250192322293407
+      },
+      {
+        "evidence_id": "doc-aurora-p1",
+        "cosine": 0.5625822175742169
+      },
+      {
+        "evidence_id": "doc-aurora-p2",
+        "cosine": 0.5243339437884452
+      },
+      {
+        "evidence_id": "doc-cirrus-p3",
+        "cosine": 0.5170285751430569
+      },
+      {
+        "evidence_id": "doc-boreal-p3",
+        "cosine": 0.489605539814038
+      },
+      {
+        "evidence_id": "doc-cirrus-p1",
+        "cosine": 0.4833740834688361
+      },
+      {
+        "evidence_id": "doc-aurora-p4",
+        "cosine": 0.47880059954599535
+      },
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.47197961775188757
+      },
+      {
+        "evidence_id": "doc-aurora-p3",
+        "cosine": 0.4706430909537176
+      },
+      {
+        "evidence_id": "doc-aurora-p6",
+        "cosine": 0.46854786717474833
+      }
+    ],
+    "q05": [
+      {
+        "evidence_id": "doc-cirrus-p6",
+        "cosine": 0.5560429045057355
+      },
+      {
+        "evidence_id": "doc-aurora-p6",
+        "cosine": 0.541990049895205
+      },
+      {
+        "evidence_id": "doc-boreal-p1",
+        "cosine": 0.5173270211037948
+      },
+      {
+        "evidence_id": "doc-boreal-p2",
+        "cosine": 0.5034458449790219
+      },
+      {
+        "evidence_id": "doc-cirrus-p4",
+        "cosine": 0.4774485908670861
+      },
+      {
+        "evidence_id": "doc-boreal-p3",
+        "cosine": 0.45753566555216296
+      },
+      {
+        "evidence_id": "doc-aurora-p4",
+        "cosine": 0.4571493756224733
+      },
+      {
+        "evidence_id": "doc-boreal-p4",
+        "cosine": 0.45499485896097647
+      },
+      {
+        "evidence_id": "doc-cirrus-p1",
+        "cosine": 0.4538390524291622
+      },
+      {
+        "evidence_id": "doc-boreal-p6",
+        "cosine": 0.4504857452983967
+      }
+    ],
+    "q06": [
+      {
+        "evidence_id": "doc-boreal-p2",
+        "cosine": 0.7154144092375164
+      },
+      {
+        "evidence_id": "doc-boreal-p1",
+        "cosine": 0.5098416727821976
+      },
+      {
+        "evidence_id": "doc-boreal-p6",
+        "cosine": 0.5032663847650533
+      },
+      {
+        "evidence_id": "doc-aurora-p1",
+        "cosine": 0.4959464648202642
+      },
+      {
+        "evidence_id": "doc-cirrus-p6",
+        "cosine": 0.47330867994302295
+      },
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.472782874537808
+      },
+      {
+        "evidence_id": "doc-boreal-p3",
+        "cosine": 0.4727337042436644
+      },
+      {
+        "evidence_id": "doc-aurora-p6",
+        "cosine": 0.4576902016569302
+      },
+      {
+        "evidence_id": "doc-boreal-p4",
+        "cosine": 0.4533178593165762
+      },
+      {
+        "evidence_id": "doc-cirrus-p4",
+        "cosine": 0.4504672689404638
+      }
+    ],
+    "q07": [
+      {
+        "evidence_id": "doc-boreal-p3",
+        "cosine": 0.702803132038878
+      },
+      {
+        "evidence_id": "doc-aurora-p1",
+        "cosine": 0.5719014707372703
+      },
+      {
+        "evidence_id": "doc-boreal-p4",
+        "cosine": 0.5403491762567785
+      },
+      {
+        "evidence_id": "doc-aurora-p3",
+        "cosine": 0.5308971819866787
+      },
+      {
+        "evidence_id": "doc-boreal-p6",
+        "cosine": 0.5214692698523574
+      },
+      {
+        "evidence_id": "doc-aurora-p6",
+        "cosine": 0.5089166749523412
+      },
+      {
+        "evidence_id": "doc-cirrus-p3",
+        "cosine": 0.4897344007138661
+      },
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.4651485544095075
+      },
+      {
+        "evidence_id": "doc-boreal-p1",
+        "cosine": 0.46487627162943795
+      },
+      {
+        "evidence_id": "doc-aurora-p4",
+        "cosine": 0.4628740007086211
+      }
+    ],
+    "q08": [
+      {
+        "evidence_id": "doc-boreal-p4",
+        "cosine": 0.8123997270682459
+      },
+      {
+        "evidence_id": "doc-boreal-p3",
+        "cosine": 0.6863644643178903
+      },
+      {
+        "evidence_id": "doc-aurora-p4",
+        "cosine": 0.6083318016589816
+      },
+      {
+        "evidence_id": "doc-cirrus-p6",
+        "cosine": 0.549054202382383
+      },
+      {
+        "evidence_id": "doc-aurora-p3",
+        "cosine": 0.5474778023417015
+      },
+      {
+        "evidence_id": "doc-boreal-p6",
+        "cosine": 0.5362925911700421
+      },
+      {
+        "evidence_id": "doc-cirrus-p1",
+        "cosine": 0.534235647872813
+      },
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.5124770440946056
+      },
+      {
+        "evidence_id": "doc-aurora-p1",
+        "cosine": 0.505649995391754
+      },
+      {
+        "evidence_id": "doc-cirrus-p3",
+        "cosine": 0.5037033459682688
+      }
+    ],
+    "q09": [
+      {
+        "evidence_id": "doc-boreal-p5",
+        "cosine": 0.6162853532721532
+      },
+      {
+        "evidence_id": "doc-aurora-p6",
+        "cosine": 0.4980675745953736
+      },
+      {
+        "evidence_id": "doc-boreal-p6",
+        "cosine": 0.41549490343388273
+      },
+      {
+        "evidence_id": "doc-boreal-p2",
+        "cosine": 0.40522237750161216
+      },
+      {
+        "evidence_id": "doc-cirrus-p6",
+        "cosine": 0.4020733499155182
+      },
+      {
+        "evidence_id": "doc-cirrus-p4",
+        "cosine": 0.4006681195375847
+      },
+      {
+        "evidence_id": "doc-aurora-p4",
+        "cosine": 0.38124926595172726
+      },
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.37621533475075875
+      },
+      {
+        "evidence_id": "doc-cirrus-p1",
+        "cosine": 0.37027453673830285
+      },
+      {
+        "evidence_id": "doc-cirrus-p3",
+        "cosine": 0.3646262249588324
+      }
+    ],
+    "q10": [
+      {
+        "evidence_id": "doc-boreal-p2",
+        "cosine": 0.6323873361147276
+      },
+      {
+        "evidence_id": "doc-boreal-p1",
+        "cosine": 0.6275132431646062
+      },
+      {
+        "evidence_id": "doc-boreal-p6",
+        "cosine": 0.6178929193614848
+      },
+      {
+        "evidence_id": "doc-cirrus-p6",
+        "cosine": 0.5568929773859669
+      },
+      {
+        "evidence_id": "doc-aurora-p6",
+        "cosine": 0.5476054742788732
+      },
+      {
+        "evidence_id": "doc-cirrus-p4",
+        "cosine": 0.5465786447384903
+      },
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.5411426139987057
+      },
+      {
+        "evidence_id": "doc-boreal-p4",
+        "cosine": 0.5377277322021943
+      },
+      {
+        "evidence_id": "doc-cirrus-p1",
+        "cosine": 0.5362048293120976
+      },
+      {
+        "evidence_id": "doc-cirrus-p3",
+        "cosine": 0.5096361913394315
+      }
+    ],
+    "q11": [
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.787805130533451
+      },
+      {
+        "evidence_id": "doc-cirrus-p4",
+        "cosine": 0.6405123444595743
+      },
+      {
+        "evidence_id": "doc-cirrus-p5",
+        "cosine": 0.5913930563282983
+      },
+      {
+        "evidence_id": "doc-cirrus-p1",
+        "cosine": 0.5884074358591136
+      },
+      {
+        "evidence_id": "doc-cirrus-p3",
+        "cosine": 0.5445072740501082
+      },
+      {
+        "evidence_id": "doc-aurora-p4",
+        "cosine": 0.511125173917957
+      },
+      {
+        "evidence_id": "doc-aurora-p6",
+        "cosine": 0.5041049930261204
+      },
+      {
+        "evidence_id": "doc-aurora-p3",
+        "cosine": 0.4868269615945149
+      },
+      {
+        "evidence_id": "doc-boreal-p4",
+        "cosine": 0.47482680925073517
+      },
+      {
+        "evidence_id": "doc-aurora-p1",
+        "cosine": 0.46997657436828166
+      }
+    ],
+    "q12": [
+      {
+        "evidence_id": "doc-cirrus-p4",
+        "cosine": 0.7220298770013155
+      },
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.6970094338992463
+      },
+      {
+        "evidence_id": "doc-cirrus-p1",
+        "cosine": 0.5745493319502827
+      },
+      {
+        "evidence_id": "doc-cirrus-p5",
+        "cosine": 0.5683174757741142
+      },
+      {
+        "evidence_id": "doc-cirrus-p3",
+        "cosine": 0.5545787571312087
+      },
+      {
+        "evidence_id": "doc-aurora-p6",
+        "cosine": 0.5262857200886337
+      },
+      {
+        "evidence_id": "doc-boreal-p6",
+        "cosine": 0.5199143843950372
+      },
+      {
+        "evidence_id": "doc-aurora-p4",
+        "cosine": 0.5066559510165629
+      },
+      {
+        "evidence_id": "doc-boreal-p4",
+        "cosine": 0.4764539279226106
+      },
+      {
+        "evidence_id": "doc-boreal-p1",
+        "cosine": 0.46776501119828523
+      }
+    ],
+    "q13": [
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.7777391428884756
+      },
+      {
+        "evidence_id": "doc-cirrus-p4",
+        "cosine": 0.6184302261123364
+      },
+      {
+        "evidence_id": "doc-cirrus-p3",
+        "cosine": 0.5953377756619064
+      },
+      {
+        "evidence_id": "doc-cirrus-p5",
+        "cosine": 0.5853386637615623
+      },
+      {
+        "evidence_id": "doc-cirrus-p1",
+        "cosine": 0.5774188572108405
+      },
+      {
+        "evidence_id": "doc-aurora-p4",
+        "cosine": 0.5170077722240621
+      },
+      {
+        "evidence_id": "doc-boreal-p3",
+        "cosine": 0.5164836577082201
+      },
+      {
+        "evidence_id": "doc-boreal-p4",
+        "cosine": 0.5020904498423812
+      },
+      {
+        "evidence_id": "doc-boreal-p6",
+        "cosine": 0.49617586716753226
+      },
+      {
+        "evidence_id": "doc-aurora-p1",
+        "cosine": 0.49006867020431094
+      }
+    ],
+    "q14": [
+      {
+        "evidence_id": "doc-cirrus-p5",
+        "cosine": 0.7664511177180047
+      },
+      {
+        "evidence_id": "doc-cirrus-p3",
+        "cosine": 0.5479498518500705
+      },
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.5360198284673168
+      },
+      {
+        "evidence_id": "doc-aurora-p6",
+        "cosine": 0.5230014796184397
+      },
+      {
+        "evidence_id": "doc-cirrus-p4",
+        "cosine": 0.5211511200779967
+      },
+      {
+        "evidence_id": "doc-boreal-p6",
+        "cosine": 0.4840619896159386
+      },
+      {
+        "evidence_id": "doc-aurora-p2",
+        "cosine": 0.4819347179953626
+      },
+      {
+        "evidence_id": "doc-cirrus-p1",
+        "cosine": 0.4804303059213951
+      },
+      {
+        "evidence_id": "doc-aurora-p3",
+        "cosine": 0.47001566372389725
+      },
+      {
+        "evidence_id": "doc-boreal-p5",
+        "cosine": 0.4627623931528082
+      }
+    ],
+    "q15": [
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.6395596285517615
+      },
+      {
+        "evidence_id": "doc-cirrus-p1",
+        "cosine": 0.6328260313922995
+      },
+      {
+        "evidence_id": "doc-cirrus-p6",
+        "cosine": 0.5428591123098466
+      },
+      {
+        "evidence_id": "doc-cirrus-p5",
+        "cosine": 0.5299289859819326
+      },
+      {
+        "evidence_id": "doc-aurora-p1",
+        "cosine": 0.49540505452853
+      },
+      {
+        "evidence_id": "doc-boreal-p6",
+        "cosine": 0.4797185063712205
+      },
+      {
+        "evidence_id": "doc-boreal-p1",
+        "cosine": 0.4718541058341388
+      },
+      {
+        "evidence_id": "doc-cirrus-p3",
+        "cosine": 0.4715579044445127
+      },
+      {
+        "evidence_id": "doc-boreal-p4",
+        "cosine": 0.46440110492500236
+      },
+      {
+        "evidence_id": "doc-boreal-p2",
+        "cosine": 0.45445528275329894
+      }
+    ],
+    "q16": [
+      {
+        "evidence_id": "doc-aurora-p3",
+        "cosine": 0.516748984289824
+      },
+      {
+        "evidence_id": "doc-aurora-p2",
+        "cosine": 0.48511931434978806
+      },
+      {
+        "evidence_id": "doc-aurora-p4",
+        "cosine": 0.4149090809649206
+      },
+      {
+        "evidence_id": "doc-boreal-p3",
+        "cosine": 0.353429973341756
+      },
+      {
+        "evidence_id": "doc-aurora-p5",
+        "cosine": 0.3427574195134475
+      },
+      {
+        "evidence_id": "doc-boreal-p4",
+        "cosine": 0.3322029197341186
+      },
+      {
+        "evidence_id": "doc-cirrus-p3",
+        "cosine": 0.3267154901801042
+      },
+      {
+        "evidence_id": "doc-cirrus-p6",
+        "cosine": 0.32130741099369675
+      },
+      {
+        "evidence_id": "doc-cirrus-p4",
+        "cosine": 0.31655351800616827
+      },
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.31382781679580635
+      }
+    ],
+    "q17": [
+      {
+        "evidence_id": "doc-cirrus-p2",
+        "cosine": 0.5850797095761772
+      },
+      {
+        "evidence_id": "doc-cirrus-p1",
+        "cosine": 0.5244249514661276
+      },
+      {
+        "evidence_id": "doc-cirrus-p5",
+        "cosine": 0.4829116749447373
+      },
+      {
+        "evidence_id": "doc-aurora-p3",
+        "cosine": 0.4196010766547956
+      },
+      {
+        "evidence_id": "doc-aurora-p1",
+        "cosine": 0.4158128825513051
+      },
+      {
+        "evidence_id": "doc-aurora-p4",
+        "cosine": 0.4093670047822372
+      },
+      {
+        "evidence_id": "doc-boreal-p4",
+        "cosine": 0.3992600126974583
+      },
+      {
+        "evidence_id": "doc-boreal-p3",
+        "cosine": 0.39327775056099784
+      },
+      {
+        "evidence_id": "doc-aurora-p5",
+        "cosine": 0.36829155375437245
+      },
+      {
+        "evidence_id": "doc-aurora-p6",
+        "cosine": 0.3602438500291781
+      }
+    ]
+  },
+  "per_tag": {
+    "single_hop": {
+      "count": 4,
+      "recall_at_5": 1.0
+    },
+    "multi_evidence": {
+      "count": 4,
+      "recall_at_5": 1.0
+    },
+    "negation": {
+      "count": 10,
+      "recall_at_5": 1.0
+    },
+    "entity": {
+      "count": 7,
+      "recall_at_5": 1.0
+    },
+    "mixed_language": {
+      "count": 4,
+      "recall_at_5": 1.0
+    }
+  },
+  "measurement": {
+    "first_inference_seconds": 0.03719641704810783,
+    "document_encode_seconds": 1.2243485000217333,
+    "documents_per_second": 14.7016964529956,
+    "warm_query_seconds": [
+      0.03146062500309199,
+      0.03454058297211304,
+      0.03897845803294331,
+      0.039328332990407944,
+      0.030461041955277324,
+      0.03834541700780392,
+      0.034699083014857024,
+      0.04964600002858788,
+      0.03233991703018546,
+      0.032153540989384055,
+      0.038461375050246716,
+      0.05035137495724484,
+      0.10025220800889656,
+      0.03502566600218415,
+      0.035376208019442856,
+      0.031018665991723537,
+      0.02820508403237909
+    ],
+    "warm_query_p95_seconds": 0.10025220800889656,
+    "max_input_tokens": 61,
+    "total_evidence_query_tokens": 1286,
+    "peak_rss_bytes": 1689845760,
+    "repeat_query_max_abs_difference": 0.0,
+    "load_seconds": 1.1604565829620697,
+    "wall_seconds": 3.9715785409789532
+  },
+  "quality_gate": {
+    "recall_at_5": true,
+    "mrr_at_5": true,
+    "recall_at_10": true,
+    "per_tag_recall": true,
+    "no_answer_empty": false,
+    "model_approval": false
+  },
+  "resource_gate": {
+    "peak_rss": true,
+    "document_seconds": true,
+    "document_throughput": true,
+    "warm_query_p95": true
+  },
+  "artifact_version": "bge-m3-local-eval-v1",
+  "started_at": "2026-11-27T05:16:40.209331+00:00",
+  "execution": "real_local_onnx_inference",
+  "model": {
+    "repo_id": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "profile_id": "bge-m3-5617a9f-onnx-int8-cpu-dev063",
+    "assets_sha256": "2de903160eef39d0cf80f0e873752e175db958206487a2d01623f9450fcc7783",
+    "weights": {
+      "file_count": 6,
+      "total_bytes": 587023534
+    },
+    "provider": "CPUExecutionProvider",
+    "precision": "int8",
+    "batch_size": 1,
+    "intra_op_threads": 2,
+    "graph_optimization": "ORT_ENABLE_BASIC",
+    "prepacking": false,
+    "cpu_mem_arena": false,
+    "mem_pattern": false,
+    "max_tokens": 512,
+    "truncation": false,
+    "query_instruction": "",
+    "pooling": "official_ONNX_sentence_embedding_CLS_L2",
+    "dimension": 1024,
+    "preprocessing": "NFC_LF_v1"
+  },
+  "environment": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "python": "3.11.16",
+    "packages": {
+      "onnxruntime": "1.31.1",
+      "tokenizers": "0.23.3",
+      "numpy": "2.4.6"
+    }
+  },
+  "provider_inference_calls": 0
+}

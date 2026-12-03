@@ -8,10 +8,12 @@ An uncertain commit must be recovered by response ID, never by dispatching again
 
 import re
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from hashlib import sha256
 from importlib.resources import files
+from typing import Literal
 from uuid import uuid4
 
 from psycopg import Error as PsycopgError
@@ -30,6 +32,7 @@ from vka_core.chat_store import (
 from vka_core.queue import QueueError
 
 _DATA = frozenset({"question", "evidence", "history", "topic_memory", "profile_memory"})
+_MAX_MONTHLY_LIMIT_MICROUSD = 10**12  # accounts.monthly_limit_microusd constraint
 _SPEC = frozenset(
     {
         "provider",
@@ -51,6 +54,7 @@ _ERRORS = frozenset(
     {
         "invalid_request",
         "operation_failed",
+        "commit_unknown",
         "not_found",
         "version_conflict",
         "idempotency_conflict",
@@ -77,6 +81,13 @@ class BillingError(ChatError):
         QueueError.__init__(self, self.code)
 
 
+@dataclass
+class AccountResumeCommit:
+    """Per-request status shared with the operator command before the repository returns."""
+
+    status: Literal["not_committed", "unknown", "committed"] = "not_committed"
+
+
 def _boundary(method):
     @wraps(method)
     def call(*args, **kwargs):
@@ -90,6 +101,29 @@ def _boundary(method):
             raise BillingError("operation_failed") from None
 
     return call
+
+
+def _commit_account_resume(conn, outcome):
+    """Separate a server rejection from the loss of a COMMIT response."""
+    outcome.status = "unknown"
+    try:
+        conn.commit()
+    except (Exception, KeyboardInterrupt) as exc:
+        sqlstate = exc.sqlstate if isinstance(exc, PsycopgError) else None
+        if (
+            sqlstate
+            and not sqlstate.startswith("08")
+            and sqlstate != "40003"
+            and exc.diag.severity_nonlocalized == "ERROR"
+        ):
+            outcome.status = "not_committed"
+            raise BillingError("operation_failed") from None
+        raise BillingError("commit_unknown") from None
+    else:
+        outcome.status = "committed"
+    finally:
+        # The outer connection context sees a closed connection and sends no COMMIT/ROLLBACK.
+        conn.close()
 
 
 def _ascii(value):
@@ -124,11 +158,11 @@ def _policy(spec):
     for field in (
         "input_price_microusd_per_million",
         "output_price_microusd_per_million",
-        "monthly_limit_microusd",
         "topic_limit_microusd",
         "call_limit_microusd",
     ):
         _number(value[field], 1, 10**12)
+    _number(value["monthly_limit_microusd"], 1, _MAX_MONTHLY_LIMIT_MICROUSD)
     _number(value["input_token_limit"], 1, 1_048_576)
     _number(value["output_token_limit"], 1, 8192)
     value["allowed_data"] = _kinds(value["allowed_data"])
@@ -368,6 +402,75 @@ class BillingRepository(ChatRepository):
             )
             self._bump(conn, owner)
             return self._summary(conn, owner, topic)
+
+    @_boundary
+    def resume_account(
+        self,
+        owner,
+        expected_owner_version,
+        monthly_limit_microusd,
+        confirmation,
+        *,
+        commit_outcome: AccountResumeCommit | None = None,
+    ):
+        """Explicitly unfreeze an account with no live grants or unsettled balance."""
+        owner = _identifier(owner)
+        _number(expected_owner_version)
+        _number(monthly_limit_microusd, 1, _MAX_MONTHLY_LIMIT_MICROUSD)
+        phrase = f"RESUME_BILLING:{owner}:{expected_owner_version}:{monthly_limit_microusd}"
+        if type(confirmation) is not str or confirmation != phrase:
+            raise BillingError("invalid_request")
+        if commit_outcome is None:
+            commit_outcome = AccountResumeCommit()
+
+        with self._transaction() as conn:
+            self._owner(conn, owner)
+            account = self._account(conn, owner)
+            if account is None:
+                raise BillingError("not_found")
+            if account["version"] != expected_owner_version:
+                raise BillingError("version_conflict")
+            if not account["frozen"]:
+                raise BillingError("authorization_denied")
+
+            month = self._now(conn).astimezone(timezone.utc).strftime("%Y-%m")
+            blockers = conn.execute(
+                "SELECT EXISTS (SELECT FROM vka_billing.grants "
+                "WHERE owner_id=%(owner)s AND active) AS active_grant, "
+                "EXISTS (SELECT FROM vka_billing.operations WHERE owner_id=%(owner)s "
+                "AND state IN ('dispatching','unknown')) AS pending_operation, "
+                "EXISTS (SELECT FROM vka_billing.grants WHERE owner_id=%(owner)s AND reserved<>0) "
+                "OR EXISTS (SELECT FROM vka_billing.months "
+                "WHERE owner_id=%(owner)s AND reserved<>0) AS reserved_balance, "
+                "EXISTS (SELECT FROM vka_billing.months WHERE owner_id=%(owner)s "
+                "AND month=%(month)s AND spent+reserved>%(limit)s) AS budget_exceeded",
+                {"owner": owner, "month": month, "limit": monthly_limit_microusd},
+            ).fetchone()
+            if blockers["active_grant"]:
+                raise BillingError("authorization_denied")
+            if blockers["pending_operation"] or blockers["reserved_balance"]:
+                raise BillingError("operation_conflict")
+            if blockers["budget_exceeded"]:
+                raise BillingError("budget_exceeded")
+
+            updated = conn.execute(
+                "UPDATE vka_billing.accounts SET frozen=false,monthly_limit_microusd=%s,"
+                "version=version+1 WHERE owner_id=%s AND version=%s AND frozen "
+                "RETURNING version,monthly_limit_microusd",
+                (monthly_limit_microusd, owner, expected_owner_version),
+            ).fetchone()
+            if updated is None:
+                raise BillingError("version_conflict")
+            self._bump(conn, owner)
+            receipt = {
+                "owner_id": owner,
+                "previous_owner_version": expected_owner_version,
+                "owner_version": updated["version"],
+                "monthly_limit_microusd": updated["monthly_limit_microusd"],
+                "resumed": True,
+            }
+            _commit_account_resume(conn, commit_outcome)
+            return receipt
 
     @_boundary
     def admit(

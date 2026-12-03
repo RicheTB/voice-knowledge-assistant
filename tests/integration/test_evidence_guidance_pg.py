@@ -13,7 +13,7 @@ def assert_durable_surfaces(api, response):
     _, client, cid, calls, _, dsn = api
     rid, result = response["response_id"], response["result"]
     before = len(calls)
-    replay = ask(api)
+    replay = ask(api, question=response["question"])
     assert replay.status_code == 200, replay.text
     assert replay.json()["response"] == response
     for path in (
@@ -174,3 +174,20 @@ def test_inconsistent_saved_metadata_is_not_delivered_on_any_current_surface(api
         assert value.status_code == 503, value.text
         assert "PostgreSQL保存" not in value.text
     assert ask(api).status_code == 503 and len(calls) == 1
+
+
+def test_dev082_time_refusal_persisted_and_replayed(api):
+    _, _, _, calls, behavior, _ = api
+    grant(api)
+    behavior["mode"] = "unsupported_time"
+    receipt = ask(api, question="项目资料几点开放？")
+    assert receipt.status_code == 200, receipt.text
+    response = receipt.json()["response"]
+    assert response["state"] == "succeeded", response
+    result = response["result"]
+    assert result["evidence_assessment"] == {"outcome": "time_unverified", "provided_count": 1}
+    assert result["status"] == "insufficient_evidence" and result["citations"] == []
+    assert result["answer"] == INSUFFICIENT_ANSWERS["time_unverified"]
+    assert "19:35" not in result["answer"] and result["model_id"] == "deepseek-flash"
+    assert result["usage"] == {"input_tokens": 100, "output_tokens": 40} and len(calls) == 1
+    assert_durable_surfaces(api, response)

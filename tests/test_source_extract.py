@@ -29,6 +29,7 @@ def test_text_unicode_and_exact_frozen_shape(media):
         "text": "中文é\n甲\n乙\t😀\n",
         "title": "",
         "page_count": None,
+        "page_ranges": None,
         "media_type": media,
         "parser_version": se.PARSER_VERSION,
     }
@@ -79,7 +80,9 @@ def test_illegal_unicode_controls_rejected(codepoint):
 def test_raw_limit_exactly_and_one_over(media, monkeypatch):
     # At exactly the input limit parsing still happens; one over never dispatches.
     monkeypatch.setattr(se, "MAX_INPUT_BYTES", 8)
-    monkeypatch.setattr(se, "_extract_pdf", lambda raw: ("text", "", 1))
+    monkeypatch.setattr(
+        se, "_extract_pdf", lambda raw: ("text", "", 1, [{"page": 1, "start": 0, "end": 4}])
+    )
     assert se.extract_source(b"a" * 8, media)["text"]
     assert_error(b"a" * 9, media, "content_limit")
 
@@ -212,6 +215,11 @@ def test_pdf_actual_unicode_text_title_and_all_page_positions():
         "text": "--- Page 1 ---\n中文合成é😀\n\n--- Page 2 ---\n\n\n--- Page 3 ---\n第二页内容",
         "title": "合成 标题",
         "page_count": 3,
+        "page_ranges": [
+            {"page": 1, "start": 15, "end": 21},
+            {"page": 2, "start": 38, "end": 38},
+            {"page": 3, "start": 55, "end": 60},
+        ],
         "media_type": "application/pdf",
         "parser_version": se.PARSER_VERSION,
     }

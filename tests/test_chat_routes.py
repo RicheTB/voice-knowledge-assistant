@@ -88,6 +88,7 @@ def api():
     app = create_app(Settings(**OPTIONS))
     repo = Mock()
     app.state.chat_repository = repo
+    app.state.knowledge_repository = Mock()
     app.state.chat_service = Mock(runtime=None)
     app.state.chat_service.answer = AsyncMock()
     app.state.chat_streams = Mock()
@@ -134,6 +135,78 @@ def test_default_off_and_config_has_no_key_or_grant_side_effect(api):
     )
 
 
+def test_knowledge_proposal_routes_are_topic_scoped_strict_and_versioned(api):
+    app, client, _repo = api
+    knowledge = app.state.knowledge_repository
+    proposal_id = "22222222-2222-4222-8222-222222222222"
+    generation_id = "33333333-3333-4333-8333-333333333333"
+    row = {
+        "proposal_id": proposal_id,
+        "topic_id": "topic",
+        "generation_id": generation_id,
+        "source_id": "synthetic-source",
+        "version_sha256": "a" * 64,
+        "chunk_id": "b" * 64,
+        "start": 0,
+        "end": 11,
+        "subject": "合成甲",
+        "predicate": "位于",
+        "object": "合成乙",
+        "quote": "【关系：甲｜位于｜乙】",
+        "valid_from": None,
+        "valid_until": None,
+        "status": "pending",
+        "version": 1,
+        "evidence_current": True,
+        "conflicts_with": [],
+        "created_at": "2026-11-26T00:00:00Z",
+        "reviewed_at": None,
+    }
+    knowledge.list_proposals.return_value = {"topic_id": "topic", "proposals": [row]}
+    response = client.get(BASE + "/knowledge-proposals")
+    assert response.status_code == 200, response.text
+    assert response.json()["proposals"] == [row]
+    knowledge.list_proposals.assert_called_once_with("local", "topic")
+
+    knowledge.import_current_relations.return_value = {
+        "created_count": 0,
+        "existing_count": 1,
+    }
+    imported = client.post(BASE + "/knowledge-proposals/import", json={})
+    assert imported.status_code == 200
+    knowledge.import_current_relations.assert_called_once_with("local", "topic")
+    invalid = client.post(BASE + "/knowledge-proposals/import", json={"owner_id": "other"})
+    assert invalid.status_code == 422
+    knowledge.import_current_relations.assert_called_once()
+
+    knowledge.review_proposal.return_value = {
+        "proposal_id": proposal_id,
+        "status": "accepted",
+        "version": 2,
+    }
+    reviewed = client.post(
+        BASE + f"/knowledge-proposals/{proposal_id}/review",
+        json={"decision": "accepted", "expected_version": 1, "valid_from": "2026-01-01T00:00:00Z"},
+    )
+    assert reviewed.status_code == 200 and reviewed.json()["version"] == 2
+    args = knowledge.review_proposal.call_args.args
+    assert args[:4] == ("local", "topic", proposal_id, "accepted")
+    assert args[4] == 1 and args[5].isoformat() == "2026-01-01T00:00:00+00:00" and args[6] is None
+
+
+def test_knowledge_acceptance_refuses_stale_evidence(api):
+    from vka_core.chat_store import ChatError
+
+    app, client, _repo = api
+    app.state.knowledge_repository.review_proposal.side_effect = ChatError("stale_evidence")
+    response = client.post(
+        BASE + "/knowledge-proposals/22222222-2222-4222-8222-222222222222/review",
+        json={"decision": "accepted", "expected_version": 1},
+    )
+    assert response.status_code == 409
+    assert response.json() == {"error": {"code": "stale_evidence"}}
+
+
 @pytest.mark.parametrize(
     "endpoint",
     [
@@ -141,6 +214,7 @@ def test_default_off_and_config_has_no_key_or_grant_side_effect(api):
         BASE + "/conversations",
         "/v1/memories",
         BASE + "/model-policy",
+        BASE + "/knowledge-proposals",
         BASE + "/model-operations",
         f"{BASE}/responses/{CID}/events?after={CID}:1:0",
     ],
@@ -282,6 +356,57 @@ def test_supplement_plan_builds_two_usable_drafts_from_one_current_read(api):
             run_seconds=30,
         )
         assert spec["question"] == draft
+    app.state.chat_streams.snapshot.assert_called_once_with(
+        app.state.settings.api_owner_id, "topic", CID
+    )
+    assert not repo.mock_calls and not app.state.chat_service.mock_calls
+
+
+def test_supplement_plan_carries_partial_answer_gaps_verbatim(api):
+    from vka_core.source_jobs import supplement_spec
+
+    app, client, repo = api
+    question = "青岚资料室在哪里？周日几点开放？"
+    missing = "周日几点开放？"
+    quote = "青岚资料室位于南门。"
+    response = {
+        "response_id": CID,
+        "conversation_id": CID,
+        "topic_id": "topic",
+        "question": question,
+        "state": "succeeded",
+        "error_code": None,
+        "created_at": "2026-11-06T00:00:00Z",
+        "updated_at": "2026-11-06T00:00:01Z",
+        "result": {
+            "status": "partially_answered",
+            "answer": "青岚资料室位于南门。",
+            "citations": [{
+                "chunk_id": "a" * 64,
+                "version_sha256": "b" * 64,
+                "source_id": "opening-hours",
+                "quote": quote,
+                "start": 0,
+                "end": len(quote),
+            }],
+            "unanswered_questions": [missing],
+            "snapshot": {"generation_id": CID, "index_revision": 1, "data_revision": 3},
+            "context_revision": 2,
+            "context_limited": False,
+            "usage": {"input_tokens": 10, "output_tokens": 8},
+            "model_id": "synthetic",
+            "evidence_assessment": {"outcome": "citations_validated", "provided_count": 1},
+        },
+    }
+    app.state.chat_streams.snapshot.return_value = {"response": response}
+    got = client.get(BASE + f"/responses/{CID}/supplement-plan")
+    assert got.status_code == 200 and got.headers["cache-control"] == "no-store"
+    assert got.json()["steps"] == [{"kind": "missing_evidence", "question": missing}]
+    _, spec = supplement_spec(
+        ["https://example.org/hours"], question=missing, gap_kind="missing_evidence",
+        request_limit=1, run_seconds=30,
+    )
+    assert spec["question"] == missing
     app.state.chat_streams.snapshot.assert_called_once_with(
         app.state.settings.api_owner_id, "topic", CID
     )

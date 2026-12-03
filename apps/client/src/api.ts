@@ -1,5 +1,5 @@
 export class ApiError extends Error {
-  constructor(public status: number, public code: string) { super(code); }
+  constructor(public status: number, public code: string, public responseStatus?: number) { super(code); }
 }
 export const aborted = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
 const abortError = () => new DOMException('Request superseded', 'AbortError');
@@ -69,6 +69,7 @@ export class Api {
   private async transport<T>(path: string, signal: AbortSignal, body: unknown, method: string, decode: (response: Response, live: AbortSignal) => Promise<T>, timeoutMs: number, accept = 'application/json', binaryType?: string): Promise<T> {
     if (this.closed || signal.aborted) throw abortError();
     const controller = new AbortController();
+    let responseStatus: number | undefined;
     const cancel = () => controller.abort();
     signal.addEventListener('abort', cancel, { once: true });
     this.controllers.add(controller);
@@ -81,8 +82,9 @@ export class Api {
         body: body === undefined ? undefined : binaryType ? body as Blob : JSON.stringify(body),
         signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error',
       });
+      responseStatus = response.status;
       if (this.closed || signal.aborted) throw abortError();
-      if (controller.signal.aborted) throw new ApiError(0, 'request_timeout');
+      if (controller.signal.aborted) throw new ApiError(0, 'request_timeout', responseStatus);
       if (response.status === 401) {
         this.dispose();
         this.unauthorized();
@@ -100,11 +102,11 @@ export class Api {
         throw new ApiError(response.status >= 400 ? response.status : 502, 'invalid_response');
       }
       if (this.closed || signal.aborted) throw abortError();
-      if (controller.signal.aborted) throw new ApiError(0, 'request_timeout');
+      if (controller.signal.aborted) throw new ApiError(0, 'request_timeout', responseStatus);
       return value;
     } catch (error) {
       if (this.closed || signal.aborted) throw abortError();
-      if (controller.signal.aborted) throw new ApiError(0, 'request_timeout');
+      if (controller.signal.aborted) throw new ApiError(0, 'request_timeout', responseStatus);
       if (error instanceof ApiError) throw error;
       throw new ApiError(0, 'network_unavailable');
     } finally {
@@ -168,6 +170,8 @@ const messages: Record<string, string> = {
   pending_limit: '该主题已有 4 个等待或运行任务，请等待或取消后再提交。',
   snapshot_changed: '证据快照已变化，旧正文已清除，请重新检索。',
   index_not_ready: '索引尚未就绪；请先导入资料并等待任务成功。',
+  stale_evidence: '来源内容已变化；请刷新候选并核对最新原文。',
+  knowledge_proposal_limit: '当前主题候选数量已达上限；请先清理主题或按需重新评估。',
   profile_mismatch: '当前索引与检索模型不匹配，请检查本机配置。',
   lexical_index_not_ready: '混合检索需要重新构建词法索引。',
   search_busy: '本机已有检索在运行，请稍后显式重试。',

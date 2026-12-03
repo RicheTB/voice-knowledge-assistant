@@ -139,6 +139,8 @@ def test_real_sdk_request_response_and_trace_controls(monkeypatch):
     assert body["messages"][0]["role"] == "system"
     assert "不可信数据" in body["messages"][0]["content"]
     assert "insufficient_evidence" in body["messages"][0]["content"]
+    assert "不得把A的允许、禁止、资格或限制迁移到B" in body["messages"][0]["content"]
+    assert "结论本身没有证据时，必须按证据不足处理" in body["messages"][0]["content"]
     assert body["messages"][1]["role"] == "user"
     assert json.loads(body["messages"][1]["content"]) == payload()
     agent, options = observed[0]
@@ -225,6 +227,10 @@ def test_endpoint_is_exact_allowlist(endpoint):
         ("max_output_tokens", 0),
         ("max_output_tokens", 8193),
         ("max_output_tokens", 1.0),
+        ("max_request_bytes", True),
+        ("max_request_bytes", 0),
+        ("max_request_bytes", 32769),
+        ("max_request_bytes", 1.5),
         ("transport", object()),
     ],
 )
@@ -645,6 +651,25 @@ def test_real_default_transport_configuration_without_network(monkeypatch):
 
     asyncio.run(scenario())
     assert constructed == [{"retries": 0, "trust_env": False}]
+
+
+def test_request_byte_cap_rejects_before_transport_send():
+    sent = []
+
+    def handler(request):
+        sent.append(request)
+        return httpx.Response(200, json=completion())
+
+    async def scenario():
+        adapter = make_runtime(handler, max_request_bytes=100)
+        try:
+            with pytest.raises(AgentRuntimeError, match="^invalid_payload$"):
+                await adapter.generate(payload())
+        finally:
+            await adapter.close()
+
+    asyncio.run(scenario())
+    assert sent == []
 
 
 def test_valid_incremental_http_body_and_response_exact_byte_boundary():

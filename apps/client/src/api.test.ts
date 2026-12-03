@@ -55,6 +55,23 @@ test('timed-out mutation remains unknown and is sent exactly once',async()=>{
   api.dispose();
 });
 
+test('timeout while reading a conflict body retains the received HTTP status', async () => {
+  vi.useFakeTimers();
+  const fetcher = vi.fn().mockImplementation((_path, options) => Promise.resolve({
+    status: 410,
+    ok: false,
+    json: () => new Promise((_resolve, reject) => {
+      options.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true });
+    }),
+  } as Response));
+  vi.stubGlobal('fetch', fetcher);
+  const api = new Api('synthetic', vi.fn());
+  const pending = new Requests(api).get('/v1/topics/t/evidence/resolve', undefined, undefined, 5).catch(error => error);
+  await vi.advanceTimersByTimeAsync(5);
+  expect(await pending).toMatchObject({ status: 0, code: 'request_timeout', responseStatus: 410 });
+  api.dispose();
+});
+
 test('chat explicitly permits the 125-second backend wait, then times out once without reposting',async()=>{
   vi.useFakeTimers();
   const fetcher=vi.fn().mockImplementation((_path,options)=>new Promise((_resolve,reject)=>{

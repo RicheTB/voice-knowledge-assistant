@@ -95,6 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         from vka_core.agent_runtime import AgentRuntime
         from vka_core.authorized_chat import AuthorizedChatRepository, AuthorizedChatService
         from vka_core.chat_stream import ChatStreamRepository
+        from vka_core.knowledge import KnowledgeProposalRepository
 
         from vka_api.chat_routes import router as chat_router
 
@@ -109,6 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 max_output_tokens=config.text_max_output_tokens,
             )
         app.state.chat_repository = AuthorizedChatRepository(dsn)
+        app.state.knowledge_repository = KnowledgeProposalRepository(dsn)
         app.state.chat_repository.auto_research_enabled = config.api_sources_enabled
         app.state.chat_streams = ChatStreamRepository(
             dsn, result_guard=app.state.chat_repository._finish_guard

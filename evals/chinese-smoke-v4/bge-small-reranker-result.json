@@ -1,0 +1,912 @@
+{
+  "report_version": "dev063-small-reranker-v1",
+  "mode": "local_model",
+  "dataset_version": "chinese-smoke-v4",
+  "dataset_sha256": "70395eaefb00a7d683744f7a51c48121522bec5f8e8cc1e55dd827cb93ee4238",
+  "top_k_candidates": 10,
+  "model_approval": false,
+  "answerability_threshold": null,
+  "rerank_scope": "permutation_of_candidates_only",
+  "answerability_diagnostic": {
+    "status": "exploratory_only",
+    "calibrated_probability": false,
+    "production_threshold": null,
+    "rows": [
+      {
+        "query_id": "v4-q01",
+        "answerable": false,
+        "small_top1_evidence_id": "doc-luxian-entry-p1",
+        "small_top1_cosine": 0.7763161437724673,
+        "reranker_top1_evidence_id": "doc-luxian-entry-p1",
+        "reranker_top1_is_gold": false,
+        "reranker_top1_raw_logit": 8.626561164855957,
+        "reranker_top1_top2_logit_gap": 4.259598255157471,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q02",
+        "answerable": true,
+        "small_top1_evidence_id": "doc-luxian-workshop-p2",
+        "small_top1_cosine": 0.8443922696864508,
+        "reranker_top1_evidence_id": "doc-luxian-workshop-p2",
+        "reranker_top1_is_gold": true,
+        "reranker_top1_raw_logit": 9.845743179321289,
+        "reranker_top1_top2_logit_gap": 8.477530479431152,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q03",
+        "answerable": true,
+        "small_top1_evidence_id": "doc-xieyu-rain-p1",
+        "small_top1_cosine": 0.8972719534769952,
+        "reranker_top1_evidence_id": "doc-xieyu-rain-p1",
+        "reranker_top1_is_gold": true,
+        "reranker_top1_raw_logit": 9.152410507202148,
+        "reranker_top1_top2_logit_gap": 2.82199764251709,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q04",
+        "answerable": true,
+        "small_top1_evidence_id": "doc-luxian-entry-p4",
+        "small_top1_cosine": 0.8943137937370421,
+        "reranker_top1_evidence_id": "doc-luxian-entry-p4",
+        "reranker_top1_is_gold": true,
+        "reranker_top1_raw_logit": 9.040102005004883,
+        "reranker_top1_top2_logit_gap": 1.0699028968811035,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q05",
+        "answerable": true,
+        "small_top1_evidence_id": "doc-xieyu-forms-p2",
+        "small_top1_cosine": 0.8037802912434574,
+        "reranker_top1_evidence_id": "doc-xieyu-forms-p2",
+        "reranker_top1_is_gold": true,
+        "reranker_top1_raw_logit": 9.387340545654297,
+        "reranker_top1_top2_logit_gap": 7.043098449707031,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q06",
+        "answerable": false,
+        "small_top1_evidence_id": "doc-luxian-entry-p2",
+        "small_top1_cosine": 0.8034332410328284,
+        "reranker_top1_evidence_id": "doc-luxian-entry-p2",
+        "reranker_top1_is_gold": false,
+        "reranker_top1_raw_logit": 9.033355712890625,
+        "reranker_top1_top2_logit_gap": 4.105606555938721,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q07",
+        "answerable": true,
+        "small_top1_evidence_id": "doc-luxian-workshop-p3",
+        "small_top1_cosine": 0.8523012999726669,
+        "reranker_top1_evidence_id": "doc-luxian-workshop-p3",
+        "reranker_top1_is_gold": true,
+        "reranker_top1_raw_logit": 10.241473197937012,
+        "reranker_top1_top2_logit_gap": 10.938827633857727,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q08",
+        "answerable": true,
+        "small_top1_evidence_id": "doc-xieyu-forms-p1",
+        "small_top1_cosine": 0.9021646454960204,
+        "reranker_top1_evidence_id": "doc-xieyu-rain-p3",
+        "reranker_top1_is_gold": true,
+        "reranker_top1_raw_logit": 8.850605010986328,
+        "reranker_top1_top2_logit_gap": 0.6667671203613281,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q09",
+        "answerable": false,
+        "small_top1_evidence_id": "doc-xieyu-forms-p4",
+        "small_top1_cosine": 0.8647737967844604,
+        "reranker_top1_evidence_id": "doc-xieyu-forms-p4",
+        "reranker_top1_is_gold": false,
+        "reranker_top1_raw_logit": 10.256938934326172,
+        "reranker_top1_top2_logit_gap": 8.096417665481567,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q10",
+        "answerable": true,
+        "small_top1_evidence_id": "doc-luxian-entry-p2",
+        "small_top1_cosine": 0.8264077215615068,
+        "reranker_top1_evidence_id": "doc-luxian-entry-p2",
+        "reranker_top1_is_gold": true,
+        "reranker_top1_raw_logit": 9.608053207397461,
+        "reranker_top1_top2_logit_gap": 3.2883219718933105,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q11",
+        "answerable": false,
+        "small_top1_evidence_id": "doc-xieyu-rain-p1",
+        "small_top1_cosine": 0.9002102392295366,
+        "reranker_top1_evidence_id": "doc-xieyu-rain-p1",
+        "reranker_top1_is_gold": false,
+        "reranker_top1_raw_logit": 9.112530708312988,
+        "reranker_top1_top2_logit_gap": 3.980271816253662,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q12",
+        "answerable": true,
+        "small_top1_evidence_id": "doc-luxian-entry-p1",
+        "small_top1_cosine": 0.8275749546587138,
+        "reranker_top1_evidence_id": "doc-luxian-entry-p1",
+        "reranker_top1_is_gold": true,
+        "reranker_top1_raw_logit": 9.538179397583008,
+        "reranker_top1_top2_logit_gap": 3.8914794921875,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q13",
+        "answerable": true,
+        "small_top1_evidence_id": "doc-luxian-workshop-p4",
+        "small_top1_cosine": 0.6278197173720003,
+        "reranker_top1_evidence_id": "doc-luxian-workshop-p1",
+        "reranker_top1_is_gold": true,
+        "reranker_top1_raw_logit": 4.665854454040527,
+        "reranker_top1_top2_logit_gap": 0.5623631477355957,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q14",
+        "answerable": true,
+        "small_top1_evidence_id": "doc-xieyu-rain-p2",
+        "small_top1_cosine": 0.8088857411776134,
+        "reranker_top1_evidence_id": "doc-xieyu-rain-p2",
+        "reranker_top1_is_gold": true,
+        "reranker_top1_raw_logit": 8.863268852233887,
+        "reranker_top1_top2_logit_gap": 4.8234028816223145,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q15",
+        "answerable": false,
+        "small_top1_evidence_id": "doc-luxian-workshop-p2",
+        "small_top1_cosine": 0.6986015638545353,
+        "reranker_top1_evidence_id": "doc-luxian-workshop-p2",
+        "reranker_top1_is_gold": false,
+        "reranker_top1_raw_logit": 8.04653549194336,
+        "reranker_top1_top2_logit_gap": 5.993440866470337,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q16",
+        "answerable": true,
+        "small_top1_evidence_id": "doc-xieyu-forms-p4",
+        "small_top1_cosine": 0.8698302272528596,
+        "reranker_top1_evidence_id": "doc-xieyu-forms-p4",
+        "reranker_top1_is_gold": true,
+        "reranker_top1_raw_logit": 10.282258987426758,
+        "reranker_top1_top2_logit_gap": 7.912615060806274,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q17",
+        "answerable": false,
+        "small_top1_evidence_id": "doc-xieyu-forms-p2",
+        "small_top1_cosine": 0.8087423841543055,
+        "reranker_top1_evidence_id": "doc-xieyu-forms-p2",
+        "reranker_top1_is_gold": false,
+        "reranker_top1_raw_logit": 9.11758804321289,
+        "reranker_top1_top2_logit_gap": 8.031497597694397,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q18",
+        "answerable": true,
+        "small_top1_evidence_id": "doc-luxian-entry-p4",
+        "small_top1_cosine": 0.8684899571609429,
+        "reranker_top1_evidence_id": "doc-luxian-entry-p4",
+        "reranker_top1_is_gold": true,
+        "reranker_top1_raw_logit": 8.739581108093262,
+        "reranker_top1_top2_logit_gap": 1.223341464996338,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q19",
+        "answerable": false,
+        "small_top1_evidence_id": "doc-xieyu-rain-p2",
+        "small_top1_cosine": 0.813951606073143,
+        "reranker_top1_evidence_id": "doc-xieyu-rain-p2",
+        "reranker_top1_is_gold": false,
+        "reranker_top1_raw_logit": 8.130724906921387,
+        "reranker_top1_top2_logit_gap": 3.1801581382751465,
+        "reranked_count": 10
+      },
+      {
+        "query_id": "v4-q20",
+        "answerable": false,
+        "small_top1_evidence_id": "doc-luxian-workshop-p3",
+        "small_top1_cosine": 0.8603948460587422,
+        "reranker_top1_evidence_id": "doc-luxian-workshop-p3",
+        "reranker_top1_is_gold": false,
+        "reranker_top1_raw_logit": 8.800010681152344,
+        "reranker_top1_top2_logit_gap": 8.748149916529655,
+        "reranked_count": 10
+      }
+    ],
+    "signals": {
+      "small_top1_cosine": {
+        "answerable": {
+          "count": 12,
+          "min": 0.6278197173720003,
+          "max": 0.9021646454960204
+        },
+        "unanswerable": {
+          "count": 8,
+          "min": 0.6986015638545353,
+          "max": 0.9002102392295366
+        },
+        "observed_ranges_strictly_separated": false,
+        "interpretation": "exploratory_on_this_frozen_dataset_only"
+      },
+      "reranker_top1_raw_logit": {
+        "answerable": {
+          "count": 12,
+          "min": 4.665854454040527,
+          "max": 10.282258987426758
+        },
+        "unanswerable": {
+          "count": 8,
+          "min": 8.04653549194336,
+          "max": 10.256938934326172
+        },
+        "observed_ranges_strictly_separated": false,
+        "interpretation": "exploratory_on_this_frozen_dataset_only"
+      },
+      "reranker_top1_top2_logit_gap": {
+        "answerable": {
+          "count": 12,
+          "min": 0.5623631477355957,
+          "max": 10.938827633857727
+        },
+        "unanswerable": {
+          "count": 8,
+          "min": 3.1801581382751465,
+          "max": 8.748149916529655
+        },
+        "observed_ranges_strictly_separated": false,
+        "interpretation": "exploratory_on_this_frozen_dataset_only"
+      }
+    }
+  },
+  "candidate": {
+    "rankings": {
+      "v4-q01": [
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p3",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p1",
+        "doc-luxian-workshop-p3",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p4"
+      ],
+      "v4-q02": [
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p4",
+        "doc-xieyu-rain-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p2",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p1"
+      ],
+      "v4-q03": [
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p2"
+      ],
+      "v4-q04": [
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p1",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p2"
+      ],
+      "v4-q05": [
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p2",
+        "doc-luxian-workshop-p4",
+        "doc-xieyu-rain-p4",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p2"
+      ],
+      "v4-q06": [
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p3",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p1",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4"
+      ],
+      "v4-q07": [
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p3",
+        "doc-xieyu-forms-p4",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p1",
+        "doc-xieyu-rain-p4"
+      ],
+      "v4-q08": [
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p2"
+      ],
+      "v4-q09": [
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p2",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p2"
+      ],
+      "v4-q10": [
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p3",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p3",
+        "doc-luxian-workshop-p4"
+      ],
+      "v4-q11": [
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-luxian-entry-p1",
+        "doc-luxian-workshop-p4"
+      ],
+      "v4-q12": [
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p3",
+        "doc-luxian-workshop-p3",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p4"
+      ],
+      "v4-q13": [
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-xieyu-forms-p1",
+        "doc-luxian-entry-p2",
+        "doc-xieyu-forms-p3",
+        "doc-xieyu-rain-p4"
+      ],
+      "v4-q14": [
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p3"
+      ],
+      "v4-q15": [
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p4",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p2",
+        "doc-xieyu-forms-p1"
+      ],
+      "v4-q16": [
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p2",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p4"
+      ],
+      "v4-q17": [
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p4",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p2"
+      ],
+      "v4-q18": [
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p1",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p1"
+      ],
+      "v4-q19": [
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p2",
+        "doc-xieyu-forms-p3"
+      ],
+      "v4-q20": [
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p4"
+      ]
+    },
+    "recall_at_5": 1.0,
+    "recall_at_10": 1.0,
+    "mrr_at_5": 1.0,
+    "unanswerable_empty_rate": 0.0,
+    "answerable_count": 12,
+    "unanswerable_count": 8
+  },
+  "reranked": {
+    "rankings": {
+      "v4-q01": [
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-workshop-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p4",
+        "doc-luxian-workshop-p3",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p4"
+      ],
+      "v4-q02": [
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p2",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p1"
+      ],
+      "v4-q03": [
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p4"
+      ],
+      "v4-q04": [
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p1",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p2"
+      ],
+      "v4-q05": [
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p3",
+        "doc-xieyu-rain-p4",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p2"
+      ],
+      "v4-q06": [
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p2",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p4"
+      ],
+      "v4-q07": [
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-xieyu-forms-p4",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2",
+        "doc-xieyu-rain-p4"
+      ],
+      "v4-q08": [
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p4"
+      ],
+      "v4-q09": [
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p2"
+      ],
+      "v4-q10": [
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p3",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p1",
+        "doc-luxian-workshop-p4",
+        "doc-xieyu-forms-p4"
+      ],
+      "v4-q11": [
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-forms-p3",
+        "doc-luxian-entry-p1",
+        "doc-luxian-workshop-p4"
+      ],
+      "v4-q12": [
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-workshop-p1",
+        "doc-xieyu-rain-p3",
+        "doc-luxian-workshop-p3",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p2"
+      ],
+      "v4-q13": [
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p1",
+        "doc-luxian-entry-p2",
+        "doc-xieyu-forms-p3"
+      ],
+      "v4-q14": [
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-rain-p4",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p3"
+      ],
+      "v4-q15": [
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p2",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p2"
+      ],
+      "v4-q16": [
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p4",
+        "doc-luxian-entry-p4",
+        "doc-xieyu-forms-p2",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p2"
+      ],
+      "v4-q17": [
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p3",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p4",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p2"
+      ],
+      "v4-q18": [
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-entry-p1",
+        "doc-luxian-workshop-p3",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p4",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-forms-p1"
+      ],
+      "v4-q19": [
+        "doc-xieyu-rain-p2",
+        "doc-xieyu-rain-p1",
+        "doc-xieyu-forms-p4",
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-forms-p2",
+        "doc-xieyu-rain-p3",
+        "doc-xieyu-rain-p4",
+        "doc-xieyu-forms-p3",
+        "doc-luxian-entry-p2",
+        "doc-luxian-workshop-p4"
+      ],
+      "v4-q20": [
+        "doc-luxian-workshop-p3",
+        "doc-luxian-workshop-p2",
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p4",
+        "doc-luxian-entry-p4",
+        "doc-luxian-entry-p3",
+        "doc-xieyu-forms-p4",
+        "doc-luxian-entry-p1",
+        "doc-luxian-entry-p2",
+        "doc-xieyu-rain-p4"
+      ]
+    },
+    "recall_at_5": 1.0,
+    "recall_at_10": 1.0,
+    "mrr_at_5": 1.0,
+    "unanswerable_empty_rate": 0.0,
+    "answerable_count": 12,
+    "unanswerable_count": 8
+  },
+  "assets": {
+    "small": {
+      "repo": "BAAI/bge-small-zh-v1.5",
+      "revision": "7999e1d3359715c523056ef9478215996d62a620",
+      "asset_manifest_sha256": "d09545b410dad4d3036808db1e05405b9ed7a7f6797a8cf00e7e0a7617ce6cb9",
+      "verified_files": [
+        {
+          "path": "1_Pooling/config.json",
+          "size": 190,
+          "sha256": "aaa8861589f80c961a03cc86c7eeaef7605c1676b9ab55329d33a304738769c6"
+        },
+        {
+          "path": "config.json",
+          "size": 776,
+          "sha256": "3853a7979202c348751b753e36f579c41d8da7d36af617d3d907e1fc9b441f2a"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 95827648,
+          "sha256": "354763b9b1357bc9c44f62c6be2276321081ed2567773608c0d0785b61d5a026"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 125,
+          "sha256": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 439125,
+          "sha256": "48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 367,
+          "sha256": "e6f3b96db926a37d4039995fbf5ad17de158dfb8f6343d607e4dbaad18d75f5a"
+        },
+        {
+          "path": "vocab.txt",
+          "size": 109540,
+          "sha256": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+        }
+      ],
+      "total_asset_bytes": 96377771,
+      "load_seconds": 11.3773940000101,
+      "weight_file": "model.safetensors",
+      "weight_bytes": 95827648,
+      "weight_sha256": "354763b9b1357bc9c44f62c6be2276321081ed2567773608c0d0785b61d5a026"
+    },
+    "reranker": {
+      "repo": "BAAI/bge-reranker-base",
+      "revision": "2cfc18c9415c912f9d8155881c133215df768a70",
+      "asset_manifest_sha256": "d09545b410dad4d3036808db1e05405b9ed7a7f6797a8cf00e7e0a7617ce6cb9",
+      "verified_files": [
+        {
+          "path": "config.json",
+          "size": 799,
+          "sha256": "289adf7ada1eb6b4afa7589a48a032d45a076cf2e46dcdb3b4cabc33be14f708"
+        },
+        {
+          "path": "onnx/model.onnx",
+          "size": 1112459588,
+          "sha256": "15b9a8c3da82eddf263df571281166e00e9308fe19d077084b642ebfcaf06d2b"
+        },
+        {
+          "path": "sentencepiece.bpe.model",
+          "size": 5069051,
+          "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 279,
+          "sha256": "d5469a60db23249c7f8945013d78df30b44b6bf686c6bb4740f4223f77b1b535"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 17098107,
+          "sha256": "9eb652ac4e40cc093272bbbe0f55d521cf67570060227109b5cdc20945a4489e"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 443,
+          "sha256": "a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b"
+        }
+      ],
+      "total_asset_bytes": 1134628267,
+      "load_seconds": 3.77298566699028,
+      "weight_file": "onnx/model.onnx",
+      "weight_bytes": 1112459588,
+      "weight_sha256": "15b9a8c3da82eddf263df571281166e00e9308fe19d077084b642ebfcaf06d2b"
+    }
+  },
+  "model_settings": {
+    "device": "cpu",
+    "encode_pooling": "CLS",
+    "encode_normalization": "L2",
+    "query_prefix": "为这个句子生成表示以用于检索相关文章：",
+    "max_input_tokens": 512,
+    "rerank_score": "raw_logit"
+  },
+  "measurement": {
+    "evidence_encode": {
+      "count": 16,
+      "total_seconds": 0.2250585838337429,
+      "mean_seconds": 0.01406616148960893,
+      "p95_seconds": 0.1016349169658497,
+      "first_seconds": 0.1016349169658497
+    },
+    "query_encode": {
+      "count": 20,
+      "total_seconds": 0.1331267070490867,
+      "mean_seconds": 0.006656335352454334,
+      "p95_seconds": 0.008050709031522274,
+      "first_seconds": 0.00673100003041327
+    },
+    "rerank_per_query": {
+      "count": 20,
+      "total_seconds": 4.724550249928143,
+      "mean_seconds": 0.23622751249640714,
+      "p95_seconds": 0.27921166695887223,
+      "first_seconds": 0.24842591601191089
+    },
+    "peak_rss_bytes": 2304049152,
+    "rss_scope": "whole_process_high_water_mark"
+  },
+  "watchdog": {
+    "status": "external_receipt_not_available_in_evaluator",
+    "limits_enforced_by_evaluator": false,
+    "requested_wall_limit_seconds": 600,
+    "requested_rss_limit_bytes": 4294967296,
+    "receipt_binding": "result_sha256"
+  }
+}

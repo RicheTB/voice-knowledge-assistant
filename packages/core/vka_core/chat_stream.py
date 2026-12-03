@@ -2,7 +2,7 @@
 
 import re
 
-from vka_core.chat_contracts import AnswerError, validate_evidence_assessment
+from vka_core.chat_contracts import AnswerError, display_answer_text, validate_evidence_assessment
 from vka_core.chat_store import ChatError, ChatRepository, _identifier, _number, _public, _uuid
 from vka_core.queue import QueueError
 
@@ -49,7 +49,15 @@ class ChatStreamRepository(ChatRepository):
         row = self._response(conn, owner, topic, response_id)
         if row["state"] == "succeeded":
             try:
-                validate_evidence_assessment(row["result"])
+                validate_evidence_assessment(row["result"], question=row["question"])
+                if (
+                    row["result"].get("status") == "partially_answered"
+                    and (
+                        row["snapshot"] is None
+                        or row["snapshot"] != row["result"].get("snapshot")
+                    )
+                ):
+                    raise AnswerError("invalid_model_answer")
             except AnswerError:
                 raise StreamError("operation_failed") from None
             if row["result"]["context_revision"] != revision:
@@ -69,7 +77,7 @@ class ChatStreamRepository(ChatRepository):
             row = self._current(conn, owner, topic, response_id)
             return {
                 "response": _public(row),
-                "text": row["result"]["answer"] if row["state"] == "succeeded" else "",
+                "text": display_answer_text(row["result"]) if row["state"] == "succeeded" else "",
                 "batch_seq": row["batch_seq"],
                 "cursor": cursor(response_id, row["stream_seq"]),
             }

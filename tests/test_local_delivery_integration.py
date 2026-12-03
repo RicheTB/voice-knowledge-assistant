@@ -44,6 +44,7 @@ SCHEMAS = (
 NEW_TABLES = (
     "vka_privacy.instance",
     "vka_privacy.topic_purges",
+    "vka_chat.knowledge_proposals",
     "vka_research.policies",
     "vka_research.runs",
 )
@@ -92,6 +93,7 @@ class CatalogConnection:
         self.tables = {
             "vka_billing.reservations": ['{"state": "unknown", "reserved": 17}'],
             "vka_chat.messages": [],
+            "vka_chat.knowledge_proposals": ['{"quote": "合成原文证据", "status": "pending"}'],
             "vka_privacy.instance": [json.dumps({"instance_id": INSTANCE})],
             "vka_privacy.topic_purges": [json.dumps({"request_key": KEY})],
             "vka_queue.tasks": [],
@@ -148,7 +150,11 @@ class CatalogConnection:
 @pytest.fixture
 def catalog(monkeypatch):
     marker = {"synthetic_catalog": "same for all content variants"}
-    monkeypatch.setattr(local, "schema_state", lambda conn: marker)
+    monkeypatch.setattr(
+        local,
+        "schema_state",
+        lambda conn, *, catalog_state_locked=False: marker,
+    )
     return CatalogConnection()
 
 
@@ -256,8 +262,10 @@ class MigrationConnection:
 def test_migration_verification_binds_current_research_privacy_and_chat_resources():
     conn = MigrationConnection()
     assert "006_automatic_research.sql" in conn.applied["vka_queue"]
+    assert "007_partial_answer_research_opt_in.sql" in conn.applied["vka_queue"]
     assert "006_persistent_relations.sql" in conn.applied["vka_vector"]
     assert "002_chat_events.sql" in conn.applied["vka_chat"]
+    assert "003_chat_partial_answer_events.sql" in conn.applied["vka_chat"]
     assert local.verify_migrations(conn) == conn.applied
 
 

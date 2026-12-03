@@ -1,11 +1,250 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { chatFetch, config, operation, spec, summary, workspace } from './chat-test-utils';
 import { microToUsd, usdToMicro } from './chat-contracts';
 import { response } from './test-utils';
+import { applyIfCurrent } from './ChatSettings';
 
 async function settings() { await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' })); await screen.findByText(/尚未授权/); }
 function change(label: string, value: string) { fireEvent.change(screen.getByLabelText(label), { target: { value } }); }
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
+}
+
+test('a late settings result cannot replace the latest config and policy', async () => {
+  const revision = { current: 0 };
+  let visible = { provider: 'initial', month: '2026-10' };
+  const stale = deferred<typeof visible>(); const current = deferred<typeof visible>();
+  const commit = (operation: number, result: Promise<typeof visible>) => result.then(value => {
+    applyIfCurrent(revision, operation, () => { visible = value; });
+  });
+  const staleCompletion = commit(0, stale.promise);
+  revision.current = 1;
+  const currentCompletion = commit(1, current.promise);
+  current.resolve({ provider: 'current-provider', month: '2026-11' });
+  await currentCompletion;
+  stale.resolve({ provider: 'stale-provider', month: '2099-01' });
+  await staleCompletion;
+  expect(visible).toEqual({ provider: 'current-provider', month: '2026-11' });
+});
+
+test('a superseded settings load cannot clear the current refresh busy state', async () => {
+  const firstConfig = deferred<Response>(); const secondConfig = deferred<Response>();
+  const firstPolicy = deferred<Response>(); const secondPolicy = deferred<Response>();
+  let configCalls = 0; let policyCalls = 0; let operationCalls = 0;
+  const fetcher = chatFetch((path, init) => {
+    if (path === '/v1/chat/config') return (++configCalls === 1 ? firstConfig.promise : secondConfig.promise);
+    if (path.endsWith('/model-policy')) return (++policyCalls === 1 ? firstPolicy.promise : secondPolicy.promise);
+    if (path.endsWith('/model-operations')) return response({ operations: operationCalls++ === 0 ? [operation] : [], next_after: null });
+    if (path.endsWith('/reconcile') && init.method === 'POST') return response({ operation: { ...operation, state: 'settled' } });
+  });
+  await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  fireEvent.click(await screen.findByRole('button', { name: `人工核对 ${operation.operation_id}` }));
+  fireEvent.change(screen.getByLabelText('核对动作'), { target: { value: 'release_proven_unbilled' } });
+  change('核对人', '本机测试核对人'); change('依据与原因（释放须明确未收费证据）', '合成供应商记录明确未收费');
+  fireEvent.click(screen.getByLabelText(/我已人工核实上述记录/));
+  fireEvent.click(screen.getByRole('button', { name: '提交人工核对' }));
+  await waitFor(() => { expect(configCalls).toBe(2); expect(policyCalls).toBe(2); });
+
+  await act(async () => {
+    firstConfig.resolve(response({ ...config, provider: 'stale-provider' }));
+    firstPolicy.resolve(response({ ...summary, month: '2099-01' }));
+  });
+  expect((screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(fetcher.mock.calls.filter(([path]) => path === '/v1/chat/config')).toHaveLength(2);
+
+  await act(async () => {
+    secondConfig.resolve(response({ ...config, provider: 'current-provider' }));
+    secondPolicy.resolve(response({ ...summary, month: '2026-11' }));
+  });
+  await waitFor(() => expect((screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement).disabled).toBe(false));
+  expect(document.body.textContent).toContain('current-provider');
+  expect(document.body.textContent).not.toContain('stale-provider');
+  expect(document.body.textContent).toContain('2026-11');
+  expect(document.body.textContent).not.toContain('2099-01');
+});
+
+test('background cancels pending settings reads and waits for explicit refresh', async () => {
+  const firstConfig = deferred<Response>(); const firstPolicy = deferred<Response>();
+  let configCalls = 0; let policyCalls = 0;
+  const readSignals: (AbortSignal | null | undefined)[] = [];
+  chatFetch((path, init) => {
+    if (path === '/v1/chat/config') {
+      readSignals.push(init.signal);
+      return ++configCalls === 1 ? firstConfig.promise : response({ ...config, provider: 'visible-provider' });
+    }
+    if (path.endsWith('/model-policy')) {
+      readSignals.push(init.signal);
+      return ++policyCalls === 1 ? firstPolicy.promise : response({ ...summary, month: '2026-12' });
+    }
+    if (path.includes('/model-operations')) return response({ operations: [], next_after: null });
+  });
+  await workspace();
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  expect(screen.getByText('页面处于后台，配置与授权读取尚未启动；返回后请显式刷新。')).toBeTruthy();
+  expect(configCalls).toBe(0); expect(policyCalls).toBe(0);
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(configCalls).toBe(0); expect(policyCalls).toBe(0);
+  fireEvent.click(screen.getByRole('button', { name: '刷新配置与用量' }));
+  await waitFor(() => { expect(configCalls).toBe(1); expect(policyCalls).toBe(1); });
+
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(readSignals).toHaveLength(2);
+  expect(readSignals.every(signal => signal?.aborted)).toBe(true);
+  expect((screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement).disabled).toBe(false);
+  expect(screen.getByText('配置与授权读取已暂停；返回后请显式刷新。')).toBeTruthy();
+
+  await act(async () => {
+    firstConfig.resolve(response({ ...config, provider: 'stale-provider' }));
+    firstPolicy.resolve(response({ ...summary, month: '2099-01' }));
+  });
+  expect(document.body.textContent).not.toContain('stale-provider');
+  expect(document.body.textContent).not.toContain('2099-01');
+
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(configCalls).toBe(1); expect(policyCalls).toBe(1);
+  fireEvent.click(screen.getByRole('button', { name: '刷新配置与用量' }));
+  await screen.findByText(/当前模型：visible-provider/);
+  expect(document.body.textContent).toContain('2026-12');
+  expect(document.body.textContent).not.toContain('stale-provider');
+  expect(configCalls).toBe(2); expect(policyCalls).toBe(2);
+});
+
+test('a queued settings refresh waits for explicit refresh after a hidden write', async () => {
+  const revokeResponse = deferred<Response>(); const reloadPolicy = deferred<Response>();
+  const granted = { ...summary, owner_version: 3, grant: { version: 4, active: true, spec } };
+  let policyReads = 0; let operationReads = 0;
+  let revokeSignal: AbortSignal | null | undefined;
+  const fetcher = chatFetch((path, init) => {
+    if (path.endsWith('/model-policy/revoke') && init.method === 'POST') { revokeSignal = init.signal; return revokeResponse.promise; }
+    if (path.endsWith('/model-policy')) return ++policyReads === 1 ? response(granted) : reloadPolicy.promise;
+    if (path.endsWith('/model-operations')) return response({ operations: operationReads++ === 0 ? [operation] : [], next_after: null });
+    if (path.endsWith('/reconcile') && init.method === 'POST') return response({ operation: { ...operation, state: 'settled' } });
+  });
+  await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  fireEvent.click(await screen.findByRole('button', { name: '撤销当前授权' }));
+  fireEvent.click(await screen.findByRole('button', { name: `人工核对 ${operation.operation_id}` }));
+  fireEvent.change(screen.getByLabelText('核对动作'), { target: { value: 'release_proven_unbilled' } });
+  change('核对人', '本机测试核对人'); change('依据与原因（释放须明确未收费证据）', '合成供应商记录明确未收费');
+  fireEvent.click(screen.getByLabelText(/我已人工核实上述记录/));
+  fireEvent.click(screen.getByRole('button', { name: '提交人工核对' }));
+  await waitFor(() => expect(fetcher.mock.calls.some(([path, init]) => String(path).endsWith('/reconcile') && init.method === 'POST')).toBe(true));
+  expect(policyReads).toBe(1);
+  expect((screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement).disabled).toBe(true);
+
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(revokeSignal?.aborted).toBe(false);
+  expect(screen.getByText('配置与授权读取已暂停；返回后请显式刷新。')).toBeTruthy();
+  expect((screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement).disabled).toBe(true);
+  act(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(policyReads).toBe(1);
+
+  await act(async () => { revokeResponse.resolve(response({ ...granted, grant: { ...granted.grant, active: false } })); });
+  expect(policyReads).toBe(1);
+  expect(screen.getByText(/当前授权版本 4 · 已撤销/)).toBeTruthy();
+  expect((screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement).disabled).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: '刷新配置与用量' }));
+  await waitFor(() => expect(policyReads).toBe(2));
+  expect((screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement).disabled).toBe(true);
+
+  await act(async () => { reloadPolicy.resolve(response(granted)); });
+  await waitFor(() => expect((screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement).disabled).toBe(false));
+  expect(screen.getByText(/当前授权版本 4 · 已到期/)).toBeTruthy();
+  expect(screen.queryByText(/当前授权版本 4 · 已撤销/)).toBe(null);
+});
+
+test('a queued settings refresh cannot erase an uncertain write receipt warning', async () => {
+  const revokeResponse = deferred<Response>();
+  const granted = { ...summary, owner_version: 3, grant: { version: 4, active: true, spec } };
+  let policyReads = 0; let operationReads = 0;
+  const fetcher = chatFetch((path, init) => {
+    if (path.endsWith('/model-policy/revoke') && init.method === 'POST') return revokeResponse.promise;
+    if (path.endsWith('/model-policy')) return ++policyReads === 1 ? response(granted) : response(summary);
+    if (path.endsWith('/model-operations')) return response({ operations: operationReads++ === 0 ? [operation] : [], next_after: null });
+    if (path.endsWith('/reconcile') && init.method === 'POST') return response({ operation: { ...operation, state: 'settled' } });
+  });
+  await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  fireEvent.click(await screen.findByRole('button', { name: '撤销当前授权' }));
+  fireEvent.click(await screen.findByRole('button', { name: `人工核对 ${operation.operation_id}` }));
+  fireEvent.change(screen.getByLabelText('核对动作'), { target: { value: 'release_proven_unbilled' } });
+  change('核对人', '本机测试核对人'); change('依据与原因（释放须明确未收费证据）', '合成供应商记录明确未收费');
+  fireEvent.click(screen.getByLabelText(/我已人工核实上述记录/));
+  fireEvent.click(screen.getByRole('button', { name: '提交人工核对' }));
+  await waitFor(() => expect(fetcher.mock.calls.some(([path, init]) => String(path).endsWith('/reconcile') && init.method === 'POST')).toBe(true));
+  expect(policyReads).toBe(1);
+
+  await act(async () => { revokeResponse.reject(new TypeError('synthetic lost receipt')); });
+  await screen.findByText(/请刷新授权核对，勿重复撤权/);
+  expect(policyReads).toBe(1);
+  expect((screen.getByRole('button', { name: '撤销当前授权' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/model-policy/revoke') && init.method === 'POST')).toHaveLength(1);
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新配置与用量' }));
+  await screen.findByText('尚未授权。默认没有正预算，也不会自动发送资料或个人记忆。');
+  expect(policyReads).toBe(2);
+  expect(screen.queryByText(/请刷新授权核对，勿重复撤权/)).toBe(null);
+  expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/model-policy/revoke') && init.method === 'POST')).toHaveLength(1);
+});
+
+test('a late reconciliation cannot auto-refresh past an uncertain write warning', async () => {
+  const revokeResponse = deferred<Response>(); const reconcileResponse = deferred<Response>();
+  const granted = { ...summary, owner_version: 3, grant: { version: 4, active: true, spec } };
+  let policyReads = 0; let operationReads = 0;
+  const fetcher = chatFetch((path, init) => {
+    if (path.endsWith('/model-policy/revoke') && init.method === 'POST') return revokeResponse.promise;
+    if (path.endsWith('/model-policy')) return ++policyReads === 1 ? response(granted) : response(summary);
+    if (path.endsWith('/model-operations')) return response({ operations: operationReads++ === 0 ? [operation] : [], next_after: null });
+    if (path.endsWith('/reconcile') && init.method === 'POST') return reconcileResponse.promise;
+  });
+  await workspace(); fireEvent.click(screen.getByRole('button', { name: '模型与授权' }));
+  fireEvent.click(await screen.findByRole('button', { name: '撤销当前授权' }));
+  fireEvent.click(await screen.findByRole('button', { name: `人工核对 ${operation.operation_id}` }));
+  fireEvent.change(screen.getByLabelText('核对动作'), { target: { value: 'release_proven_unbilled' } });
+  change('核对人', '本机测试核对人'); change('依据与原因（释放须明确未收费证据）', '合成供应商记录明确未收费');
+  fireEvent.click(screen.getByLabelText(/我已人工核实上述记录/));
+  fireEvent.click(screen.getByRole('button', { name: '提交人工核对' }));
+  await waitFor(() => expect(fetcher.mock.calls.some(([path, init]) => String(path).endsWith('/reconcile') && init.method === 'POST')).toBe(true));
+
+  await act(async () => { revokeResponse.reject(new TypeError('synthetic lost receipt')); });
+  await screen.findByText(/请刷新授权核对，勿重复撤权/);
+  expect(policyReads).toBe(1);
+
+  await act(async () => {
+    reconcileResponse.resolve(response({ operation: { ...operation, state: 'settled' } }));
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+  expect(policyReads).toBe(1);
+  expect(screen.getByText(/请刷新授权核对，勿重复撤权/)).toBeTruthy();
+  expect((screen.getByRole('button', { name: '撤销当前授权' }) as HTMLButtonElement).disabled).toBe(true);
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新配置与用量' }));
+  await screen.findByText('尚未授权。默认没有正预算，也不会自动发送资料或个人记忆。');
+  expect(policyReads).toBe(2);
+  expect(screen.queryByText(/请刷新授权核对，勿重复撤权/)).toBe(null);
+});
 
 test('explicit authorization defaults empty and converts six decimal USD exactly to microUSD', async () => {
   const fetcher = chatFetch(); await settings();
@@ -24,6 +263,35 @@ test('explicit authorization defaults empty and converts six decimal USD exactly
   const body = JSON.parse(String(fetcher.mock.calls.find(([, init]) => init.method === 'POST')![1].body));
   expect(body).toEqual({ expected_owner_version: 0, expected_grant_version: 0, spec: { ...config.profile, provider: 'deepseek', model_id: config.model_id, output_token_limit: 1024, monthly_limit_microusd: 1000001, topic_limit_microusd: 500001, call_limit_microusd: 400001, allowed_data: ['question', 'evidence'], expires_at: new Date(local).toISOString() } });
   expect(body.spec.allowed_data).not.toContain('profile_memory');
+});
+
+test('authorization save keeps settings controls locked until the response settles', async () => {
+  const saveResponse = deferred<Response>();
+  const fetcher = chatFetch((path, init) => path.endsWith('/model-policy') && init.method === 'POST' ? saveResponse.promise : undefined);
+  await settings();
+  change('跨主题月度预算 USD', '1'); change('本主题预算 USD', '1'); change('单次预算 USD', '1');
+  const future = new Date(Date.now() + 86400000);
+  const local = new Date(future.getTime() - future.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  change('授权到期时间（本地时间，31 天内）', local);
+  fireEvent.click(screen.getByLabelText('当前问题')); fireEvent.click(screen.getByLabelText('资料证据'));
+  fireEvent.click(screen.getByLabelText(/我同意向上述端点/));
+  fireEvent.click(screen.getByRole('button', { name: '保存明确授权' }));
+
+  await waitFor(() => expect(fetcher.mock.calls.filter(([path, init]) => String(path).endsWith('/model-policy') && init.method === 'POST')).toHaveLength(1));
+  const refresh = screen.getByRole('button', { name: '刷新配置与用量' }) as HTMLButtonElement;
+  const save = screen.getByRole('button', { name: '保存明确授权' }) as HTMLButtonElement;
+  expect(refresh.disabled).toBe(true);
+  expect(save.disabled).toBe(true);
+  expect(screen.getByLabelText('跨主题月度预算 USD').matches(':disabled')).toBe(true);
+  expect(screen.getByLabelText(/我同意向上述端点/).matches(':disabled')).toBe(true);
+  expect(screen.getByText('正在核对配置与授权…')).toBeTruthy();
+  fireEvent.click(refresh);
+  expect(fetcher.mock.calls.filter(([path]) => path === '/v1/chat/config')).toHaveLength(1);
+
+  const grantSpec = { ...config.profile, provider: 'deepseek', model_id: config.model_id, output_token_limit: 1024, monthly_limit_microusd: 1000000, topic_limit_microusd: 1000000, call_limit_microusd: 1000000, allowed_data: ['question', 'evidence'], expires_at: new Date(local).toISOString() };
+  await act(async () => saveResponse.resolve(response({ ...summary, owner_version: 1, grant: { version: 1, active: true, spec: grantSpec } })));
+  await waitFor(() => expect(refresh.disabled).toBe(false));
+  expect(screen.getByText(/当前授权版本 1/)).toBeTruthy();
 });
 
 test.each(['', '0', '0.0000001', '1e-6', '-1', '1.0000001', '1000000.000001', 'NaN', ' 1', '.1'])('USD input %j cannot authorize or silently round', value => { expect(usdToMicro(value)).toBe(null); });

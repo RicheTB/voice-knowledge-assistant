@@ -29,9 +29,9 @@ export function ModelOperations({ api, topicId, onChanged }: { api: Api; topicId
     <ul className="evidence-list">{operations.map(operation => <li className="evidence-card" key={operation.operation_id}>
       <strong>{operation.state}</strong><p className="field-help">操作 <code>{operation.operation_id}</code><br />响应 <code>{operation.response_id}</code><br />归属 UTC 月份 {operation.month} · 授权版本 {operation.grant_version}</p>
       <p>预留 {microToUsd(operation.reserved_microusd)} · 费用上界估算 {operation.actual_microusd === null ? '待核对' : microToUsd(operation.actual_microusd)}</p>
-      <p className="field-help">真实 usage 输入 {operation.input_tokens ?? '未知'} / 输出 {operation.output_tokens ?? '未知'}；预留边界 {operation.input_tokens_bound} / {operation.output_tokens_bound}。</p>
-      {operation.overrun && <Notice error>实际 usage 超过预留边界，账户已冻结，请人工核对。</Notice>}
-      {operation.state === 'unknown' && <><Notice error>派发结果未知，仍保留原月预留。请先核对供应商记录；不得换 key 重发。</Notice><button onClick={() => setSelected(operation)}>人工核对 {operation.operation_id}</button></>}
+      <p className="field-help">运行时回报的 usage：输入 {operation.input_tokens ?? '未知'} / 输出 {operation.output_tokens ?? '未知'}；预留边界 {operation.input_tokens_bound} / {operation.output_tokens_bound}。模拟试用中的数值为模拟值。</p>
+      {operation.overrun && <Notice error>本次运行回报的 usage 超过预留边界，账户已冻结，请人工核对。</Notice>}
+      {operation.state === 'unknown' && <><Notice error>派发结果未知，仍保留原月预留。请先核对本次运行记录；若本次确实调用了供应商，再核对供应商记录。不得换 key 重发。</Notice><button onClick={() => setSelected(operation)}>人工核对 {operation.operation_id}</button></>}
       <details><summary>冻结价格与时间</summary><p className="field-help">{operation.spec.model_id} · {operation.spec.price_version}<br />每百万输入 {microToUsd(operation.spec.input_price_microusd_per_million)} / 输出 {microToUsd(operation.spec.output_price_microusd_per_million)}<br />创建 {operation.created_at}<br />更新 {operation.updated_at}<br />期限 {operation.deadline_at}</p></details>
     </li>)}</ul>
     {after && <button disabled={busy} onClick={() => void load(after)}>加载更多操作</button>}

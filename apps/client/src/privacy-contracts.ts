@@ -2,7 +2,7 @@ import { Api, ApiError } from './api';
 import { identifier } from './contracts';
 
 export const privacyRetained = ['billing_audit', 'owner_profile', 'deletion_receipt', 'external_backups'] as const;
-export const privacyCountNames = ['sources', 'conversations', 'messages', 'memory_versions', 'raw_bytes', 'pending_tasks'] as const;
+export const privacyCountNames = ['sources', 'conversations', 'messages', 'memory_versions', 'knowledge_proposals', 'raw_bytes', 'pending_tasks'] as const;
 export type PrivacyPreview = {
   topic_id: string; purged: boolean; confirmation_sha256: string;
   counts: Record<typeof privacyCountNames[number], number>; retained: typeof privacyRetained;

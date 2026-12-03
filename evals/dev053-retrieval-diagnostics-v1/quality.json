@@ -1,0 +1,3930 @@
+{
+  "schema_version": 1,
+  "status": "measured",
+  "model_approval": false,
+  "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+  "lexical_profile": "jieba0421-search-hmm0-7197c321-simple-hex-v1",
+  "strategy": "dense50-fts50-rrf60-v1:normalization32",
+  "frozen_before_measurement": true,
+  "query_count": 17,
+  "evidence_count": 18,
+  "reports": {
+    "dense": {
+      "run": {
+        "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+        "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+        "stage": "candidate",
+        "rankings": {
+          "q01": [
+            "doc-aurora-p2",
+            "doc-aurora-p3",
+            "doc-aurora-p5",
+            "doc-cirrus-p5",
+            "doc-aurora-p4",
+            "doc-cirrus-p4",
+            "doc-cirrus-p3",
+            "doc-aurora-p6",
+            "doc-boreal-p3",
+            "doc-cirrus-p2"
+          ],
+          "q02": [
+            "doc-aurora-p3",
+            "doc-aurora-p4",
+            "doc-cirrus-p4",
+            "doc-boreal-p6",
+            "doc-boreal-p4",
+            "doc-aurora-p1",
+            "doc-cirrus-p5",
+            "doc-aurora-p6",
+            "doc-boreal-p3",
+            "doc-cirrus-p2"
+          ],
+          "q03": [
+            "doc-aurora-p4",
+            "doc-aurora-p3",
+            "doc-boreal-p6",
+            "doc-boreal-p4",
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p1",
+            "doc-cirrus-p6",
+            "doc-cirrus-p3",
+            "doc-aurora-p1"
+          ],
+          "q04": [
+            "doc-aurora-p5",
+            "doc-aurora-p1",
+            "doc-aurora-p2",
+            "doc-cirrus-p3",
+            "doc-cirrus-p1",
+            "doc-boreal-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p3",
+            "doc-aurora-p6",
+            "doc-cirrus-p2"
+          ],
+          "q05": [
+            "doc-aurora-p6",
+            "doc-cirrus-p6",
+            "doc-boreal-p2",
+            "doc-boreal-p1",
+            "doc-cirrus-p4",
+            "doc-boreal-p3",
+            "doc-aurora-p4",
+            "doc-boreal-p4",
+            "doc-boreal-p6",
+            "doc-cirrus-p1"
+          ],
+          "q06": [
+            "doc-boreal-p2",
+            "doc-boreal-p1",
+            "doc-boreal-p6",
+            "doc-aurora-p1",
+            "doc-boreal-p3",
+            "doc-aurora-p6",
+            "doc-cirrus-p6",
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-boreal-p4"
+          ],
+          "q07": [
+            "doc-boreal-p3",
+            "doc-aurora-p1",
+            "doc-aurora-p3",
+            "doc-boreal-p4",
+            "doc-boreal-p6",
+            "doc-aurora-p6",
+            "doc-cirrus-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p5",
+            "doc-boreal-p1"
+          ],
+          "q08": [
+            "doc-boreal-p4",
+            "doc-boreal-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p3",
+            "doc-cirrus-p6",
+            "doc-boreal-p6",
+            "doc-cirrus-p1",
+            "doc-aurora-p1",
+            "doc-cirrus-p2",
+            "doc-cirrus-p3"
+          ],
+          "q09": [
+            "doc-boreal-p5",
+            "doc-aurora-p6",
+            "doc-boreal-p6",
+            "doc-boreal-p2",
+            "doc-cirrus-p6",
+            "doc-cirrus-p4",
+            "doc-aurora-p4",
+            "doc-cirrus-p2",
+            "doc-cirrus-p3",
+            "doc-cirrus-p5"
+          ],
+          "q10": [
+            "doc-boreal-p2",
+            "doc-boreal-p1",
+            "doc-boreal-p6",
+            "doc-cirrus-p6",
+            "doc-aurora-p6",
+            "doc-boreal-p4",
+            "doc-cirrus-p4",
+            "doc-cirrus-p1",
+            "doc-cirrus-p2",
+            "doc-cirrus-p3"
+          ],
+          "q11": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p5",
+            "doc-cirrus-p1",
+            "doc-cirrus-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p6",
+            "doc-aurora-p3",
+            "doc-boreal-p4",
+            "doc-aurora-p1"
+          ],
+          "q12": [
+            "doc-cirrus-p4",
+            "doc-cirrus-p2",
+            "doc-cirrus-p1",
+            "doc-cirrus-p5",
+            "doc-cirrus-p3",
+            "doc-aurora-p6",
+            "doc-boreal-p6",
+            "doc-aurora-p4",
+            "doc-boreal-p1",
+            "doc-aurora-p1"
+          ],
+          "q13": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p5",
+            "doc-cirrus-p3",
+            "doc-cirrus-p1",
+            "doc-aurora-p4",
+            "doc-boreal-p3",
+            "doc-boreal-p4",
+            "doc-aurora-p3",
+            "doc-boreal-p6"
+          ],
+          "q14": [
+            "doc-cirrus-p5",
+            "doc-cirrus-p3",
+            "doc-cirrus-p2",
+            "doc-aurora-p6",
+            "doc-cirrus-p4",
+            "doc-boreal-p6",
+            "doc-aurora-p2",
+            "doc-aurora-p3",
+            "doc-cirrus-p1",
+            "doc-aurora-p4"
+          ],
+          "q15": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p1",
+            "doc-cirrus-p6",
+            "doc-cirrus-p5",
+            "doc-aurora-p1",
+            "doc-boreal-p6",
+            "doc-boreal-p1",
+            "doc-boreal-p4",
+            "doc-cirrus-p3",
+            "doc-boreal-p2"
+          ],
+          "q16": [
+            "doc-aurora-p3",
+            "doc-aurora-p2",
+            "doc-aurora-p4",
+            "doc-boreal-p3",
+            "doc-aurora-p5",
+            "doc-cirrus-p3",
+            "doc-boreal-p4",
+            "doc-cirrus-p6",
+            "doc-aurora-p1",
+            "doc-boreal-p1"
+          ],
+          "q17": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p1",
+            "doc-cirrus-p5",
+            "doc-aurora-p3",
+            "doc-aurora-p1",
+            "doc-aurora-p4",
+            "doc-boreal-p4",
+            "doc-boreal-p3",
+            "doc-aurora-p5",
+            "doc-aurora-p6"
+          ]
+        }
+      },
+      "metrics": {
+        "5": {
+          "report_version": "retrieval-smoke-report-v1",
+          "dataset_version": "chinese-smoke-v3",
+          "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+          "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+          "stage": "candidate",
+          "k": 5,
+          "answerable_count": 15,
+          "unanswerable_count": 2,
+          "recall_at_k": 1.0,
+          "mrr_at_k": 0.9222222222222223,
+          "unanswerable_empty_rate": 0.0,
+          "screen": {
+            "version": "engineering-prescreen-v1",
+            "scope": "synthetic_development_only",
+            "thresholds": {
+              "k": 5,
+              "recall": 0.9,
+              "mrr": 0.8,
+              "empty_rate": 1.0
+            },
+            "passed": false,
+            "model_approval": false
+          },
+          "not_measured": [
+            "answer_faithfulness",
+            "generated_citation_accuracy",
+            "model_memory",
+            "model_latency",
+            "provider_cost",
+            "embedding_quality"
+          ],
+          "per_query": [
+            {
+              "query_id": "q01",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q02",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q03",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q04",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q05",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q06",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q07",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q08",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q09",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q10",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 0.3333333333333333
+            },
+            {
+              "query_id": "q11",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q12",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q13",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q14",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q15",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 0.5
+            },
+            {
+              "query_id": "q16",
+              "empty_result": false
+            },
+            {
+              "query_id": "q17",
+              "empty_result": false
+            }
+          ]
+        },
+        "10": {
+          "report_version": "retrieval-smoke-report-v1",
+          "dataset_version": "chinese-smoke-v3",
+          "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+          "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+          "stage": "candidate",
+          "k": 10,
+          "answerable_count": 15,
+          "unanswerable_count": 2,
+          "recall_at_k": 1.0,
+          "mrr_at_k": 0.9222222222222223,
+          "unanswerable_empty_rate": 0.0,
+          "screen": {
+            "version": "engineering-prescreen-v1",
+            "scope": "synthetic_development_only",
+            "thresholds": {
+              "k": 5,
+              "recall": 0.9,
+              "mrr": 0.8,
+              "empty_rate": 1.0
+            },
+            "passed": null,
+            "model_approval": false
+          },
+          "not_measured": [
+            "answer_faithfulness",
+            "generated_citation_accuracy",
+            "model_memory",
+            "model_latency",
+            "provider_cost",
+            "embedding_quality"
+          ],
+          "per_query": [
+            {
+              "query_id": "q01",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q02",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q03",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q04",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q05",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q06",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q07",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q08",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q09",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q10",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 0.3333333333333333
+            },
+            {
+              "query_id": "q11",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q12",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q13",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q14",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q15",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 0.5
+            },
+            {
+              "query_id": "q16",
+              "empty_result": false
+            },
+            {
+              "query_id": "q17",
+              "empty_result": false
+            }
+          ]
+        }
+      }
+    },
+    "fts": {
+      "run": {
+        "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+        "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+        "stage": "candidate",
+        "rankings": {
+          "q01": [
+            "doc-aurora-p2",
+            "doc-aurora-p3",
+            "doc-cirrus-p4",
+            "doc-cirrus-p6",
+            "doc-aurora-p6",
+            "doc-boreal-p6"
+          ],
+          "q02": [
+            "doc-aurora-p3",
+            "doc-cirrus-p2",
+            "doc-cirrus-p5",
+            "doc-aurora-p4",
+            "doc-boreal-p5",
+            "doc-boreal-p2",
+            "doc-aurora-p2",
+            "doc-aurora-p5",
+            "doc-boreal-p3",
+            "doc-boreal-p4"
+          ],
+          "q03": [
+            "doc-aurora-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p6",
+            "doc-aurora-p2",
+            "doc-aurora-p1",
+            "doc-boreal-p6",
+            "doc-boreal-p5",
+            "doc-boreal-p4",
+            "doc-cirrus-p1",
+            "doc-aurora-p5"
+          ],
+          "q04": [
+            "doc-aurora-p5",
+            "doc-aurora-p2",
+            "doc-cirrus-p4",
+            "doc-aurora-p4",
+            "doc-cirrus-p2",
+            "doc-boreal-p3",
+            "doc-boreal-p5",
+            "doc-cirrus-p6",
+            "doc-boreal-p4",
+            "doc-boreal-p2"
+          ],
+          "q05": [
+            "doc-aurora-p6",
+            "doc-aurora-p2",
+            "doc-aurora-p5"
+          ],
+          "q06": [
+            "doc-boreal-p2",
+            "doc-boreal-p1",
+            "doc-boreal-p3",
+            "doc-boreal-p6",
+            "doc-aurora-p2",
+            "doc-boreal-p5",
+            "doc-cirrus-p4",
+            "doc-aurora-p4",
+            "doc-boreal-p4",
+            "doc-cirrus-p3"
+          ],
+          "q07": [
+            "doc-boreal-p3",
+            "doc-aurora-p3",
+            "doc-aurora-p1",
+            "doc-boreal-p4",
+            "doc-boreal-p6"
+          ],
+          "q08": [
+            "doc-boreal-p3",
+            "doc-boreal-p4",
+            "doc-cirrus-p5",
+            "doc-aurora-p6",
+            "doc-boreal-p6",
+            "doc-boreal-p5",
+            "doc-aurora-p2",
+            "doc-cirrus-p2",
+            "doc-aurora-p5",
+            "doc-aurora-p3"
+          ],
+          "q09": [
+            "doc-boreal-p5",
+            "doc-boreal-p4",
+            "doc-aurora-p6"
+          ],
+          "q10": [
+            "doc-boreal-p4",
+            "doc-aurora-p2",
+            "doc-boreal-p3",
+            "doc-boreal-p2",
+            "doc-aurora-p6",
+            "doc-boreal-p1",
+            "doc-cirrus-p3",
+            "doc-aurora-p5",
+            "doc-cirrus-p4",
+            "doc-aurora-p4"
+          ],
+          "q11": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p3",
+            "doc-cirrus-p1",
+            "doc-cirrus-p5",
+            "doc-aurora-p4",
+            "doc-aurora-p2",
+            "doc-boreal-p3",
+            "doc-boreal-p5",
+            "doc-cirrus-p6"
+          ],
+          "q12": [
+            "doc-cirrus-p4",
+            "doc-cirrus-p2",
+            "doc-cirrus-p5",
+            "doc-cirrus-p3",
+            "doc-cirrus-p1",
+            "doc-boreal-p5",
+            "doc-aurora-p2",
+            "doc-aurora-p5",
+            "doc-boreal-p3",
+            "doc-aurora-p3"
+          ],
+          "q13": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p3",
+            "doc-cirrus-p5",
+            "doc-cirrus-p4",
+            "doc-aurora-p5",
+            "doc-boreal-p3",
+            "doc-aurora-p3",
+            "doc-boreal-p1",
+            "doc-cirrus-p1",
+            "doc-boreal-p4"
+          ],
+          "q14": [
+            "doc-cirrus-p5",
+            "doc-cirrus-p2",
+            "doc-cirrus-p3",
+            "doc-cirrus-p4",
+            "doc-boreal-p2",
+            "doc-boreal-p3",
+            "doc-aurora-p3",
+            "doc-aurora-p6",
+            "doc-aurora-p1",
+            "doc-cirrus-p1"
+          ],
+          "q15": [
+            "doc-cirrus-p1",
+            "doc-aurora-p1",
+            "doc-cirrus-p2",
+            "doc-cirrus-p5",
+            "doc-aurora-p5",
+            "doc-cirrus-p6",
+            "doc-aurora-p6",
+            "doc-boreal-p1"
+          ],
+          "q16": [
+            "doc-aurora-p2",
+            "doc-aurora-p3",
+            "doc-aurora-p6",
+            "doc-boreal-p6",
+            "doc-cirrus-p6",
+            "doc-boreal-p1",
+            "doc-cirrus-p1",
+            "doc-boreal-p5",
+            "doc-cirrus-p4",
+            "doc-aurora-p1"
+          ],
+          "q17": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p5",
+            "doc-cirrus-p1",
+            "doc-cirrus-p4",
+            "doc-cirrus-p6",
+            "doc-aurora-p6",
+            "doc-boreal-p6"
+          ]
+        }
+      },
+      "metrics": {
+        "5": {
+          "report_version": "retrieval-smoke-report-v1",
+          "dataset_version": "chinese-smoke-v3",
+          "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+          "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+          "stage": "candidate",
+          "k": 5,
+          "answerable_count": 15,
+          "unanswerable_count": 2,
+          "recall_at_k": 0.9333333333333333,
+          "mrr_at_k": 0.9333333333333333,
+          "unanswerable_empty_rate": 0.0,
+          "screen": {
+            "version": "engineering-prescreen-v1",
+            "scope": "synthetic_development_only",
+            "thresholds": {
+              "k": 5,
+              "recall": 0.9,
+              "mrr": 0.8,
+              "empty_rate": 1.0
+            },
+            "passed": false,
+            "model_approval": false
+          },
+          "not_measured": [
+            "answer_faithfulness",
+            "generated_citation_accuracy",
+            "model_memory",
+            "model_latency",
+            "provider_cost",
+            "embedding_quality"
+          ],
+          "per_query": [
+            {
+              "query_id": "q01",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q02",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q03",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q04",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q05",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q06",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q07",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q08",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q09",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q10",
+              "recall_at_k": 0.0,
+              "mrr_at_k": 0.0
+            },
+            {
+              "query_id": "q11",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q12",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q13",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q14",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q15",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q16",
+              "empty_result": false
+            },
+            {
+              "query_id": "q17",
+              "empty_result": false
+            }
+          ]
+        },
+        "10": {
+          "report_version": "retrieval-smoke-report-v1",
+          "dataset_version": "chinese-smoke-v3",
+          "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+          "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+          "stage": "candidate",
+          "k": 10,
+          "answerable_count": 15,
+          "unanswerable_count": 2,
+          "recall_at_k": 0.9333333333333333,
+          "mrr_at_k": 0.9333333333333333,
+          "unanswerable_empty_rate": 0.0,
+          "screen": {
+            "version": "engineering-prescreen-v1",
+            "scope": "synthetic_development_only",
+            "thresholds": {
+              "k": 5,
+              "recall": 0.9,
+              "mrr": 0.8,
+              "empty_rate": 1.0
+            },
+            "passed": null,
+            "model_approval": false
+          },
+          "not_measured": [
+            "answer_faithfulness",
+            "generated_citation_accuracy",
+            "model_memory",
+            "model_latency",
+            "provider_cost",
+            "embedding_quality"
+          ],
+          "per_query": [
+            {
+              "query_id": "q01",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q02",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q03",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q04",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q05",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q06",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q07",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q08",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q09",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q10",
+              "recall_at_k": 0.0,
+              "mrr_at_k": 0.0
+            },
+            {
+              "query_id": "q11",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q12",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q13",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q14",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q15",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q16",
+              "empty_result": false
+            },
+            {
+              "query_id": "q17",
+              "empty_result": false
+            }
+          ]
+        }
+      }
+    },
+    "hybrid": {
+      "run": {
+        "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+        "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+        "stage": "candidate",
+        "rankings": {
+          "q01": [
+            "doc-aurora-p2",
+            "doc-aurora-p3",
+            "doc-cirrus-p4",
+            "doc-aurora-p6",
+            "doc-cirrus-p6",
+            "doc-boreal-p6",
+            "doc-aurora-p5",
+            "doc-cirrus-p5",
+            "doc-aurora-p4",
+            "doc-cirrus-p3"
+          ],
+          "q02": [
+            "doc-aurora-p3",
+            "doc-aurora-p4",
+            "doc-cirrus-p5",
+            "doc-cirrus-p2",
+            "doc-boreal-p4",
+            "doc-boreal-p6",
+            "doc-aurora-p1",
+            "doc-boreal-p3",
+            "doc-boreal-p5",
+            "doc-boreal-p2"
+          ],
+          "q03": [
+            "doc-aurora-p3",
+            "doc-aurora-p4",
+            "doc-boreal-p6",
+            "doc-boreal-p4",
+            "doc-aurora-p6",
+            "doc-aurora-p1",
+            "doc-cirrus-p1",
+            "doc-cirrus-p2",
+            "doc-aurora-p2",
+            "doc-cirrus-p4"
+          ],
+          "q04": [
+            "doc-aurora-p5",
+            "doc-aurora-p2",
+            "doc-aurora-p4",
+            "doc-boreal-p3",
+            "doc-cirrus-p3",
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p1",
+            "doc-cirrus-p6",
+            "doc-aurora-p6"
+          ],
+          "q05": [
+            "doc-aurora-p6",
+            "doc-aurora-p5",
+            "doc-aurora-p2",
+            "doc-cirrus-p6",
+            "doc-boreal-p2",
+            "doc-boreal-p1",
+            "doc-cirrus-p4",
+            "doc-boreal-p3",
+            "doc-aurora-p4",
+            "doc-boreal-p4"
+          ],
+          "q06": [
+            "doc-boreal-p2",
+            "doc-boreal-p1",
+            "doc-boreal-p6",
+            "doc-boreal-p3",
+            "doc-cirrus-p4",
+            "doc-boreal-p4",
+            "doc-cirrus-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p2",
+            "doc-boreal-p5"
+          ],
+          "q07": [
+            "doc-boreal-p3",
+            "doc-aurora-p3",
+            "doc-aurora-p1",
+            "doc-boreal-p4",
+            "doc-boreal-p6",
+            "doc-aurora-p6",
+            "doc-cirrus-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p5",
+            "doc-boreal-p1"
+          ],
+          "q08": [
+            "doc-boreal-p3",
+            "doc-boreal-p4",
+            "doc-boreal-p6",
+            "doc-aurora-p3",
+            "doc-aurora-p4",
+            "doc-aurora-p6",
+            "doc-cirrus-p2",
+            "doc-cirrus-p6",
+            "doc-cirrus-p5",
+            "doc-boreal-p5"
+          ],
+          "q09": [
+            "doc-boreal-p5",
+            "doc-aurora-p6",
+            "doc-boreal-p4",
+            "doc-boreal-p6",
+            "doc-boreal-p2",
+            "doc-cirrus-p6",
+            "doc-cirrus-p4",
+            "doc-aurora-p4",
+            "doc-cirrus-p2",
+            "doc-cirrus-p3"
+          ],
+          "q10": [
+            "doc-boreal-p2",
+            "doc-boreal-p4",
+            "doc-boreal-p1",
+            "doc-aurora-p6",
+            "doc-cirrus-p4",
+            "doc-boreal-p3",
+            "doc-cirrus-p3",
+            "doc-aurora-p2",
+            "doc-cirrus-p1",
+            "doc-aurora-p4"
+          ],
+          "q11": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p5",
+            "doc-cirrus-p3",
+            "doc-cirrus-p1",
+            "doc-aurora-p4",
+            "doc-boreal-p4",
+            "doc-aurora-p1",
+            "doc-boreal-p3",
+            "doc-cirrus-p6"
+          ],
+          "q12": [
+            "doc-cirrus-p4",
+            "doc-cirrus-p2",
+            "doc-cirrus-p5",
+            "doc-cirrus-p1",
+            "doc-cirrus-p3",
+            "doc-boreal-p6",
+            "doc-aurora-p6",
+            "doc-aurora-p4",
+            "doc-boreal-p5",
+            "doc-aurora-p5"
+          ],
+          "q13": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p4",
+            "doc-cirrus-p3",
+            "doc-cirrus-p5",
+            "doc-boreal-p3",
+            "doc-cirrus-p1",
+            "doc-aurora-p3",
+            "doc-boreal-p4",
+            "doc-aurora-p4",
+            "doc-aurora-p5"
+          ],
+          "q14": [
+            "doc-cirrus-p5",
+            "doc-cirrus-p2",
+            "doc-cirrus-p3",
+            "doc-cirrus-p4",
+            "doc-aurora-p6",
+            "doc-aurora-p3",
+            "doc-boreal-p2",
+            "doc-cirrus-p1",
+            "doc-aurora-p1",
+            "doc-boreal-p3"
+          ],
+          "q15": [
+            "doc-cirrus-p1",
+            "doc-cirrus-p2",
+            "doc-aurora-p1",
+            "doc-cirrus-p5",
+            "doc-cirrus-p6",
+            "doc-boreal-p1",
+            "doc-aurora-p5",
+            "doc-aurora-p6",
+            "doc-boreal-p6",
+            "doc-boreal-p4"
+          ],
+          "q16": [
+            "doc-aurora-p2",
+            "doc-aurora-p3",
+            "doc-cirrus-p6",
+            "doc-boreal-p1",
+            "doc-aurora-p6",
+            "doc-boreal-p6",
+            "doc-aurora-p1",
+            "doc-cirrus-p1",
+            "doc-cirrus-p4",
+            "doc-boreal-p5"
+          ],
+          "q17": [
+            "doc-cirrus-p2",
+            "doc-cirrus-p5",
+            "doc-cirrus-p1",
+            "doc-cirrus-p6",
+            "doc-aurora-p6",
+            "doc-cirrus-p4",
+            "doc-boreal-p6",
+            "doc-aurora-p3",
+            "doc-aurora-p1",
+            "doc-aurora-p4"
+          ]
+        }
+      },
+      "metrics": {
+        "5": {
+          "report_version": "retrieval-smoke-report-v1",
+          "dataset_version": "chinese-smoke-v3",
+          "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+          "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+          "stage": "candidate",
+          "k": 5,
+          "answerable_count": 15,
+          "unanswerable_count": 2,
+          "recall_at_k": 0.9333333333333333,
+          "mrr_at_k": 0.9333333333333333,
+          "unanswerable_empty_rate": 0.0,
+          "screen": {
+            "version": "engineering-prescreen-v1",
+            "scope": "synthetic_development_only",
+            "thresholds": {
+              "k": 5,
+              "recall": 0.9,
+              "mrr": 0.8,
+              "empty_rate": 1.0
+            },
+            "passed": false,
+            "model_approval": false
+          },
+          "not_measured": [
+            "answer_faithfulness",
+            "generated_citation_accuracy",
+            "model_memory",
+            "model_latency",
+            "provider_cost",
+            "embedding_quality"
+          ],
+          "per_query": [
+            {
+              "query_id": "q01",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q02",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q03",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q04",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q05",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q06",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q07",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q08",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q09",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q10",
+              "recall_at_k": 0.0,
+              "mrr_at_k": 0.0
+            },
+            {
+              "query_id": "q11",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q12",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q13",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q14",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q15",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q16",
+              "empty_result": false
+            },
+            {
+              "query_id": "q17",
+              "empty_result": false
+            }
+          ]
+        },
+        "10": {
+          "report_version": "retrieval-smoke-report-v1",
+          "dataset_version": "chinese-smoke-v3",
+          "dataset_sha256": "5d5dec6d1c9489eb9633785e419f86b4e8d059092f0212088f7790b099002e36",
+          "profile_id": "bge-m3-5617a9f-onnx-fp32-cpu-v1",
+          "stage": "candidate",
+          "k": 10,
+          "answerable_count": 15,
+          "unanswerable_count": 2,
+          "recall_at_k": 0.9333333333333333,
+          "mrr_at_k": 0.9333333333333333,
+          "unanswerable_empty_rate": 0.0,
+          "screen": {
+            "version": "engineering-prescreen-v1",
+            "scope": "synthetic_development_only",
+            "thresholds": {
+              "k": 5,
+              "recall": 0.9,
+              "mrr": 0.8,
+              "empty_rate": 1.0
+            },
+            "passed": null,
+            "model_approval": false
+          },
+          "not_measured": [
+            "answer_faithfulness",
+            "generated_citation_accuracy",
+            "model_memory",
+            "model_latency",
+            "provider_cost",
+            "embedding_quality"
+          ],
+          "per_query": [
+            {
+              "query_id": "q01",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q02",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q03",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q04",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q05",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q06",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q07",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q08",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q09",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q10",
+              "recall_at_k": 0.0,
+              "mrr_at_k": 0.0
+            },
+            {
+              "query_id": "q11",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q12",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q13",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q14",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q15",
+              "recall_at_k": 1.0,
+              "mrr_at_k": 1.0
+            },
+            {
+              "query_id": "q16",
+              "empty_result": false
+            },
+            {
+              "query_id": "q17",
+              "empty_result": false
+            }
+          ]
+        }
+      }
+    }
+  },
+  "score_diagnostics": {
+    "score_semantics": {
+      "dense": "cosine similarity; not answerability confidence",
+      "fts": "PostgreSQL ts_rank; not comparable to cosine",
+      "hybrid": "reciprocal-rank-fusion sum; not a probability or confidence"
+    },
+    "per_query": [
+      {
+        "query_id": "q01",
+        "dense": [
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 1,
+            "score": 0.7502083926771914
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 2,
+            "score": 0.523050157842039
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 3,
+            "score": 0.43034942277661037
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 4,
+            "score": 0.36207344922339635
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 5,
+            "score": 0.35102232341762485
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 6,
+            "score": 0.34961750521034063
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 7,
+            "score": 0.34764240739803265
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 8,
+            "score": 0.338154941797266
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 9,
+            "score": 0.31944766392370805
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 10,
+            "score": 0.3139040802888733
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 1,
+            "score": 0.041616242
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 2,
+            "score": 0.017072802
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 3,
+            "score": 0.008609899
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 4,
+            "score": 0.008609899
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 5,
+            "score": 0.008609899
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 6,
+            "score": 0.008609899
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 1,
+            "score": 0.03278688524590164
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 2,
+            "score": 0.03225806451612903
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 3,
+            "score": 0.031024531024531024
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 4,
+            "score": 0.030090497737556562
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 5,
+            "score": 0.0293236301369863
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 6,
+            "score": 0.028309409888357256
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 7,
+            "score": 0.015873015873015872
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 8,
+            "score": 0.015625
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 9,
+            "score": 0.015384615384615385
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 10,
+            "score": 0.014925373134328358
+          }
+        ]
+      },
+      {
+        "query_id": "q02",
+        "dense": [
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 1,
+            "score": 0.5832515160438158
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 2,
+            "score": 0.5354872688146137
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 3,
+            "score": 0.4373664595903084
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 4,
+            "score": 0.4262968232892854
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 5,
+            "score": 0.4250972538838791
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 6,
+            "score": 0.40965150960650454
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 7,
+            "score": 0.40243607614274257
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 8,
+            "score": 0.3995043517045693
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 9,
+            "score": 0.3978268802166691
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 10,
+            "score": 0.39025423875300613
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 1,
+            "score": 0.01937483
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 2,
+            "score": 0.017911151
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 3,
+            "score": 0.012012488
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 4,
+            "score": 0.012012488
+          },
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 5,
+            "score": 0.0075417776
+          },
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 6,
+            "score": 0.0075417776
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 7,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 8,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 9,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 10,
+            "score": 0.0060425363
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 1,
+            "score": 0.03278688524590164
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 2,
+            "score": 0.031754032258064516
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 3,
+            "score": 0.030798389007344232
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 4,
+            "score": 0.0304147465437788
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 5,
+            "score": 0.02967032967032967
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 6,
+            "score": 0.0293236301369863
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 7,
+            "score": 0.02904040404040404
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 8,
+            "score": 0.028985507246376812
+          },
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 9,
+            "score": 0.02871794871794872
+          },
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 10,
+            "score": 0.028309409888357256
+          }
+        ]
+      },
+      {
+        "query_id": "q03",
+        "dense": [
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 1,
+            "score": 0.7521557731491234
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 2,
+            "score": 0.6276266026242552
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 3,
+            "score": 0.4987694175152896
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 4,
+            "score": 0.49285380350606056
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 5,
+            "score": 0.4799699580589185
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 6,
+            "score": 0.47704542968090935
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 7,
+            "score": 0.45700320682037177
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 8,
+            "score": 0.4536661204793495
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 9,
+            "score": 0.4483024642607343
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 10,
+            "score": 0.4336834441985279
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 1,
+            "score": 0.01693294
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 2,
+            "score": 0.01693294
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 3,
+            "score": 0.013439004
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 4,
+            "score": 0.012012488
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 5,
+            "score": 0.012012488
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 6,
+            "score": 0.0094785215
+          },
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 7,
+            "score": 0.009036503
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 8,
+            "score": 0.009036503
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 9,
+            "score": 0.009036503
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 10,
+            "score": 0.00804052
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 1,
+            "score": 0.03252247488101534
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 2,
+            "score": 0.03252247488101534
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 3,
+            "score": 0.031024531024531024
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 4,
+            "score": 0.030330882352941176
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 5,
+            "score": 0.02976190476190476
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 6,
+            "score": 0.02967032967032967
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 7,
+            "score": 0.029418126757516764
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 8,
+            "score": 0.029083245521601686
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 9,
+            "score": 0.028612012987012988
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 10,
+            "score": 0.028309409888357256
+          }
+        ]
+      },
+      {
+        "query_id": "q04",
+        "dense": [
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 1,
+            "score": 0.832119246034537
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 2,
+            "score": 0.5692985910595394
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 3,
+            "score": 0.531580110913483
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 4,
+            "score": 0.5266468181136875
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 5,
+            "score": 0.490034909244194
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 6,
+            "score": 0.48934823084148205
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 7,
+            "score": 0.4893466887402633
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 8,
+            "score": 0.4848094293588818
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 9,
+            "score": 0.47870042920113964
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 10,
+            "score": 0.47230229276973823
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 1,
+            "score": 0.03618957
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 2,
+            "score": 0.0071012946
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 3,
+            "score": 0.0071012946
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 4,
+            "score": 0.0071012946
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 5,
+            "score": 0.0035632993
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 6,
+            "score": 0.0035632993
+          },
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 7,
+            "score": 0.0035632993
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 8,
+            "score": 0.0035632993
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 9,
+            "score": 0.0035632993
+          },
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 10,
+            "score": 0.0035632993
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 1,
+            "score": 0.03278688524590164
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 2,
+            "score": 0.03200204813108039
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 3,
+            "score": 0.03055037313432836
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 4,
+            "score": 0.030303030303030304
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 5,
+            "score": 0.029709507042253523
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 6,
+            "score": 0.02967032967032967
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 7,
+            "score": 0.029386529386529386
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 8,
+            "score": 0.02871794871794872
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 9,
+            "score": 0.028594771241830064
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 10,
+            "score": 0.028381642512077296
+          }
+        ]
+      },
+      {
+        "query_id": "q05",
+        "dense": [
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 1,
+            "score": 0.5743498548477893
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 2,
+            "score": 0.5708142178765415
+          },
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 3,
+            "score": 0.5253269894936796
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 4,
+            "score": 0.5177354083420814
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 5,
+            "score": 0.48557168675313567
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 6,
+            "score": 0.46656744875134804
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 7,
+            "score": 0.4653546379305956
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 8,
+            "score": 0.4599506902753484
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 9,
+            "score": 0.45827506982087685
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 10,
+            "score": 0.4560560312237729
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 1,
+            "score": 0.038949896
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 2,
+            "score": 0.0100304885
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 3,
+            "score": 0.0100304885
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 1,
+            "score": 0.03278688524590164
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 2,
+            "score": 0.02976190476190476
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 3,
+            "score": 0.028949545078577336
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 4,
+            "score": 0.016129032258064516
+          },
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 5,
+            "score": 0.015873015873015872
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 6,
+            "score": 0.015625
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 7,
+            "score": 0.015384615384615385
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 8,
+            "score": 0.015151515151515152
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 9,
+            "score": 0.014925373134328358
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 10,
+            "score": 0.014705882352941176
+          }
+        ]
+      },
+      {
+        "query_id": "q06",
+        "dense": [
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 1,
+            "score": 0.7243790851893883
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 2,
+            "score": 0.5109534124392453
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 3,
+            "score": 0.5072776044475859
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 4,
+            "score": 0.49119040369987843
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 5,
+            "score": 0.4781548626792409
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 6,
+            "score": 0.46954998192489783
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 7,
+            "score": 0.4689113516264356
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 8,
+            "score": 0.4672557154589039
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 9,
+            "score": 0.44585625950806274
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 10,
+            "score": 0.44446218675825755
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 1,
+            "score": 0.02949967
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 2,
+            "score": 0.01937483
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 3,
+            "score": 0.012012488
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 4,
+            "score": 0.012012488
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 5,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 6,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 7,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 8,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 9,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 10,
+            "score": 0.0060425363
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 1,
+            "score": 0.03278688524590164
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 2,
+            "score": 0.03225806451612903
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 3,
+            "score": 0.03149801587301587
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 4,
+            "score": 0.03125763125763126
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 5,
+            "score": 0.029418126757516764
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 6,
+            "score": 0.02877846790890269
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 7,
+            "score": 0.028370221327967807
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 8,
+            "score": 0.02821939586645469
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 9,
+            "score": 0.028205128205128206
+          },
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 10,
+            "score": 0.02813852813852814
+          }
+        ]
+      },
+      {
+        "query_id": "q07",
+        "dense": [
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 1,
+            "score": 0.7068382927753798
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 2,
+            "score": 0.5831716184284755
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 3,
+            "score": 0.5415754305520692
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 4,
+            "score": 0.532765380423028
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 5,
+            "score": 0.5092933015089485
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 6,
+            "score": 0.5077330053010362
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 7,
+            "score": 0.49402066601925454
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 8,
+            "score": 0.47890203015487265
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 9,
+            "score": 0.4699069818272197
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 10,
+            "score": 0.46872823125706164
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 1,
+            "score": 0.028196586
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 2,
+            "score": 0.010932382
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 3,
+            "score": 0.010932382
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 4,
+            "score": 0.005496234
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 5,
+            "score": 0.005496234
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 1,
+            "score": 0.03278688524590164
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 2,
+            "score": 0.03200204813108039
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 3,
+            "score": 0.03200204813108039
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 4,
+            "score": 0.03125
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 5,
+            "score": 0.03076923076923077
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 6,
+            "score": 0.015151515151515152
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 7,
+            "score": 0.014925373134328358
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 8,
+            "score": 0.014705882352941176
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 9,
+            "score": 0.014492753623188406
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 10,
+            "score": 0.014285714285714285
+          }
+        ]
+      },
+      {
+        "query_id": "q08",
+        "dense": [
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 1,
+            "score": 0.8080139389021469
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 2,
+            "score": 0.7050856840815242
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 3,
+            "score": 0.6235048778034238
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 4,
+            "score": 0.5639839172363321
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 5,
+            "score": 0.5569198991704057
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 6,
+            "score": 0.5315514056437806
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 7,
+            "score": 0.5296157878866331
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 8,
+            "score": 0.5234202742576636
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 9,
+            "score": 0.5191882825865408
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 10,
+            "score": 0.5150847949467509
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 1,
+            "score": 0.023325764
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 2,
+            "score": 0.021038419
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 3,
+            "score": 0.0057564536
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 4,
+            "score": 0.0057564536
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 5,
+            "score": 0.0057564536
+          },
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 6,
+            "score": 0.0036055665
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 7,
+            "score": 0.002886535
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 8,
+            "score": 0.002886535
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 9,
+            "score": 0.002886535
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 10,
+            "score": 0.002886535
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 1,
+            "score": 0.03252247488101534
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 2,
+            "score": 0.03252247488101534
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 3,
+            "score": 0.030536130536130537
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 4,
+            "score": 0.029910714285714284
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 5,
+            "score": 0.02976190476190476
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 6,
+            "score": 0.029513888888888888
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 7,
+            "score": 0.02919863597612958
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 8,
+            "score": 0.029083245521601686
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 9,
+            "score": 0.029030910609857977
+          },
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 10,
+            "score": 0.02813852813852814
+          }
+        ]
+      },
+      {
+        "query_id": "q09",
+        "dense": [
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 1,
+            "score": 0.6144461222483675
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 2,
+            "score": 0.5094755584314359
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 3,
+            "score": 0.42641909335906925
+          },
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 4,
+            "score": 0.4218095271190001
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 5,
+            "score": 0.40911553935131373
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 6,
+            "score": 0.4038218959120954
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 7,
+            "score": 0.4009564811250794
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 8,
+            "score": 0.3809255347429459
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 9,
+            "score": 0.3710321510242398
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 10,
+            "score": 0.3666498104811644
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 1,
+            "score": 0.024266245
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 2,
+            "score": 0.005496234
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 3,
+            "score": 0.005496234
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 1,
+            "score": 0.03278688524590164
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 2,
+            "score": 0.03200204813108039
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 3,
+            "score": 0.02964254577157803
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 4,
+            "score": 0.015873015873015872
+          },
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 5,
+            "score": 0.015625
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 6,
+            "score": 0.015384615384615385
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 7,
+            "score": 0.015151515151515152
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 8,
+            "score": 0.014925373134328358
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 9,
+            "score": 0.014705882352941176
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 10,
+            "score": 0.014492753623188406
+          }
+        ]
+      },
+      {
+        "query_id": "q10",
+        "dense": [
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 1,
+            "score": 0.6410751266121261
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 2,
+            "score": 0.6339130430895825
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 3,
+            "score": 0.6322436359715565
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 4,
+            "score": 0.5749050200212118
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 5,
+            "score": 0.5644410175751787
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 6,
+            "score": 0.5533642311798925
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 7,
+            "score": 0.5458715339319544
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 8,
+            "score": 0.538866868289279
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 9,
+            "score": 0.5385594551088135
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 10,
+            "score": 0.5277677401874833
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 1,
+            "score": 0.01497065
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 2,
+            "score": 0.0100304885
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 3,
+            "score": 0.0100304885
+          },
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 4,
+            "score": 0.0100304885
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 5,
+            "score": 0.0100304885
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 6,
+            "score": 0.0100304885
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 7,
+            "score": 0.006292725
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 8,
+            "score": 0.0050405236
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 9,
+            "score": 0.0050405236
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 10,
+            "score": 0.0050405236
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 1,
+            "score": 0.032018442622950824
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 2,
+            "score": 0.031544957774465976
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 3,
+            "score": 0.03128054740957967
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 4,
+            "score": 0.03076923076923077
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 5,
+            "score": 0.029418126757516764
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 6,
+            "score": 0.029386529386529386
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 7,
+            "score": 0.029211087420042643
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 8,
+            "score": 0.028949545078577336
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 9,
+            "score": 0.028594771241830064
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 10,
+            "score": 0.028370221327967807
+          }
+        ]
+      },
+      {
+        "query_id": "q11",
+        "dense": [
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 1,
+            "score": 0.7945059301106386
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 2,
+            "score": 0.6341242659428985
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 3,
+            "score": 0.6099887046248543
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 4,
+            "score": 0.6095012608021876
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 5,
+            "score": 0.5557379723574407
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 6,
+            "score": 0.5241347904875719
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 7,
+            "score": 0.5156721049058615
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 8,
+            "score": 0.4996724575465137
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 9,
+            "score": 0.48254706017532956
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 10,
+            "score": 0.48191518919901766
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 1,
+            "score": 0.038615555
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 2,
+            "score": 0.017072802
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 3,
+            "score": 0.01285949
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 4,
+            "score": 0.01285949
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 5,
+            "score": 0.008609899
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 6,
+            "score": 0.008609899
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 7,
+            "score": 0.0043235626
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 8,
+            "score": 0.0043235626
+          },
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 9,
+            "score": 0.0043235626
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 10,
+            "score": 0.0043235626
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 1,
+            "score": 0.03278688524590164
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 2,
+            "score": 0.03225806451612903
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 3,
+            "score": 0.03125763125763126
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 4,
+            "score": 0.03125763125763126
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 5,
+            "score": 0.03125
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 6,
+            "score": 0.030303030303030304
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 7,
+            "score": 0.028577260665441927
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 8,
+            "score": 0.02817460317460317
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 9,
+            "score": 0.02803921568627451
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 10,
+            "score": 0.027984344422700584
+          }
+        ]
+      },
+      {
+        "query_id": "q12",
+        "dense": [
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 1,
+            "score": 0.7173577501752543
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 2,
+            "score": 0.7127852481113751
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 3,
+            "score": 0.5978036817615816
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 4,
+            "score": 0.5812189905019699
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 5,
+            "score": 0.5491410518021679
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 6,
+            "score": 0.5294584859945292
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 7,
+            "score": 0.5171846552294757
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 8,
+            "score": 0.513173919362947
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 9,
+            "score": 0.47737252037898315
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 10,
+            "score": 0.47274387804291274
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 1,
+            "score": 0.027069947
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 2,
+            "score": 0.023325764
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 3,
+            "score": 0.012153755
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 4,
+            "score": 0.011447013
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 5,
+            "score": 0.008609898
+          },
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 6,
+            "score": 0.0064713536
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 7,
+            "score": 0.0057564536
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 8,
+            "score": 0.0057564536
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 9,
+            "score": 0.0057564536
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 10,
+            "score": 0.0057564536
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 1,
+            "score": 0.03278688524590164
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 2,
+            "score": 0.03225806451612903
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 3,
+            "score": 0.03149801587301587
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 4,
+            "score": 0.03125763125763126
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 5,
+            "score": 0.031009615384615385
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 6,
+            "score": 0.028814262023217248
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 7,
+            "score": 0.028484848484848488
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 8,
+            "score": 0.028404512489927477
+          },
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 9,
+            "score": 0.02813852813852814
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 10,
+            "score": 0.02803921568627451
+          }
+        ]
+      },
+      {
+        "query_id": "q13",
+        "dense": [
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 1,
+            "score": 0.7879811344237191
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 2,
+            "score": 0.6114580198503701
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 3,
+            "score": 0.5983804952761012
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 4,
+            "score": 0.5918063454457376
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 5,
+            "score": 0.5871325069709604
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 6,
+            "score": 0.5355173053001002
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 7,
+            "score": 0.5262231795523107
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 8,
+            "score": 0.512276882039636
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 9,
+            "score": 0.5014396900750885
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 10,
+            "score": 0.5007153147450443
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 1,
+            "score": 0.0273477
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 2,
+            "score": 0.022289136
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 3,
+            "score": 0.0127536915
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 4,
+            "score": 0.0127536915
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 5,
+            "score": 0.012012488
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 6,
+            "score": 0.009036503
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 7,
+            "score": 0.009036503
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 8,
+            "score": 0.009036503
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 9,
+            "score": 0.009036503
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 10,
+            "score": 0.00731302
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 1,
+            "score": 0.03278688524590164
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 2,
+            "score": 0.031754032258064516
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 3,
+            "score": 0.031754032258064516
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 4,
+            "score": 0.031746031746031744
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 5,
+            "score": 0.03007688828584351
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 6,
+            "score": 0.029877369007803793
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 7,
+            "score": 0.029418126757516764
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 8,
+            "score": 0.028991596638655463
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 9,
+            "score": 0.028850145288501453
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 10,
+            "score": 0.02871794871794872
+          }
+        ]
+      },
+      {
+        "query_id": "q14",
+        "dense": [
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 1,
+            "score": 0.7797957092828771
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 2,
+            "score": 0.5626790636462154
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 3,
+            "score": 0.556359042795823
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 4,
+            "score": 0.5329607366516184
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 5,
+            "score": 0.5154337422162316
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 6,
+            "score": 0.5063993764641385
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 7,
+            "score": 0.48796354270092657
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 8,
+            "score": 0.4865750493414822
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 9,
+            "score": 0.48618496748581586
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 10,
+            "score": 0.4833834066853505
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 1,
+            "score": 0.03660463
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 2,
+            "score": 0.017911151
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 3,
+            "score": 0.012012488
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 4,
+            "score": 0.0075417776
+          },
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 5,
+            "score": 0.0075417776
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 6,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 7,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 8,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 9,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 10,
+            "score": 0.0060425363
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 1,
+            "score": 0.03278688524590164
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 2,
+            "score": 0.03200204813108039
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 3,
+            "score": 0.03200204813108039
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 4,
+            "score": 0.031009615384615385
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 5,
+            "score": 0.030330882352941176
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 6,
+            "score": 0.029631255487269532
+          },
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 7,
+            "score": 0.02946912242686891
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 8,
+            "score": 0.02877846790890269
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 9,
+            "score": 0.02819138376017471
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 10,
+            "score": 0.027972027972027972
+          }
+        ]
+      },
+      {
+        "query_id": "q15",
+        "dense": [
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 1,
+            "score": 0.6479865262472739
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 2,
+            "score": 0.6412836031353709
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 3,
+            "score": 0.5688070731424937
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 4,
+            "score": 0.5337117473398225
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 5,
+            "score": 0.5031965536342801
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 6,
+            "score": 0.4958535287512551
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 7,
+            "score": 0.4875853300501568
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 8,
+            "score": 0.4781509430217651
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 9,
+            "score": 0.47450713176131076
+          },
+          {
+            "evidence_id": "doc-boreal-p2",
+            "rank": 10,
+            "score": 0.46510244593947647
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 1,
+            "score": 0.02949967
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 2,
+            "score": 0.0134937875
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 3,
+            "score": 0.012012488
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 4,
+            "score": 0.012012488
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 5,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 6,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 7,
+            "score": 0.0060425363
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 8,
+            "score": 0.0060425363
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 1,
+            "score": 0.03252247488101534
+          },
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 2,
+            "score": 0.032266458495966696
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 3,
+            "score": 0.0315136476426799
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 4,
+            "score": 0.03125
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 5,
+            "score": 0.031024531024531024
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 6,
+            "score": 0.029631255487269532
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 7,
+            "score": 0.029083245521601686
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 8,
+            "score": 0.028438886647841874
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 9,
+            "score": 0.015151515151515152
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 10,
+            "score": 0.014705882352941176
+          }
+        ]
+      },
+      {
+        "query_id": "q16",
+        "dense": [
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 1,
+            "score": 0.5296247865296264
+          },
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 2,
+            "score": 0.5008682758910518
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 3,
+            "score": 0.42371328857136015
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 4,
+            "score": 0.3705758983520827
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 5,
+            "score": 0.3594057043293477
+          },
+          {
+            "evidence_id": "doc-cirrus-p3",
+            "rank": 6,
+            "score": 0.3339823589177796
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 7,
+            "score": 0.33224126667297593
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 8,
+            "score": 0.3270343422108398
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 9,
+            "score": 0.32379791764537447
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 10,
+            "score": 0.31887990540500455
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 1,
+            "score": 0.019861752
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 2,
+            "score": 0.019861752
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 3,
+            "score": 0.015698338
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 4,
+            "score": 0.015698338
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 5,
+            "score": 0.013329417
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 6,
+            "score": 0.013329417
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 7,
+            "score": 0.008372737
+          },
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 8,
+            "score": 0.0067094252
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 9,
+            "score": 0.0067094252
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 10,
+            "score": 0.0067094252
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-aurora-p2",
+            "rank": 1,
+            "score": 0.03252247488101534
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 2,
+            "score": 0.03252247488101534
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 3,
+            "score": 0.030090497737556562
+          },
+          {
+            "evidence_id": "doc-boreal-p1",
+            "rank": 4,
+            "score": 0.029437229437229435
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 5,
+            "score": 0.029386529386529386
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 6,
+            "score": 0.028782894736842105
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 7,
+            "score": 0.02877846790890269
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 8,
+            "score": 0.02862400327131466
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 9,
+            "score": 0.028577260665441927
+          },
+          {
+            "evidence_id": "doc-boreal-p5",
+            "rank": 10,
+            "score": 0.027526395173453996
+          }
+        ]
+      },
+      {
+        "query_id": "q17",
+        "dense": [
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 1,
+            "score": 0.5872137858440778
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 2,
+            "score": 0.5322926477223224
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 3,
+            "score": 0.4889956401582586
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 4,
+            "score": 0.4221548066877667
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 5,
+            "score": 0.41239558453351965
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 6,
+            "score": 0.409525483846807
+          },
+          {
+            "evidence_id": "doc-boreal-p4",
+            "rank": 7,
+            "score": 0.39582189172101656
+          },
+          {
+            "evidence_id": "doc-boreal-p3",
+            "rank": 8,
+            "score": 0.3927545674475942
+          },
+          {
+            "evidence_id": "doc-aurora-p5",
+            "rank": 9,
+            "score": 0.3638222652488625
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 10,
+            "score": 0.3626437940474997
+          }
+        ],
+        "fts": [
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 1,
+            "score": 0.01497065
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 2,
+            "score": 0.01497065
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 3,
+            "score": 0.01497065
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 4,
+            "score": 0.007541778
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 5,
+            "score": 0.007541778
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 6,
+            "score": 0.007541778
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 7,
+            "score": 0.007541778
+          }
+        ],
+        "hybrid": [
+          {
+            "evidence_id": "doc-cirrus-p2",
+            "rank": 1,
+            "score": 0.03278688524590164
+          },
+          {
+            "evidence_id": "doc-cirrus-p5",
+            "rank": 2,
+            "score": 0.03200204813108039
+          },
+          {
+            "evidence_id": "doc-cirrus-p1",
+            "rank": 3,
+            "score": 0.03200204813108039
+          },
+          {
+            "evidence_id": "doc-cirrus-p6",
+            "rank": 4,
+            "score": 0.02946912242686891
+          },
+          {
+            "evidence_id": "doc-aurora-p6",
+            "rank": 5,
+            "score": 0.029437229437229435
+          },
+          {
+            "evidence_id": "doc-cirrus-p4",
+            "rank": 6,
+            "score": 0.02844551282051282
+          },
+          {
+            "evidence_id": "doc-boreal-p6",
+            "rank": 7,
+            "score": 0.028258706467661692
+          },
+          {
+            "evidence_id": "doc-aurora-p3",
+            "rank": 8,
+            "score": 0.015625
+          },
+          {
+            "evidence_id": "doc-aurora-p1",
+            "rank": 9,
+            "score": 0.015384615384615385
+          },
+          {
+            "evidence_id": "doc-aurora-p4",
+            "rank": 10,
+            "score": 0.015151515151515152
+          }
+        ]
+      }
+    ]
+  },
+  "query_seconds": [
+    0.009431540995137766,
+    0.008902625006157905,
+    0.00910283302073367,
+    0.008871333993738517,
+    0.008406416978687048,
+    0.008506542013492435,
+    0.008583082992117852,
+    0.008514333982020617,
+    0.008514624991221353,
+    0.008529999991878867,
+    0.008548874990083277,
+    0.008353500015800819,
+    0.00860654201824218,
+    0.008537249988876283,
+    0.008717874996364117,
+    0.008818083995720372,
+    0.00870074998238124
+  ],
+  "limitations": "Synthetic candidate comparison; raw scores are diagnostic only. No answerability threshold, reranker, or model approval."
+}

@@ -209,15 +209,18 @@ def _normalized(value):
     return value
 
 
-def capture(conn, owner_id="local"):
-    """Caller holds the stopped-root lock and opens one RR READ ONLY transaction."""
+def capture(conn, owner_id="local", *, require_read_only=True):
+    """Capture one stable transaction; write mode is reserved for activation."""
     _value(owner_id, "id")
     cur = conn.execute(
         "SELECT current_setting('transaction_isolation'),current_setting('transaction_read_only')"
     )
     isolation, read_only = cur.fetchone()
-    if (isolation, read_only) != ("repeatable read", "on"):
-        raise ValueError("stable_read_only_transaction_required")
+    expected_read_only = "on" if require_read_only else "off"
+    if isolation != "repeatable read" or read_only != expected_read_only:
+        if require_read_only:
+            raise ValueError("stable_read_only_transaction_required")
+        raise ValueError("stable_recovery_transaction_required")
     identities = conn.execute("SELECT instance_id FROM vka_privacy.instance").fetchall()
     if len(identities) != 1:
         raise ValueError("recovery_instance_missing")

@@ -1,0 +1,19 @@
+{
+  "started_at": "2026-11-26T17:36:24.454347+00:00",
+  "wall_limit_seconds": 600,
+  "rss_limit_bytes": 4294967296,
+  "sample_interval_seconds": 0.25,
+  "minimum_disk_free_bytes": 5368709120,
+  "disk_free_before": 6677102592,
+  "system": "Darwin",
+  "machine": "arm64",
+  "mode": "local_model",
+  "reason": "completed",
+  "exit_code": 0,
+  "wall_seconds": 17.08062795799924,
+  "sampled_peak_rss_bytes": 2335686656,
+  "result_sha256": "d99c6c19ce70ecd736aa6d1e8f6c36a3cd0d0561a7512e4b38207c4a96d837f2",
+  "child_detail_tail": "W1127 01:36:34.886000 95912 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.\n\rLoading weights:   0%|          | 0/71 [00:00<?, ?it/s]\rLoading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 71/71 [00:00<00:00, 11253.71it/s]\n",
+  "output_complete": true,
+  "disk_free_after": 6636679168
+}

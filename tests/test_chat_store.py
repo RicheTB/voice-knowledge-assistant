@@ -16,6 +16,14 @@ CONVERSATION = str(uuid4())
 RESPONSE = str(uuid4())
 TOKEN = str(uuid4())
 SNAPSHOT = {"generation_id": str(uuid4()), "data_revision": 1, "index_revision": 2}
+PARTIAL_CITATION = {
+    "chunk_id": "a" * 64,
+    "source_id": "synthetic-source",
+    "version_sha256": "b" * 64,
+    "quote": "项目资料",
+    "start": 12,
+    "end": 16,
+}
 
 
 def result(snapshot=None, revision=0, **changes):
@@ -204,6 +212,77 @@ def test_result_uses_utf8_bytes_and_detaches_mutable_input():
     assert value == payload and value is not payload
     payload["usage"]["input_tokens"] = 9
     assert value["usage"]["input_tokens"] == 0
+
+
+def test_partial_answer_result_keeps_validated_gaps_for_history_and_snapshot_text():
+    payload = result(
+        snapshot=SNAPSHOT,
+        status="partially_answered",
+        citations=[PARTIAL_CITATION.copy()],
+        unanswered_questions=["周日开放吗？"],
+        evidence_assessment={"outcome": "citations_validated", "provided_count": 1},
+    )
+
+    stored = chat_store._result(payload, SNAPSHOT, 0)
+
+    assert stored["unanswered_questions"] == ["周日开放吗？"]
+    assert chat_store.display_answer_text(stored) == (
+        "合成回答\n\n本次未能回答：\n- 周日开放吗？"
+    )
+    invalid = {**payload, "unanswered_questions": []}
+    with pytest.raises(ChatError, match="^invalid_request$"):
+        chat_store._result(invalid, SNAPSHOT, 0)
+
+
+@pytest.mark.parametrize(
+    "answer", ["", " \t\n", "中" * 4001, "合成\u202e回答"],
+    ids=["empty", "whitespace", "over-limit", "disallowed-control"],
+)
+def test_finish_rejects_invalid_partial_answer_text_before_db(repo, answer):
+    payload = result(
+        snapshot=SNAPSHOT,
+        status="partially_answered",
+        answer=answer,
+        citations=[PARTIAL_CITATION.copy()],
+        unanswered_questions=["周日开放吗？"],
+        evidence_assessment={"outcome": "citations_validated", "provided_count": 1},
+    )
+
+    with pytest.raises(ChatError, match="^invalid_request$"):
+        repo.finish("owner", "topic", RESPONSE, TOKEN, payload, SNAPSHOT, 0)
+
+
+@pytest.mark.parametrize(
+    "citation",
+    [
+        {"chunk_id": "a" * 64},
+        {**PARTIAL_CITATION, "end": 17},
+        {**PARTIAL_CITATION, "start": 249997, "end": 250001},
+        {**PARTIAL_CITATION, "start": -1, "end": 3},
+    ],
+)
+def test_partial_answer_rejects_incomplete_or_out_of_bounds_citation(citation):
+    payload = result(
+        snapshot=SNAPSHOT,
+        status="partially_answered",
+        citations=[citation],
+        unanswered_questions=["周日开放吗？"],
+        evidence_assessment={"outcome": "citations_validated", "provided_count": 1},
+    )
+
+    with pytest.raises(ChatError, match="^invalid_request$"):
+        chat_store._result(payload, SNAPSHOT, 0)
+
+
+def test_non_partial_answer_keeps_legacy_chunk_id_only_citation_compatibility():
+    payload = result(
+        snapshot=SNAPSHOT,
+        status="answered",
+        citations=[{"chunk_id": "a" * 64}],
+        evidence_assessment={"outcome": "citations_validated", "provided_count": 1},
+    )
+
+    assert chat_store._result(payload, SNAPSHOT, 0)["citations"] == payload["citations"]
 
 
 def test_public_response_is_json_without_internal_secrets():

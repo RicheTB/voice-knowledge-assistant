@@ -2,27 +2,29 @@
 
 个人本机优先的知识助手：有界资料采集、可溯源RAG和文本多轮对话。中文双向语音及移动端留作后续。
 
-**工作区候选版本 0.38.0（待 PR 合并）。** 问答遇到两份不同来源的说法时，会展示两条原引。现在可以从这份回答读取核对建议，选择“生效日期”或“适用范围”进入手动补采草稿；主题实体关系也持久化在当前索引代次中。[模拟试用步骤](docs/FIRST-TRIAL.md#对照两份预约资料)
+**main 已发布工程版本 0.38.0（PR41 已合并）；当前 Draft PR #42 的代码包版本为 0.41.0，尚未合并或发布。** PR #42 在0.38.0功能上继续增加了多项交付切片，包括双来源分歧展示、从核对建议准备手动补采草稿、持久化主题实体关系，以及显式核验后处理关系候选；这些均属于待评审分支。当前分支还修复了模拟试用usage标签、离线部分回答报告、本机文件采集后的文件框残留，以及逐子问语义评测标准，具体以各任务票为准。[模拟试用步骤](docs/FIRST-TRIAL.md#对照两份预约资料)
 
-0.38.0 本机正式运行器仅支持新建数据根。跨 schema 的旧根迁移和就地回退尚未交付；旧数据根应继续用其原兼容版本运行，见[本机手册](docs/LOCAL-RUNBOOK.md#升级、回退与问题定位)。
+main上的0.38.0本机正式运行器仍只支持新建数据根。Draft [PR #42](https://github.com/RicheTB/voice-knowledge-assistant/pull/42)已实现固定0.37.0 profile→全新0.38.0数据根的显式迁移，Ubuntu 24项门禁通过；PR尚未签收/合并，当前版本不可据此宣称已发布。该流程不支持自动就地降级，详见[DEV042](docs/tasks/DEV-042.md)与[本机手册](docs/LOCAL-RUNBOOK.md#升级、回退与问题定位)。
 
-**先用模拟资料试用：** 本机依赖已准备好时，双击仓库根目录“打开保留模拟试用.command”，或在仓库根运行：
+**先用模拟资料试用：** 首次在本机检出后，在仓库根目录准备依赖和前端构建：
 
 ```sh
+./准备模拟试用.command
 ./启动模拟试用.command --check
 ./打开保留模拟试用.command
 ```
 
-打开启动输出的本机url，从token_file读取本次登录令牌。按[首次试用手册与M1–M9操作表](docs/FIRST-TRIAL.md)完成资料、问答、补采、记忆和正常重开操作。回答、向量和费用为明确标记的替身，不需模型密钥；保留入口输入stop后留下数据，再次打开轮换令牌并继续使用。原“启动模拟试用.command”仍提供退出清空的临时体验。入口不下载、安装或自动构建；保留工作区的版本变化或未正常停止需要先核查，不能改摘要强行继续。
+准备命令按锁文件建立仓库本地Python/前端依赖并构建页面；需要已有Python 3.11、uv、npm/Node及Homebrew PostgreSQL 17/pgvector。系统Node版本不符时，固定Node 24.22.2只下载到用户npm缓存。命令不安装系统软件、不启动/连接数据库、不创建或读取模拟工作区，也不访问模型密钥、真实来源或模型。依赖准备完成后，`--check`只检查本机条件。打开启动输出的本机url，从token_file读取本次登录令牌。按[首次试用手册与M1–M9操作表](docs/FIRST-TRIAL.md)完成资料、问答、补采、记忆和正常重开操作。回答、向量和费用为明确标记的替身，不需模型密钥；保留入口输入stop后留下数据，再次打开轮换令牌并继续使用。原“启动模拟试用.command”仍提供退出清空的临时体验。保留工作区的版本变化或未正常停止需要先核查，不能改摘要强行继续。
 
 |现在可用|操作与边界|
 |---|---|
 |正式本机工作区|[启动、停机和备份恢复](docs/LOCAL-RUNBOOK.md)；保存完整文本和原件，模型/外发须明确授权|
-|资料上传、指定网址、文本PDF|[有界采集与溯源](docs/tasks/DEV-014.md)；上传前先读本机文件，真正提交未知时按原key恢复，不自动重投|
+|资料上传、指定网址、文本PDF|[有界采集与溯源](docs/tasks/DEV-014.md)；新建主题可选仅本机或渐进网页授权，渐进模式可预填最多3个精确授权主机内的首采URL，创建不抓取，用户复核后单独启动采集，见[DEV048](docs/tasks/DEV-048.md)和[DEV049](docs/tasks/DEV-049.md)。上传前先读本机文件，真正提交未知时按原key恢复，不自动重投|
 |检索、问答与记忆|[混合检索/缓存](apps/api/README.md#混合检索与候选缓存dev010)、[授权对话](docs/authorized-chat.md)、[短追问及有界历史摘录](docs/chat-core.md)；真实回答准确度仍待评测|
+|主题知识审核与关系问答|[显式关系提案审核](apps/api/README.md#主题知识提案审核dev055)仍需人工接受；普通问答可在问题明确点名关系路径两端时，沿当前索引代次的显式边有界补入原文证据，不做自然语言关系抽取，详见[DEV-098](docs/tasks/DEV-098.md)|
 |问题补采|[指定网址与预授权自动补采](docs/automatic-research.md)；真实零候选可安排一轮，完成后手动再问；没有开放搜索或语义多轮研究|
 |移除、清除与恢复核对|[主题隐私规则](docs/topic-privacy.md)及[恢复只读比较](docs/LOCAL-RUNBOOK.md#恢复费用与删除状态的只读核对dev027)；未知费用不清零，投影相同不自动解除恢复hold|
-|工程评测与后续交付|[中文合成评测](evals/synthetic-scenarios-v1/README.md)、[连续交付计划](docs/OVERNIGHT-MVP.md)；真实质量、权威尾账、跨schema升级和用户最终签收单列|
+|工程评测与后续交付|[中文合成评测](evals/synthetic-scenarios-v1/README.md)、[连续交付计划](docs/OVERNIGHT-MVP.md)；DEV042受限迁移已通过Linux门禁但仍在Draft PR，M1/M9整体验收、真实质量、权威尾账和用户最终签收仍单列|
 
 本地正常启动/同版恢复及[显式同schema跨版本新根恢复](docs/LOCAL-RUNBOOK.md)已交付，恢复继续冻结业务，原库/备份保留；[DEV015草稿PR13](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)的异常信号动态签收缺口仍保留，不把正常启停扩大为任意中断恢复保证。
 
@@ -46,7 +48,7 @@ Python三个包以一个发行包安装：`vka_api`、`vka_worker`、`vka_core`�
 - 产品运行时Agents SDK已用于Conversation；Worker中的Planner、Quality、Knowledge Organizer仍为规划，当前采集/索引使用受控确定性工具。
 - PostgreSQL保存事实、授权、任务和预算；pgvector + 中文词法检索；Redis只做缓存。个人本机MVP先用PG有界原文适配器，S3兼容对象存储留作后续适配器，详见DEV014取舍。
 - 任务队列采用PG持久化表 + Python Worker；首版不引入RabbitMQ、Celery、LangGraph、Neo4j或Milvus。
-- 文本供应商暂选DeepSeek，DEV013要求显式选择已审核模型profile、canonical端点与数值预算；默认不选择模型、不授予外发。BGE-M3 FP32基线已完成合成题集实测，无答案门禁仍未通过；small/reranker/INT8候选及生产选型待验证，不自动切换供应商。
+- 文本供应商暂选DeepSeek，DEV013要求显式选择已审核模型profile、canonical端点与数值预算；默认不选择模型、不授予外发。DEV-109补充显式日期到引用时刻的离线证据约束，98项相关回归通过；Mill独立只读静态终审P0–P3=0（未运行测试/构建），首审3项P2均已修。DEV-108在用户限定的虚构题集和明确授权下完成受限DeepSeek评测及q15单题复测；AI辅助预评分非盲且非人工，19条人工评分仍待完成，`model_approval=false`。密钥只用于该测试，未进入代码、文档、构建产物或提交；测试报告为本机0600未跟踪文件。BGE-M3 FP32基线已完成合成题集实测，无答案门禁仍未通过；small/reranker/INT8候选及生产选型待验证，不自动切换供应商。
 - HTTP/SSE用于文本与业务事件，不承担未来双向音频。文本保留完整记录；语音仅持久化总结，不存录音或逐字稿。
 
 ## 开始协作
@@ -60,7 +62,7 @@ DEV010增加[jieba/FTS混合检索与Redis配置](apps/api/README.md#混合检�
 3. 每个小任务用 [TASK_TEMPLATE.md](TASK_TEMPLATE.md)，先确认范围、负责人、独立复核人和验收命令，再实现。
 4. 主Codex统筹，多模型Codex子Agent按文件边界实现，另一独立上下文复核。Qoder/ZCode旧贡献保留，不继续调度。代码任务唯一状态源为 `docs/tasks/`。
 
-仓库默认私有；未选择开源许可证。不上传密钥、用户资料、记忆库全量、模型权重、数据库或真实会话日志。不因仓库私有而降低数据保护要求。
+GitHub 仓库当前为公开状态；截至 2026-12-03 尚未配置开源许可证，公开可见不等于授权复用或分发。不要向仓库上传密钥、用户资料、记忆库全量、模型权重、数据库或真实会话日志；仓库公开也不放宽数据保护要求。
 
 ## 开发骨架运行（DEV-001）
 
@@ -125,7 +127,7 @@ TXT导入限制1MiB/250000字符/2048块，统一BOM/NFC/换行后保存字符of
 
 ## 当前任务与下一步
 
-任务真源为[docs/tasks](docs/tasks/)；DEV001～014、DEV016～018已发布，DEV015本机交付保留草稿PR13。DEV020实现有界长对话摘录，准确状态读任务票；真实语义质量、自动问题驱动补采、保留/RPO和最终MVP体验验收仍待完成。搜索供应商与真实文本模型调用须有明确配置/授权。
+任务真源为[docs/tasks](docs/tasks/)；DEV001～014、DEV016～018已发布，DEV015本机交付保留草稿PR13。DEV020实现有界长对话摘录；DEV-121完成会话目录加载/空态/未知创建/分页失败反馈工程切片。DEV-111 macOS原生目录选择器合成验收仍等待用户完成文件夹选择，不能用自动化替代人工系统对话框签收。DEV-108受限合成评测已完成，AI辅助预评分不能代替19条人工评分；真实语义质量、自动问题驱动补采、保留/RPO和最终MVP体验验收仍待完成。搜索供应商与超出DEV-108测试边界的模型调用须有明确配置/授权。
 
 版本与改动清单见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -213,7 +215,7 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 
 ## 本机Web工作区（DEV011）
 
-先构建apps/client，再用既有强token、数据库和本地模型配置显式开启workspace；浏览器打开同源/app/。操作与启动见[API工作区指南](apps/api/README.md#本机web工作区dev011)和[前端说明](apps/client/README.md)。主题元数据与任务历史存PG，凭据只在页面内存。支持TXT完整批次、未知提交按key恢复、取消、候选检索与引用前重验；没有生成回答或自动外呼。
+先构建apps/client，再用既有强token、数据库和本地模型配置显式开启workspace；浏览器打开同源/app/。操作与启动见[API工作区指南](apps/api/README.md#本机web工作区dev011)和[前端说明](apps/client/README.md)。主题元数据与任务历史存PG，凭据只在页面内存。支持TXT/Markdown完整批次、受限Obsidian vault文件夹导入、未知提交按key恢复、取消、候选检索与引用前重验；没有生成回答或自动外呼。
 
 真实浏览器验证使用自有临时PG/API与合成TXT，命令与已执行结果见[DEV011](docs/tasks/DEV-011.md)及[验证证据](evals/workspace-v1/README.md)。独立安装的Python wheel不包含前端dist，必须另行构建并配置绝对路径。
 
@@ -224,6 +226,22 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 
 |版本|日期|作者|内容|
 |---|---|---|---|
+|v0.42.9-doc|2026-12-03|Codex；Bernoulli（终审P0–P3=0，只读）|DEV-125保持唯一常驻记忆状态区；聚焦8 passed/19 skipped，Node24.22.2 TypeScript/Vite49 modules和diff通过；实现提交`4e76c7d`对应Actions run204通过24项Linux PostgreSQL17迁移矩阵。PR #42保持Draft；真实读屏、M8/MVP仍开放|
+|v0.42.8-doc|2026-12-03|Codex；Huygens（终审P0–P3=0，只读）|DEV-124提交`88f54c7`已同步PR #42；聚焦回归6 passed/8 skipped、TypeScript、Vite49 modules和diff通过；Actions run202通过24项Linux PostgreSQL17迁移矩阵。PR保持Draft；M8/MVP及真实读屏仍开放|
+|v0.42.7-doc|2026-12-03|Codex；Huygens（终审P0–P3=0，只读）|DEV-124知识审核确认空列表状态只播报一次；聚焦6 passed/8 skipped，TypeScript和Vite49 modules通过，终审发现P0–P3=0。PR同步/new-head CI待核；M8/MVP及真实读屏仍开放|
+|v0.42.6-doc|2026-12-03|Codex；Peirce（终审P0–P3=0，只读）|DEV-123已推送PR #42；五项聚焦回归5 passed/43 skipped，Node24.22.2 TypeScript/Vite构建与diff通过；Actions run199（head d5a5cf6）和run200（文档head 2b870a2）均通过24项Linux PostgreSQL17迁移矩阵。M8/MVP真实读屏仍开放|
+|v0.42.2-doc|2026-12-03|Codex|登记DEV-122提交`3292e7c`对应GitHub Actions run197成功（Linux PostgreSQL17迁移矩阵24/24）；独立CI证据不替代客户端回归、读屏或M8/MVP验收|
+|v0.42.1-doc|2026-12-03|Codex + Banach|DEV-122终审P0–P3=0，补齐会话列表group无障碍语义；1项聚焦回归、Node24.22.2 TypeScript/Vite构建与diff通过。DEV-121前一PR head run196的24项Linux迁移矩阵通过；当前PR仍Draft，M8/MVP仍开放|
+|v0.42.0-doc|2026-12-03|Codex|DEV-122为聊天会话选择列表补充分组可访问语义；1项回归修复前失败、修复后通过，Node24.22.2 TypeScript/Vite构建通过，独立复核发现的任务票证据缺口已补、终审待回；R-074/M8/MVP仍开放|
+|v0.41.9-doc|2026-12-03|Codex|DEV-121补充会话目录加载与已核实空态，覆盖未知创建、选中会话刷新和分页失败；四项聚焦回归、Node24.22.2构建与独立终审通过，M8/MVP仍开放|
+|v0.41.8-doc|2026-12-03|Codex|记录DEV-120主工作区当前来源空态/数量反馈、隐私页返回后重新读取、5项聚焦回归及独立终审；M8/MVP仍未验收|
+|v0.41.7-doc|2026-12-03|Codex|记录DEV-119提交对应GitHub Linux PostgreSQL 17迁移矩阵run 192成功（24/24）；不把CI等同于M8或MVP验收|
+|v0.41.6-doc|2026-12-03|Codex|DEV-119让来源列表读取失败在主工作区提供刷新恢复指引，并记录锁定/恢复回归；不代表M8或MVP验收|
+|v0.41.5-doc|2026-12-03|Codex|更正GitHub仓库为公开状态，并说明尚未配置开源许可证；公开可见不等于授权复用或分发|
+|v0.41.4-doc|2026-11-30|Codex|DEV-109最终静态终审P0–P3=0，测试证据由Codex执行；保留Draft PR与MVP未验收边界|
+|v0.41.3-doc|2026-11-30|Codex|DEV-109更新至返修后98项相关回归，记录3项静态发现已修和最终复核待回；保留Draft PR与MVP未验收边界|
+|v0.41.2-doc|2026-11-30|Codex|更新DEV-109至返修后97项相关回归，并记录静态复核待回；保留Draft PR与MVP未验收边界|
+|v0.41.1-doc|2026-11-30|Codex|增加DEV-109显式日期与引用时刻的工程状态及本机真实评测等待项；保留Draft PR与MVP未验收边界|
 |v0.15.0|2026-11-05|Codex|补来源模块和运行入口、PG原文取舍；区分工程签收、发布待办与MVP最终验收|
 |v0.15.1-doc|2026-11-05|Codex|更新DEV014工程签收与最终证据入口，保留发布和完整MVP未完成边界|
 |v0.15.4-doc|2026-11-05|Codex|同步已发布/草稿实际边界，增加DEV016模拟优先与分层评测入口；0.15.2/3在DEV015分支|

@@ -3,9 +3,12 @@
 import unicodedata
 from contextlib import contextmanager
 
+from psycopg.types.json import Jsonb
+
 from vka_core.import_jobs import MAX_IMPORT_BYTES, ImportRepository, _hash, documents_from_bytes
 from vka_core.index_lifecycle import IndexRepository
-from vka_core.queue import QueueError
+from vka_core.queue import QueueError, _integer
+from vka_core.source_jobs import _hosts
 from vka_core.vector_store import _digest, _identifier
 
 
@@ -201,13 +204,15 @@ class WorkspaceRepository(ImportRepository):
 
     @staticmethod
     def _exists(conn, owner, scope):
-        if not conn.execute(
-            "SELECT 1 FROM vka_vector.scopes WHERE owner_id=%s AND scope_id=%s "
-            "UNION ALL SELECT 1 FROM vka_queue.import_jobs "
-            "WHERE owner_id=%s AND scope_id=%s LIMIT 1",
-            (owner, scope, owner, scope),
-        ).fetchone():
-            raise WorkspaceError("not_found")
+        return (
+            conn.execute(
+                "SELECT 1 FROM vka_vector.scopes WHERE owner_id=%s AND scope_id=%s "
+                "UNION ALL SELECT 1 FROM vka_queue.import_jobs "
+                "WHERE owner_id=%s AND scope_id=%s LIMIT 1",
+                (owner, scope, owner, scope),
+            ).fetchone()
+            is not None
+        )
 
     def topics(self, owner_id, after=None):
         owner = _identifier(owner_id)
@@ -219,11 +224,34 @@ class WorkspaceRepository(ImportRepository):
                 "next_after": rows[49]["topic_id"] if len(rows) > 50 else None,
             }
 
-    def create_topic(self, owner_id, scope_id, name):
+    def create_topic(
+        self,
+        owner_id,
+        scope_id,
+        name,
+        *,
+        collection_mode="local_only",
+        allowed_hosts=None,
+        ttl_seconds=None,
+        consent=False,
+    ):
         owner, scope = map(_identifier, (owner_id, scope_id))
         name = topic_name(name)
+        if collection_mode == "progressive":
+            if consent is not True:
+                raise ValueError("progressive policy requires consent")
+            hosts = _hosts(allowed_hosts)
+            _integer(ttl_seconds, "policy duration", maximum=86400)
+        elif collection_mode == "local_only":
+            if consent is not False or allowed_hosts is not None or ttl_seconds is not None:
+                raise ValueError("local policy cannot authorize network")
+            hosts = []
+        else:
+            raise ValueError("invalid collection mode")
         with self._transaction() as conn:
             IndexRepository._lock_scope(conn, owner, scope)
+            # An import-only legacy topic also counts as an existing workspace.
+            existing_topic = self._exists(conn, owner, scope)
             conn.execute(
                 "INSERT INTO vka_vector.scopes(owner_id,scope_id) VALUES (%s,%s) "
                 "ON CONFLICT DO NOTHING",
@@ -240,6 +268,13 @@ class WorkspaceRepository(ImportRepository):
             ).fetchone()["name"]
             if saved != name:
                 raise WorkspaceError("topic_conflict")
+            if not existing_topic:
+                conn.execute(
+                    "INSERT INTO vka_source.policies "
+                    "(owner_id,scope_id,revision,mode,allowed_hosts,expires_at) "
+                    "VALUES (%s,%s,1,%s,%s,clock_timestamp() + %s * interval '1 second')",
+                    (owner, scope, collection_mode, Jsonb(hosts), ttl_seconds),
+                )
             row = conn.execute(
                 "SELECT s.scope_id AS topic_id,l.name,"
                 "(SELECT count(*) FROM vka_vector.sources src WHERE src.owner_id=s.owner_id "
@@ -257,7 +292,8 @@ class WorkspaceRepository(ImportRepository):
     def sources(self, owner_id, scope_id):
         owner, scope = map(_identifier, (owner_id, scope_id))
         with self._transaction() as conn:
-            self._exists(conn, owner, scope)
+            if not self._exists(conn, owner, scope):
+                raise WorkspaceError("not_found")
             rows = conn.execute(
                 "SELECT s.source_id,v.version_sha256,char_length(v.normalized_text) AS char_count "
                 "FROM vka_vector.sources s JOIN vka_vector.versions v "
@@ -271,7 +307,8 @@ class WorkspaceRepository(ImportRepository):
     def jobs(self, owner_id, scope_id):
         owner, scope = map(_identifier, (owner_id, scope_id))
         with self._transaction() as conn:
-            self._exists(conn, owner, scope)
+            if not self._exists(conn, owner, scope):
+                raise WorkspaceError("not_found")
             # Do not read payload/lease secrets even internally for the listing.
             rows = conn.execute(
                 "SELECT t.id,t.state,t.attempts,j.owner_id,j.scope_id,j.profile_id,"

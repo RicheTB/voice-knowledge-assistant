@@ -2,6 +2,7 @@
 
 import importlib
 import os
+import signal
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -19,6 +20,138 @@ def isolate(monkeypatch, tmp_path):
         if name.upper().startswith(("VKA_", "PG")):
             monkeypatch.delenv(name)
     monkeypatch.chdir(tmp_path)
+
+
+def test_pg_queue_child_preserves_callers_signal_mask(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(REPO / "scripts"))
+    harness = importlib.import_module("test_pg_queue")
+    mask_report = tmp_path / "child-signal-mask.txt"
+    code = (
+        "import pathlib,signal,sys; "
+        "pathlib.Path(sys.argv[1]).write_text("
+        "str(signal.SIGUSR1 in signal.pthread_sigmask(signal.SIG_BLOCK, set())))"
+    )
+    old_mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGUSR1})
+    try:
+        returncode = harness._run_pytest(
+            [harness.sys.executable, "-c", code, str(mask_report)],
+            cwd=REPO,
+            env=os.environ.copy(),
+            timeout=10,
+        )
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, old_mask)
+    assert returncode == 0
+    assert mask_report.read_text() == "True"
+
+
+def test_pg_queue_runner_hands_off_signal_after_child_exit(monkeypatch):
+    monkeypatch.syspath_prepend(str(REPO / "scripts"))
+    harness = importlib.import_module("test_pg_queue")
+    original_group_check = harness._process_group_exists
+    delivered = False
+
+    def signal_at_handoff(pgid):
+        nonlocal delivered
+        if not delivered:
+            delivered = True
+            os.kill(os.getpid(), signal.SIGTERM)
+        return original_group_check(pgid)
+
+    monkeypatch.setattr(harness, "_process_group_exists", signal_at_handoff)
+    with pytest.raises(harness.HarnessTerminated):
+        harness._run_pytest(
+            [harness.sys.executable, "-c", "pass"],
+            cwd=REPO,
+            env=os.environ.copy(),
+            timeout=10,
+        )
+    assert delivered
+
+
+def test_pg_queue_runner_honors_cancel_already_seen_by_main(monkeypatch):
+    monkeypatch.syspath_prepend(str(REPO / "scripts"))
+    harness = importlib.import_module("test_pg_queue")
+    monkeypatch.setattr(harness, "_MAIN_SIGNAL_REQUESTS", [signal.SIGTERM])
+
+    def unexpected_launch(*_args, **_kwargs):
+        pytest.fail("runner launched pytest after main had recorded SIGTERM")
+
+    monkeypatch.setattr(harness.subprocess, "Popen", unexpected_launch)
+    with pytest.raises(harness.HarnessTerminated):
+        harness._run_pytest(
+            [harness.sys.executable, "-c", "pass"],
+            cwd=REPO,
+            env=os.environ.copy(),
+            timeout=10,
+        )
+
+
+def test_pg_queue_main_stops_owned_pg_after_signal_during_handoff(monkeypatch):
+    monkeypatch.syspath_prepend(str(REPO / "scripts"))
+    harness = importlib.import_module("test_pg_queue")
+    original_mask = signal.pthread_sigmask
+    blocked_calls = 0
+    delivered = False
+    stopped = []
+
+    def signal_during_handoff(how, mask):
+        nonlocal blocked_calls, delivered
+        result = original_mask(how, mask)
+        if how == signal.SIG_BLOCK:
+            blocked_calls += 1
+            if blocked_calls == 2:
+                delivered = True
+                os.kill(os.getpid(), signal.SIGTERM)
+        return result
+
+    def simulated_main():
+        try:
+            harness._run_pytest(
+                [harness.sys.executable, "-c", "pass"],
+                cwd=REPO,
+                env=os.environ.copy(),
+                timeout=10,
+            )
+            harness._check_main_signal()
+            return 0
+        finally:
+            stopped.append("owned-postgres-stopped")
+
+    monkeypatch.setattr(harness.signal, "pthread_sigmask", signal_during_handoff)
+    monkeypatch.setattr(harness, "_run_main", simulated_main)
+    assert harness.main() == 143
+    assert delivered
+    assert stopped == ["owned-postgres-stopped"]
+
+
+def test_pg_queue_main_does_not_lose_signal_at_final_handler_handoff(monkeypatch):
+    monkeypatch.syspath_prepend(str(REPO / "scripts"))
+    harness = importlib.import_module("test_pg_queue")
+    original_mask = signal.pthread_sigmask
+    previous_deliveries = []
+    previous_term_handler = signal.signal(
+        signal.SIGTERM,
+        lambda signum, _frame: previous_deliveries.append(signum),
+    )
+    delivered = False
+
+    def signal_during_final_handoff(how, mask):
+        nonlocal delivered
+        result = original_mask(how, mask)
+        if how == signal.SIG_BLOCK and not delivered:
+            delivered = True
+            os.kill(os.getpid(), signal.SIGTERM)
+        return result
+
+    monkeypatch.setattr(harness.signal, "pthread_sigmask", signal_during_final_handoff)
+    monkeypatch.setattr(harness, "_run_main", lambda: 0)
+    try:
+        assert harness.main() == 143
+    finally:
+        signal.signal(signal.SIGTERM, previous_term_handler)
+    assert delivered
+    assert previous_deliveries == []
 
 
 def test_framework_405_retains_allow_header():

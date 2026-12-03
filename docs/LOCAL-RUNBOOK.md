@@ -1,6 +1,6 @@
 # 本机启动、停机与备份恢复
 
-版本v1.3.0；2026-11-20；DEV024当前版本操作手册，DEV029同schema跨版恢复的限定验收证据见[DEV029任务](tasks/DEV-029.md)。0.38.0本机正式运行器只支持新建数据根；既有根跨schema升级/回退尚未交付。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)，不代表完整MVP或真实DeepSeek质量已验收。
+版本v1.11.0；2026-11-29；DEV097中断恢复返修经独立复核P0–P3=0并同步至Draft PR #42；PG17集成覆盖预先残留的匹配实例，没有真实SIGKILL注入。DEV029同schema跨版证据见[DEV029任务](tasks/DEV-029.md)，DEV042跨schema流程见[DEV042任务](tasks/DEV-042.md)。main上的0.38.0正式运行器仍只支持新建数据根。DEV055聊天schema升级边界及已激活旧receipt-bound根限制保持不变。本文命令仅用于此仓库安装环境，不安装系统服务、不接管已有数据库、不自动选择供应商。DEV042/055/097工程切片不代表完整MVP、恢复尾账、真实问答质量或用户M9验收已通过。旧工具历史与未签收异常路径见[DEV015](https://github.com/RicheTB/voice-knowledge-assistant/pull/13)。
 
 ## 准备固定依赖与私有目录
 
@@ -37,7 +37,35 @@ npm run build
 
 看到serving后打开输出的本机/app/地址，在浏览器输入api-token文件里的令牌；不要把令牌贴进聊天、URL或Git。脚本只输出令牌**路径**。仅127.0.0.1提供API；PG/Redis只有私有Unix socket，Redis关闭持久化。run核对PG配置hash/有效数据路径、资产/前端/代码与锁文件、实际依赖版本和迁移，不自动升级数据库；默认dense检索+Redis候选缓存，既有无答案质量门禁未因此解除。
 
-四类前台子进程是API、sources worker、imports worker、Redis；PG由该专用根的pg_ctl控制。生命周期锁拒绝同时run/backup。Ctrl-C或SIGTERM先停止业务并等待已有取消/结算，再停Redis/PG，数据保留。PG start/stop关键段会先收束命令再处理信号，收束已知启动窗口。该修复已有确定性模拟与独立静态复核，新版真实异常信号路径尚未独立动态签收，不能据此承诺任意时刻强制终止均无遗留。关终端/强杀不保证清理；如果出现postmaster.pid、旧socket或shutdown_incomplete，不按PID盲杀或删文件，先按自有根确认进程、日志和未完成外部结果。此版没有后台守护或跨进程stop命令。
+四类前台子进程是API、sources worker、imports worker、Redis；PG由该专用根的pg_ctl控制。生命周期锁拒绝同时run/backup。Ctrl-C或SIGTERM先停止业务并等待已有取消/结算，再停Redis/PG，数据保留。隔离PG17.11真实普通run已验证SIGTERM后的有序关闭和PID/socket/端口证据；此验证不覆盖任意强杀时序、所有平台或Worker应用级ready。强杀/掉电仍可能留下进程；若出现postmaster.pid、旧socket或shutdown_incomplete，不删文件、不猜PID。
+
+API端口复用检查先以`SO_REUSEADDR`尝试绑定，再对精确loopback端点作有界连接探测：正常`TIME_WAIT`可通过，活动的loopback或wildcard监听会被拒绝。启动前的占用检查和停后证据使用同一规则。
+
+### 启动器强制中断后的恢复
+
+启动器意外退出后，先确保旧启动器已退出。下一次普通`run`会尝试取得根锁：若仍有运行中的操作则以`stack_is_busy`拒绝；若format-2 manifest仍处于非终态，则将其持久转为`manual_recovery_required`并停止启动，不会自动杀进程。format-1旧manifest没有历史endpoint摘要，程序以`run_endpoint_context_unbound`拒绝自动恢复并保留原清单；不要用当前API端口猜测旧端口。
+
+恢复时按manifest核对每个PID的启动时间、可执行文件和argv摘要；只对全部匹配的登记进程组按sources worker、imports worker、API、Redis顺序发送SIGTERM并等待退出。PG须与manifest PID身份匹配后，才可对该专用根执行`pg_ctl -D "$ROOT/pgdata" stop -m fast -w`。任何身份不匹配、探测不完整或进程无法退出时停止操作，保留现场和数据库依赖；不使用`killall`、不盲杀、不删PID/socket文件。`run-reconcile`只做停后验证与写入SHA绑定回执，不负责停止服务。
+
+如果PostgreSQL本身被强杀，登记PID已退出但`postmaster.pid`或PG socket仍在：先证明所有登记Worker/API/Redis的PID和进程组均已退出、run扫描为空、Redis socket不存在、API端口无活动监听。保留PG残留文件；仅在确认该专用根没有其他PostgreSQL进程后，使用配置的PostgreSQL 17二进制在**同一`$ROOT/pgdata`与socket目录**启动一次恢复实例，核对`pg_control_system()`的system identifier与`local.json`相同，再对该实例执行fast stop。复核`pg_ctl status`返回3、PID/socket消失、身份和组无残留后，读取最新manifest SHA与run-id，用固定venv Python执行`run-reconcile`。启动失败、system identifier不匹配或任何进程身份不确定时停止并保留现场；禁止手工删PID/socket文件或对其他根执行stop。
+
+核对run-id和当前manifest SHA：
+
+```sh
+.venv/bin/python -I -c 'import sys; from vka_core import local_run_state; m, sha = local_run_state.read_run(sys.argv[1], sys.argv[2]); print(m["state"], sha)' "$ROOT" "$RUN_ID"
+```
+
+确认所有登记进程/组及run目录进程扫描为空、PG已停止、PG/Redis socket不存在且API端口已释放后，将上一步打印的manifest SHA-256赋给`RUN_SHA`，再直接用固定venv Python运行（不要外包一层`uv run`；其wrapper argv可能被run目录安全扫描命中）：
+
+```sh
+.venv/bin/python -I scripts/local_mvp.py run-reconcile \
+  --root "$ROOT" --run-id "$RUN_ID" \
+  --expected-manifest-sha256 "$RUN_SHA" \
+  --confirm-run-id "$RUN_ID" \
+  --output "$ROOT/runs/$RUN_ID/reconcile-receipt.json"
+```
+
+命令失败时保持根处于阻断状态，先根据固定错误码核查对应身份、端口或socket证据；不要手工修改manifest、恢复回执或启动标记。
 
 ## 文本模型配置与外发
 
@@ -61,7 +89,7 @@ npm run build
   --output '/Users/zyb/Library/Application Support/VKA-backup-20261105'
 ```
 
-备份根必须全新且不在数据根内部。产物database.dump和manifest.json为0600，目录0700；FORMAT3包含原文、规范化事实、向量/索引代、tombstone、对话/消息/事件、显式记忆、任务、费用账本、隐私实例/删除回执和研究政策/决策，含私人内容，不提交Git。manifest记录快照时点、行数/精确文本摘要、序列、catalog/迁移与运行资源hash、dump字节/hash和耗时。还绑定固定模型manifest、前端文件、启动器/校验helper、lockfile/pyproject、Python与所有可见已安装发行包的名称/版本。这里绑定发行包元数据身份，不逐字节验证第三方包；增加无关包也可能触发不匹配。API key/API令牌不备份；模型/依赖/Web构建需另外保存其固定版本。原始dump上限8GiB，超限拒绝而不截断；本机无自动备份计划或自动保留清理。
+备份根必须全新且不在数据根内部。产物database.dump和manifest.json为0600，目录0700；FORMAT3包含原文、规范化事实、向量/索引代、tombstone、对话/消息/事件、显式记忆、主题知识提案及其原文证据引用、任务、费用账本、隐私实例/删除回执和研究政策/决策，含私人内容，不提交Git。manifest记录快照时点、行数/精确文本摘要、序列、catalog/迁移与运行资源hash、dump字节/hash和耗时。还绑定固定模型manifest、前端文件、启动器/校验helper、lockfile/pyproject、Python与所有可见已安装发行包的名称/版本。这里绑定发行包元数据身份，不逐字节验证第三方包；增加无关包也可能触发不匹配。API key/API令牌不备份；模型/依赖/Web构建需另外保存其固定版本。原始dump上限8GiB，超限拒绝而不截断；本机无自动备份计划或自动保留清理。
 
 ## 恢复到新的隔离根
 
@@ -77,7 +105,34 @@ npm run build
   --review-only
 ```
 
-恢复自动生成新API令牌、空模型密钥，并设置restore_hold；普通run拒绝。review-only禁用sources入口、不启动任何worker、忽略即使后来填入的模型key，允许本地检索/历史/记忆/账本核对。恢复页面只允许GET/HEAD与精确的search/resolve查询POST；新主题、修改记忆、导入、取消、修改授权或核账等业务写请求均返回409 restore_review_only。检索仍会使用短期数据库租约和派生Redis缓存，因此不把该模式等同PostgreSQL只读事务。此版没有自动解除hold或自动重新开放付费运行。
+恢复自动生成新API令牌、空模型密钥，并设置restore_hold；普通run拒绝。review-only禁用sources入口、不启动任何worker、忽略后来填入的模型key，允许本地检索/历史/记忆/账本核对。恢复页面只允许GET/HEAD与精确的search/resolve查询POST；新主题、修改记忆、导入、取消、修改授权或核账等业务写请求均返回409 restore_review_only。检索仍会使用短期数据库租约和派生Redis缓存，因此不把此模式等同PostgreSQL只读事务。默认恢复根继续保持hold，必须完成下述显式核对/激活；激活不会恢复供应商权限。
+
+### 同schema恢复后的显式核对与激活（DEV-097）
+
+仅用于普通同schema `restore` 产生的 held 新根；迁移根仍使用 `migrate-activate`。先停掉服务，保留原根和备份，检查恢复点后的费用、删除和未决账本操作，再执行核对。命令要求精确输入两根绝对路径并逐项提供确认，不会发起外部请求。`approval_sha256` 是本机回执摘要，不是费用凭证或外部账单证明。
+
+```sh
+SOURCE_ROOT='/absolute/path/to/original-root'
+RESTORE_ROOT='/absolute/path/to/restored-root'
+
+.venv/bin/python -I scripts/local_mvp.py restore-review \
+  --source-root "$SOURCE_ROOT" --root "$RESTORE_ROOT" \
+  --confirm-source-root "$SOURCE_ROOT" --confirm-target-root "$RESTORE_ROOT" \
+  --acknowledge-current-source \
+  --acknowledge-costs-reviewed \
+  --acknowledge-deletions-reviewed \
+  --acknowledge-recovery-point \
+  --acknowledge-original-retained \
+  --acknowledge-unresolved-not-replayed
+
+# 从上一条命令的本机回执中人工核对后，替换下方64位摘要。
+.venv/bin/python -I scripts/local_mvp.py restore-activate \
+  --root "$RESTORE_ROOT" \
+  --confirm-source-root "$SOURCE_ROOT" --confirm-target-root "$RESTORE_ROOT" \
+  --expected-approval-sha256 VERIFIED_64_HEX_APPROVAL_SHA256
+```
+
+激活前会再次锁定并比较两根及运行资产；随后恢复根账户被冻结、有效授权停用，原根被置为hold，最后才开放恢复根。未知操作保留，不自动重放；账户余额、已花费/预留金额不被清零。成功后可正常运行本机应用，但模型密钥为空且付费授权已冻结；操作者需要按当前授权流程重新配置，不能将旧凭据或旧授权视为仍有效。报告进入`freezing`时普通`run`拒绝启动；使用原根、目标根和同一批准摘要重试`restore-activate`。重试会核对PostgreSQL PID文件指向的数据根、配置及system identifier；对已停止实例只清除经根路径验证的stale PID，对仍运行实例仅在无其他客户端时快速停机。客户端仍在、路径/身份不符或状态未知时拒绝，不清理不明进程。账本投影核对通过后才落`freezing`，若核对失败仍可再次review。摘要不匹配、状态漂移或费用/删除差异时保留两根，不手改配置或删除回执。
 
 恢复点是manifest的snapshot_at；之后产生的文本、删除、撤权或真实供应商费用不可能由旧备份凭空恢复。上线前必须核对这些差异和unknown账本，不能直接把旧余额当可花费额度；不能用旧备份恢复被用户要求彻底删除的资料。应用主题清除与同实例删除重放已实现；外部备份/RPO/保留期限仍需决定，当前不自动清理外部备份。原文事实恢复、旧向量读取、从事实重建新派生索引是不同验收，报告分别列出。
 
@@ -124,7 +179,25 @@ npm run build
 
 普通restore仍要求同版代码/依赖/Web；FORMAT3不接纳旧草稿FORMAT2，不能手工改数字或hash。保留原Git提交、wheel/lockfile、Web、原工作区和停写备份。SQL结构、外部依赖、Python、模型或快照helper变化需要单独迁移方案，不能使用下面的有限入口。run只读校验迁移，不自动升级；源码回退不自动回退数据库，禁止DROP表/清账本实现“降级”。
 
-**0.38.0关系事实迁移限制：** 新版本机运行器的迁移清单新增 `vka_vector/006_persistent_relations.sql`。在0.38.0下只可对一个全新数据根执行`init`。已有0.37.0或更早根在新版`run`中会因迁移清单不匹配而拒绝启动；`upgrade-restore`也会拒绝迁移hash变化。不得通过修改manifest、删除迁移记录、手动运行局部SQL或源码revert绕过。旧根须保留在其原兼容版本。DEV041把跨schema迁移列为后续M1/M9门禁；当前尚无可把旧根数据安全带到0.38.0并验证回滚的交付流程。
+**main 0.38.0迁移限制：** 新版本机运行器的迁移清单新增 `vka_vector/006_persistent_relations.sql`。main上的0.38.0只接受全新数据根；已有0.37.0或更早根在普通`run`中会因迁移清单不匹配而拒绝启动，`upgrade-restore`也会拒绝迁移hash变化。不得通过修改manifest、删除迁移记录、手动运行局部SQL或源码revert绕过。旧根继续用其原兼容版本。
+
+**DEV042 Draft显式迁移：** PR #42中的代码仅支持严格匹配固定0.37.0 FORMAT3 profile到全新0.38.0目标根，并通过Ubuntu 24项/0 skipped Linux门禁。它不在旧根上原地升级，不提供反向schema降级，也不代表已发布或完成M1/M9产品验收。正式使用前需等待PR及M1/M9整体验收；开发验证仅操作隔离合成根。执行边界、命令契约、回执状态及故障处理见[DEV042任务票](tasks/DEV-042.md)。
+
+**DEV055 chat 004升级边界：** 普通根必须先inspect，再用同一个root与检查得到的ledger SHA显式确认。执行前要求服务停止且无额外PG客户端；迁移写入私有v2 intent，绑定迁移前数据和表结构；中断后只允许按原intent续跑。旧普通根已有v1回执时保留文件原字节并将摘要写入v2回执。已激活的DEV042 receipt-bound目标若旧回执只覆盖003，当前命令拒绝并提示`migration_chat_upgrade_required`；不得删回执/账本、手工运行SQL或将旧003报告当作004成功。该路径继续使用原兼容版本，后续需单独实现receipt successor与恢复测试。
+
+## 版本记录
+
+|版本|日期|变更|
+|---|---|---|
+|v1.3.0|2026-11-20|DEV024本机初始化、运行、停写备份及恢复操作手册。|
+|v1.4.0|2026-11-22|补充真实PG17普通启停证据、启动器强制中断后的manual/run-reconcile流程、format-1恢复限制及固定venv调用方式。|
+|v1.5.0|2026-11-23|记录TIME_WAIT/活动监听端口检查规则与PG自身SIGKILL后的同根系统标识核验、快速停库和SHA绑定run-reconcile步骤。|
+|v1.6.0|2026-11-24|同步main 0.38.0新根限制与Draft PR #42固定profile显式迁移门禁；说明不支持原地降级，M1/M9仍待验。|
+|v1.7.0|2026-11-26|记录DEV055普通根002/003→004的可续跑迁移及已激活receipt-bound旧003根的明确拒绝边界。|
+|v1.8.0|2026-11-26|DEV056补充FORMAT3包含主题知识提案及原文证据引用；隔离PG备份恢复、隐私删除重放回归通过，M9用户验收仍开放。|
+|v1.9.0|2026-11-29|DEV097新增同schema恢复后六项操作者确认、计费冻结/授权停用、双根隔离与可恢复freezing状态；PG17合成端到端通过，独立复核及M9用户验收仍开放。|
+|v1.10.0|2026-11-29|DEV097按只读复核补充强制中断后匹配空闲PG/stale PID安全恢复及拒绝其他客户端；账本不一致时保持prepared便于重新核对；返审与M9用户验收仍开放。|
+|v1.11.0|2026-11-29|Wegener独立返审P0–P3=0；记录PG17残留实例测试边界和M9未验收状态。|
 
 ### 同schema版本转移（DEV029）
 

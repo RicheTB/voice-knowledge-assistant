@@ -115,6 +115,39 @@ class Evidence(_StrictModel):
         return self
 
 
+class PDFPageRange(_StrictModel):
+    page: int = Field(ge=1, le=200)
+    start: int = Field(ge=0, le=250_000)
+    end: int = Field(ge=0, le=250_000)
+
+    @model_validator(mode="after")
+    def valid_range(self):
+        if self.end < self.start:
+            raise ValueError("invalid PDF page range")
+        return self
+
+
+class PDFPageMap(_StrictModel):
+    page_count: int | None = Field(ge=1, le=200)
+    ranges: list[PDFPageRange] | None = Field(max_length=200)
+
+    @model_validator(mode="after")
+    def valid_map(self):
+        if self.ranges is not None:
+            if self.page_count is None or len(self.ranges) != self.page_count:
+                raise ValueError("incomplete PDF page map")
+            previous_end = 0
+            for page, item in enumerate(self.ranges, 1):
+                if item.page != page or item.start < previous_end:
+                    raise ValueError("unordered PDF page map")
+                previous_end = item.end
+        return self
+
+
+class ResolvedEvidence(Evidence):
+    pdf_page_map: PDFPageMap | None = None
+
+
 class ScoredEvidence(Evidence):
     score: float = Field(ge=-1, le=1, allow_inf_nan=False)
 
@@ -138,7 +171,7 @@ class SearchResponse(_VersionedResponse):
 
 
 class ResolveEvidenceResponse(_VersionedResponse):
-    evidence: list[Evidence] = Field(max_length=10)
+    evidence: list[ResolvedEvidence] = Field(max_length=10)
     missing_chunk_ids: list[EvidenceDigest] = Field(max_length=10)
 
     @field_validator("missing_chunk_ids")
@@ -286,7 +319,11 @@ async def _call(request, topic_id, method, model, evidence_model, *args, project
             name: public["snapshot"][name] for name in SearchSnapshot.model_fields
         }
         public["evidence"] = [
-            {name: item[name] for name in evidence_model.model_fields}
+            {
+                name: item[name] if name in item else field.default
+                for name, field in evidence_model.model_fields.items()
+                if name in item or not field.is_required()
+            }
             for item in public["evidence"]
         ]
         response = model.model_validate(public)
@@ -331,7 +368,7 @@ async def resolve_evidence(request: Request, topic_id: TopicPath):
         topic_id,
         "resolve",
         ResolveEvidenceResponse,
-        Evidence,
+        ResolvedEvidence,
         body.snapshot.model_dump(),
         body.chunk_ids,
     )

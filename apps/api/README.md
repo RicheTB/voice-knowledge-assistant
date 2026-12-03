@@ -2,9 +2,9 @@
 
 版本v0.38.0（2026-11-20，Codex）。默认只有离线健康端点；显式开关启用TXT导入、检索/Redis、同源Web及DEV013授权对话/持久SSE。DEV014来源已发布，DEV019增加指定来源的问题补采；准确验收状态读任务票。
 
-聊天结果支持 `conflicting_evidence`，对应 `possible_conflict` 分类。客户端可取两条定位引文，历史与 SSE 可读到同一正文。读取和降级契约见[问答核心](../../docs/chat-core.md)。
+聊天结果支持 `conflicting_evidence`，对应 `possible_conflict` 分类。DEV046在Draft PR #42增加`partially_answered`和仅在该状态出现的缺证子问题列表；服务端将缺证项绑定到锁定原问题并要求有效assessment、完整引用和当前snapshot。旧根迁移将SQL006行/目录审计与003聊天schema升级拆开：`migrate-sql006`后必须显式运行receipt绑定的`migrate-chat`，激活报告需绑定并重新核对chat ledger、触发器函数和数据保全证明。普通0.38本机根另提供`migrate-chat-local`：先inspect，再用root路径和baseline ledger hash确认；执行前要求服务停止、无额外PG客户端，并持久化迁移前数据摘要。当前包版本仍为0.38.0，DEV046未合并发布。合成契约验证不代表真实模型部分回答质量通过。完整契约和迁移回退要求见[问答核心](../../docs/chat-core.md)及[DEV046任务票](../../docs/tasks/DEV-046.md)。
 
-读取 `GET /v1/topics/{topic_id}/responses/{response_id}/supplement-plan` 可预览分歧回答的两项核对建议。接口返回当前答复和建议列表，沿用快照与授权检查。[请求及错误码](../../docs/automatic-research.md#从分歧答复定向核对)
+读取 `GET /v1/topics/{topic_id}/responses/{response_id}/supplement-plan` 可预览分歧回答的两项核对建议，或逐字恢复部分回答中的缺答子问题。接口返回当前答复和建议列表，沿用快照与授权检查；选择后只进入用户可编辑的手动补采草稿。[请求及错误码](../../docs/automatic-research.md#从分歧答复定向核对)
 
 ## 当前候选原文的关系视图
 
@@ -17,6 +17,20 @@
 `POST /v1/topics/{topic_id}/relations/explore` 接收 `{"entity":"合成城市","direction":"incoming"}`。可用方向为 `incoming` 和 `outgoing`。输入名称精确匹配，去除首尾空白后最多64码点，拒绝标注分隔符及控制字符。服务从当前 owner、主题和活动索引代次的持久关系事实读取边，并在同一作用域锁内复核来源版本仍为当前且未删除。该查询不扫描全文片段，也不受旧的64片段扫描上限限制；仅输出最多16条边和12条路径。当前代次的关系事实未就绪返回409 `relation_index_not_ready`，代次变化返回409，已清除主题返回410。
 
 结果含实体、方向、快照、最多16条边和12条两跳路径，以及这些边实际引用的证据。先选直接边，再选其相邻边。入向路径依然按声明方向排列，最后一条边指向所查实体。输出截断由 `truncated` 标记。持久仓储及来源版本过滤见[DEV041](../../docs/tasks/DEV-041.md)；实体关系面板沿用DEV037契约。
+
+## 主题知识提案审核（DEV055）
+
+现有关系事实不会自动成为长期记忆或答案上下文。用户可在Web“知识审核”面板显式调用以下接口，把**当前有效索引代次**中的显式关系标记复制到独立审核队列：
+
+|方法/路径|作用|
+|---|---|
+|`POST /v1/topics/{topic_id}/knowledge-proposals/import`|显式导入当前代次已发布的关系事实；无body，精确重复导入幂等|
+|`GET /v1/topics/{topic_id}/knowledge-proposals`|读取提案、来源原文、版本/字符位置、有效时段、当前证据状态及潜在冲突|
+|`POST /v1/topics/{topic_id}/knowledge-proposals/{proposal_id}/review`|携带`expected_version`与`accepted`/`rejected`决定；可同时设置`valid_from`/`valid_until`|
+
+候选只来自`【关系：主体｜谓词｜客体】`的既有结构化事实，不运行模型或重扫资料。同一generation中的source version/offset重复导入幂等；活动代次变化后旧候选标为失效，用户再次显式导入才为新代次创建新候选。审核使用CAS；完全相同的已完成请求可幂等读回。冲突只提示同主体/谓词、不同客体且时间可能重叠的提案，不自动仲裁。未知时间边界按可能重叠显示。
+
+提案与profile/topic memory、对话提示、自动回答依据保持分离。每主题最多保留500条提案历史；到达上限后拒绝新候选导入，已有列表和审核仍可用，清除主题会移除该历史。主题隐私预览会计入提案，purge在同一事务删除提案与证据关联，不触及profile memory或其他主题。新表由`004_knowledge_proposals.sql`显式追加迁移；API启动不迁移数据库。
 
 ## 启用与恢复
 
@@ -40,7 +54,9 @@
 {"key":"upload-1","documents":[{"source_id":"sample","filename":"sample.txt","content_base64":"aGVsbG8="}]}
 ```
 
-示例正文是合成文本hello。真实客户端将所选UTF-8 TXT原始字节编码为标准base64；filename只验证类型，不是服务器路径，不写文件名或临时文件。一次提交必须包含当前主题全部未删除来源：1–16文件，总原始及归一化文本各≤64KiB、≤64块。单文件UTF-8/BOM/NFC/LF、256字符窗口/32重叠与CLI相同。全空白内容/分块拒绝。原始哈希用于溯源；同key且归一化内容相同返回首次任务，不因BOM/换行或排序不同重复入队。正文变化必须显式新key/完整批次；并发版本冲突不自动覆盖。
+示例正文是合成文本hello。真实客户端将所选UTF-8 TXT/Markdown原始字节编码为标准base64；filename仅验证 `.txt`、`.md` 或 `.markdown` 类型，不是服务器路径，不写文件名或临时文件。一次提交必须包含当前主题全部未删除来源：1–16文件，总原始及归一化文本各≤64KiB、≤64块。单文件UTF-8/BOM/NFC/LF、256字符窗口/32重叠与CLI相同。全空白内容/分块拒绝。原始哈希用于溯源；同key且归一化内容相同返回首次任务，不因BOM/换行或排序不同重复入队。正文变化必须显式新key/完整批次；并发版本冲突不自动覆盖。
+
+DEV-080起，网页完整批次入口也接受Markdown basename。Obsidian目录选择由客户端筛选 `.md` / `.markdown`；无论选择vault根目录还是直接选中 `.obsidian` / `.trash`，对应内容均排除。服务端不接收路径，文件名拒绝路径分隔符和C0/C1控制字符；导入任务仍按source_id和完整快照语义处理。
 
 topic_id、source_id、key各1–128字符，首字符字母数字，其余可含点/下划线/短横线。owner只由服务端配置确定；拒绝owner、文件路径、DSN、未知字段、重复JSON键、非有限数字、非法编码、重复/多余query。每主题最多四个queued/running任务，超额429。
 
@@ -192,13 +208,15 @@ VKA_API_IMPORTS_ENABLED=true VKA_API_SEARCH_ENABLED=true \
 |接口|行为与限制|
 |---|---|
 |GET /v1/topics|服务端owner；按topic_id字节序每页50，唯一可选after游标；返回topics和next_after，包含旧scope及待导入主题|
-|POST /v1/topics|严格topic_id/name；名称NFC去首尾空白1–80字、无控制字符；同ID同名200幂等，不同名409 topic_conflict|
+|POST /v1/topics|必填topic_id/name，可选首次采集策略（DEV048，见下文）；名称NFC去首尾空白1–80字、无控制字符；旧主题首次命名返回200；已有名称时，同名重放返回200，异名返回409 topic_conflict|
 |GET /v1/topics/{topic_id}/sources|最多50当前未删来源，仅source_id/version_sha256/char_count及has_more，无正文|
 |GET /v1/topics/{topic_id}/jobs|最近20任务回执及has_more，不读payload/租约字段；无query，未知主题404|
 
-目录只负责元数据，主题创建不触碰data/index revision。旧未命名主题使用ID作为名称。POST响应丢失不能断言没创建；目录刷新或同ID同名查询恢复，不能自动换ID重试。旧资料库超过16来源时不能通过这个有界上传入口全量更新；页面提示边界，不截断提交。
+创建主题时，省略 `collection_mode` 或传 `local_only` 表示仅用已有资料，此时必须省略 `allowed_hosts` 和 `ttl_seconds`。渐进采集请求示例为 `{"topic_id":"demo","name":"示例","collection_mode":"progressive","allowed_hosts":["docs.example.org"],"ttl_seconds":600,"consent":true}`。授权需要 1–20 个精确主机，按现有来源规则规范化后必须唯一，有效期为 1–86400 整秒，用户须明确同意。来源 API 关闭时，有效的渐进创建请求返回 404 `not_found`，不会写入主题或授权。参数无效返回 422。新主题、名称和策略在同一事务保存，采集任务数为零。同 ID 同名重放只返回主题，确认当前授权请读取 `GET /v1/topics/{topic_id}/collection-policy`。已存在的旧主题也使用独立策略接口变更授权。
 
-TXT导入仍须一次携带主题全部当前未删来源，最多16文件/64KiB/64块。上传文件名只用于校验，资料身份是source_id；更新同一文件时保持该ID，漏选不能当删除。页面显示批次内容、现有ID和提交key。结果未知保留key，仅显式GET恢复；404也不证明原请求已取消。queued状态不证明Worker健康，需另起既有`vka-worker --imports`；浏览器关闭/断网不取消任务。任务历史从PG恢复，当前界面只列最近20项，较旧任务可按原key读取。任务完成/取消保持既有fencing规则。
+目录只负责元数据，主题创建不触碰data/index revision。旧主题在首次命名前以 ID 作为显示名称，通过创建接口可保存第一个名称。POST响应丢失不能断言没创建；目录刷新或同ID同名查询恢复，不能自动换ID重试。旧资料库超过16来源时不能通过这个有界上传入口全量更新；页面提示边界，不截断提交。
+
+TXT / Markdown导入仍须一次携带主题全部当前未删来源，最多16文件/64KiB/64块。上传文件名只用于校验，资料身份是source_id；Obsidian文件夹选择在本机按vault相对路径派生稳定ID，提交仅含basename、ID和文件字节，不含绝对路径。更新同一文件时保持该ID，漏选不能当删除。页面显示批次内容、现有ID和提交key。结果未知保留key，仅显式GET恢复；404也不证明原请求已取消。queued状态不证明Worker健康，需另起既有`vka-worker --imports`；浏览器关闭/断网不取消任务。任务历史从PG恢复，当前界面只列最近20项，较旧任务可按原key读取。任务完成/取消保持既有fencing规则。
 
 搜索只展示候选证据，不生成答案或宣称可回答。选用证据时再次resolve当前快照；409或missing清除过期内容并要求重新搜索。切主题/退出丢弃迟到响应；客户端Abort不等于停止服务端编码。模型无答案与hybrid质量限制沿用DEV010。
 
@@ -220,7 +238,7 @@ TXT导入仍须一次携带主题全部当前未删来源，最多16文件/64KiB
 
 |接口（前缀/v1/topics/{topic_id}）|请求与结果|
 |---|---|
-|GET /collection-policy|返回持久政策；首次建立local_only，network_authorized=false、search_provider=not_configured|
+|GET /collection-policy|返回已保存策略。渐进创建的新主题首次读取即返回 progressive，network_authorized 反映授权是否仍有效。仅在缺少策略行时初始化 local_only，network_authorized=false。search_provider=not_configured|
 |POST /collection-policy|严格JSON mode、allowed_hosts、ttl_seconds；progressive需1–20精确IDNA主机和1–86400秒；local_only只能[]/0。每次修改增加revision并使旧Run失效|
 |POST /source-uploads/{source_id}/{key}|原始二进制body，四种媒体text/plain、text/markdown、text/html、application/pdf；不接受query/filename/base64。202返回job|
 |POST /collections|JSON key及sources数组，每项source_id/url，1–5不重复来源；只允许用户明确给定HTTPS，202返回job；无搜索服务自动补采|
@@ -303,3 +321,4 @@ DEV037 / v0.34.0（2026-11-06）：登记主题实体关系查询、可见性和
 DEV039 / v0.36.0（2026-11-06）登记两来源分歧响应。
 DEV040 / v0.37.0（2026-11-06）登记分歧核对建议的只读接口。
 DEV041 / v0.38.0（2026-11-20）登记按索引代次持久化显式关系事实；本机正式运行器的旧数据根跨 schema 迁移尚未交付。
+DEV046 v0.5（Draft PR #42，未发布）：修复第三轮发现的旧activation报告续跑、迁移提交后崩溃基线丢失及普通本机根002→003无升级入口；普通根使用显式inspect/ledger确认、私有fsync intent和数据锁。两条定向PG17用例及36项迁移activation/root guard回归通过。最终独立只读复核待完成，详见[DEV046任务票](../../docs/tasks/DEV-046.md)。

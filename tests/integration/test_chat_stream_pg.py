@@ -1,11 +1,13 @@
 """Durable events use the same transaction as the answer, including rollback."""
 # ruff: noqa: F811 - imported pytest fixtures are injected by their argument names
 
+import asyncio
 from hashlib import sha256
 from importlib.resources import files
 
 import psycopg
 import pytest
+import vka_core.local_search as local_search
 from test_chat_store_pg import (  # noqa: F401
     activate,
     begin,
@@ -15,8 +17,24 @@ from test_chat_store_pg import (  # noqa: F401
     payload,
     state,
 )
+from vka_api.chat_models import Response
+from vka_core.chat_contracts import display_answer_text
 from vka_core.chat_store import ChatError
-from vka_core.chat_stream import ChatStreamRepository, cursor
+from vka_core.chat_stream import ChatStreamRepository, StreamError, cursor
+from vka_core.grounded_chat import GroundedChatService
+
+
+def _partial_result(snapshot, citation, unanswered="周日开放吗？"):
+    return {
+        **payload(snapshot),
+        "status": "partially_answered",
+        "answer": citation["quote"],
+        "citations": [citation],
+        "unanswered_questions": [unanswered],
+        "evidence_assessment": {"outcome": "citations_validated", "provided_count": 1},
+        "model_id": "synthetic-model",
+        "usage": {"input_tokens": 10, "output_tokens": 5},
+    }
 
 
 def test_snapshot_before_commit_replays_gapless_utf8_batches(state):
@@ -52,6 +70,101 @@ def test_snapshot_before_commit_replays_gapless_utf8_batches(state):
         "cursor": after,
         "done": True,
     }
+
+
+def test_partial_answer_history_events_and_reconnect_snapshot_match(state, monkeypatch):
+    repo, index, cid, dsn = state
+    snapshot = activate(state, text="青岚资料室位于书林路。")
+    question = "资料室在哪里？周日开放吗？"
+    started = begin(state, question=question)
+    rid = started["response"]["response_id"]
+    with psycopg.connect(dsn) as conn:
+        indexed = conn.execute(
+            "SELECT c.chunk_id,v.source_id,v.version_sha256,c.start_offset,c.end_offset,c.text "
+            "FROM vka_vector.chunks c "
+            "JOIN vka_vector.versions v USING (version_id) "
+            "JOIN vka_vector.sources s USING (owner_id,scope_id,source_id) "
+            "WHERE v.owner_id='owner' AND v.scope_id='topic' AND NOT s.deleted "
+            "AND s.current_version_id=v.version_id LIMIT 1"
+        ).fetchone()
+    citation = {
+        "chunk_id": indexed[0],
+        "source_id": indexed[1],
+        "version_sha256": indexed[2],
+        "start": indexed[3],
+        "end": indexed[4],
+        "quote": indexed[5],
+    }
+    result = _partial_result(snapshot, citation)
+
+    assert repo.finish(
+        "owner", "topic", rid, started["token"], result, snapshot, 0
+    )
+    expected = display_answer_text(result)
+    history = repo.history("owner", "topic", cid)["messages"]
+    stream = ChatStreamRepository(dsn)
+    restored = stream.snapshot("owner", "topic", rid)
+    replay = stream.events("owner", "topic", rid, cursor(rid, 0))
+
+    assert history[-1]["role"] == "assistant" and history[-1]["text"] == expected
+    assert restored["text"] == expected
+    replayed_text = "".join(
+        event["text"] for event in replay["events"] if event["kind"] == "text"
+    )
+    assert replayed_text == expected
+    profile_id = index.status("owner", "topic")["profile_id"]
+    monkeypatch.setattr(local_search, "PROFILE", profile_id)
+    search = local_search.SearchService(index, None, None)
+    service = GroundedChatService(repo, search)
+    saved = repo.get_response("owner", "topic", rid)
+    checked = asyncio.run(service._validated_response("owner", "topic", saved))
+    public = Response.model_validate(checked)
+    assert public.result.status == "partially_answered"
+    assert public.result.citations[0].chunk_id == citation["chunk_id"]
+
+
+@pytest.mark.parametrize("corruption", ["null_snapshot", "off_question"])
+def test_partial_replay_rejects_stale_snapshot_or_off_question_gap(state, corruption):
+    repo, _, _, dsn = state
+    snapshot = activate(state, text="青岚资料室位于书林路。")
+    started = begin(state, question="资料室在哪里？周日开放吗？")
+    rid = started["response"]["response_id"]
+    citation = {
+        "chunk_id": "a" * 64,
+        "quote": "青岚资料室位于书林路。",
+        "source_id": "source",
+        "version_sha256": sha256("青岚资料室位于书林路。".encode()).hexdigest(),
+        "start": 0,
+        "end": 11,
+    }
+    assert repo.finish(
+        "owner",
+        "topic",
+        rid,
+        started["token"],
+        _partial_result(snapshot, citation),
+        snapshot,
+        0,
+    )
+    with psycopg.connect(dsn) as conn:
+        if corruption == "null_snapshot":
+            conn.execute(
+                "UPDATE vka_chat.responses SET "
+                "result=jsonb_set(result,'{snapshot}','null'::jsonb), "
+                "snapshot=NULL WHERE response_id=%s",
+                (rid,),
+            )
+        else:
+            conn.execute(
+                "UPDATE vka_chat.responses SET result=jsonb_set(result,'{unanswered_questions}', "
+                "'[\"周六开放吗？\"]'::jsonb) WHERE response_id=%s",
+                (rid,),
+            )
+    streams = ChatStreamRepository(dsn)
+    with pytest.raises(StreamError, match="^operation_failed$"):
+        streams.snapshot("owner", "topic", rid)
+    with pytest.raises(StreamError, match="^operation_failed$"):
+        streams.events("owner", "topic", rid, cursor(rid, 0))
 
 
 def test_assistant_failure_rolls_back_answer_and_text_events(state):

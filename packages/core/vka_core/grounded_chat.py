@@ -112,7 +112,13 @@ class GroundedChatService:
             query = retrieval_query(question, context["messages"])
             found = await self._empty_search(owner, topic, context)
             if found is None:
-                found = await asyncio.to_thread(self.search.search, owner, topic, query, 5)
+                answer_search = getattr(type(self.search), "search_for_answer", None)
+                search_call = (
+                    answer_search.__get__(self.search)
+                    if answer_search is not None
+                    else self.search.search
+                )
+                found = await asyncio.to_thread(search_call, owner, topic, query, 5)
             # A source change between context read and retrieval must not carry
             # obsolete excerpts into an otherwise current evidence request.
             snapshot = (
@@ -126,6 +132,8 @@ class GroundedChatService:
             if context["snapshot"] != snapshot:
                 raise AnswerError("evidence_changed")
             bundle = build_prompt(question, context, found["evidence"])
+            if found.get("_relation_context_limited"):
+                bundle.payload["context_limited"] = True
             usage = {"input_tokens": 0, "output_tokens": 0}
             model_id = None
             if not bundle.evidence:
@@ -182,7 +190,9 @@ class GroundedChatService:
             # Re-resolve every supplied chunk, not only the citations the model chose to show.
             if bundle.evidence:
                 await self._resolve(owner, topic, snapshot, bundle)
-            result = assess_evidence(result, len(bundle.evidence), evidence=bundle.evidence)
+            result = assess_evidence(
+                result, len(bundle.evidence), evidence=bundle.evidence, question=question
+            )
             result.update(
                 snapshot=snapshot,
                 context_revision=bundle.context_revision,

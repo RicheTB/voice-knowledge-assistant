@@ -1,4 +1,4 @@
-"""Generate local research drafts for a validated pair of conflicting citations."""
+"""Generate local research drafts from already validated response evidence."""
 
 from vka_core.source_jobs import supplement_question
 
@@ -17,4 +17,15 @@ def conflict_steps(question: str, first_source: str, second_source: str):
         except ValueError:
             draft = supplement_question(prompt)
         steps.append({"kind": kind, "question": draft})
+    return steps
+
+
+def missing_evidence_steps(questions: list[str]):
+    """Carry validated missing subquestions forward without rewriting them."""
+    steps = []
+    for question in questions:
+        draft = supplement_question(question)
+        if draft != question:
+            raise ValueError("invalid missing-evidence question")
+        steps.append({"kind": "missing_evidence", "question": draft})
     return steps

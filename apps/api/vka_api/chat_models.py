@@ -1,12 +1,13 @@
 """Exact public chat shapes. Internal tokens/owner/payloads are never serialized."""
 
+from datetime import datetime
 from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, field_validator, model_serializer, model_validator
 from vka_core.chat_contracts import AnswerError, validate_evidence_assessment
 from vka_core.chat_store import _key, _text, _uuid
 
-from vka_api.import_routes import Identifier, _StrictModel
+from vka_api.import_routes import UUID_PATTERN, Identifier, _StrictModel
 from vka_api.search_routes import ResolveSnapshot
 
 
@@ -80,6 +81,7 @@ class EvidenceAssessment(_StrictModel):
         "no_candidates",
         "model_abstained",
         "location_unverified",
+        "time_unverified",
         "citations_validated",
         "possible_conflict",
     ]
@@ -87,9 +89,12 @@ class EvidenceAssessment(_StrictModel):
 
 
 class Answer(_StrictModel):
-    status: Literal["answered", "insufficient_evidence", "conflicting_evidence"]
+    status: Literal[
+        "answered", "partially_answered", "insufficient_evidence", "conflicting_evidence"
+    ]
     answer: str
     citations: list[Citation] = Field(max_length=10)
+    unanswered_questions: list[str] | None = Field(default=None, max_length=5)
     snapshot: ResolveSnapshot | None
     context_revision: int = Field(ge=0)
     context_limited: bool
@@ -101,11 +106,23 @@ class Answer(_StrictModel):
     def assessment_matches_answer(self):
         if (self.status != "insufficient_evidence") != bool(self.citations):
             raise ValueError("invalid_answer")
+        if self.status == "partially_answered":
+            if not self.unanswered_questions:
+                raise ValueError("invalid_answer")
+        elif self.unanswered_questions not in (None, []):
+            raise ValueError("invalid_answer")
         try:
             validate_evidence_assessment(self.model_dump())
         except AnswerError:
             raise ValueError("invalid_answer") from None
         return self
+
+    @model_serializer(mode="wrap")
+    def keep_legacy_wire_shape(self, handler):
+        data = handler(self)
+        if self.status != "partially_answered":
+            data.pop("unanswered_questions", None)
+        return data
 
 
 class Response(_StrictModel):
@@ -119,15 +136,22 @@ class Response(_StrictModel):
     created_at: str
     updated_at: str
 
+    @model_validator(mode="after")
+    def unanswered_questions_belong_to_question(self):
+        if self.result is not None and self.result.status == "partially_answered":
+            if any(item not in self.question for item in self.result.unanswered_questions or []):
+                raise ValueError("invalid_answer")
+        return self
+
 
 class PlanStep(_StrictModel):
-    kind: Literal["effective_date", "applicability"]
+    kind: Literal["effective_date", "applicability", "missing_evidence"]
     question: str
 
 
 class SupplementPlan(_StrictModel):
     response: Response
-    steps: list[PlanStep] = Field(min_length=2, max_length=2)
+    steps: list[PlanStep] = Field(min_length=1, max_length=5)
 
 
 class Snapshot(_StrictModel):
@@ -166,6 +190,111 @@ class Memory(_StrictModel):
     key: str
     value: str
     version: int = Field(ge=1)
+
+
+def _datetime_input(value):
+    if value is None or isinstance(value, datetime):
+        return value
+    if (
+        not isinstance(value, str)
+        or not value.endswith(("Z", "+00:00"))
+        and not (len(value) >= 6 and value[-6] in ("+", "-") and value[-3] == ":")
+    ):
+        raise ValueError("timezone required")
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError("invalid datetime") from None
+
+
+class KnowledgeProposal(_StrictModel):
+    proposal_id: str = Field(min_length=36, max_length=36, pattern=UUID_PATTERN)
+    topic_id: Identifier
+    generation_id: str = Field(min_length=36, max_length=36, pattern=UUID_PATTERN)
+    source_id: Identifier
+    version_sha256: str = Field(min_length=64, max_length=64, pattern="^[0-9a-f]{64}$")
+    chunk_id: str = Field(min_length=64, max_length=64, pattern="^[0-9a-f]{64}$")
+    start: int = Field(ge=0, le=250000)
+    end: int = Field(gt=0, le=250000)
+    subject: str = Field(min_length=1, max_length=64)
+    predicate: str = Field(min_length=1, max_length=32)
+    object: str = Field(min_length=1, max_length=64)
+    quote: str = Field(min_length=1, max_length=200)
+    valid_from: datetime | None
+    valid_until: datetime | None
+    status: Literal["pending", "accepted", "rejected"]
+    version: int = Field(ge=1, le=2**53 - 1)
+    evidence_current: bool
+    conflicts_with: list[str] = Field(max_length=500)
+    created_at: datetime
+    reviewed_at: datetime | None
+
+    @field_validator("valid_from", "valid_until", "created_at", "reviewed_at", mode="before")
+    @classmethod
+    def parse_datetime(cls, value):
+        return _datetime_input(value)
+
+    @field_validator("valid_from", "valid_until", "created_at", "reviewed_at")
+    @classmethod
+    def aware_datetime(cls, value):
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise ValueError("timezone required")
+        return value
+
+    @model_validator(mode="after")
+    def exact_quote_span(self):
+        if self.end - self.start != len(self.quote):
+            raise ValueError("invalid evidence span")
+        if self.valid_from is not None and self.valid_until is not None:
+            if self.valid_from >= self.valid_until:
+                raise ValueError("invalid validity interval")
+        if self.status == "pending" and self.reviewed_at is not None:
+            raise ValueError("invalid review state")
+        if self.status != "pending" and self.reviewed_at is None:
+            raise ValueError("invalid review state")
+        return self
+
+
+class KnowledgeProposals(_StrictModel):
+    topic_id: Identifier
+    proposals: list[KnowledgeProposal] = Field(max_length=500)
+
+
+class KnowledgeImportResult(_StrictModel):
+    created_count: int = Field(ge=0, le=500)
+    existing_count: int = Field(ge=0, le=500)
+
+
+class KnowledgeReview(_StrictModel):
+    decision: Literal["accepted", "rejected"]
+    expected_version: int = Field(ge=1, le=2**53 - 1)
+    valid_from: datetime | None = None
+    valid_until: datetime | None = None
+
+    @field_validator("valid_from", "valid_until", mode="before")
+    @classmethod
+    def parse_datetime(cls, value):
+        return _datetime_input(value)
+
+    @field_validator("valid_from", "valid_until")
+    @classmethod
+    def aware_datetime(cls, value):
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise ValueError("timezone required")
+        return value
+
+    @model_validator(mode="after")
+    def valid_interval(self):
+        if self.valid_from is not None and self.valid_until is not None:
+            if self.valid_from >= self.valid_until:
+                raise ValueError("invalid validity interval")
+        return self
+
+
+class KnowledgeReviewReceipt(_StrictModel):
+    proposal_id: str = Field(min_length=36, max_length=36, pattern=UUID_PATTERN)
+    status: Literal["accepted", "rejected"]
+    version: int = Field(ge=2, le=2**53 - 1)
 
 
 class Spec(_StrictModel):

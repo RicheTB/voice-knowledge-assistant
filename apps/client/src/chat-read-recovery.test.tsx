@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { App } from './App';
 import { chatFetch, conversation } from './chat-test-utils';
-import { chooseTopic, connect, response } from './test-utils';
+import { chooseTopic, connect, deferred, response } from './test-utils';
 import { conversationHistory, conversationPage } from './conversation-contracts';
 
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -66,6 +66,53 @@ test.each([
   invalid = false; fireEvent.click(screen.getByRole('button', { name: '刷新历史' }));
   await screen.findByText('还没有历史消息。');
   expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(false);
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
+});
+
+test('background cancels a pending history read and requires explicit refresh after return', async () => {
+  const late = deferred<Response>();
+  const lateMessage = { ...message, text: 'BACKGROUND_LATE_HISTORY' };
+  const captured: { signal?: AbortSignal } = {};
+  let historyReads = 0;
+  const fetcher = chatFetch((path, init) => {
+    if (path.includes('/history')) {
+      historyReads++;
+      captured.signal = init.signal ?? undefined;
+      return historyReads === 1 ? late.promise : response({ conversation, messages: [lateMessage], next_after: null });
+    }
+    return undefined;
+  });
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+  render(<Boundary><App /></Boundary>); connect(); await chooseTopic();
+  fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
+  fireEvent.click(await screen.findByRole('button', { name: conversation.title }));
+  await screen.findByText('正在读取历史…');
+  fireEvent.change(screen.getByLabelText('你的问题'), { target: { value: '恢复后再发送的问题' } });
+  expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true);
+
+  await act(async () => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(captured.signal?.aborted).toBe(true);
+  expect((screen.getByRole('button', { name: '刷新历史' }) as HTMLButtonElement).disabled).toBe(false);
+  const pauseNotice = await screen.findByText(/历史读取已取消/);
+  expect(screen.getByText('会话历史（审计记录，引用未作当前核验）').closest('details')?.open).toBe(false);
+  expect(pauseNotice.closest('details')).toBeNull();
+  await act(async () => { late.resolve(response({ conversation, messages: [lateMessage], next_after: null })); });
+  expect(screen.queryByText('BACKGROUND_LATE_HISTORY')).toBeNull();
+  expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(true);
+
+  await act(async () => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(historyReads).toBe(1);
+  fireEvent.click(screen.getByRole('button', { name: '刷新历史' }));
+  await screen.findByText('BACKGROUND_LATE_HISTORY');
+  expect(screen.queryByText(/历史读取已取消/)).toBeNull();
+  expect((screen.getByRole('button', { name: '发送问题' }) as HTMLButtonElement).disabled).toBe(false);
+  expect(historyReads).toBe(2);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
 });
 

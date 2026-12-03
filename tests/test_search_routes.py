@@ -59,6 +59,7 @@ def result(method):
         evidence["score"] = 0.75
     else:
         public["missing_chunk_ids"] = []
+        public["evidence"][0]["pdf_page_map"] = None
     return public
 
 
@@ -116,6 +117,34 @@ def test_resolve_canonicalizes_generation_and_preserves_id_order(routes):
     assert response.json() == result("resolve")
     service.resolve.assert_called_once_with(OWNER, "topic-one", snapshot(), [OTHER_CHUNK, CHUNK])
     service.search.assert_not_called()
+
+
+def test_resolve_exposes_version_verified_pdf_page_map(routes):
+    _, client, service = routes
+    value = result("resolve")
+    page_map = {"page_count": 2, "ranges": [
+        {"page": 1, "start": 4, "end": 6},
+        {"page": 2, "start": 6, "end": 8},
+    ]}
+    value["evidence"][0]["pdf_page_map"] = page_map
+    service.resolve.return_value = value
+
+    response = client.post(BASE + "/evidence/resolve", json=request_body("resolve"))
+
+    assert response.status_code == 200
+    assert response.json()["evidence"][0]["pdf_page_map"] == page_map
+
+
+def test_resolve_identifies_legacy_pdf_without_page_count(routes):
+    _, client, service = routes
+    value = result("resolve")
+    value["evidence"][0]["pdf_page_map"] = {"page_count": None, "ranges": None}
+    service.resolve.return_value = value
+
+    response = client.post(BASE + "/evidence/resolve", json=request_body("resolve"))
+
+    assert response.status_code == 200
+    assert response.json()["evidence"][0]["pdf_page_map"] == {"page_count": None, "ranges": None}
 
 
 @pytest.mark.parametrize("suffix,method", OPERATIONS)
@@ -640,11 +669,17 @@ def test_openapi_documents_strict_requests_responses_errors_and_auth(routes):
         "ResolveEvidenceResponse",
         "SearchSnapshot",
         "Evidence",
+        "ResolvedEvidence",
         "ScoredEvidence",
     ]:
         assert models[model]["additionalProperties"] is False
-        assert set(models[model]["required"]) == set(models[model]["properties"])
-    assert set(models["Evidence"]["properties"]) == set(result("resolve")["evidence"][0])
+        expected_required = set(models[model]["properties"])
+        if model == "ResolvedEvidence":
+            expected_required.remove("pdf_page_map")
+        assert set(models[model]["required"]) == expected_required
+    assert set(models["ResolvedEvidence"]["properties"]) == set(result("resolve")["evidence"][0])
+    assert {"type": "null"} in models["ResolvedEvidence"]["properties"]["pdf_page_map"]["anyOf"]
+    assert {"type": "null"} in models["PDFPageMap"]["properties"]["page_count"]["anyOf"]
     assert set(models["ScoredEvidence"]["properties"]) == set(result("search")["evidence"][0])
     assert models["ScoredEvidence"]["properties"]["score"]["minimum"] == -1
     assert models["ScoredEvidence"]["properties"]["score"]["maximum"] == 1
@@ -730,7 +765,9 @@ def test_response_generation_is_canonical(routes, suffix, method):
 
 
 def relation_row(key, source, start, text):
-    return result("resolve")["evidence"][0] | {
+    base = result("resolve")["evidence"][0].copy()
+    base.pop("pdf_page_map")
+    return base | {
         "chunk_id": key,
         "source_id": source,
         "start": start,

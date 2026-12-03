@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test, vi } from 'vitest';
 import { Api } from './api';
 import { ResearchOutcome, ResearchPanel } from './ResearchPanel';
@@ -16,7 +17,7 @@ const sourceId = `web-${'a'.repeat(64)}`;
 const urls = ['https://docs.example.org/chosen?version=1'];
 const empty: ResearchPolicy = { enabled: false, live: false, revision: 0, urls: [], max_runs: 0, per_run_request_limit: 0, total_request_limit: 0, run_seconds: 0, expires_at: null, started_runs: 0, allocated_requests: 0, trigger: 'no_candidates', discovery: 'registered_urls', max_rounds: 1, model_calls: 0 };
 const enabled: ResearchPolicy = { ...empty, enabled: true, live: true, revision: 1, urls, max_runs: 2, per_run_request_limit: 3, total_request_limit: 6, run_seconds: 120, expires_at: '2030-11-06T12:00:00Z' };
-const input: ResearchPolicyInput = { enabled: true, expected_revision: 0, urls, max_runs: 2, per_run_request_limit: 3, total_request_limit: 6, run_seconds: 120, ttl_seconds: 3600 };
+const input: ResearchPolicyInput = { enabled: true, partial_answers_enabled: false, expected_revision: 0, urls, max_runs: 2, per_run_request_limit: 3, total_request_limit: 6, run_seconds: 120, ttl_seconds: 3600 };
 const local: CollectionPolicy = { mode: 'local_only', allowed_hosts: [], revision: 1, expires_at: null, network_authorized: false, max_sources: 5, max_requests: 20, run_seconds: 600, search_provider: 'not_configured' };
 const network: CollectionPolicy = { ...local, mode: 'progressive', allowed_hosts: ['docs.example.org'], network_authorized: true, expires_at: new Date(Date.now() + 600_000).toISOString() };
 const collection: CollectionJob = { task_id: taskId, state: 'queued', phase: 'queued', request_count: 0, error_code: null, source_ids: [sourceId], index: null, supplement: { question: '合成零候选问题', gap_kind: 'missing_evidence', request_limit: 3, run_seconds: 120 } };
@@ -49,6 +50,10 @@ function fill() {
 }
 const save = () => fireEvent.click(button('确认保存新的补采授权'));
 const refresh = () => fireEvent.click(button('只读刷新补采策略'));
+function pageHidden(hidden: boolean) {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+  act(() => document.dispatchEvent(new Event('visibilitychange')));
+}
 
 describe('frozen strict research policy boundary', () => {
   test('accepts absent/disabled, exhausted, expired and bounded policies without mutation', () => {
@@ -82,6 +87,105 @@ describe('frozen strict research policy boundary', () => {
   });
 });
 
+describe('research reads pause in the background', () => {
+  test('a panel opened while hidden waits for explicit policy and decision refreshes', async () => {
+    pageHidden(true);
+    const fetcher = install(); const connection = api();
+    render(<ResearchPanel api={connection} topicId="topic-a" />);
+    expect(fetcher.mock.calls).toHaveLength(0);
+    pageHidden(false); await act(async () => {});
+    expect(fetcher.mock.calls).toHaveLength(0);
+    expect(button('只读刷新补采策略').disabled).toBe(false);
+    expect(button('刷新最近补采决定').disabled).toBe(false);
+    refresh(); await screen.findByText(/当前授权版本 0/);
+    fireEvent.click(button('刷新最近补采决定'));
+    await screen.findByText('暂无已绑定的自动补采决定。');
+    expect(fetcher.mock.calls.map(([path]) => String(path)).sort()).toEqual([
+      '/v1/topics/topic-a/collection-policy', '/v1/topics/topic-a/research-policy', '/v1/topics/topic-a/research-runs',
+    ]);
+    expect(writes(fetcher)).toHaveLength(0);
+  });
+
+  test('hiding cancels policy, source-policy and recent-decision reads and rejects late replies', async () => {
+    pageHidden(false);
+    const policyPending = deferred<Response>(); const sourcePending = deferred<Response>(); const runsPending = deferred<Response>();
+    const signals: AbortSignal[] = []; const reads = new Map<string, number>();
+    const fetcher = install((path, init) => {
+      const key = path.endsWith('/research-policy') ? 'policy' : path.endsWith('/collection-policy') ? 'source' : path.endsWith('/research-runs') ? 'runs' : '';
+      if (!key) return undefined;
+      const count = (reads.get(key) ?? 0) + 1; reads.set(key, count);
+      if (count === 1) {
+        signals.push(init.signal!);
+        return key === 'policy' ? policyPending.promise : key === 'source' ? sourcePending.promise : runsPending.promise;
+      }
+      return undefined;
+    });
+    render(<ResearchPanel api={api()} topicId="topic-a" />); await act(async () => {});
+    expect(reads).toEqual(new Map([['policy', 1], ['source', 1], ['runs', 1]]));
+    pageHidden(true);
+    expect(signals).toHaveLength(3); expect(signals.every(signal => signal.aborted)).toBe(true);
+    await act(async () => {
+      policyPending.resolve(response(enabled)); sourcePending.resolve(response({ policy: network })); runsPending.resolve(response({ runs: [queued], has_more: false }));
+    });
+    expect(screen.queryByText(/当前授权版本 1/)).toBe(null);
+    expect(screen.queryByText('采集排队')).toBe(null);
+    pageHidden(false); await act(async () => {});
+    expect(reads).toEqual(new Map([['policy', 1], ['source', 1], ['runs', 1]]));
+    refresh(); fireEvent.click(button('刷新最近补采决定'));
+    await screen.findByText(/当前授权版本 0/);
+    await screen.findByText('暂无已绑定的自动补采决定。');
+    expect(reads).toEqual(new Map([['policy', 2], ['source', 2], ['runs', 2]]));
+    expect(writes(fetcher)).toHaveLength(0);
+  });
+
+  test('hiding cancels reads but lets an explicit policy write finish without starting background verification', async () => {
+    const pendingWrite = deferred<Response>(); let writeSignal!: AbortSignal; let runReads = 0;
+    const { fetcher } = await mount((path, init) => {
+      if (path.endsWith('/research-policy') && init.method === 'PUT') { writeSignal = init.signal!; return pendingWrite.promise; }
+      if (path.endsWith('/research-runs')) runReads++;
+      return undefined;
+    });
+    fill(); save(); await screen.findByText(/正在保存新授权/);
+    expect(runReads).toBe(1);
+    pageHidden(true);
+    expect(writeSignal.aborted).toBe(false);
+    await act(async () => pendingWrite.resolve(response(enabled)));
+    expect(runReads).toBe(1);
+    pageHidden(false); await act(async () => {});
+    expect(runReads).toBe(1);
+    refresh(); fireEvent.click(button('刷新最近补采决定'));
+    await screen.findByText('暂无已绑定的自动补采决定。');
+    expect(runReads).toBe(2);
+    expect(writes(fetcher)).toHaveLength(1);
+  });
+
+  test('an outcome read is canceled on hide, ignores its late reply and resumes only after manual refresh', async () => {
+    pageHidden(false);
+    const late = deferred<Response>(); let signal!: AbortSignal; let reads = 0;
+    const fetcher = install((path, init) => {
+      if (path.endsWith('/research')) {
+        reads++;
+        if (reads === 1) { signal = init.signal!; return late.promise; }
+        return response({ run: complete });
+      }
+      return undefined;
+    });
+    render(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} onRestoreQuestion={vi.fn()} />);
+    expect(reads).toBe(1);
+    pageHidden(true); expect(signal.aborted).toBe(true);
+    await act(async () => late.resolve(response({ run: complete })));
+    expect(screen.queryByText('索引可用')).toBe(null);
+    expect(screen.queryByRole('button', { name: '带入补采问题（不发送）' })).toBe(null);
+    pageHidden(false); await act(async () => {});
+    expect(reads).toBe(1);
+    expect(button('刷新此响应补采').disabled).toBe(false);
+    fireEvent.click(button('刷新此响应补采'));
+    await screen.findByText(/请显式再次提问以使用新资料/);
+    expect(reads).toBe(2);
+    expect(writes(fetcher)).toHaveLength(0);
+  });
+});
+
 describe('strict run, collection and read identity boundary', () => {
   test('reuses existing collection validation, including supplemental/index phases', () => {
     for (const value of [queued, stopped, complete, { ...queued, collection: indexing }, { ...queued, collection: { ...collection, state: 'succeeded', phase: 'no_new_information' } }, { ...queued, collection: { ...collection, state: 'succeeded', phase: 'index_stale' } }]) expect(isResearchRun(value)).toBe(true);
@@ -97,7 +201,12 @@ describe('strict run, collection and read identity boundary', () => {
     { ...queued, collection: { ...collection, phase: 'complete' } }, { ...queued, collection: { ...collection, supplement: { ...collection.supplement, model_calls: 1 } } },
   ])('rejects malformed decision/child %#', value => expect(isResearchRun(value)).toBe(false));
   test('rejects response/run/collection rebinding and null recovery for a known decision', () => {
-    for (const value of [{ run: { ...queued, response_id: otherId } }, { run: null }, { run: { ...queued, run_id: otherId } }, { run: { ...queued, collection: { ...collection, task_id: otherId } } }, { run: { ...queued, policy_revision: 2 } }, { run: stopped }, { run: queued, extra: 1 }]) expect(() => researchOutcome(value, responseId, queued)).toThrow();
+    for (const value of [
+      { run: { ...queued, response_id: otherId } }, { run: null }, { run: { ...queued, run_id: otherId } },
+      { run: { ...queued, collection: { ...queued.collection!, task_id: otherId } } },
+      { run: { ...queued, collection: { ...queued.collection!, supplement: { ...queued.collection!.supplement!, question: '替换后的问题' } } } },
+      { run: { ...queued, policy_revision: 2 } }, { run: stopped }, { run: queued, extra: 1 },
+    ]) expect(() => researchOutcome(value, responseId, queued)).toThrow();
     expect(researchOutcome({ run: cancelled }, responseId, queued)).toEqual(cancelled);
     expect(() => researchOutcome({ run: { ...complete, collection: { ...complete.collection!, index: { ...complete.collection!.index!, task_id: taskId } } } }, responseId, complete)).toThrow();
   });
@@ -138,11 +247,24 @@ test('explicitly saves canonical selected URLs and CAS numeric limits with PUT',
   expect(calls[0][1].headers).toMatchObject({ Authorization: 'Bearer synthetic-research-token', 'Content-Type': 'application/json' });
 });
 
+test('partial-answer collection requires a separate explicit opt-in', async () => {
+  const expanded = { ...enabled, trigger: 'no_candidates_or_partially_answered' as const };
+  const { fetcher } = await mount((path, init) => path.endsWith('/research-policy') && init.method === 'PUT' ? response(expanded) : undefined);
+  fill();
+  fireEvent.click(screen.getByLabelText('另行授权对部分回答的明确缺答项自动补采'));
+  save();
+  await screen.findByText('已保存新的明确授权，额度从本版本重新计算。');
+  expect(JSON.parse(writes(fetcher)[0][1].body as string)).toEqual({ ...input, partial_answers_enabled: true, max_runs: 2 });
+  expect((screen.getByLabelText('另行授权对部分回答的明确缺答项自动补采') as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByLabelText('启用已登记网址的自动补采'));
+  expect((screen.getByLabelText('另行授权对部分回答的明确缺答项自动补采') as HTMLInputElement).checked).toBe(false);
+});
+
 test('explicit disable zeros every configurable limit, URL and TTL with original revision', async () => {
   const { fetcher } = await mount((path, init) => path.endsWith('/research-policy') && init.method === 'PUT' ? response({ ...empty, revision: 2 }) : undefined, enabled);
   fireEvent.click(screen.getByLabelText('启用已登记网址的自动补采'));
   fireEvent.click(button('确认停用自动补采')); await screen.findByText(/自动补采已停用/);
-  expect(JSON.parse(writes(fetcher)[0][1].body as string)).toEqual({ enabled: false, expected_revision: 1, urls: [], max_runs: 0, per_run_request_limit: 0, total_request_limit: 0, run_seconds: 0, ttl_seconds: 0 });
+  expect(JSON.parse(writes(fetcher)[0][1].body as string)).toEqual({ enabled: false, partial_answers_enabled: false, expected_revision: 1, urls: [], max_runs: 0, per_run_request_limit: 0, total_request_limit: 0, run_seconds: 0, ttl_seconds: 0 });
 });
 
 test.each([local, { ...network, network_authorized: false }, { ...network, expires_at: '2020-11-06T00:00:00Z' }])('closed source network gate stays unavailable without a hidden enabling write %#', async authorization => {
@@ -250,6 +372,35 @@ test('recent list rejects identity changes and does not invent a replacement run
   expect(screen.queryByText('采集排队')).toBe(null);
 });
 
+test('cancelled run detail cannot clear a newer recent-list loading state', async () => {
+  const detail = deferred<Response>(); const latestList = deferred<Response>(); let listReads = 0; let detailCancelled = false;
+  await mount((path, init) => {
+    if (path.endsWith(`/responses/${responseId}/research`)) {
+      init.signal?.addEventListener('abort', () => { detailCancelled = true; detail.resolve(response({ run: null })); }, { once: true });
+      return detail.promise;
+    }
+    if (path.endsWith('/research-policy') && init.method === 'PUT') return response(enabled);
+    if (path.endsWith('/research-runs') && ++listReads > 1) return latestList.promise;
+    return undefined;
+  }, empty, network, { runs: [queued], has_more: false });
+
+  fireEvent.click(button('仅查询原响应的补采决定'));
+  fill(); save(); await screen.findByText('已保存新的明确授权，额度从本版本重新计算。');
+  expect(detailCancelled).toBe(true);
+  expect(screen.getByText('正在读取补采决定…')).toBeTruthy();
+  expect(button('刷新最近补采决定').disabled).toBe(true);
+
+  await act(async () => {});
+  expect(screen.getByText('正在读取补采决定…')).toBeTruthy();
+  expect(button('刷新最近补采决定').disabled).toBe(true);
+  expect(screen.queryByText('暂无已绑定的自动补采决定。')).toBe(null);
+
+  await act(async () => latestList.resolve(response({ runs: [queued], has_more: false })));
+  await screen.findByText('采集排队');
+  expect(screen.queryByText('正在读取补采决定…')).toBe(null);
+  expect(button('刷新最近补采决定').disabled).toBe(false);
+});
+
 test.each([
   [stopped, /停止原因：次数或请求预留额度已用尽/],
   [{ ...queued, collection: indexing }, /采集完成，索引排队/],
@@ -257,8 +408,12 @@ test.each([
   [complete, /请显式再次提问以使用新资料/],
 ] as const)('outcome renders persisted state without a new search, answer or collection %#', async (run, text) => {
   const fetcher = install(path => path.endsWith('/research') ? response({ run }) : undefined);
-  render(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} />);
-  expect(await screen.findByText(text)).toBeTruthy(); expect(fetcher.mock.calls).toHaveLength(1); expect(writes(fetcher)).toHaveLength(0);
+  const restore = vi.fn();
+  render(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} onRestoreQuestion={restore} />);
+  expect(await screen.findByText(text)).toBeTruthy();
+  if (run.collection?.phase === 'complete') expect(await screen.findByRole('button', { name: '带入补采问题（不发送）' })).toBeTruthy();
+  else expect(screen.queryByRole('button', { name: '带入补采问题（不发送）' })).toBe(null);
+  expect(restore).not.toHaveBeenCalled(); expect(fetcher.mock.calls).toHaveLength(1); expect(writes(fetcher)).toHaveLength(0);
 });
 
 test('outcome null is read-only; saved response state transition refreshes original binding', async () => {
@@ -270,6 +425,74 @@ test('outcome null is read-only; saved response state transition refreshes origi
   rerender(<ResearchOutcome api={connection} topicId="topic-a" responseId={responseId} responseState="succeeded" onOpenPolicy={open} />);
   await screen.findByText(/停止原因/); fireEvent.click(button('查看自动补采授权')); expect(open).toHaveBeenCalledOnce();
   expect(fetcher.mock.calls).toHaveLength(2); expect(writes(fetcher)).toHaveLength(0);
+});
+
+test('zero-candidate response carries its exact question into manual supplement without a write', async () => {
+  const question = '中文问题';
+  const missing = { ...answer, question, result: { ...answer.result!, status: 'insufficient_evidence', answer: '当前资料没有相关证据，请补充资料后再问。', citations: [], snapshot: null, evidence_assessment: { outcome: 'no_candidates', provided_count: 0 }, model_id: null, usage: { input_tokens: 0, output_tokens: 0 } } };
+  const fetcher = chatFetch((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: missing });
+    if (path.endsWith('/research')) return response({ run: null });
+    if (path.endsWith('/research-policy')) return response(empty);
+    if (path.endsWith('/research-runs')) return response({ runs: [], has_more: false });
+    if (path.endsWith('/collection-policy')) return response({ policy: network });
+    return undefined;
+  });
+  await openChat(); ask();
+  const outcome = await screen.findByLabelText('此响应的自动补采');
+  await screen.findByText('此响应暂无已绑定的补采决定。查询不会触发采集，也不会自动重新提问。');
+  fireEvent.click(within(outcome).getByRole('button', { name: '把原问题带入问题补采' }));
+  await screen.findByRole('heading', { name: '围绕问题补采指定网址' });
+  expect(screen.getByDisplayValue(question)).toBeTruthy();
+  expect((screen.getByLabelText('你认为的资料缺口') as HTMLSelectElement).value).toBe('missing_evidence');
+  expect(writes(fetcher).map(([path]) => String(path))).toEqual([`${conversationPath}/responses`]);
+});
+
+test('zero-candidate handoff is absent until the initial read confirms no bound run', () => {
+  const markup = renderToStaticMarkup(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} responseState="succeeded" question="中文问题" missingEvidence onOpenSupplement={vi.fn()} />);
+  expect(markup).not.toContain('把原问题带入问题补采');
+  expect(markup).not.toContain('此响应暂无已绑定的补采决定');
+});
+
+test.each([
+  ['failed response', 'failed', true, { run: null }, 200, false],
+  ['existing automatic decision', 'succeeded', true, { run: queued }, 200, false],
+  ['failed decision read', 'succeeded', true, { error: { code: 'internal_error' } }, 503, false],
+  ['background paused read', 'succeeded', true, { run: null }, 200, true],
+])('zero-candidate supplement CTA stays hidden for %s', async (_name, responseState, missingEvidence, payload, status, hidden) => {
+  pageHidden(false);
+  if (hidden) pageHidden(true);
+  const fetcher = install(path => path.endsWith('/research') ? response(payload, status) : undefined);
+  const openSupplement = vi.fn();
+  const view = render(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} responseState={responseState} question="中文问题" missingEvidence={missingEvidence} onOpenSupplement={openSupplement} />);
+  if (hidden) await screen.findByText(/页面处于后台暂停状态/);
+  else if (status >= 400) await screen.findByRole('alert');
+  else if ('run' in payload && payload.run) await screen.findByText('采集排队');
+  else await screen.findByText(/暂无已绑定的补采决定/);
+  expect(screen.queryByRole('button', { name: '把原问题带入问题补采' })).toBeNull();
+  expect(openSupplement).not.toHaveBeenCalled();
+  expect(writes(fetcher)).toHaveLength(0);
+  view.unmount();
+  pageHidden(false);
+});
+
+test.each([
+  ['ordinary answer', { ...answer, result: { ...answer.result!, evidence_assessment: { outcome: 'citations_validated' as const, provided_count: 1 } } }],
+  ['model refusal', { ...answer, result: { ...answer.result!, status: 'insufficient_evidence', answer: '已检索到资料片段，但模型未能据此给出有证据支持的回答。请补充相关资料，或缩小问题范围后重试。', citations: [], snapshot: null, evidence_assessment: { outcome: 'model_abstained' as const, provided_count: 1 }, model_id: 'synthetic-model', usage: { input_tokens: 12, output_tokens: 5 } } }],
+])('real %s response does not expose the zero-candidate supplement handoff', async (_name, chatResponse) => {
+  const fetcher = chatFetch((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') return response({ response: chatResponse });
+    if (path.endsWith('/research')) return response({ run: null });
+    if (path.endsWith('/research-policy')) return response(empty);
+    if (path.endsWith('/research-runs')) return response({ runs: [], has_more: false });
+    if (path.endsWith('/collection-policy')) return response({ policy: network });
+  });
+  pageHidden(false);
+  await openChat(); ask();
+  const outcome = await screen.findByLabelText('此响应的自动补采');
+  await within(outcome).findByText(/暂无已绑定的补采决定/);
+  expect(within(outcome).queryByRole('button', { name: '把原问题带入问题补采' })).toBeNull();
+  expect(writes(fetcher).map(([path]) => String(path))).toEqual([`${conversationPath}/responses`]);
 });
 
 test('outcome clears progress on an invalid or null read for the known original response', async () => {
@@ -321,6 +544,40 @@ test('source authorization expiry disables a filled form without issuing any wri
   await act(async () => { await vi.advanceTimersByTimeAsync(1001); });
   expect(button('确认保存新的补采授权').matches(':disabled')).toBe(true);
   expect(screen.getByText(/来源网络授权未开放或已到期/)).toBeTruthy(); expect(writes(fetcher)).toHaveLength(0);
+});
+
+test('source authorization expiry between render and effect refreshes the filled policy form', async () => {
+  vi.useFakeTimers();
+  const expires = Date.now() + 10_000;
+  const expiring = { ...network, expires_at: new Date(expires).toISOString() };
+  const sourcePolicy = deferred<Response>();
+  const { fetcher } = await mount(path => path.endsWith('/collection-policy') ? sourcePolicy.promise : undefined);
+  const now = vi.spyOn(Date, 'now').mockImplementationOnce(() => expires - 1).mockImplementationOnce(() => expires + 1);
+  await act(async () => sourcePolicy.resolve(response({ policy: expiring })));
+  now.mockRestore();
+  fill();
+  expect(button('确认保存新的补采授权').matches(':disabled')).toBe(false);
+  vi.setSystemTime(expires + 1);
+  await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+  expect(button('确认保存新的补采授权').matches(':disabled')).toBe(true);
+  expect(screen.getByText(/来源网络授权未开放或已到期/)).toBeTruthy();
+  expect(writes(fetcher)).toHaveLength(0);
+});
+
+test('a replayed source-policy revocation immediately gates the mounted research draft', async () => {
+  const fetcher = install();
+  const connection = api();
+  const view = render(<ResearchPanel api={connection} topicId="topic-a" policyRefreshVersion={0} />);
+  await screen.findByText(/当前授权版本 0 · 未启用/);
+  fill();
+  expect(button('确认保存新的补采授权').matches(':disabled')).toBe(false);
+  const localRevocation: CollectionPolicy = { ...local, revision: 3 };
+  view.rerender(<ResearchPanel api={connection} topicId="topic-a" policyRefreshVersion={1} refreshedSourcePolicyVersion={1} refreshedSourcePolicy={localRevocation} />);
+  expect((screen.getByLabelText('启用已登记网址的自动补采') as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByLabelText('精确 HTTPS 网址（每行一个，1–5 个）') as HTMLTextAreaElement).value).toBe('HTTPS://DOCS.example.org/chosen?version=1');
+  expect(button('确认保存新的补采授权').matches(':disabled')).toBe(true);
+  expect(screen.getByText(/来源网络授权未开放或已到期/)).toBeTruthy();
+  expect(writes(fetcher)).toHaveLength(0);
 });
 
 test('recent directory advertises its 20-record bound and rejects an invalid envelope', async () => {
@@ -375,4 +632,17 @@ test.each(['panel', 'outcome'] as const)('published %s refreshes facts once with
   fireEvent.click(button(label)); await act(async () => {});
   expect(changed).toHaveBeenCalledOnce(); expect(writes(fetcher)).toHaveLength(0);
   view.unmount();
+});
+
+test('a completed partial supplement restores only the saved missing questions', async () => {
+  const target = '周日开放吗？ 可以  预约吗？';
+  const run = { ...complete, collection: { ...complete.collection!, supplement: { ...collection.supplement!, question: target } } };
+  const fetcher = install(path => path.endsWith('/research') ? response({ run }) : undefined);
+  const restore = vi.fn();
+  render(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} question={`资料室在哪里？${target}`} onRestoreQuestion={restore} />);
+  await screen.findByText(/本轮补采问题：周日开放吗/);
+  expect(restore).not.toHaveBeenCalled();
+  fireEvent.click(button('带入补采问题（不发送）'));
+  expect(restore.mock.calls).toEqual([[target]]);
+  expect(writes(fetcher)).toHaveLength(0);
 });

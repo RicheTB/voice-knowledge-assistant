@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "profile_kind": "schema-content-conformance-only; does-not-authenticate-backup-producer",
+  "package_version": "0.37.0",
+  "backup_format": 3,
+  "environment": {
+    "postgres_major": 17,
+    "extensions": {
+      "vector": {
+        "version": "0.8.6",
+        "schema": "public"
+      }
+    }
+  },
+  "source_commit": "79f4783de765abe7b398fca6699b7e6b1b6aa86f",
+  "migrations": {
+    "vka_queue": {
+      "001_queue.sql": "ece605a2f6aa67fc3bc3f3024485a1d57374bd78847b61cbe820f0208db6a3ff",
+      "002_import_jobs.sql": "c8596e395bb79c198d4ac41a465f37863ed46030afb40407bb65f7d4fc52a1ed",
+      "003_source_collection.sql": "16c5a255fe88ec95d36e07ca2d0bc0247cff21cef55a59505388db3558dc6ed2",
+      "004_bounded_supplement.sql": "228e6e31faae7461c39aac4a79edadc0d86eb95aa79fd337c4b3b573f1bcad4e",
+      "005_source_removals.sql": "7aa3c97bf9a36ef095cb11d13fec240354ba54ce43bc2aa40f396c442816e061",
+      "006_automatic_research.sql": "7e3e20235b1ffcbefa96e9a5294f1f1d88057320313b5ee80ecf13f2b68200e7"
+    },
+    "vka_vector": {
+      "001_vectors.sql": "fa861832122d1621bb663eca0694bd1fbbf6a34da145574a6eda08864176286f",
+      "002_index_lifecycle.sql": "99787dca85e1994600843eae929ac6fa7de67a20c653b27043d3e3c18c4e5495",
+      "003_lexical_profile.sql": "a685de41d7005d7a636fbb71da99d755d020975006b760b67b368dd5fd93c483",
+      "004_topic_labels.sql": "4e0b25838d45744e7efb2e36edd0f91b2c5076072697b2d10db8038171be9912",
+      "005_topic_privacy.sql": "79bb4c0679800e35964b1b594c90744f2a45cb862a620ec87916c040bb10fa86"
+    },
+    "vka_chat": {
+      "001_chat.sql": "14b6b109ee3d402d9943ea045b9fc7ca4bd3e1c4b171598b457078ff6624175a",
+      "002_chat_events.sql": "a5b5b7da2ad26ddb4d5f1f883a0af0be2bb47ec8b6a28ebf94b99c890ca69170"
+    },
+    "vka_billing": {
+      "001_billing.sql": "1777dc5916355643652cff31346ba3b875a3364c84c00568a2da1b339998535f"
+    }
+  }
+}

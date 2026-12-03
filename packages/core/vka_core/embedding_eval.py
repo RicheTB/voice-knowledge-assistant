@@ -12,10 +12,12 @@ import math
 import os
 import platform
 import resource
+import shutil
 import sys
 import time
 import unicodedata
 from datetime import datetime, timezone
+from fractions import Fraction
 from pathlib import Path
 
 from vka_core.model_assets import AssetManifest, verify_assets
@@ -25,10 +27,18 @@ REPO = "BAAI/bge-m3"
 REVISION = "5617a9f61b028005a4858fdac845db406aefb181"
 PROFILE = "bge-m3-5617a9f-onnx-fp32-cpu-v1"
 ASSETS_SHA256 = "f4579bbdb7975ed00c129827e5c7377d5678b1b088a50c79b14453cb2219de0b"
+INT8_PROFILE = "bge-m3-5617a9f-onnx-int8-cpu-dev063"
+INT8_ASSETS_SHA256 = "2de903160eef39d0cf80f0e873752e175db958206487a2d01623f9450fcc7783"
+PROFILE_BINDINGS = {
+    PROFILE: ("float32", ASSETS_SHA256),
+    INT8_PROFILE: ("int8", INT8_ASSETS_SHA256),
+}
 MAX_TOKENS = 512
 DIMENSION = 1024
 MAX_RSS = 4 * 1024**3
 MAX_SECONDS = 600
+MIN_INT8_DISK_FREE = 9 * 1024**3
+ARTIFACT_VERSION = "bge-m3-local-eval-v2"
 
 
 def rss_bytes() -> int:
@@ -36,9 +46,14 @@ def rss_bytes() -> int:
     return int(value if sys.platform == "darwin" else value * 1024)
 
 
-def check_budget(started: float) -> None:
+def check_budget(
+    started: float, disk_path: Path | None = None, minimum_disk_free: int = 0
+) -> None:
     if time.monotonic() - started > MAX_SECONDS or rss_bytes() > MAX_RSS:
         raise ValueError("evaluation resource limit exceeded")
+    if disk_path is not None and minimum_disk_free:
+        if shutil.disk_usage(disk_path).free < minimum_disk_free:
+            raise ValueError("evaluation disk reserve breached")
 
 
 def prepare_text(text: str) -> str:
@@ -106,7 +121,7 @@ class BgeM3Encoder:
         return normalized_vector(output[0].tolist()), count
 
 
-def ranked_run(dataset, documents, queries) -> tuple[RetrievalRun, dict]:
+def ranked_run(dataset, documents, queries, profile_id: str = PROFILE) -> tuple[RetrievalRun, dict]:
     if len(documents) != len(dataset.data.evidence) or len(queries) != len(dataset.data.queries):
         raise ValueError("embedding count mismatch")
     documents = [normalized_vector(v) for v in documents]
@@ -123,7 +138,7 @@ def ranked_run(dataset, documents, queries) -> tuple[RetrievalRun, dict]:
     return (
         RetrievalRun(
             dataset_sha256=dataset.sha256,
-            profile_id=PROFILE,
+            profile_id=profile_id,
             stage="candidate",
             rankings=ranks,
         ),
@@ -135,7 +150,14 @@ def percentile95(values: list[float]) -> float:
     return sorted(values)[math.ceil(0.95 * len(values)) - 1]
 
 
-def evaluate(dataset, encoder, started: float) -> dict:
+def evaluate(
+    dataset,
+    encoder,
+    started: float,
+    profile_id: str = PROFILE,
+    disk_path: Path | None = None,
+    minimum_disk_free: int = 0,
+) -> dict:
     if len(dataset.data.evidence) > 100 or len(dataset.data.queries) > 100:
         raise ValueError("evaluation corpus exceeds limit")
     if (
@@ -144,48 +166,63 @@ def evaluate(dataset, encoder, started: float) -> dict:
         > 100_000
     ):
         raise ValueError("evaluation text exceeds limit")
-    check_budget(started)
+    check_budget(started, disk_path, minimum_disk_free)
     mark = time.perf_counter()
     first, _ = encoder.encode(dataset.data.queries[0].text)
     first_seconds = time.perf_counter() - mark
     documents, query_vectors, token_counts, timings = [], [], [], []
     mark = time.perf_counter()
     for item in dataset.data.evidence:
-        check_budget(started)
+        check_budget(started, disk_path, minimum_disk_free)
         vector, count = encoder.encode(item.quote)
         documents.append(vector)
         token_counts.append(count)
     document_seconds = time.perf_counter() - mark
     for item in dataset.data.queries:
-        check_budget(started)
+        check_budget(started, disk_path, minimum_disk_free)
         mark = time.perf_counter()
         vector, count = encoder.encode(item.text)
         timings.append(time.perf_counter() - mark)
         query_vectors.append(vector)
         token_counts.append(count)
-    check_budget(started)
-    run, similarities = ranked_run(dataset, documents, query_vectors)
+    check_budget(started, disk_path, minimum_disk_free)
+    run, similarities = ranked_run(dataset, documents, query_vectors, profile_id)
     reports = {str(k): score(dataset, run, k) for k in (5, 10)}
     for report in reports.values():
         report["not_measured"] = [
+            "answerability_abstention",
             "answer_faithfulness",
             "generated_citation_accuracy",
             "real_topic_generalization",
             "reranker_quality",
             "hardware_energy_cost",
         ]
-    by_id = {x["query_id"]: x for x in reports["5"]["per_query"]}
     by_tag = {}
+    exact_tag_recalls = {}
     for tag in ("single_hop", "multi_evidence", "negation", "entity", "mixed_language"):
         values = [
-            by_id[q.id]["recall_at_k"]
+            Fraction(
+                len(set(q.relevant_ids).intersection(run.rankings[q.id][:5])),
+                len(q.relevant_ids),
+            )
             for q in dataset.data.queries
             if tag in q.tags and q.relevant_ids
         ]
+        exact_mean = sum(values, Fraction(0, 1)) / len(values) if values else None
+        exact_tag_recalls[tag] = exact_mean
         by_tag[tag] = {
             "count": len(values),
-            "recall_at_5": sum(values) / len(values) if values else None,
+            "recall_at_5": float(exact_mean) if exact_mean is not None else None,
         }
+    tag_recalls = list(exact_tag_recalls.values())
+    per_tag_recall_gate = (
+        None
+        if not any(value is not None for value in tag_recalls)
+        else all(value is not None and value >= Fraction(4, 5) for value in tag_recalls)
+    )
+    recall_at_5 = reports["5"]["recall_at_k"]
+    mrr_at_5 = reports["5"]["mrr_at_k"]
+    recall_at_10 = reports["10"]["recall_at_k"]
     p95 = percentile95(timings)
     peak = rss_bytes()
     return {
@@ -207,13 +244,12 @@ def evaluate(dataset, encoder, started: float) -> dict:
             ),
         },
         "quality_gate": {
-            "recall_at_5": (reports["5"]["recall_at_k"] or 0) >= 0.90,
-            "mrr_at_5": (reports["5"]["mrr_at_k"] or 0) >= 0.80,
-            "recall_at_10": (reports["10"]["recall_at_k"] or 0) >= 0.95,
-            "per_tag_recall": all(
-                v["recall_at_5"] is not None and v["recall_at_5"] >= 0.80 for v in by_tag.values()
-            ),
-            "no_answer_empty": reports["5"]["unanswerable_empty_rate"] == 1.0,
+            "recall_at_5": recall_at_5 >= 0.90 if recall_at_5 is not None else None,
+            "mrr_at_5": mrr_at_5 >= 0.80 if mrr_at_5 is not None else None,
+            "recall_at_10": recall_at_10 >= 0.95 if recall_at_10 is not None else None,
+            "per_tag_recall": per_tag_recall_gate,
+            "answerability_abstention_rate": None,
+            "answerability_status": "not_measured",
             "model_approval": False,
         },
         "resource_gate": {
@@ -231,6 +267,9 @@ def main(argv=None) -> int:
     parser.add_argument("--assets", required=True, type=Path)
     parser.add_argument("--model-root", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--profile-id", default=PROFILE)
+    parser.add_argument("--precision", choices=("float32", "int8"), default="float32")
+    parser.add_argument("--expected-assets-sha256", default=ASSETS_SHA256)
     args = parser.parse_args(argv)
     started = time.monotonic()
     started_at = datetime.now(timezone.utc).isoformat()
@@ -239,36 +278,52 @@ def main(argv=None) -> int:
     try:
         if args.output.exists() or args.output.is_symlink():
             raise ValueError("output already exists")
+        disk_path = args.model_root if args.precision == "int8" else None
+        minimum_disk_free = MIN_INT8_DISK_FREE if disk_path is not None else 0
+        check_budget(started, disk_path, minimum_disk_free)
         dataset = load_dataset(args.dataset)
         manifest_value, raw = read_json(args.assets)
         asset_digest = hashlib.sha256(raw).hexdigest()
-        if asset_digest != ASSETS_SHA256:
-            raise ValueError("unrecognized pinned asset manifest")
+        binding = PROFILE_BINDINGS.get(args.profile_id)
+        if (
+            binding is None
+            or (args.precision, args.expected_assets_sha256) != binding
+            or asset_digest != binding[1]
+        ):
+            raise ValueError("asset manifest digest mismatch")
         manifest = AssetManifest.model_validate(manifest_value)
         if manifest.repo_id != REPO or manifest.revision != REVISION:
             raise ValueError("unexpected model identity")
         phase = "asset_verification"
+        check_budget(started, disk_path, minimum_disk_free)
         verified = verify_assets(args.model_root, manifest)
-        check_budget(started)
+        check_budget(started, disk_path, minimum_disk_free)
         mark = time.perf_counter()
         phase = "model_load"
         encoder = BgeM3Encoder(args.model_root)
         load_seconds = time.perf_counter() - mark
         phase = "inference"
-        artifact = evaluate(dataset, encoder, started)
+        artifact = evaluate(
+            dataset,
+            encoder,
+            started,
+            args.profile_id,
+            disk_path,
+            minimum_disk_free,
+        )
         artifact.update(
             {
-                "artifact_version": "bge-m3-local-eval-v1",
+                "artifact_version": ARTIFACT_VERSION,
                 "started_at": started_at,
                 "execution": "real_local_onnx_inference",
                 "model": {
                     "repo_id": REPO,
                     "revision": REVISION,
-                    "profile_id": PROFILE,
+                    "profile_id": args.profile_id,
                     "assets_sha256": asset_digest,
                     "weights": verified,
                     "provider": "CPUExecutionProvider",
-                    "precision": "float32",
+                    "precision": args.precision,
                     "batch_size": 1,
                     "intra_op_threads": 2,
                     "graph_optimization": "ORT_ENABLE_BASIC",
@@ -297,7 +352,7 @@ def main(argv=None) -> int:
         artifact["measurement"].update(
             {"load_seconds": load_seconds, "wall_seconds": time.monotonic() - started}
         )
-        check_budget(started)
+        check_budget(started, disk_path, minimum_disk_free)
         phase = "output"
         payload = json.dumps(artifact, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         with args.output.open("x", encoding="utf-8") as handle:

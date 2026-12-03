@@ -64,9 +64,16 @@ def run_for(dataset, **overrides):
 def test_hand_calculated_metrics_and_separate_denominators(tmp_path, fixture_data):
     dataset = write_dataset(tmp_path, fixture_data)
     report = score(dataset, run_for(dataset), k=2)
+    assert report["report_version"] == "retrieval-smoke-report-v3"
     assert report["recall_at_k"] == 0.75  # (1/2 + 1)/2, not divided by all four questions
     assert report["mrr_at_k"] == 0.75  # (1/2 + 1)/2
+    assert report["answerable_empty_count"] == 0
+    assert report["answerable_empty_rate"] == 0
+    assert report["unanswerable_empty_count"] == 1
     assert report["unanswerable_empty_rate"] == 0.5
+    assert report["unanswerable_candidate_empty_count"] == 1
+    assert report["unanswerable_candidate_empty_rate"] == 0.5
+    assert report["answerability_abstention"] == "not_measured"
     assert report["answerable_count"] == report["unanswerable_count"] == 2
     assert report["screen"]["passed"] is None  # Frozen prescreen is only defined at K=5
     assert report["screen"]["model_approval"] is False
@@ -76,18 +83,27 @@ def test_empty_answerable_results_and_perfect_prescreen_not_approval(tmp_path, f
     dataset = write_dataset(tmp_path, fixture_data)
     empty = run_for(dataset, rankings={q.id: [] for q in dataset.data.queries})
     assert score(dataset, empty)["recall_at_k"] == 0
+    empty_report = score(dataset, empty)
+    assert empty_report["answerable_empty_count"] == 2
+    assert empty_report["answerable_empty_rate"] == 1.0
+    assert empty_report["unanswerable_empty_count"] == 2
+    assert empty_report["unanswerable_empty_rate"] == 1.0
     perfect = run_for(
         dataset,
         stage="reranked",
         rankings={
             "q1": ["b", "a"],
             "q2": ["c"],
-            "q3": [],
-            "q4": [],
+            "q3": ["a"],
+            "q4": ["b"],
         },
     )
     report = score(dataset, perfect)
     assert report["screen"]["passed"] is True
+    assert report["screen"]["scope"] == "synthetic_retrieval_ranking_only"
+    assert report["screen"]["answerability_abstention"] == "not_measured"
+    assert report["unanswerable_candidate_empty_rate"] == 0.0
+    assert report["unanswerable_empty_rate"] == report["unanswerable_candidate_empty_rate"]
     assert report["screen"]["model_approval"] is False
     assert report["stage"] == "reranked"
 
@@ -98,7 +114,70 @@ def test_no_answerable_queries_report_null_not_perfect(tmp_path, fixture_data):
     result = score(dataset, run_for(dataset, rankings={"q3": [], "q4": []}))
     assert result["recall_at_k"] is None
     assert result["mrr_at_k"] is None
+    assert result["answerable_empty_count"] == 0
+    assert result["answerable_empty_rate"] is None
+    assert result["unanswerable_empty_count"] == 2
     assert result["screen"]["passed"] is None
+
+
+def test_no_unanswerable_queries_report_null_empty_rate(tmp_path, fixture_data):
+    fixture_data["queries"] = fixture_data["queries"][:2]
+    dataset = write_dataset(tmp_path, fixture_data)
+    result = score(dataset, run_for(dataset, rankings={"q1": ["a"], "q2": []}))
+    assert result["answerable_empty_count"] == 1
+    assert result["answerable_empty_rate"] == 0.5
+    assert result["unanswerable_empty_count"] == 0
+    assert result["unanswerable_empty_rate"] is None
+    assert result["unanswerable_candidate_empty_rate"] is None
+    assert result["answerability_abstention"] == "not_measured"
+    assert result["screen"]["passed"] is False
+
+
+def test_no_unanswerable_denominator_does_not_block_retrieval_screen(tmp_path, fixture_data):
+    fixture_data["queries"] = fixture_data["queries"][:2]
+    dataset = write_dataset(tmp_path, fixture_data)
+    result = score(
+        dataset,
+        run_for(dataset, rankings={"q1": ["a", "b"], "q2": ["c"]}),
+    )
+    assert result["unanswerable_candidate_empty_rate"] is None
+    assert result["screen"]["passed"] is True
+    assert result["screen"]["answerability_abstention"] == "not_measured"
+
+
+def test_retrieval_threshold_is_exact_and_order_independent(tmp_path, fixture_data):
+    fixture_data["queries"] = [
+        {
+            "id": f"q{index:02d}",
+            "text": f"查询{index}",
+            "tags": ["single_hop"],
+            "relevant_ids": ["a"],
+        }
+        for index in range(10)
+    ]
+    rankings = {
+        **{f"q{index:02d}": ["a", "b", "c"] for index in range(7)},
+        **{f"q{index:02d}": ["b", "c", "a"] for index in range(7, 10)},
+    }
+    dataset = write_dataset(tmp_path, fixture_data)
+    run = run_for(dataset, rankings=rankings)
+    exact = score(dataset, run)
+    assert exact["mrr_at_k"] == 0.8
+    assert exact["screen"]["passed"] is True
+
+    reversed_data = copy.deepcopy(fixture_data)
+    reversed_data["queries"].reverse()
+    (tmp_path / "reversed").mkdir()
+    reversed_dataset = write_dataset(tmp_path / "reversed", reversed_data)
+    reversed_run = run_for(reversed_dataset, rankings=rankings)
+    reordered = score(reversed_dataset, reversed_run)
+    assert reordered["mrr_at_k"] == exact["mrr_at_k"]
+    assert reordered["screen"]["passed"] is True
+
+    below = {**rankings, "q06": ["b", "c", "a"]}
+    below_report = score(dataset, run_for(dataset, rankings=below))
+    assert below_report["mrr_at_k"] < 0.8
+    assert below_report["screen"]["passed"] is False
 
 
 @pytest.mark.parametrize("mutation", ["hash", "missing", "extra", "duplicate", "unknown"])

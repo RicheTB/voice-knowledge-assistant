@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from heapq import heappop, heappush
 from itertools import islice
 
 MAX_EDGES = 16
@@ -45,6 +46,69 @@ def _unique_declarations(rows):
 def extract_declarations(rows):
     """Return stable, overlap-deduplicated facts ready for generation persistence."""
     return list(_unique_declarations(rows))
+
+
+def iter_ordered_declarations(rows, *, max_pending=100_000):
+    """Stream facts from rows ordered by source, chunk offset, and chunk id.
+
+    Overlap duplicates can only reappear in a later chunk whose start is before
+    the declaration's end. Keep those keys in a bounded rolling window instead
+    of retaining every fact from the generation.
+    """
+    if type(max_pending) is not int or not 1 <= max_pending <= 1_000_000:
+        raise ValueError("relation_overlap_limit")
+    current_source = None
+    previous_order = None
+    seen = set()
+    expiry = []
+
+    for row in rows:
+        try:
+            source_id = row["source_id"]
+            start = row["start"]
+            chunk_id = row["chunk_id"]
+            version_sha256 = row["version_sha256"]
+            if (
+                type(source_id) is not str
+                or type(start) is not int
+                or start < 0
+                or type(chunk_id) is not str
+                or type(version_sha256) is not str
+                or type(row["text"]) is not str
+            ):
+                raise ValueError
+            order = (source_id, start, chunk_id)
+            source_id.encode("utf-8")
+            chunk_id.encode("utf-8")
+        except (KeyError, TypeError, UnicodeError, ValueError):
+            raise ValueError("relation_rows_invalid") from None
+
+        if current_source != source_id:
+            current_source = source_id
+            seen.clear()
+            expiry.clear()
+        if previous_order is not None and order < previous_order:
+            raise ValueError("relation_rows_not_ordered")
+        previous_order = order
+
+        while expiry and expiry[0][0] <= start:
+            _end, key = heappop(expiry)
+            seen.discard(key)
+
+        for fact in _declarations(row):
+            key = (
+                source_id,
+                fact["version_sha256"],
+                fact["start"],
+                fact["end"],
+            )
+            if key in seen:
+                continue
+            if len(seen) >= max_pending:
+                raise ValueError("relation_overlap_limit")
+            seen.add(key)
+            heappush(expiry, (fact["end"], key))
+            yield fact
 
 
 def relation_view(rows):

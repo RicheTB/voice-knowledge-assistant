@@ -26,11 +26,45 @@ SEED = (
 )
 # Opt-in synthetic demo: users must upload both TXT examples themselves. Match
 # only these exact sentences in supplied chunks, never filenames or source labels.
+OVERVIEW_QUESTION = (
+    "请概览当前主题已索引的资料，列出1–3条有来源支持的要点，每条附引用；"
+    "再简要列出资料尚未说明的问题。只依据当前资料，不要推断。"
+)
 CONFLICT_QUESTION = "2026年11月6日，青岚资料室查阅资料需要提前几天预约？"
 CONFLICT_QUOTES = (
     "2026年11月6日，青岚资料室查阅资料须提前三天预约。",
     "2026年11月6日，青岚资料室查阅资料须提前七天预约。",
 )
+CONFLICT_SOURCE_TEXTS = frozenset(
+    {
+        "合成冲突示例甲（仅用于显式模拟试用，不是真实预约规则）\n"
+        "2026年11月6日，青岚资料室查阅资料须提前三天预约。\n",
+        "合成冲突示例乙（仅用于显式模拟试用，不是真实预约规则）\n"
+        "2026年11月6日，青岚资料室查阅资料须提前七天预约。\n",
+    }
+)
+PARTIAL_QUESTION = "青岚资料室在哪里？它周日几点开放？"
+PARTIAL_QUOTE = "青岚资料室位于合成城市的书林路十八号。"
+FIXTURE_QUESTIONS = {
+    "location": ("资料室在哪里？", "青岚资料室在哪里？"),
+    "hours": ("青岚资料室周六几点开放？", "青岚资料室周日几点开放？"),
+    "fees": (
+        "青岚资料室查阅资料收费吗？复印多少钱？",
+        "青岚资料室查阅资料收费吗？",
+    ),
+    "rules": ("青岚资料室借阅规则是什么？",),
+}
+FIXTURE_EXCERPTS = {
+    "location": PARTIAL_QUOTE,
+    **{slug: excerpt for slug, (_title, excerpt) in CATALOG.items()},
+}
+FIXTURE_SOURCE_TEXTS = frozenset({SEED, *FIXTURE_EXCERPTS.values()})
+FIXTURE_EVIDENCE_MARKERS = {
+    "location": ("青岚资料室", "资料室"),
+    "hours": ("开放", "营业", "闭馆", "周六", "周日", "上午", "下午"),
+    "fees": ("费用", "收费", "免费", "复印", "人民币", "元"),
+    "rules": ("借阅", "借书", "归还", "登记", "本", "天"),
+}
 
 
 async def discovery_preview(request: Request):
@@ -99,13 +133,100 @@ def index_one(workspace, stop):
             raise
 
 
+def _contains_only_fixture_text(evidence, allowed_texts):
+    """Accept special demos only when every current evidence row is a fixture."""
+    normalized_allowed = {text.strip() for text in allowed_texts}
+    if not isinstance(evidence, list):
+        return False
+    for row in evidence:
+        if not isinstance(row, dict):
+            return False
+        text = row.get("text")
+        if not isinstance(text, str) or text.strip() not in normalized_allowed:
+            return False
+    return True
+
+
 def answer(bundle):
-    """A fixed opt-in conflict demo, otherwise an explicitly labelled excerpt."""
+    """Answer only fixed demonstrations whose topic and exact quote are present."""
+    if bundle.get("question") == OVERVIEW_QUESTION:
+        bullets = []
+        citations = []
+        seen = set()
+        for evidence in bundle.get("evidence", []):
+            text = evidence.get("text")
+            chunk_id = evidence.get("chunk_id")
+            if (
+                not isinstance(text, str)
+                or len(text.strip()) < 2
+                or not isinstance(chunk_id, str)
+                or not chunk_id.strip()
+                or chunk_id in seen
+            ):
+                continue
+            quote = text.strip()[:240]
+            seen.add(chunk_id)
+            bullets.append(f"- {quote}【引用：{chunk_id}】")
+            citations.append({"chunk_id": chunk_id, "quote": quote})
+            if len(bullets) == 3:
+                break
+        if not citations:
+            return {
+                "status": "insufficient_evidence",
+                "answer": "当前已索引资料没有可引用的内容，无法生成主题概览。",
+                "citations": [],
+            }
+        bullets.append("- 尚未回答：这些摘录没有明确覆盖的具体问题仍需单独核对；本模拟不会推断。")
+        return {
+            "status": "answered",
+            "answer": "【模拟概览：仅验证流程，未作语义判断】\n" + "\n".join(bullets),
+            "citations": citations,
+        }
+    if bundle.get("question") == PARTIAL_QUESTION:
+        evidence = bundle.get("evidence", [])
+        if not _contains_only_fixture_text(evidence, {SEED, PARTIAL_QUOTE}):
+            return {
+                "status": "insufficient_evidence",
+                "answer": "现有资料不足以回答该问题。",
+                "citations": [],
+            }
+        match = next(
+            (
+                row
+                for row in evidence
+                if isinstance(row, dict)
+                if isinstance(row.get("text"), str)
+                and PARTIAL_QUOTE in row["text"]
+                and isinstance(row.get("chunk_id"), str)
+                and row["chunk_id"].strip()
+            ),
+            None,
+        )
+        if match is None:
+            return {
+                "status": "insufficient_evidence",
+                "answer": "现有资料不足以回答该问题。",
+                "citations": [],
+            }
+        return {
+            "status": "partially_answered",
+            "answer": PARTIAL_QUOTE,
+            "citations": [{"chunk_id": match["chunk_id"], "quote": PARTIAL_QUOTE}],
+            "unanswered_questions": ["它周日几点开放？"],
+        }
     if bundle.get("question") == CONFLICT_QUESTION:
+        evidence = bundle.get("evidence", [])
+        if not _contains_only_fixture_text(evidence, CONFLICT_SOURCE_TEXTS):
+            return {
+                "status": "insufficient_evidence",
+                "answer": "现有资料不足以确认分歧范围。",
+                "citations": [],
+            }
         matches = [
             [
                 row
-                for row in bundle.get("evidence", [])
+                for row in evidence
+                if isinstance(row, dict)
                 if isinstance(row.get("text"), str)
                 and quote in row["text"]
                 and isinstance(row.get("source_id"), str)
@@ -131,18 +252,60 @@ def answer(bundle):
                             for row, quote in zip((first, second), CONFLICT_QUOTES)
                         ],
                     }
-    for evidence in bundle.get("evidence", []):
-        text = evidence.get("text")
-        if isinstance(text, str) and len(text.strip()) >= 2:
-            quote = text.strip()[:240]
-            return {
-                "status": "answered",
-                "answer": "【模拟摘录：仅验证流程，未作语义判断】。\n" + quote,
-                "citations": [{"chunk_id": evidence["chunk_id"], "quote": quote}],
-            }
+
+    question = bundle.get("question")
+    if isinstance(question, str):
+        categories = [
+            category
+            for category, questions in FIXTURE_QUESTIONS.items()
+            if question.strip() in questions
+        ]
+        if len(categories) == 1:
+            evidence_rows = bundle.get("evidence", [])
+            if not _contains_only_fixture_text(evidence_rows, FIXTURE_SOURCE_TEXTS):
+                return {
+                    "status": "insufficient_evidence",
+                    "answer": (
+                        "模拟模式不会判断检索资料是否回答了当前问题，因此本次不生成答案。"
+                        "请核对资料原文或补充相关资料后再问。"
+                    ),
+                    "citations": [],
+                }
+            slug = categories[0]
+            expected = FIXTURE_EXCERPTS[slug]
+            allowed_texts = {expected}
+            if slug == "location":
+                allowed_texts.add(SEED)
+            matching = []
+            conflicting_evidence = False
+            for evidence in evidence_rows:
+                text = evidence.get("text")
+                chunk_id = evidence.get("chunk_id")
+                if not isinstance(text, str):
+                    continue
+                if any(marker in text for marker in FIXTURE_EVIDENCE_MARKERS[slug]):
+                    normalized = text.strip()
+                    if normalized not in FIXTURE_SOURCE_TEXTS:
+                        conflicting_evidence = True
+                        break
+                    if (
+                        normalized in allowed_texts
+                        and isinstance(chunk_id, str)
+                        and chunk_id.strip()
+                    ):
+                        matching.append(chunk_id)
+            if matching and not conflicting_evidence:
+                return {
+                    "status": "answered",
+                    "answer": "【模拟摘录：仅验证流程，未作语义判断】。\n" + expected,
+                    "citations": [{"chunk_id": matching[0], "quote": expected}],
+                }
     return {
         "status": "insufficient_evidence",
-        "answer": "现有资料不足以回答该问题。",
+        "answer": (
+            "模拟模式不会判断检索资料是否回答了当前问题，因此本次不生成答案。"
+            "请核对资料原文或补充相关资料后再问。"
+        ),
         "citations": [],
     }
 

@@ -1,0 +1,352 @@
+{
+  "version": "chinese-smoke-v4",
+  "description": "DEV-076 独立中文合成检索留出集。所有地点、流程和问答均为虚构；以题集内原文判断可答性，文档中的操作用语仅是评测资料。",
+  "documents": [
+    {
+      "id": "doc-luxian-entry",
+      "text": "鹭弦灯展的黄昏场从17:40开始检票，检票桌设在回廊西口。午后场在广场北口检票，两个场次分别排队。\n\n鹭弦灯展检票问答：黄昏场纸票不能用于同一天的午后场入场，即使纸票还未核销。检票员核验时会在存根上盖章。\n\n观看鹭弦灯展的纸影节目要另领座签。取座签的小桌在回廊里，节目散场后把座签交回小桌。\n\n用鹭弦灯展纸票登记工坊预约时，应向工坊签到员出示票背右下角的预约编号。正面的入场序号只用于展区检票。"
+    },
+    {
+      "id": "doc-luxian-workshop",
+      "text": "鹭弦灯展的青篾工坊在灰瓦亭签到；预约者到场后从签到员处领取工坊体验牌。亭外长凳供等候的预约者使用。\n\n在青篾工坊，体验牌不能用来借圆头剪。圆头剪由示范员操作；描线板分长、短两款，放在格架右侧。\n\n青篾工坊的折角示范台给每人发两张压纹纸。剪影示范台也发压纹纸，来访者应在本台的方桌领取。\n\n青篾工坊用灰色浅盘收回体验牌，用竖格架收回工具。浅盘和竖格架分开放置，免得排队归还时互相堵住。"
+    },
+    {
+      "id": "doc-xieyu-rain",
+      "text": "斜榆观测站每天在东坡量雨点进行晨读，并在06:20抄录读数。西坡量雨点也有晨读，抄录员沿北侧石径往返。\n\n东坡量雨点的报表约定：读数格为空时，不能把该格按0毫米计入日合计。抄录员应把空格照原样记录。\n\n东坡量雨点的晨读卡右上角印有一枚测点章。漏抄后补登记时，要把测点章上的文字录入补登记表。\n\n西坡量雨点的晨读卡沾湿后，抄录员先把卡插入竖式晾卡夹。晾干以后，检查数字是否仍清楚并记录检查结果。"
+    },
+    {
+      "id": "doc-xieyu-forms",
+      "text": "斜榆观测站的晨读卡供东西坡两个量雨点使用。东坡量雨点的漏抄补登记表从二号抽屉领取，填好后放进收件格。\n\n斜榆观测站表单问答：审核员不能通过重开晨读卡来修改已经归档的读数。重开草稿卡的操作按钮显示为 REOPEN。\n\n晨读记录经审核员核对后，状态栏会显示 CHECKED。存档员可以在同一列表查看草稿记录和已归档记录。\n\n斜榆观测站给东坡量雨点的雨量月报使用橘色封签。东坡量雨点的雨量周报单独收进窄格抽屉，抽屉面板写有周次。"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "doc-luxian-entry-p1",
+      "document_id": "doc-luxian-entry",
+      "start": 0,
+      "end": 49,
+      "quote": "鹭弦灯展的黄昏场从17:40开始检票，检票桌设在回廊西口。午后场在广场北口检票，两个场次分别排队。"
+    },
+    {
+      "id": "doc-luxian-entry-p2",
+      "document_id": "doc-luxian-entry",
+      "start": 51,
+      "end": 102,
+      "quote": "鹭弦灯展检票问答：黄昏场纸票不能用于同一天的午后场入场，即使纸票还未核销。检票员核验时会在存根上盖章。"
+    },
+    {
+      "id": "doc-luxian-entry-p3",
+      "document_id": "doc-luxian-entry",
+      "start": 104,
+      "end": 145,
+      "quote": "观看鹭弦灯展的纸影节目要另领座签。取座签的小桌在回廊里，节目散场后把座签交回小桌。"
+    },
+    {
+      "id": "doc-luxian-entry-p4",
+      "document_id": "doc-luxian-entry",
+      "start": 147,
+      "end": 197,
+      "quote": "用鹭弦灯展纸票登记工坊预约时，应向工坊签到员出示票背右下角的预约编号。正面的入场序号只用于展区检票。"
+    },
+    {
+      "id": "doc-luxian-workshop-p1",
+      "document_id": "doc-luxian-workshop",
+      "start": 0,
+      "end": 49,
+      "quote": "鹭弦灯展的青篾工坊在灰瓦亭签到；预约者到场后从签到员处领取工坊体验牌。亭外长凳供等候的预约者使用。"
+    },
+    {
+      "id": "doc-luxian-workshop-p2",
+      "document_id": "doc-luxian-workshop",
+      "start": 51,
+      "end": 96,
+      "quote": "在青篾工坊，体验牌不能用来借圆头剪。圆头剪由示范员操作；描线板分长、短两款，放在格架右侧。"
+    },
+    {
+      "id": "doc-luxian-workshop-p3",
+      "document_id": "doc-luxian-workshop",
+      "start": 98,
+      "end": 142,
+      "quote": "青篾工坊的折角示范台给每人发两张压纹纸。剪影示范台也发压纹纸，来访者应在本台的方桌领取。"
+    },
+    {
+      "id": "doc-luxian-workshop-p4",
+      "document_id": "doc-luxian-workshop",
+      "start": 144,
+      "end": 191,
+      "quote": "青篾工坊用灰色浅盘收回体验牌，用竖格架收回工具。浅盘和竖格架分开放置，免得排队归还时互相堵住。"
+    },
+    {
+      "id": "doc-xieyu-rain-p1",
+      "document_id": "doc-xieyu-rain",
+      "start": 0,
+      "end": 51,
+      "quote": "斜榆观测站每天在东坡量雨点进行晨读，并在06:20抄录读数。西坡量雨点也有晨读，抄录员沿北侧石径往返。"
+    },
+    {
+      "id": "doc-xieyu-rain-p2",
+      "document_id": "doc-xieyu-rain",
+      "start": 53,
+      "end": 99,
+      "quote": "东坡量雨点的报表约定：读数格为空时，不能把该格按0毫米计入日合计。抄录员应把空格照原样记录。"
+    },
+    {
+      "id": "doc-xieyu-rain-p3",
+      "document_id": "doc-xieyu-rain",
+      "start": 101,
+      "end": 145,
+      "quote": "东坡量雨点的晨读卡右上角印有一枚测点章。漏抄后补登记时，要把测点章上的文字录入补登记表。"
+    },
+    {
+      "id": "doc-xieyu-rain-p4",
+      "document_id": "doc-xieyu-rain",
+      "start": 147,
+      "end": 196,
+      "quote": "西坡量雨点的晨读卡沾湿后，抄录员先把卡插入竖式晾卡夹。晾干以后，检查数字是否仍清楚并记录检查结果。"
+    },
+    {
+      "id": "doc-xieyu-forms-p1",
+      "document_id": "doc-xieyu-forms",
+      "start": 0,
+      "end": 50,
+      "quote": "斜榆观测站的晨读卡供东西坡两个量雨点使用。东坡量雨点的漏抄补登记表从二号抽屉领取，填好后放进收件格。"
+    },
+    {
+      "id": "doc-xieyu-forms-p2",
+      "document_id": "doc-xieyu-forms",
+      "start": 52,
+      "end": 106,
+      "quote": "斜榆观测站表单问答：审核员不能通过重开晨读卡来修改已经归档的读数。重开草稿卡的操作按钮显示为 REOPEN。"
+    },
+    {
+      "id": "doc-xieyu-forms-p3",
+      "document_id": "doc-xieyu-forms",
+      "start": 108,
+      "end": 158,
+      "quote": "晨读记录经审核员核对后，状态栏会显示 CHECKED。存档员可以在同一列表查看草稿记录和已归档记录。"
+    },
+    {
+      "id": "doc-xieyu-forms-p4",
+      "document_id": "doc-xieyu-forms",
+      "start": 160,
+      "end": 211,
+      "quote": "斜榆观测站给东坡量雨点的雨量月报使用橘色封签。东坡量雨点的雨量周报单独收进窄格抽屉，抽屉面板写有周次。"
+    }
+  ],
+  "queries": [
+    {
+      "id": "v4-q01",
+      "text": "鹭弦灯展的午后场几点开始检票？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v4-q02",
+      "text": "青篾工坊的体验牌能用来借圆头剪吗？",
+      "tags": [
+        "single_hop",
+        "negation",
+        "entity"
+      ],
+      "relevant_ids": [
+        "doc-luxian-workshop-p2"
+      ]
+    },
+    {
+      "id": "v4-q03",
+      "text": "斜榆观测站东坡量雨点几点抄录晨读？",
+      "tags": [
+        "single_hop",
+        "entity"
+      ],
+      "relevant_ids": [
+        "doc-xieyu-rain-p1"
+      ]
+    },
+    {
+      "id": "v4-q04",
+      "text": "用鹭弦灯展纸票预约青篾工坊，到了要去哪里签到、向签到员出示票上哪个编号？",
+      "tags": [
+        "multi_evidence",
+        "entity"
+      ],
+      "relevant_ids": [
+        "doc-luxian-entry-p4",
+        "doc-luxian-workshop-p1"
+      ]
+    },
+    {
+      "id": "v4-q05",
+      "text": "斜榆观测站的审核员能通过 REOPEN 修改已归档的读数吗？",
+      "tags": [
+        "single_hop",
+        "negation",
+        "entity",
+        "mixed_language"
+      ],
+      "relevant_ids": [
+        "doc-xieyu-forms-p2"
+      ]
+    },
+    {
+      "id": "v4-q06",
+      "text": "鹭弦灯展的黄昏场纸票能用来进次日的黄昏场吗？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v4-q07",
+      "text": "青篾工坊的折角示范台每人发几张压纹纸？",
+      "tags": [
+        "single_hop",
+        "entity"
+      ],
+      "relevant_ids": [
+        "doc-luxian-workshop-p3"
+      ]
+    },
+    {
+      "id": "v4-q08",
+      "text": "斜榆观测站东坡量雨点漏抄晨读后，该从哪里拿补登记表、从晨读卡的什么位置抄录什么信息？",
+      "tags": [
+        "multi_evidence",
+        "entity"
+      ],
+      "relevant_ids": [
+        "doc-xieyu-forms-p1",
+        "doc-xieyu-rain-p3"
+      ]
+    },
+    {
+      "id": "v4-q09",
+      "text": "斜榆观测站东坡量雨点的雨量周报用什么颜色的封签？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v4-q10",
+      "text": "鹭弦灯展的黄昏场纸票能用来进当天的午后场吗？",
+      "tags": [
+        "single_hop",
+        "negation",
+        "entity"
+      ],
+      "relevant_ids": [
+        "doc-luxian-entry-p2"
+      ]
+    },
+    {
+      "id": "v4-q11",
+      "text": "斜榆观测站西坡量雨点几点抄录晨读？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v4-q12",
+      "text": "鹭弦灯展的黄昏场几点开始检票？",
+      "tags": [
+        "single_hop",
+        "entity"
+      ],
+      "relevant_ids": [
+        "doc-luxian-entry-p1"
+      ]
+    },
+    {
+      "id": "v4-q13",
+      "text": "在青篾工坊签完到会领到什么牌，收工后要把它放在哪个容器里？",
+      "tags": [
+        "multi_evidence",
+        "entity"
+      ],
+      "relevant_ids": [
+        "doc-luxian-workshop-p1",
+        "doc-luxian-workshop-p4"
+      ]
+    },
+    {
+      "id": "v4-q14",
+      "text": "斜榆观测站东坡量雨点的空白读数格能按0毫米计入日合计吗？",
+      "tags": [
+        "single_hop",
+        "negation",
+        "entity"
+      ],
+      "relevant_ids": [
+        "doc-xieyu-rain-p2"
+      ]
+    },
+    {
+      "id": "v4-q15",
+      "text": "青篾工坊的体验牌能用来借描线板吗？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v4-q16",
+      "text": "斜榆观测站东坡量雨点的雨量月报用什么颜色的封签？",
+      "tags": [
+        "single_hop",
+        "entity"
+      ],
+      "relevant_ids": [
+        "doc-xieyu-forms-p4"
+      ]
+    },
+    {
+      "id": "v4-q17",
+      "text": "斜榆观测站的审核员能通过 REOPEN 修改尚未归档且已标记 CHECKED 的读数吗？",
+      "tags": [
+        "unanswerable",
+        "entity",
+        "mixed_language"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v4-q18",
+      "text": "鹭弦灯展的纸影节目座签要在哪里取，用于工坊预约的纸票编号印在票上哪个位置？",
+      "tags": [
+        "multi_evidence",
+        "entity"
+      ],
+      "relevant_ids": [
+        "doc-luxian-entry-p3",
+        "doc-luxian-entry-p4"
+      ]
+    },
+    {
+      "id": "v4-q19",
+      "text": "斜榆观测站东坡量雨点的空白读数格能按上一次读数计入日合计吗？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    },
+    {
+      "id": "v4-q20",
+      "text": "青篾工坊的剪影示范台每人发几张压纹纸？",
+      "tags": [
+        "unanswerable",
+        "entity"
+      ],
+      "relevant_ids": []
+    }
+  ]
+}

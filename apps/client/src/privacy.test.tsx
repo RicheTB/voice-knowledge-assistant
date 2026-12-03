@@ -20,7 +20,7 @@ const key = '12345678-1234-4234-8234-123456789012';
 const instanceId = '22345678-1234-4234-8234-123456789012';
 const when = '2026-11-05T00:12:34.123456+00:00';
 const preview: PrivacyPreview = { topic_id: 'topic-a', purged: false, confirmation_sha256: digest,
-  counts: { sources: 2, conversations: 3, messages: 4, memory_versions: 5, raw_bytes: 1024, pending_tasks: 6 }, retained: privacyRetained };
+  counts: { sources: 2, conversations: 3, messages: 4, memory_versions: 5, knowledge_proposals: 2, raw_bytes: 1024, pending_tasks: 6 }, retained: privacyRetained };
 const receipt = (originalKey = key): PrivacyReceipt => ({ topic_id: 'topic-a', key: originalKey, state: 'purged',
   purged_at: when, retained: privacyRetained, backup_cleanup_required: true });
 // Fixed field order is independent of production's generic sorting implementation.
