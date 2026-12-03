@@ -45,6 +45,7 @@ test('knowledge review requires explicit import and submits a versioned decision
   });
   render(<KnowledgePanel api={new Api('synthetic', vi.fn())} topicId={topic} />);
   await screen.findByText('甲 · 位于 · 乙');
+  expect(screen.queryByText(/尚无候选/)).toBeNull();
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
 
   fireEvent.click(screen.getByRole('button', { name: '从当前索引生成候选' }));
@@ -94,13 +95,50 @@ test('initially hidden knowledge review waits for an explicit foreground refresh
   const fetcher = installFetch(path => path === listPath ? response({ topic_id: topic, proposals: [] }) : undefined);
   render(<KnowledgePanel api={new Api('synthetic', vi.fn())} topicId={topic} />);
   expect(fetcher).not.toHaveBeenCalled();
+  expect(screen.queryByText(/尚无候选/)).toBeNull();
 
   visibility(false);
   await act(async () => {});
   expect(fetcher).not.toHaveBeenCalled();
+  expect(screen.queryByText(/尚无候选/)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '刷新候选' }));
   await screen.findByText(/尚无候选/);
   expect(fetcher.mock.calls.filter(([path, init]) => path === listPath && init.method === 'GET')).toHaveLength(1);
+});
+
+test('announces an empty proposal list only after the initial read succeeds', async () => {
+  const pending = deferred<Response>();
+  installFetch(path => path === listPath ? pending.promise : undefined);
+  render(<KnowledgePanel api={new Api('synthetic', vi.fn())} topicId={topic} />);
+  expect(screen.queryByText(/尚无候选/)).toBeNull();
+
+  await act(async () => {
+    pending.resolve(response({ topic_id: topic, proposals: [] }));
+    await pending.promise;
+  });
+  const empty = await screen.findByText(/先在资料中使用显式关系标记/);
+  expect(empty.closest('[role="status"]')).toBeTruthy();
+  expect(screen.getAllByRole('status')).toHaveLength(1);
+});
+
+test('empty mutation readback has one explicit status announcement', async () => {
+  let reads = 0;
+  installFetch((path, init) => {
+    if (path === listPath && init.method === 'GET') {
+      reads++;
+      return response({ topic_id: topic, proposals: reads === 1 ? [proposal] : [] });
+    }
+    if (path === `${listPath}/import` && init.method === 'POST') return response({ created_count: 0, existing_count: 0 });
+  });
+  render(<KnowledgePanel api={new Api('synthetic', vi.fn())} topicId={topic} />);
+  await screen.findByText('甲 · 位于 · 乙');
+  fireEvent.click(screen.getByRole('button', { name: '从当前索引生成候选' }));
+
+  const status = await screen.findByText('已核对当前主题状态：尚无候选。');
+  expect(status.closest('[role="status"]')).toBeTruthy();
+  expect(screen.getAllByRole('status')).toHaveLength(1);
+  const guidance = screen.getByText(/先在资料中使用显式关系标记/);
+  expect(guidance.closest('[role="status"]')).toBeNull();
 });
 
 test('hiding cancels a proposal read and ignores a late response until manual refresh', async () => {
@@ -142,6 +180,7 @@ test('hiding ignores a late proposal-read rejection and keeps recovery manual', 
   await act(async () => { reject(new TypeError('late synthetic failure')); await Promise.resolve(); });
   expect(screen.getByText(/页面隐藏期间已暂停候选读取/)).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByText(/尚无候选/)).toBeNull();
   visibility(false);
   expect(reads).toBe(1);
   fireEvent.click(screen.getByRole('button', { name: '刷新候选' }));
@@ -181,6 +220,7 @@ test('failed visibility recovery stays retryable without claiming a write is unc
   fireEvent.click(screen.getByRole('button', { name: '刷新候选' }));
   await screen.findByRole('alert');
   expect(screen.queryByText('甲 · 位于 · 乙')).toBeNull();
+  expect(screen.queryByText(/尚无候选/)).toBeNull();
   expect(screen.queryByText(/写入核对仍未完成/)).toBeNull();
   expect(screen.getByText(/返回后请显式刷新/)).toBeTruthy();
   expect(reads).toBe(2);

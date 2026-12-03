@@ -34,13 +34,14 @@ export function KnowledgePanel({ api, topicId }: { api: Api; topicId: string }) 
     if (manualRefreshRequired.current && !manual) return;
     const currentRead = ++readRevision.current;
     readRequests.cancel(); setLoading(true); setReady(false); setProposals([]); setError('');
+    if (manual) setMessage('');
     try {
       const value = knowledgeProposals(await readRequests.get<unknown>(path(topicId)), topicId);
       if (currentRead !== readRevision.current || document.hidden) return;
       setProposals(value); setReady(true); setUncertain(false);
       manualRefreshRequired.current = false;
       setReadPaused(false);
-      if (recover) setMessage('已按当前主题状态完成只读核对。');
+      if (recover) setMessage(value.length === 0 ? '已核对当前主题状态：尚无候选。' : '已按当前主题状态完成只读核对。');
     } catch (cause) {
       if (currentRead === readRevision.current && !document.hidden && !aborted(cause)) {
         setProposals([]); setError(`${errorMessage(cause)}${recover ? ' 写入核对仍未完成，请保持本页并刷新。' : ''}`);
@@ -132,7 +133,7 @@ export function KnowledgePanel({ api, topicId }: { api: Api; topicId: string }) 
     {uncertain && <Notice error>上次写入结果正在核对；当前已锁定新写入。请刷新候选列表。</Notice>}
     {error && <Notice error>{error}</Notice>}{message && !error && <Notice>{message}</Notice>}
     {loading && <Notice>正在读取当前主题候选…</Notice>}
-    {ready && proposals.length === 0 && <p className="field-help">尚无候选。先在资料中使用显式关系标记“【关系：主体｜关系｜客体】”，等待索引完成后再生成候选。</p>}
+    {ready && proposals.length === 0 && <p className="field-help" role={message ? undefined : 'status'}>尚无候选。先在资料中使用显式关系标记“【关系：主体｜关系｜客体】”，等待索引完成后再生成候选。</p>}
     <ul className="evidence-list">{proposals.map(proposal => {
       const conflicts = proposal.conflicts_with.map(id => byId.get(id)).filter((item): item is KnowledgeProposal => !!item);
       return <ProposalCard key={proposal.proposal_id} proposal={proposal} conflicts={conflicts}
