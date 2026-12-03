@@ -1,7 +1,7 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.59.0）
-DEV-123仅在成功确认主题目录或当前主题任务列表为空时启用共享`Empty`的`role="status"`。主题首屏加载先行；Jobs用topic ID及已读快照门禁，包括隐藏状态初次挂载；SearchPanel零结果沿用现有候选数播报，避免重复状态区。Node24.22.2五项定向回归5 passed/43 skipped，TypeScript/Vite生产构建49 modules和diff通过。Peirce最终独立只读复核P0–P3=0，未运行测试/构建；PR同步与head CI待确认。仅当前工程切片，真实读屏、R-074/T-074及M8/MVP验收仍开放，详见[tasks/DEV-123.md](tasks/DEV-123.md)。
+## 当前交付状态（v6.60.0）
+DEV-123仅在成功确认主题目录或当前主题任务列表为空时启用共享`Empty`的`role="status"`。主题首屏加载先行；Jobs用topic ID及已读快照门禁，包括隐藏状态初次挂载；SearchPanel零结果沿用现有候选数播报，避免重复状态区。Node24.22.2五项定向回归5 passed/43 skipped，TypeScript/Vite生产构建49 modules和diff通过。Peirce最终独立只读复核P0–P3=0，未运行测试/构建；PR head d5a5cf6的Actions run199通过Linux PostgreSQL17迁移矩阵24/24。仅当前工程切片完成，真实读屏、R-074/T-074及M8/MVP验收仍开放，详见[tasks/DEV-123.md](tasks/DEV-123.md)。
 
 DEV-122的实现commit `3292e7c`对应run197通过24项Linux PostgreSQL17迁移矩阵；文档收口head `d8f8aba`对应run198也通过24/24。Banach终审P0–P3=0。PR #42保持open/Draft/未合并，真实读屏、R-074/T-074及M8/MVP验收仍开放，详见[tasks/DEV-122.md](tasks/DEV-122.md)。
 
@@ -41,6 +41,7 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.60.0|2026-12-03|Codex；Peirce（终审独立只读复核P0–P3=0）|DEV-123将status语义限定于已核实为空的当前主题列表，修复首屏/主题切换/SearchPanel重复播报，并以null快照门禁覆盖隐藏初始挂载；5项定向回归、Node24.22.2 TypeScript/Vite49 modules构建和diff通过；PR head d5a5cf6对应run199成功，Linux PostgreSQL17迁移矩阵24/24；真实读屏及M8/MVP验收仍开放|
 |v6.59.0|2026-12-03|Codex；Peirce（终审独立只读复核P0–P3=0）|DEV-123将status语义限定于已核实为空的当前主题列表，修复首屏/主题切换/SearchPanel重复播报，并以null快照门禁覆盖隐藏初始挂载；5项定向回归、Node24.22.2 TypeScript/Vite49 modules构建和diff通过；终审未执行验证，PR同步及head CI待确认；M8/MVP验收仍开放|
 |v6.58.0|2026-12-03|Codex；Peirce（两轮独立只读复核，最终待回）|DEV-123将status语义限定于已核实为空的当前主题列表，修复首屏/主题切换/SearchPanel重复播报，并以null快照门禁覆盖隐藏初始挂载；5项定向回归、Node24.22.2 TypeScript/Vite49 modules构建和diff通过；DEV-122 run197实现head及run198文档head迁移矩阵24/24通过；M8/MVP验收仍开放|
 |v6.57.0|2026-12-03|Codex；Banach（最终独立只读复核P0–P3=0）|DEV-122交付commit `3292e7c` 对应run197成功，Linux PostgreSQL17迁移矩阵24/24；Node24.22.2客户端1项回归/TypeScript/Vite49 modules/diff和终审分别记录。真实读屏、M8/MVP仍开放。|

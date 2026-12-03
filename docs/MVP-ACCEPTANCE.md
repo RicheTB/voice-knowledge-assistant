@@ -4,6 +4,7 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.64.0|2026-12-03|DEV-123仅在成功确认主题目录或当前主题任务列表为空时启用`role=status`；Topics首屏加载、Jobs当前topic快照/隐藏初始挂载有门禁，SearchPanel零结果复用现有单一候选数播报。Node24.22.2五项聚焦回归5 passed/43 skipped，TypeScript/Vite49 modules及diff通过；Peirce终审P0–P3=0（只读，未运行测试/构建）；PR head d5a5cf6的Actions run199通过24项Linux PostgreSQL17迁移矩阵。真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.63.0|2026-12-03|DEV-123仅在成功确认主题目录或当前主题任务列表为空时启用`role=status`；Topics首屏加载、Jobs当前topic快照/隐藏初始挂载有门禁，SearchPanel零结果复用现有单一候选数播报。Node24.22.2五项聚焦回归5 passed/43 skipped，TypeScript/Vite49 modules及diff通过；Peirce终审P0–P3=0（只读，未运行测试/构建）；PR同步和head CI待确认，真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.62.0|2026-12-03|DEV-123仅在成功确认主题目录或当前主题任务列表为空时启用`role=status`；Topics首屏加载、Jobs当前topic快照/隐藏初始挂载有门禁，SearchPanel零结果复用现有单一候选数播报。Node24.22.2五项聚焦回归5 passed/43 skipped，TypeScript/Vite49 modules及diff通过；Peirce最终复核待回，真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.61.0|2026-12-03|DEV-122提交`3292e7c`对应Actions run197成功，24项Linux PostgreSQL17迁移矩阵全部通过；Banach终审P0–P3=0，Node24.22.2下命名group聚焦回归1 passed/59 skipped、TypeScript/Vite构建49 modules和diff通过。仅代码提交CI与局部体验工程切片通过，真实读屏、R-074/T-074、M8/MVP仍开放。|
