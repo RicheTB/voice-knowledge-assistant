@@ -226,6 +226,7 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 
 |版本|日期|作者|内容|
 |---|---|---|---|
+|v0.41.6-doc|2026-12-03|Codex|DEV-119让来源列表读取失败在主工作区提供刷新恢复指引，并记录锁定/恢复回归；不代表M8或MVP验收|
 |v0.41.5-doc|2026-12-03|Codex|更正GitHub仓库为公开状态，并说明尚未配置开源许可证；公开可见不等于授权复用或分发|
 |v0.41.4-doc|2026-11-30|Codex|DEV-109最终静态终审P0–P3=0，测试证据由Codex执行；保留Draft PR与MVP未验收边界|
 |v0.41.3-doc|2026-11-30|Codex|DEV-109更新至返修后98项相关回归，记录3项静态发现已修和最终复核待回；保留Draft PR与MVP未验收边界|

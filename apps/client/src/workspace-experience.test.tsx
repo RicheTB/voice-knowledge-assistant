@@ -25,6 +25,48 @@ test('complete-snapshot import is opt-in, remains mounted, and pending recovery 
   expect((screen.getByRole('button', { name: '提交完整批次' }) as HTMLButtonElement).disabled).toBe(true);
 });
 
+test('source-list read failure is visible outside collapsed tools and recovers after explicit refresh', async () => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+  const sourcesPath = `/v1/topics/${topicA.topic_id}/sources`;
+  let sourceReads = 0;
+  const fetcher = installFetch(path => {
+    if (String(path) !== sourcesPath) return undefined;
+    sourceReads++;
+    return sourceReads === 1
+      ? response({ error: { code: 'service_unavailable' } }, 503)
+      : response({ sources: [sourceFixture('source-recovered')], has_more: false });
+  });
+  render(<Workspace {...props()} />);
+  const details = screen.getByText('高级操作：完整 TXT / Markdown 快照导入').closest('details')!;
+  const alert = await screen.findByRole('alert');
+  expect(details.open).toBe(false);
+  expect(details.contains(alert)).toBe(false);
+  expect(alert.textContent).toContain('存储或本机检索暂不可用');
+  expect(alert.textContent).toContain('刷新来源');
+  expect(alert.textContent).toContain('保持锁定');
+  expect(sourceReads).toBe(1);
+
+  fireEvent.click(screen.getByText('高级操作：完整 TXT / Markdown 快照导入'));
+  fireEvent.change(screen.getByLabelText(/选择 TXT \/ Markdown 文件批次/), { target: { files: [syntheticFile('existing.txt'), syntheticFile('next.txt')] } });
+  const sourceIds = await screen.findAllByLabelText(/来源 ID ·/);
+  fireEvent.change(sourceIds[0], { target: { value: 'source-recovered' } });
+  fireEvent.change(sourceIds[1], { target: { value: 'source-next' } });
+  const submit = screen.getByRole('button', { name: '提交完整批次' }) as HTMLButtonElement;
+  expect(submit.disabled).toBe(true);
+  expect(screen.getByText('正在核对来源或来源读取失败，请刷新来源后再确认移除。')).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源' }));
+  const remove = await screen.findByRole('button', { name: '移除来源 source-recovered' }) as HTMLButtonElement;
+  await waitFor(() => expect(remove.disabled).toBe(false));
+  expect(submit.disabled).toBe(false);
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByText(/来源列表需要重新核对/)).toBeNull();
+  expect(sourceReads).toBe(2);
+  const sourceRequests = fetcher.mock.calls.filter(([path]) => String(path).endsWith('/sources'));
+  expect(sourceRequests.map(([path, init]) => [String(path), init.method ?? 'GET'])).toEqual([[sourcesPath, 'GET'], [sourcesPath, 'GET']]);
+  expect(fetcher.mock.calls.filter(([, init]) => (init.method ?? 'GET').toUpperCase() !== 'GET')).toHaveLength(0);
+});
+
 test.each(['visible', 'late'] as const)('completed source publication clears %s old evidence and refreshes jobs', async kind => {
   const late = deferred<Response>();
   const fetcher = installFetch(path => String(path).endsWith('/search') ? (kind === 'late' ? late.promise : response(searchResult)) : undefined);

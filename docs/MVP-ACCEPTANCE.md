@@ -4,6 +4,7 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.54.0|2026-12-03|DEV-119补齐来源GET失败在主工作区的恢复提示；合成体验回归12/12，最终新增回归1/11 skipped，TypeScript/Vite构建与diff通过。Erdos最终独立只读复核P0–P3=0。仅工程切片，不代表M8/MVP验收。|
 |v3.53.0|2026-12-03|DEV-118补齐部分回答→精确未答问题→手动missing_evidence草稿的合成集成回归；1 passed/13 skipped，TypeScript/Vite构建与diff通过，Fermat最终独立只读复核P0–P3=0。仅记录M4界面工程切片，不代表答案语义质量、M4或MVP整体验收。|
 |v3.52.0|2026-12-03|DEV-117实现提交对应GitHub Linux PostgreSQL 17 deadline matrix run ID 46996149217成功；该PR级迁移门禁与KnowledgePanel客户端12项定向回归、TypeScript/Vite构建分别记录。仅代表workflow通过，不代表M8/MVP整体验收。|
 |v3.51.0|2026-12-03|DEV-117 KnowledgePanel隐藏页候选GET取消/清空/迟到隔离及前台显式刷新，导入/审核POST独立不取消；12项定向测试、TypeScript/Vite构建、diff通过。Node 23.11.0，仓库锁定24.22.2；Tesla初审P2/P3已修，McClintock最终独立复核P0–P3=0。仅关闭R-077/T-077一个工程切片，M8/MVP整体仍开放。|
