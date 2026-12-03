@@ -1,7 +1,7 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.50.0）
-DEV-119让当前来源读取的加载/失败反馈显示在主“当前来源”区域；即使高级导入折叠，503原因与明确刷新指引仍可见。失败期间完整批次导入、来源移除保持锁定；用户显式GET刷新成功后错误消失、导入与移除恢复。workspace-experience.test.tsx 12/12通过，最后补齐断言后的新增目标回归1 passed/11 skipped；TypeScript/Vite 49 modules生产构建与diff通过。Node 23.11.0，仓库锁定24.22.2；Erdos最终独立只读复核P0–P3=0。无API/Worker/DB/隐私/模型/provider改动；M8及MVP整体验收仍开放，详见[tasks/DEV-119.md](tasks/DEV-119.md)。
+## 当前交付状态（v6.51.0）
+DEV-119让当前来源读取的加载/失败反馈显示在主“当前来源”区域；即使高级导入折叠，503原因与明确刷新指引仍可见。失败期间完整批次导入、来源移除保持锁定；用户显式GET刷新成功后错误消失、导入与移除恢复。workspace-experience.test.tsx 12/12通过，最后补齐断言后的新增目标回归1 passed/11 skipped；TypeScript/Vite 49 modules生产构建与diff通过。Node 23.11.0，仓库锁定24.22.2；Erdos最终独立只读复核P0–P3=0。GitHub Linux PostgreSQL 17 run 192（ID 47003721572）成功验证24项迁移矩阵。无API/Worker/DB/隐私/模型/provider改动；M8及MVP整体验收仍开放，详见[tasks/DEV-119.md](tasks/DEV-119.md)。
 DEV-118补齐部分回答到手动补充草稿的完整合成UI路径：聊天POST正文绑定实际输入；补充计划预览和选择分别对当前响应发起精确GET；未答问题逐字进入missing_evidence草稿，网址为空，选择期间无新增写请求。新增定向回归1 passed/13 skipped，TypeScript/Vite 49 modules与diff通过；Node 23.11.0，仓库要求24.22.2。Fermat（gpt-6.2-astra）最终独立只读复核P0–P3=0。仅关闭M4界面工程切片，语义质量与M4/MVP验收仍开放。另核实GitHub仓库为public并更正README公开状态/许可证说明。详见[tasks/DEV-118.md](tasks/DEV-118.md)。
 DEV-117为R-077/T-077补齐知识审核页后台候选读取暂停：隐藏时仅取消GET、清除过期候选并拒绝迟到回执；返回后需显式刷新。导入/审核POST与GET控制器分离；隐藏期间或结果未知时写入继续锁定到显式读回。KnowledgePanel定向套件12项通过（含隐藏读失败重试、两种写路径及未知结果时序）；TypeScript/Vite生产构建49 modules、diff通过。Node 23.11.0，仓库要求24.22.2，差异保留。Tesla初审P2/P3已针对性补齐；McClintock独立最终复核P0–P3=0。GitHub Linux migration matrix run ID 46996149217在实现提交上通过；这是独立PR迁移门禁，不替代客户端验证。本工程切片关闭，R-077/T-077与M8/MVP整体仍开放，详见[tasks/DEV-117.md](tasks/DEV-117.md)。
 DEV-116实现M8最近任务失败说明：8种已知任务错误码显示中文原因、处理建议和原始诊断码；格式受限的未来错误码保留任务列表并安全显示通用建议。没有自动重试、重新提交或供应商切换。Schrodinger二审关闭首轮P2/P3，最终P0–P3=0；返修后定向UI回归27 passed，TypeScript/生产构建和diff检查通过。执行环境Node 23.11.0，仓库要求24.22.2，差异保留。GitHub Linux migration matrix run 187（ID 46991061895）在实现提交fdbe16a上通过。本工程切片关闭；M8整体和M1–M9/MVP用户验收仍开放，详见[tasks/DEV-116.md](tasks/DEV-116.md)。
@@ -35,6 +35,8 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.51.0|2026-12-03|Codex|记录DEV-119 closeout commit `56aefc9` 的GitHub Linux PostgreSQL 17迁移矩阵run 192（ID 47003721572）24/24成功；CI与本地回归/构建分开记载，M8/MVP仍开放。|
+|v6.50.0|2026-12-03|Codex；Erdos（最终独立只读复核P0–P3=0）|DEV-119来源列表GET失败主工作区提示、显式刷新恢复和导入/移除锁定；workspace体验12/12、定向修复后1 passed/11 skipped、TypeScript/Vite构建、diff通过；Node版本差异保留。仅关闭工程切片，M8/MVP仍开放。|
 |v6.49.0|2026-12-03|Codex；Fermat · gpt-6.2-astra/high（最终独立只读复核）|DEV-118部分回答到未答问题手动补充草稿集成路径；1项定向回归、TypeScript/Vite构建、diff通过，终审P0–P3=0。Node版本差异保留；仅关闭M4工程切片，M4语义质量/MVP仍开放。核实仓库public并更正README状态/许可证说明。|
 |v6.48.0|2026-12-03|Codex；Tesla（初审P2/P3，返修关闭）；McClintock（最终独立复核P0–P3=0）|DEV-117暂停KnowledgePanel后台候选GET，隔离import/review POST，隐藏后显式读回；12项定向测试、TypeScript/Vite构建、diff通过；GitHub Linux migration matrix run ID 46996149217在实现提交上通过。Node 23.11.0与锁定24.22.2不一致。仅关闭本切片，R-077/T-077/M8/MVP仍开放。|
 |v6.47.0|2026-12-03|Codex；Tesla（初审P2/P3，返修关闭）；McClintock（最终独立复核P0–P3=0）|DEV-117暂停KnowledgePanel后台候选GET，隔离import/review POST，隐藏后显式读回；12项定向测试、TypeScript/Vite构建、diff通过。Node 23.11.0与锁定24.22.2不一致。仅关闭本切片，R-077/T-077/M8/MVP仍开放。|
