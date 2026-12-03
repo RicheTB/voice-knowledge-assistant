@@ -6,6 +6,7 @@ import { Workspace } from './Workspace';
 import { deferred, installFetch, job, response, searchResult, syntheticFile, topicA } from './test-utils';
 
 vi.mock('./SourcePanel', () => ({ SourcePanel: ({ onFactsChanged }: { onFactsChanged: () => void }) => <button onClick={onFactsChanged}>合成索引完成通知</button> }));
+vi.mock('./ChatPanel', () => ({ ChatPanel: ({ onOpenMaterials }: { onOpenMaterials?: () => void }) => <button onClick={onOpenMaterials}>合成聊天返回资料</button> }));
 const props = () => ({ api: new Api('synthetic', () => {}), topic: topicA, recoveryKey: '', rememberKey: vi.fn(), onFactsChanged: vi.fn() });
 const sourceFixture = (sourceId: string) => ({ source_id: sourceId, version_sha256: 'a'.repeat(64), char_count: 12 });
 function setVisibility(hidden: boolean) {
@@ -16,6 +17,9 @@ function setVisibility(hidden: boolean) {
 test('complete-snapshot import is opt-in, remains mounted, and pending recovery opens it', async () => {
   installFetch(); const p = props(); const view = render(<Workspace {...p} />);
   await screen.findByText('暂无来源，可以开始第一批导入。');
+  const emptySummary = await screen.findByText('当前主题暂无来源。添加本机资料或经授权的网址，等待索引完成后即可检索。');
+  expect(emptySummary.getAttribute('role')).toBe('status');
+  expect(emptySummary.closest('details')).toBe(null);
   const details = screen.getByText('高级操作：完整 TXT / Markdown 快照导入').closest('details')!;
   expect(details.open).toBe(false);
   expect(screen.getByLabelText(/选择 TXT \/ Markdown 文件批次/)).toBeTruthy();
@@ -23,6 +27,71 @@ test('complete-snapshot import is opt-in, remains mounted, and pending recovery 
   await waitFor(() => expect(details.open).toBe(true));
   expect((screen.getByLabelText('原提交 key') as HTMLInputElement).value).toBe('import-unknown');
   expect((screen.getByRole('button', { name: '提交完整批次' }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+test('current-source summary counts only a verified snapshot and clears while refreshing', async () => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+  const sourcesPath = `/v1/topics/${topicA.topic_id}/sources`;
+  const delayedRefresh = deferred<Response>();
+  let sourceReads = 0;
+  const fetcher = installFetch(path => {
+    if (String(path) !== sourcesPath) return undefined;
+    sourceReads++;
+    if (sourceReads === 1) return response({ sources: [sourceFixture('one'), sourceFixture('two')], has_more: true });
+    if (sourceReads === 2) return delayedRefresh.promise;
+    return response({ sources: [], has_more: false });
+  });
+  render(<Workspace {...props()} />);
+  const summary = '当前已核对 2 个来源；主题还有更多来源未显示。';
+  const count = await screen.findByText(summary);
+  expect(count.getAttribute('role')).toBe('status');
+  expect(count.closest('details')).toBe(null);
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源' }));
+  await waitFor(() => expect(fetcher.mock.calls.filter(([path]) => String(path) === sourcesPath)).toHaveLength(2));
+  expect(screen.queryByText(summary)).toBe(null);
+  expect(screen.getByText('正在读取当前来源…完整导入和来源移除暂不可用。')).toBeTruthy();
+
+  await act(async () => delayedRefresh.resolve(response({ error: { code: 'service_unavailable' } }, 503)));
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  expect(screen.queryByText(summary)).toBe(null);
+  expect(screen.queryByText('当前主题暂无来源。添加本机资料或经授权的网址，等待索引完成后即可检索。')).toBe(null);
+
+  fireEvent.click(screen.getByRole('button', { name: '刷新来源' }));
+  expect(await screen.findByText('当前主题暂无来源。添加本机资料或经授权的网址，等待索引完成后即可检索。')).toBeTruthy();
+});
+
+test('zero visible rows with more results is not described as an empty topic', async () => {
+  installFetch(path => String(path).endsWith('/sources') ? response({ sources: [], has_more: true }) : undefined);
+  render(<Workspace {...props()} />);
+  const incomplete = await screen.findByText('来源列表不完整，无法确认主题是否为空；请刷新来源后重新核对。');
+  expect(incomplete.getAttribute('role')).toBe('alert');
+  expect(screen.queryByText('当前主题暂无来源。添加本机资料或经授权的网址，等待索引完成后即可检索。')).toBe(null);
+});
+
+test('opening materials from chat after privacy clears the snapshot triggers a fresh read', async () => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+  const sourcesPath = `/v1/topics/${topicA.topic_id}/sources`;
+  const delayedRefresh = deferred<Response>();
+  let sourceReads = 0;
+  installFetch(path => {
+    if (String(path) !== sourcesPath) return undefined;
+    sourceReads++;
+    return sourceReads === 1
+      ? response({ sources: [sourceFixture('source-before')], has_more: false })
+      : delayedRefresh.promise;
+  });
+  render(<Workspace {...props()} />);
+  expect(await screen.findByText('当前已核对 1 个来源。')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '主题隐私清除' }));
+  fireEvent.click(screen.getByRole('button', { name: '会话与聊天' }));
+  fireEvent.click(screen.getByRole('button', { name: '合成聊天返回资料' }));
+  await waitFor(() => expect(sourceReads).toBe(2));
+  expect(screen.queryByText('当前主题暂无来源。添加本机资料或经授权的网址，等待索引完成后即可检索。')).toBe(null);
+  expect(screen.queryByText('当前已核对 1 个来源。')).toBe(null);
+  expect(screen.getByText('正在读取当前来源…完整导入和来源移除暂不可用。')).toBeTruthy();
+  await act(async () => delayedRefresh.resolve(response({ sources: [sourceFixture('source-after')], has_more: false })));
+  expect(await screen.findByText('当前已核对 1 个来源。')).toBeTruthy();
 });
 
 test('source-list read failure is visible outside collapsed tools and recovers after explicit refresh', async () => {
@@ -44,6 +113,7 @@ test('source-list read failure is visible outside collapsed tools and recovers a
   expect(alert.textContent).toContain('存储或本机检索暂不可用');
   expect(alert.textContent).toContain('刷新来源');
   expect(alert.textContent).toContain('保持锁定');
+  expect(screen.queryByText(/当前主题暂无来源|当前已核对/)).toBe(null);
   expect(sourceReads).toBe(1);
 
   fireEvent.click(screen.getByText('高级操作：完整 TXT / Markdown 快照导入'));
@@ -251,6 +321,7 @@ test('privacy navigation preserves manual refresh required after a hidden-page r
   fireEvent.click(screen.getByRole('button', { name: '资料与检索' }));
   expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/sources'))).toHaveLength(0);
   expect(screen.getByText(/来源列表需要重新核对/)).toBeTruthy();
+  expect(screen.queryByText(/当前主题暂无来源|当前已核对/)).toBe(null);
   fireEvent.click(screen.getByRole('button', { name: '刷新来源' }));
   await screen.findByRole('button', { name: '移除来源 source-recovered' });
   expect(fetcher.mock.calls.filter(([path]) => String(path).endsWith('/sources'))).toHaveLength(1);
