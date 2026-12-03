@@ -1,10 +1,10 @@
 # 版本记录
 
-## DEV-123 — 仅为已核实的空目录/任务列表播报辅助技术状态（独立复核中）
+## DEV-123 — 仅为已核实的空目录/任务列表播报辅助技术状态（工程切片完成，PR同步待完成）
 
 - 共用 `Empty` 仅在显式传入状态标记时使用 `role="status"`。Topics 在成功读取后为空时播报；Jobs 仅在成功读取当前主题后为空时播报。SearchPanel 初始引导和零结果说明保持静态，其现有候选数 live region 仍是唯一零结果播报。
 - 修复复核发现的两个P2：目录首屏过早播报，以及搜索零结果重复播报；另以主题ID栅栏防止Jobs切换主题时误报。第二轮确认P2关闭后发现隐藏初始挂载时未核实空列表的P3，已用`topicId=null`快照门禁及后台挂载/前台读回回归修复。
-- Node 24.22.2五项定向回归5 passed/43 skipped；TypeScript、Vite生产构建49 modules及`git diff --check`通过。Peirce最终只读复核待回；DEV-123工程切片及真实读屏、R-074/T-074、M8/MVP验收保持开放，详见[DEV-123](docs/tasks/DEV-123.md)。
+- Node 24.22.2五项定向回归5 passed/43 skipped；TypeScript、Vite生产构建49 modules及`git diff --check`通过。Peirce最终独立只读复核P0–P3=0（审查者未运行测试/构建）；PR同步及head CI待确认。DEV-123工程切片及真实读屏、R-074/T-074、M8/MVP验收保持开放，详见[DEV-123](docs/tasks/DEV-123.md)。
 
 ## DEV-122 — 为会话目录补充可访问分组语义（工程切片完成）
 

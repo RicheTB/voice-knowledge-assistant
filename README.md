@@ -226,7 +226,7 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 
 |版本|日期|作者|内容|
 |---|---|---|---|
-|v0.42.3-doc|2026-12-03|Codex|DEV-123仅为已核实为空的主题目录和当前主题任务列表启用`role=status`；五项聚焦回归覆盖初读pending、主题切换、后台挂载和搜索零结果单播，Node24.22.2 TypeScript/Vite构建与diff通过；Peirce最终复核待回，M8/MVP仍开放。另记DEV-122文档head run198通过24项Linux迁移矩阵|
+|v0.42.4-doc|2026-12-03|Codex；Peirce（终审P0–P3=0，只读）|DEV-123只为已核实为空的主题目录和当前主题任务列表启用`role=status`；五项聚焦回归5 passed/43 skipped，Node24.22.2 TypeScript/Vite构建与diff通过。终审未运行测试/构建；PR同步和head CI待确认，M8/MVP仍开放。另记DEV-122文档head run198通过24项Linux迁移矩阵|
 |v0.42.2-doc|2026-12-03|Codex|登记DEV-122提交`3292e7c`对应GitHub Actions run197成功（Linux PostgreSQL17迁移矩阵24/24）；独立CI证据不替代客户端回归、读屏或M8/MVP验收|
 |v0.42.1-doc|2026-12-03|Codex + Banach|DEV-122终审P0–P3=0，补齐会话列表group无障碍语义；1项聚焦回归、Node24.22.2 TypeScript/Vite构建与diff通过。DEV-121前一PR head run196的24项Linux迁移矩阵通过；当前PR仍Draft，M8/MVP仍开放|
 |v0.42.0-doc|2026-12-03|Codex|DEV-122为聊天会话选择列表补充分组可访问语义；1项回归修复前失败、修复后通过，Node24.22.2 TypeScript/Vite构建通过，独立复核发现的任务票证据缺口已补、终审待回；R-074/M8/MVP仍开放|
