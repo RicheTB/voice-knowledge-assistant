@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { expect, test, vi } from 'vitest';
 import { Api } from './api';
@@ -15,6 +15,42 @@ function visibility(hidden: boolean) {
   act(() => document.dispatchEvent(new Event('visibilitychange')));
 }
 
+test('announces an empty memory scope only after its current read succeeds', async () => {
+  const pending = deferred<Response>();
+  installFetch(() => pending.promise);
+  open();
+  const memoryScope = within(screen.getByRole('heading', { name: '记忆管理' }).closest('section')!);
+  expect(memoryScope.queryByText('此范围暂无记忆。')).toBeNull();
+  expect(memoryScope.getByRole('status').textContent).toContain('正在读取记忆…');
+
+  await act(async () => { pending.resolve(response({ memories: [] })); await pending.promise; });
+  const empty = await memoryScope.findByText('此范围暂无记忆。');
+  expect(empty.closest('[role="status"]')).toBeTruthy();
+  expect(memoryScope.getAllByRole('status')).toHaveLength(1);
+});
+
+test('announces the confirmed empty scope once after forgetting its last memory', async () => {
+  let hasMemory = true;
+  let reads = 0;
+  let writes = 0;
+  installFetch((_path, init) => {
+    if (init.method === 'POST') { writes++; hasMemory = false; return response({ deleted: true }); }
+    reads++;
+    return response({ memories: hasMemory ? [memory] : [] });
+  });
+  open();
+  const memoryScope = within(screen.getByRole('heading', { name: '记忆管理' }).closest('section')!);
+  await screen.findByRole('button', { name: '忘记 language' });
+  expect(memoryScope.queryByText('此范围暂无记忆。')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '忘记 language' }));
+  fireEvent.click(screen.getByRole('button', { name: '确认忘记' }));
+
+  const empty = await memoryScope.findByText('此范围暂无记忆。');
+  expect(empty.closest('[role="status"]')).toBeTruthy();
+  expect(memoryScope.getAllByRole('status')).toHaveLength(1);
+  expect({ reads, writes }).toEqual({ reads: 2, writes: 1 });
+});
+
 test('background cancels a pending memory read, ignores its late response and requires manual refresh', async () => {
   const late = deferred<Response>();
   let signal!: AbortSignal;
@@ -26,11 +62,13 @@ test('background cancels a pending memory read, ignores its late response and re
   });
   open();
   expect(reads).toBe(1);
+  expect(screen.queryByText('此范围暂无记忆。')).toBeNull();
   visibility(true);
   expect(signal.aborted).toBe(true);
   expect(screen.getByText(/页面进入后台后已暂停记忆读取/)).toBeTruthy();
   await act(async () => late.resolve(response({ memories: [{ ...memory, value: '迟到的记忆' }] })));
   expect(screen.queryByText('迟到的记忆')).toBe(null);
+  expect(screen.queryByText('此范围暂无记忆。')).toBeNull();
   visibility(false);
   await act(async () => {});
   expect(reads).toBe(1);
@@ -45,6 +83,7 @@ test('a memory panel opened in the background waits for an explicit refresh', as
   Object.defineProperty(document, 'hidden', { configurable: true, value: true });
   render(<MemoryPanel api={new Api('synthetic', vi.fn())} topicId="topic-a" onChanged={vi.fn()} />);
   expect(reads).toBe(0);
+  expect(screen.queryByText('此范围暂无记忆。')).toBeNull();
   visibility(false);
   await act(async () => {});
   expect(reads).toBe(0);
@@ -86,6 +125,7 @@ test('manual refresh failure preserves an unsubmitted memory draft', async () =>
   visibility(true); visibility(false);
   fireEvent.click(screen.getByRole('button', { name: '刷新记忆' }));
   await screen.findByRole('alert');
+  expect(screen.queryByText('此范围暂无记忆。')).toBeNull();
   expect((screen.getByLabelText('记忆键') as HTMLInputElement).value).toBe('preferred-style');
   expect((screen.getByLabelText('记忆内容') as HTMLTextAreaElement).value).toBe('简洁但完整');
   expect(reads).toBe(2);
@@ -105,6 +145,7 @@ test('manual refresh preserves but locks a draft based on an older memory versio
   visibility(true); visibility(false);
   fireEvent.click(screen.getByRole('button', { name: '刷新记忆' }));
   await screen.findByText(/此记忆已在其他位置更新/);
+  expect(screen.queryByText('此范围暂无记忆。')).toBeNull();
   expect((screen.getByLabelText('记忆内容') as HTMLTextAreaElement).value).toBe('我的未提交草稿');
   expect((screen.getByRole('button', { name: '保存更正' }) as HTMLButtonElement).disabled).toBe(true);
   expect(reads).toBe(2);
@@ -312,6 +353,7 @@ test('a memory receipt for another topic is rejected before showing its content'
   installFetch(() => response({ memories: [{ ...memory, topic_id: 'topic-b', value: 'OTHER_SCOPE_PRIVATE' }] }));
   open();
   await screen.findByRole('alert');
+  expect(screen.queryByText('此范围暂无记忆。')).toBeNull();
   expect(screen.queryByText('OTHER_SCOPE_PRIVATE')).toBe(null);
   expect((screen.getByLabelText('记忆内容') as HTMLTextAreaElement).disabled).toBe(true);
 });
