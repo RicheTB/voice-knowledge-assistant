@@ -226,6 +226,7 @@ uv run --locked --group embedding python scripts/test_pg_queue.py \
 
 |版本|日期|作者|内容|
 |---|---|---|---|
+|v0.42.9-doc|2026-12-03|Codex；Bernoulli（终审P0–P3=0，只读）|DEV-125保持唯一常驻记忆状态区；聚焦8 passed/19 skipped，Node24.22.2 TypeScript/Vite49 modules和diff通过；实现提交`4e76c7d`对应Actions run204通过24项Linux PostgreSQL17迁移矩阵。PR #42保持Draft；真实读屏、M8/MVP仍开放|
 |v0.42.8-doc|2026-12-03|Codex；Huygens（终审P0–P3=0，只读）|DEV-124提交`88f54c7`已同步PR #42；聚焦回归6 passed/8 skipped、TypeScript、Vite49 modules和diff通过；Actions run202通过24项Linux PostgreSQL17迁移矩阵。PR保持Draft；M8/MVP及真实读屏仍开放|
 |v0.42.7-doc|2026-12-03|Codex；Huygens（终审P0–P3=0，只读）|DEV-124知识审核确认空列表状态只播报一次；聚焦6 passed/8 skipped，TypeScript和Vite49 modules通过，终审发现P0–P3=0。PR同步/new-head CI待核；M8/MVP及真实读屏仍开放|
 |v0.42.6-doc|2026-12-03|Codex；Peirce（终审P0–P3=0，只读）|DEV-123已推送PR #42；五项聚焦回归5 passed/43 skipped，Node24.22.2 TypeScript/Vite构建与diff通过；Actions run199（head d5a5cf6）和run200（文档head 2b870a2）均通过24项Linux PostgreSQL17迁移矩阵。M8/MVP真实读屏仍开放|

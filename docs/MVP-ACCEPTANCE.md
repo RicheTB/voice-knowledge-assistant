@@ -4,6 +4,7 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.68.0|2026-12-03|DEV-125实现提交`4e76c7d`对应Actions run204通过Linux PostgreSQL17迁移矩阵24/24；Node24.22.2聚焦8 passed/19 skipped，TypeScript/Vite49 modules/diff通过，Bernoulli终审P0–P3=0。PR #42保持open/Draft/未合并；真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.67.0|2026-12-03|DEV-124提交`88f54c7`已同步PR #42；Knowledge Review已核实空候选单播，返修后6项聚焦回归、TypeScript、Vite49 modules及diff通过，Huygens终审P0–P3=0；Actions run202迁移矩阵24/24通过。PR保持Draft；真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.66.0|2026-12-03|DEV-124在Knowledge Review仅对成功核实的当前主题空候选列表进行单一状态播报；返修后6项聚焦回归通过/8项跳过、TypeScript与Vite49 modules通过，Huygens终审P0–P3=0。PR同步及新head CI待核；真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.65.0|2026-12-03|DEV-123验收摘要核对为5项聚焦回归（5 passed/43 skipped），修正M8状态行残留的终审待回；Actions run200在PR文档head `2b870a2`通过24项Linux PostgreSQL17迁移矩阵。真实读屏、R-074/T-074、M8/MVP仍开放。|
@@ -187,7 +188,7 @@ DEV-104在用户另行启用并保存策略revision后，才允许已核验部�
 |M5 多轮记忆|同会话追问、跨主题个人偏好、更正/忘记；DEV-093合成PG17验证两主题/独立会话、主题记忆隔离、偏好更正/忘记和历史保留|结构生命周期已验证；真实模型多轮理解与用户验收仍待进行；有限历史/摘录不等于无限历史语义召回|
 |M6 持久交付|按原key/事件游标恢复，正常重开|先存后发、快照/全文一致；未知写入不重发|
 |M7 安全删除|[隐私清除](topic-privacy.md)|权限/SSRF/输入限制、普通移除和隐私清除区别、迟到内容不复活；DEV-114覆盖chat finish与purge双向锁顺序，DEV-115覆盖purge后同会话begin重放拒绝|
-|M8 可用体验|资料→问答→证据→补采→记忆/删除；DEV050补键盘焦点/播报，DEV058纠正检索空态提示，DEV-106保护草稿恢复，DEV-116解释8种任务错误码，DEV-117保护知识审核候选后台读取，DEV-119/120补来源目录读取失败/恢复/空态/数量/截断，DEV-121补会话目录读取状态与已核实空态，DEV-122为会话选项增加可访问分组语义，DEV-123为已核实为空的主题/任务列表播报状态，DEV-124为知识审核候选成功读回空态单播|DEV-124返修后聚焦回归6 passed/8 skipped，Node24.22.2 TypeScript/Vite49 modules通过，Huygens终审P0–P3=0；PR同步/CI待核。DEV-123五项定向回归5 passed/43 skipped，Peirce终审P0–P3=0；run199/run200/run201迁移矩阵均24/24。DEV-122/121局部证据见上方版本记录。局部代码证据不代表全产品状态矩阵通过；其他组件空/加载/失败/超限/partial、真实移动设备/读屏与完整M8/MVP验收仍开放|
+|M8 可用体验|资料→问答→证据→补采→记忆/删除；DEV050补键盘焦点/播报，DEV058纠正检索空态提示，DEV-106保护草稿恢复，DEV-116解释8种任务错误码，DEV-117保护知识审核候选后台读取，DEV-119/120补来源目录读取失败/恢复/空态/数量/截断，DEV-121补会话目录读取状态与已核实空态，DEV-122为会话选项增加可访问分组语义，DEV-123为已核实为空的主题/任务列表播报状态，DEV-124为知识审核候选成功读回空态单播，DEV-125为记忆管理复用常驻状态区并仅播报已确认空态|DEV-125：聚焦回归8 passed/19 skipped、Node24.22.2 TypeScript/Vite49 modules和diff通过，Bernoulli终审P0–P3=0；实现commit Actions run204通过Linux PostgreSQL17迁移矩阵24/24。DEV-124返修后6 passed/8 skipped，Huygens终审P0–P3=0。DEV-123五项定向回归5 passed/43 skipped，Peirce终审P0–P3=0；run199/run200/run201迁移矩阵均24/24。DEV-122/121局部证据见上方版本记录。局部代码证据不代表全产品状态矩阵通过；其他组件空/加载/失败/超限/partial、真实移动设备/读屏与完整M8/MVP验收仍开放|
 |M9 交付恢复|[正式本机手册](LOCAL-RUNBOOK.md)|DEV-097提供同schema核对、冻结账本授权、中断PG恢复与受控解除hold；返审、外部费用/删除尾账、RPO/保留期及用户演练仍开放|
 
 DEV-088补齐M4离线部分回答报告：最终用户可见文本包含缺答子问，逐题SHA绑定展示文本和结构化缺答项；只用合成双子问回归，不修改冻结v4，不测真实模型质量。详见[DEV-088](tasks/DEV-088.md)。

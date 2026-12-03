@@ -1,5 +1,11 @@
 # 版本记录
 
+## DEV-125 — 记忆范围已核实空态播报（工程切片完成）
+
+- MemoryPanel在加载、后台暂停和已确认空态之间复用同一常驻`role="status"`节点；成功读回前不会宣布范围为空。删除最后一条记忆时，读回GET等待期间仍只显示读取状态。
+- Node 24.22.2 / Vitest 5.1.0聚焦回归8 passed/19 skipped；TypeScript和Vite生产构建（49 modules）、`git diff --check`通过。Bernoulli首轮P2/P3均已返修，终审P0–P3=0；审查者未编辑、运行测试/构建或使用浏览器/读屏器。
+- 实现提交`4e76c7d`对应Actions run204成功，Linux PostgreSQL 17迁移矩阵24/24。PR #42保持open/Draft/未合并；真实读屏、M8与MVP整体验收仍开放。详见[DEV-125](docs/tasks/DEV-125.md)。
+
 ## DEV-124 — 知识审核已核实空态单一播报（工程切片完成）
 
 - Knowledge Review仅在当前主题候选列表成功读取且确认为空后播报“尚无候选”；待读取、隐藏、失败、过期及非空状态不播报空结果。

@@ -1,6 +1,8 @@
 # 最小可验证MVP连续交付计划
 
-## 当前交付状态（v6.63.0）
+## 当前交付状态（v6.64.0）
+DEV-125让MemoryPanel在加载、后台暂停和已确认空态间复用同一常驻`role="status"`节点；删除最后一条记忆时，读回GET等待期间不播报为空。Node24.22.2聚焦回归8 passed/19 skipped，TypeScript/Vite生产构建49 modules和diff通过；Bernoulli终审P0–P3=0。实现提交`4e76c7d`对应Actions run204通过Linux PostgreSQL17迁移矩阵24/24；PR #42保持open/Draft/未合并。真实读屏、R-074/T-074、M8/MVP验收仍开放，详见[tasks/DEV-125.md](tasks/DEV-125.md)。
+
 DEV-124让Knowledge Review仅在成功核实当前主题候选列表为空时播报“尚无候选”；mutation readback使用单一状态区，避免双重live region。返修后`knowledge.test.tsx`聚焦6 passed/8 skipped，Node24.22.2 TypeScript通过，Vite生产构建49 modules通过（构建后生产代码未变），`git diff --check`通过；Huygens终审P0–P3=0。实现提交`88f54c7`对应Actions run202成功，Linux PostgreSQL17迁移矩阵24/24；PR #42保持open/Draft/未合并。此前DEV-123的run199/run200/run201也均通过同一矩阵。真实读屏、R-074/T-074及M8/MVP验收仍开放，详见[tasks/DEV-124.md](tasks/DEV-124.md)。
 
 DEV-122的实现commit `3292e7c`对应run197通过24项Linux PostgreSQL17迁移矩阵；文档收口head `d8f8aba`对应run198也通过24/24。Banach终审P0–P3=0。PR #42保持open/Draft/未合并，真实读屏、R-074/T-074及M8/MVP验收仍开放，详见[tasks/DEV-122.md](tasks/DEV-122.md)。
@@ -41,6 +43,7 @@ DEV-096在问题补采表单中预填当前问题作为模拟目录查询建议�
 
 |版本|日期|修改者|内容|
 |---|---|---|---|
+|v6.64.0|2026-12-03|Codex；Bernoulli（终审P0–P3=0，只读）|DEV-125在MemoryPanel保持唯一常驻状态区，聚焦8 passed/19 skipped，TypeScript/Vite49 modules/diff通过；实现提交`4e76c7d`对应Actions run204迁移矩阵24/24。PR保持Draft，真实读屏与M8/MVP仍开放|
 |v6.63.0|2026-12-03|Codex；Huygens（终审P0–P3=0，只读）|DEV-124提交`88f54c7`通过Actions run202的24项Linux PostgreSQL17迁移矩阵；记录聚焦6 passed/8 skipped、TypeScript/Vite49 modules、diff与终审证据；PR #42保持Draft，M8/MVP和真实读屏仍开放|
 |v6.62.0|2026-12-03|Codex；Huygens（终审P0–P3=0，只读）|记录DEV-124知识审核已核实空候选列表的单一状态播报、返修后6 passed/8 skipped、TypeScript/Vite49 modules及最终独立复核；PR同步/新head CI待核，M8/MVP与真实读屏仍开放|
 |v6.61.0|2026-12-03|Codex|登记DEV-123 run200通过文档head 2b870a2的24项Linux PostgreSQL17迁移矩阵，并统一M8总表中的测试数量和复核状态；整体M8/MVP及真实读屏仍开放|
