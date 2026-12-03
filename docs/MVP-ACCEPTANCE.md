@@ -4,6 +4,7 @@
 
 |版本|日期|内容|
 |---|---|---|
+|v3.65.0|2026-12-03|DEV-123验收摘要核对为5项聚焦回归（5 passed/43 skipped），修正M8状态行残留的终审待回；Actions run200在PR文档head `2b870a2`通过24项Linux PostgreSQL17迁移矩阵。真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.64.0|2026-12-03|DEV-123仅在成功确认主题目录或当前主题任务列表为空时启用`role=status`；Topics首屏加载、Jobs当前topic快照/隐藏初始挂载有门禁，SearchPanel零结果复用现有单一候选数播报。Node24.22.2五项聚焦回归5 passed/43 skipped，TypeScript/Vite49 modules及diff通过；Peirce终审P0–P3=0（只读，未运行测试/构建）；PR head d5a5cf6的Actions run199通过24项Linux PostgreSQL17迁移矩阵。真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.63.0|2026-12-03|DEV-123仅在成功确认主题目录或当前主题任务列表为空时启用`role=status`；Topics首屏加载、Jobs当前topic快照/隐藏初始挂载有门禁，SearchPanel零结果复用现有单一候选数播报。Node24.22.2五项聚焦回归5 passed/43 skipped，TypeScript/Vite49 modules及diff通过；Peirce终审P0–P3=0（只读，未运行测试/构建）；PR同步和head CI待确认，真实读屏、R-074/T-074、M8/MVP仍开放。|
 |v3.62.0|2026-12-03|DEV-123仅在成功确认主题目录或当前主题任务列表为空时启用`role=status`；Topics首屏加载、Jobs当前topic快照/隐藏初始挂载有门禁，SearchPanel零结果复用现有单一候选数播报。Node24.22.2五项聚焦回归5 passed/43 skipped，TypeScript/Vite49 modules及diff通过；Peirce最终复核待回，真实读屏、R-074/T-074、M8/MVP仍开放。|
@@ -184,7 +185,7 @@ DEV-104在用户另行启用并保存策略revision后，才允许已核验部�
 |M5 多轮记忆|同会话追问、跨主题个人偏好、更正/忘记；DEV-093合成PG17验证两主题/独立会话、主题记忆隔离、偏好更正/忘记和历史保留|结构生命周期已验证；真实模型多轮理解与用户验收仍待进行；有限历史/摘录不等于无限历史语义召回|
 |M6 持久交付|按原key/事件游标恢复，正常重开|先存后发、快照/全文一致；未知写入不重发|
 |M7 安全删除|[隐私清除](topic-privacy.md)|权限/SSRF/输入限制、普通移除和隐私清除区别、迟到内容不复活；DEV-114覆盖chat finish与purge双向锁顺序，DEV-115覆盖purge后同会话begin重放拒绝|
-|M8 可用体验|资料→问答→证据→补采→记忆/删除；DEV050补键盘焦点/播报，DEV058纠正检索空态提示，DEV-106保护草稿恢复，DEV-116解释8种任务错误码，DEV-117保护知识审核候选后台读取，DEV-119/120补来源目录读取失败/恢复/空态/数量/截断，DEV-121补会话目录读取状态与已核实空态，DEV-122为会话选项增加可访问分组语义，DEV-123为已核实为空的主题/任务列表播报状态|DEV-123五项定向回归5 passed/43 skipped，覆盖首读、主题切换、隐藏初始挂载和SearchPanel单播；Node24.22.2 TypeScript/Vite49 modules和diff通过，Peirce终审待回。DEV-122/121局部证据见上方版本记录。局部代码证据不代表全产品状态矩阵通过；其他组件空/加载/失败/超限/partial、真实移动设备/读屏与完整M8/MVP验收仍开放|
+|M8 可用体验|资料→问答→证据→补采→记忆/删除；DEV050补键盘焦点/播报，DEV058纠正检索空态提示，DEV-106保护草稿恢复，DEV-116解释8种任务错误码，DEV-117保护知识审核候选后台读取，DEV-119/120补来源目录读取失败/恢复/空态/数量/截断，DEV-121补会话目录读取状态与已核实空态，DEV-122为会话选项增加可访问分组语义，DEV-123为已核实为空的主题/任务列表播报状态|DEV-123五项定向回归5 passed/43 skipped，覆盖首读、主题切换、隐藏初始挂载和SearchPanel单播；Node24.22.2 TypeScript/Vite49 modules和diff通过，Peirce终审P0–P3=0（只读，未运行测试/构建）；run199/run200的24项Linux PostgreSQL17迁移矩阵均通过。DEV-122/121局部证据见上方版本记录。局部代码证据不代表全产品状态矩阵通过；其他组件空/加载/失败/超限/partial、真实移动设备/读屏与完整M8/MVP验收仍开放|
 |M9 交付恢复|[正式本机手册](LOCAL-RUNBOOK.md)|DEV-097提供同schema核对、冻结账本授权、中断PG恢复与受控解除hold；返审、外部费用/删除尾账、RPO/保留期及用户演练仍开放|
 
 DEV-088补齐M4离线部分回答报告：最终用户可见文本包含缺答子问，逐题SHA绑定展示文本和结构化缺答项；只用合成双子问回归，不修改冻结v4，不测真实模型质量。详见[DEV-088](tasks/DEV-088.md)。
