@@ -225,3 +225,16 @@ test('initially hidden search starts no request and does not auto-search when vi
   expect(fetcher).not.toHaveBeenCalled();
   pageVisibility(false);
 });
+
+test('verified PDF uses code point offsets to locate the literal query within a multi-page chunk', async () => {
+  const current = { ...evidence, start: 10, end: 16, text: '🌙甲乙望月厅', pdf_page_map: {
+    page_count: 2, ranges: [{ page: 1, start: 10, end: 13 }, { page: 2, start: 13, end: 16 }],
+  } };
+  installFetch(path => {
+    if (path.endsWith('/search')) return response({ ...searchResult, evidence: [{ ...evidence, text: current.text, start: 10, end: 16, score: 0.8 }] });
+    if (path.endsWith('/resolve')) return response({ schema_version: 1, snapshot: searchResult.snapshot, evidence: [current], missing_chunk_ids: [] });
+  });
+  mount(); search('望月厅');
+  fireEvent.click(await screen.findByRole('button', { name: '核验并选用此证据' }));
+  expect(await screen.findByText('PDF 第 1–2 页 · 检索词原文位于第 2 页')).toBeTruthy();
+});

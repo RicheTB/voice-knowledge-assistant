@@ -1,3 +1,4 @@
+import { pdfPageLabel, validPDFPageMap } from './pdf-pages';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Api, ApiError, aborted, errorMessage } from './api';
@@ -20,7 +21,7 @@ function SearchPanelContent({ api, topicId }: { api: Api; topicId: string }) {
   const [result, setResult] = useState<SearchResult | null>(null);
   const [relations, setRelations] = useState<ReturnType<typeof parseRelations>>(null);
   const [relating, setRelating] = useState(false);
-  const [resolved, setResolved] = useState<Evidence | null>(null);
+  const [resolved, setResolved] = useState<ResolveResult['evidence'][number] | null>(null);
   const [searching, setSearching] = useState(false);
   const [resolving, setResolving] = useState('');
   const [error, setError] = useState('');
@@ -106,7 +107,24 @@ function SearchPanelContent({ api, topicId }: { api: Api; topicId: string }) {
       {relations && <RelationsView relations={relations} />}
       <ol className="evidence-list">{result.evidence.map((evidence, index) => <li className="evidence-card" key={evidence.chunk_id}><div className="evidence-heading"><span className="evidence-number">{String(index + 1).padStart(2, '0')}</span><strong className="break-word">{evidence.source_id}</strong><span className="score">相关分数 {evidence.score.toFixed(4)}</span></div><pre className="evidence-text">{evidence.text}</pre><div className="evidence-meta"><span>第 {evidence.ordinal + 1} 块 · 字符 [{evidence.start}, {evidence.end})</span><abbr title={evidence.version_sha256}>版本 {shortHash(evidence.version_sha256)}</abbr></div><button className="button-outline" onClick={() => void resolve(evidence)} disabled={pageHidden || readPaused || !!resolving}>{resolving === evidence.chunk_id ? '核验中…' : '核验并选用此证据'}</button></li>)}</ol>
     </div>}
-    {resolved && <section className="resolved-evidence" aria-labelledby="resolved-title"><p className="eyebrow">VERIFIED EXCERPT</p><h3 id="resolved-title">本次核验通过的原文</h3><p className="break-word"><strong>{resolved.source_id}</strong> · 字符 [{resolved.start}, {resolved.end})</p><pre className="evidence-text">{resolved.text}</pre><dl className="evidence-identifiers"><dt>Chunk ID</dt><dd>{resolved.chunk_id}</dd><dt>来源版本</dt><dd>{resolved.version_sha256}</dd><dt>分块器</dt><dd>{resolved.chunker}</dd></dl><p className="field-help">这是本次核验回传的纯文本；每次选用都会重新 resolve。</p></section>}
+    {resolved && <section className="resolved-evidence" aria-labelledby="resolved-title"><p className="eyebrow">VERIFIED EXCERPT</p><h3 id="resolved-title">本次核验通过的原文</h3><p className="break-word"><strong>{resolved.source_id}</strong> · 字符 [{resolved.start}, {resolved.end})</p><PageLocation evidence={resolved} query={normalized} /><pre className="evidence-text">{resolved.text}</pre><dl className="evidence-identifiers"><dt>Chunk ID</dt><dd>{resolved.chunk_id}</dd><dt>来源版本</dt><dd>{resolved.version_sha256}</dd><dt>分块器</dt><dd>{resolved.chunker}</dd></dl><p className="field-help">这是本次核验回传的纯文本；每次选用都会重新 resolve。</p></section>}
     <EntityRelations api={api} topicId={topicId} />
   </section>;
+}
+
+function PageLocation({ evidence, query }: { evidence: ResolveResult['evidence'][number]; query: string }) {
+  const map = evidence.pdf_page_map;
+  if (!map) return null;
+  const text = Array.from(evidence.text);
+  if (!validPDFPageMap(map) || !map.ranges || text.length !== evidence.end - evidence.start) {
+    return <p>PDF 页码不可用</p>;
+  }
+  const matches = map.ranges.filter(range => {
+    const from = Math.max(range.start, evidence.start);
+    const to = Math.min(range.end, evidence.end);
+    return from < to && query && text.slice(from - evidence.start, to - evidence.start).join('').includes(query);
+  });
+  return <p className="field-help">{pdfPageLabel(map, evidence)}
+    {matches.length > 0 && <> · 检索词原文位于第 {matches.map(m => m.page).join('、')} 页</>}
+  </p>;
 }
