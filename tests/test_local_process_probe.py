@@ -275,3 +275,31 @@ def test_macos_process_census_rejects_ps_warnings(tmp_path, monkeypatch):
         assert str(exc) == "process_census_incomplete"
     else:
         raise AssertionError("ps warnings must not be accepted as a complete census")
+
+
+def test_darwin_unreadable_argv_requires_confirmed_zombie(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import pytest
+
+    pid = os.getpid() + 1
+    listing = f"{os.geteuid()} {pid}".encode()
+
+    def unreadable(_pid):
+        raise probe.ProcessProbeError("process_census_incomplete")
+
+    def ps(*args):
+        if args[0] == "-Ao":
+            return subprocess.CompletedProcess([], 0, listing, b"")
+        assert args == ("-p", str(pid), "-o", "pid=,state=")
+        return subprocess.CompletedProcess([], 0, status, b"")
+
+    monkeypatch.setattr(probe, "sys", SimpleNamespace(platform="darwin"))
+    monkeypatch.setattr(probe, "processes_in_directory", lambda _: [])
+    monkeypatch.setattr(probe, "_darwin_process_argv", unreadable)
+    monkeypatch.setattr(probe, "_run_ps", ps)
+    status = f"{pid} Z".encode()
+    assert probe.processes_for_run(tmp_path, "trial") == []
+    for status in (f"{pid} S".encode(), f"{pid + 1} Z".encode(), b""):
+        with pytest.raises(probe.ProcessProbeError, match="process_census_incomplete"):
+            probe.processes_for_run(tmp_path, "trial")

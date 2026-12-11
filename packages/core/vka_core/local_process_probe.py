@@ -351,7 +351,22 @@ def processes_for_run(directory, run_id):
                 uid_text, pid_text = line.split()
                 if int(uid_text) != os.geteuid():
                     continue
-                argv = _darwin_process_argv(int(pid_text))
+                try:
+                    argv = _darwin_process_argv(int(pid_text))
+                except ProcessProbeError:
+                    # A zombie has no address space or live file descriptors.
+                    # Confirm the exact PID after the failed read, never guess from errno.
+                    status = _run_ps("-p", pid_text, "-o", "pid=,state=")
+                    fields = status.stdout.split()
+                    if (
+                        status.returncode == 0
+                        and not status.stderr
+                        and len(fields) == 2
+                        and fields[0] == pid_text.encode("ascii")
+                        and fields[1].startswith(b"Z")
+                    ):
+                        continue
+                    raise
                 if argv is not None and _argv_matches_run(argv, marker, directory):
                     candidates.add(int(pid_text))
         except (UnicodeError, ValueError):
