@@ -149,3 +149,22 @@ def test_start_identity_failure_stops_and_verifies_supervisor_group(tmp_path, mo
         assert not local_process_probe.process_group_exists(launched[0].pid)
     finally:
         os.close(log_fd)
+
+
+@pytest.mark.parametrize("role", ["imports", "sources"])
+def test_worker_supervisor_receives_only_worker_settings(role):
+    env = {
+        "VKA_DATABASE_URL": "local",
+        "VKA_API_TOKEN": "synthetic",
+        "VKA_TEXT_API_KEY": "synthetic",
+        "VKA_API_CHAT_ENABLED": "true",
+        "VKA_FUTURE_SECRET": "synthetic",
+        "VKA_WORKER_POLL_INTERVAL_SECONDS": "1",
+        "PATH": "/usr/bin",
+    }
+    assert local_service_process._service_env(role, env) == {
+        "VKA_DATABASE_URL": "local",
+        "VKA_WORKER_POLL_INTERVAL_SECONDS": "1",
+        "PATH": "/usr/bin",
+    }
+    assert local_service_process._service_env("api", env)["VKA_TEXT_API_KEY"] == "synthetic"

@@ -51,6 +51,19 @@ raise SystemExit(child.wait())
 """
 
 
+# Keep API and model credentials out of both worker supervisors and their children.
+_WORKER_ENV = frozenset({
+    "PATH", "LC_ALL", "LANG", "TZ", "VKA_DATABASE_URL", "VKA_LOG_LEVEL",
+    "VKA_WORKER_POLL_INTERVAL_SECONDS", "VKA_APP_ENV",
+})
+
+
+def _service_env(role, env):
+    if role in ("sources", "imports"):
+        return {key: value for key, value in env.items() if key in _WORKER_ENV}
+    return env
+
+
 class GatedService:
     """A stable process-group leader that starts one service after release."""
 
@@ -96,7 +109,7 @@ class GatedService:
             process = subprocess.Popen(
                 argv,
                 cwd=cwd,
-                env=env,
+                env=_service_env(role, env),
                 stdin=subprocess.DEVNULL,
                 stdout=log_fd,
                 stderr=log_fd,

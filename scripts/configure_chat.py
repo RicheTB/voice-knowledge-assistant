@@ -60,6 +60,8 @@ if __name__ == "__main__":
     except (KeyboardInterrupt, EOFError, getpass.GetPassWarning):
         sys.exit("已结束输入。")
     except local.LocalError as exc:
+        if str(exc) in {"migration_activation_durability_unknown", "configuration_changed"}:
+            sys.exit("配置保存结果未确认。请重新打开工具核对状态，如有疑问请在启动前重新设置。")
         if str(exc) == "invalid_key_format":
             sys.exit("密钥格式不匹配，请检查是否包含空格或多余文字。")
         sys.exit("请先正常停止知序，再核对工作区状态和配置文件权限。")
