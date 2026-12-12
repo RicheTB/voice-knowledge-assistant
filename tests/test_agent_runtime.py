@@ -102,6 +102,33 @@ def run_response(response, *, expected=None, **kwargs):
     return result, requests[0]
 
 
+def test_guild_instructions_reach_deepseek_without_changing_the_evidence_contract():
+    sent = []
+
+    def handler(request):
+        sent.append(request)
+        return httpx.Response(200, json=completion())
+
+    async def scenario():
+        adapter = make_runtime(handler)
+        adapter.use_guild_style()
+        try:
+            return await adapter.generate(payload())
+        finally:
+            await adapter.close()
+
+    assert asyncio.run(scenario())["text"] == ANSWER
+    assert len(sent) == 1
+    assert str(sent[0].url) == BASE + "/chat/completions"
+    body = json.loads(sent[0].content)
+    assert body["model"] == "deepseek-flash"
+    system, data = body["messages"]
+    assert system["content"].startswith(AgentRuntime._instructions)
+    assert "直接回答最新一句" in system["content"]
+    assert "个别演示不能代表全服" in system["content"]
+    assert json.loads(data["content"]) == payload()
+
+
 def test_real_sdk_request_response_and_trace_controls(monkeypatch):
     observed = []
     original = Runner.run

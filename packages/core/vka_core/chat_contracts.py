@@ -408,6 +408,13 @@ def retrieval_query(question, messages):
             "那项",
         )
     )
+    if len(question) <= 48 and not referential:
+        # Plural subjects can refer to the preceding turn. Avoid matching a new
+        # explicit subject followed by an object pronoun in the middle of a sentence.
+        referential = re.match(
+            r"^(?:那(?:么)?[，,\s]*)?(?:(?:现在|目前|最近|平时|一般)[，,\s]*)?[他她]们",
+            question,
+        )
     if len(question) <= 48 and referential:
         previous = next((m["text"] for m in reversed(messages) if m.get("role") == "user"), "")
         if previous and previous != question:

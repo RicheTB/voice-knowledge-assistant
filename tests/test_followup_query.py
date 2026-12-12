@@ -62,3 +62,13 @@ def test_short_question_boundary_and_long_previous_are_bounded_without_losing_cu
 def test_current_question_normalized_before_followup_detection():
     question = "  这份 e\u0301 副本\r\n保留多久？  "
     assert retrieval_query(question, HISTORY) == PREVIOUS + "\n追问：这份 é 副本\n保留多久？"
+
+
+@pytest.mark.parametrize("q", ["他们怎么选？", "那最近她们呢？", "现在，他们一般去哪儿？"])
+def test_plural_subject_needs_a_valid_recent_user_turn(q):
+    assert retrieval_query(q, HISTORY) == PREVIOUS + "\n追问：" + q
+    assert retrieval_query(q, [{"role": "assistant", "text": PREVIOUS}]) == q
+    assert retrieval_query(q, [{"role": "user", "text": q}]) == q
+    assert retrieval_query(q + "字" * 48, HISTORY) == q + "字" * 48
+    independent = "新玩家怎么邀请他们？"
+    assert retrieval_query(independent, HISTORY) == independent
