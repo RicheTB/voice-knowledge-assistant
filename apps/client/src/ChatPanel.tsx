@@ -1,3 +1,4 @@
+import { useGapDiscovery } from './GapDiscovery';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Api, ApiError, aborted, errorMessage } from './api';
@@ -12,7 +13,9 @@ import { deletedReceipt, removalSession } from './removal-contracts';
 import type { ConversationRemoval } from './removal-contracts';
 import { conversationCreated, conversationHistory, conversationPage } from './conversation-contracts';
 
-export function ChatPanel({ api, topicId, recovery, remember, forgetConversation, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed, initialQuestion, onInitialQuestionApplied, drafts = {}, onDraftChange }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; forgetConversation?: (id: string) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onOpenResearch?: () => void; onIndexed?: () => void; initialQuestion?: string; onInitialQuestionApplied?: () => void; drafts?: Record<string, string>; onDraftChange?: (conversationId: string, value: string) => void }) {
+// Keep attempted origins locked across conversation switches, including ambiguous writes.
+const attempted = new WeakMap<Api, Set<string>>();
+export function ChatPanel({ api, topicId, recovery, remember, forgetConversation, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed, initialQuestion, onInitialQuestionApplied, drafts = {}, onDraftChange }: { api: Api; topicId: string; recovery: ChatRecovery; remember: (id: string, key: string, pending: boolean) => void; forgetConversation?: (id: string) => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence', url?: string) => void; onOpenResearch?: () => void; onIndexed?: () => void; initialQuestion?: string; onInitialQuestionApplied?: () => void; drafts?: Record<string, string>; onDraftChange?: (conversationId: string, value: string) => void }) {
   const requests = useRequests(api);
   const directoryReads = useRequests(api);
   const configuration = useRequests(api);
@@ -186,11 +189,11 @@ export function ChatPanel({ api, topicId, recovery, remember, forgetConversation
       <h3>会话移除核对 · {item.conversation.title}</h3><p className="mono break-word">原会话 ID {item.conversation.conversation_id}</p>
       <Notice>{item.message}</Notice><button disabled={removing} onClick={() => void lookupRemoval(item)}>按原会话 ID 核对移除状态</button>
     </div>)}
-    {selected && <ChatConversation key={selected.conversation_id} api={api} topicId={topicId} conversation={selected} canSend={!!config?.enabled && config.configured} recovery={recovery[selected.conversation_id]} remember={(key, pending) => remember(selected.conversation_id, key, pending)} draft={drafts[selected.conversation_id] ?? ''} onDraftChange={value => onDraftChange?.(selected.conversation_id, value)} initialQuestion={initialQuestion} onInitialQuestionApplied={onInitialQuestionApplied} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} onOpenResearch={onOpenResearch} onIndexed={onIndexed} />}
+    {selected && <ChatConversation key={topicId + ":" + selected.conversation_id} api={api} topicId={topicId} conversation={selected} canSend={!!config?.enabled && config.configured} recovery={recovery[selected.conversation_id]} remember={(key, pending) => remember(selected.conversation_id, key, pending)} draft={drafts[selected.conversation_id] ?? ''} onDraftChange={value => onDraftChange?.(selected.conversation_id, value)} initialQuestion={initialQuestion} onInitialQuestionApplied={onInitialQuestionApplied} onOpenMaterials={onOpenMaterials} onOpenSupplement={onOpenSupplement} onOpenResearch={onOpenResearch} onIndexed={onIndexed} />}
   </section>;
 }
 
-function ChatConversation({ api, topicId, conversation, canSend, recovery, remember, draft, onDraftChange, initialQuestion, onInitialQuestionApplied, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; conversation: Conversation; canSend: boolean; recovery?: { key: string; pending: boolean }; remember: (key: string, pending: boolean) => void; draft: string; onDraftChange?: (value: string) => void; initialQuestion?: string; onInitialQuestionApplied?: () => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
+function ChatConversation({ api, topicId, conversation, canSend, recovery, remember, draft, onDraftChange, initialQuestion, onInitialQuestionApplied, onOpenMaterials, onOpenSupplement, onOpenResearch, onIndexed }: { api: Api; topicId: string; conversation: Conversation; canSend: boolean; recovery?: { key: string; pending: boolean }; remember: (key: string, pending: boolean) => void; draft: string; onDraftChange?: (value: string) => void; initialQuestion?: string; onInitialQuestionApplied?: () => void; onOpenMaterials?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence', url?: string) => void; onOpenResearch?: () => void; onIndexed?: () => void }) {
   const historyRequests = useRequests(api);
   const control = useRequests(api);
   const sending = useRequests(api);
@@ -217,6 +220,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
   const busy = actionBusy || planReading;
   const [response, setResponse] = useState<ChatResponse | null>(null);
   const [staleResearchResponseId, setStaleResearchResponseId] = useState<string | null>(null);
+  const discovery = useGapDiscovery(api, topicId, question, response, onOpenSupplement);
   const current = useRef<ChatResponse | null>(null);
   const [error, setError] = useState('');
   const [streamStatus, setStreamStatus] = useState('');
@@ -242,6 +246,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
     if (!isChatResponse(value) || value.topic_id !== topicId || value.conversation_id !== conversation.conversation_id) throw new ApiError(502, 'invalid_response');
     if (responseKey !== undefined && responseKey !== originalKey.current) throw new DOMException('Response key superseded', 'AbortError');
     setStaleResearchResponseId(null);
+    discovery.receive(value, responseKey);
     current.current = value; setResponse(value);
     if (responseKey !== undefined) linkedResponse.current = { key: responseKey, responseId: value.response_id };
     const association = linkedResponse.current;
@@ -329,17 +334,38 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
     document.addEventListener('visibilitychange', hide);
     return () => document.removeEventListener('visibilitychange', hide);
   }, []);
-  async function send(event: FormEvent) {
-    event.preventDefault(); if (locked || posting || busy || (response && running(response)) || !canSend || !historyReady || !validText(question)) return;
+  const origins = attempted.get(api) ?? new Set<string>();
+  function send(event: FormEvent) {
+    event.preventDefault();
+    void submit(question, crypto.randomUUID());
+  }
+  async function submit(text: string, original: string, origin?: ChatResponse) {
+    if (document.hidden || locked || posting || busy || (response && running(response)) || !canSend || !historyReady || !validText(text)) return;
+    if (origin) {
+      if (current.current !== origin || origin.question !== text || attempted.get(api)?.has(origin.response_id)) return;
+      origins.add(origin.response_id);
+      attempted.set(api, origins);
+    }
     setQuestionRestoreChoice(null);
     setStaleResearchResponseId(null);
     control.cancel(); stream.cancel(); clear(); setError(''); setStreamStatus('尚无已保存输出。模型完成全文验证并持久化后才会交付；中止等待不等于取消。');
-    const original = crypto.randomUUID(); beginPendingKey(original); setPosting(true);
+    if (origin) discovery.stop(); else discovery.begin(original);
+    beginPendingKey(original); setPosting(true);
     try {
-      const result = await sending.get<{ response: ChatResponse }>(`${path}/responses`, { key: original, question: normalizedText(question) }, 'POST', 130_000);
+      const result = await sending.get<{ response: ChatResponse }>(`${path}/responses`, { key: original, question: normalizedText(text) }, 'POST', 130_000);
+      if (origin && (result.response.question !== text || result.response.response_id === origin.response_id)) throw new ApiError(502, 'invalid_response');
       receive(result.response, original); setPosting(false); setStreamStatus(running(result.response) ? '尚无已保存输出，请查询状态或连接持久事件。' : '响应已持久保存；引用仅在此次查询时点有效。');
       void loadHistory();
-    } catch (cause) { if (!aborted(cause)) { failure(cause); setPosting(false); setStreamStatus('提交结果待核对，请使用原 key 查询；404 也不证明未提交。不会自动重发。'); } }
+    } catch (cause) {
+      if (origin && cause instanceof ApiError && (
+        (cause.status === 422 && cause.code === 'invalid_request')
+        || (cause.status === 409 && cause.code === 'conversation_busy')
+        || (cause.status === 429 && cause.code === 'chat_busy')
+      )) {
+        setPosting(false); setLocked(false); remember(original, false);
+        setStreamStatus('重答未获准，未创建请求。请检查会话是否忙碌以及授权和索引状态。'); return;
+      }
+      if (!aborted(cause)) { failure(cause); setPosting(false); setStreamStatus('提交结果待核对，请使用原 key 查询；404 也不证明未提交。不会自动重发。'); } }
   }
   async function lookup(id?: string, fromHistory = false) {
     setQuestionRestoreChoice(null);
@@ -410,6 +436,7 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
       <ol>{history.map(message => <li key={message.seq}><strong>{message.role === 'user' ? '你' : '助手'} · #{message.seq}</strong><p className="evidence-text">{message.text}</p><button disabled={busy} onClick={() => void lookup(message.response_id, true)}>核验响应 {message.response_id}</button></li>)}</ol>
       {historyReady && after !== null && <button disabled={historyBusy} onClick={() => void loadHistory(after)}>加载更多历史</button>}
     </details>
+    {discovery.controls}
     <form onSubmit={send}>
       <label htmlFor="chat-question">你的问题</label>
       <textarea ref={questionInput} id="chat-question" value={question} onChange={event => { const value = event.target.value; setQuestion(value); onDraftChange?.(value); if (questionRestoreWarning) setQuestionRestoreWarning(validText(value) ? '' : '原问题含聊天输入不接受的字符。已保留原文，请编辑后再手动发送。'); }} maxLength={2000} readOnly={locked || posting || busy} aria-busy={posting || busy} placeholder="基于当前主题资料提问…" />
@@ -428,7 +455,12 @@ function ChatConversation({ api, topicId, conversation, canSend, recovery, remem
     {streamStatus && <Notice>{streamStatus}</Notice>}
     {response && <div className="chat-response"><p className="field-help">响应 <code>{response.response_id}</code> · 状态 {response.state === 'succeeded' && !response.result ? '待重新核验' : response.state}</p>
       <div className="inline-controls"><button disabled={busy} onClick={() => void lookup(response.response_id)}>核验当前响应</button><button disabled={busy} onClick={() => void reconnect()}>重连 / 重取快照</button>{running(response) && <button disabled={busy} className="button-danger" onClick={() => void cancel()}>取消响应</button>}</div>
-      <ResearchOutcome api={api} topicId={topicId} responseId={response.response_id} responseState={response.state} question={response.question} missingEvidence={response.result?.evidence_assessment?.outcome === 'no_candidates'} onOpenPolicy={onOpenResearch} onOpenSupplement={onOpenSupplement} onIndexed={onIndexed} onRestoreQuestion={restoreQuestion} onRestoreQuestionInvalidated={invalidateQuestionRestore} restoreDisabled={locked || posting || busy || running(response)} />
+      {discovery.panel}
+      <ResearchOutcome api={api} topicId={topicId} responseId={response.response_id} responseState={response.state} question={response.question} onReanswer={canSend && historyReady && !historyBusy && !origins.has(response.response_id)
+        && (response.result?.status === 'partially_answered' || response.result?.evidence_assessment?.outcome === 'no_candidates')
+        && validText(response.question) && normalizedText(response.question) === response.question
+        ? (grant, network) => void submit(response.question, `research-reanswer:${response.response_id}:${grant}:${network}`, response) : undefined}
+        missingEvidence={response.result?.evidence_assessment?.outcome === 'no_candidates'} onOpenPolicy={onOpenResearch} onOpenSupplement={onOpenSupplement} onIndexed={onIndexed} onRestoreQuestion={restoreQuestion} onRestoreQuestionInvalidated={invalidateQuestionRestore} restoreDisabled={locked || posting || busy || running(response)} />
       {response.state === 'cancelled' && <Notice>响应已取消；取消不代表免收费。</Notice>}
       {response.state === 'failed' && <Notice error>{response.error_code === 'grant_scope_denied' ? '问题或上下文包含未授权的数据类别。请到“模型与授权”核对数据类别（包括新保存的个人或主题记忆），或到“记忆管理”调整记忆，再手动提问。不会自动扩大授权或重发。' : '响应失败，请核对当前资料、授权和费用状态。'}</Notice>}
       {response.state === 'succeeded' && response.result && <ChatResult key={JSON.stringify(response)} api={api} response={response}

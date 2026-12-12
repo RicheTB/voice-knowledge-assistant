@@ -2113,7 +2113,7 @@ def settings_env(root, c, review):
         search_assets=c["assets"],
         search_cache_enabled=True,
         search_cache_socket=root / "redis/cache.sock",
-        search_retrieval_mode="dense",
+        search_retrieval_mode="hybrid",
         text_model_id=text["model_id"],
         text_api_key=None if review else text["api_key"],
     )

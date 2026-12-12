@@ -1355,3 +1355,23 @@ details p {
 .advanced-import { min-width:0; border:1px solid var(--line); border-radius:8px; background:#fff; }
 .advanced-import > summary { padding:16px 20px; color:var(--muted); cursor:pointer; font-weight:600; }
 .advanced-import > .panel { border:0; border-top:1px solid var(--line); border-radius:0 0 8px 8px; }
+
+.trial-discovery {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8faf7;
+  overflow-wrap: anywhere;
+}
+.trial-discovery summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.trial-discovery label { display: block; margin-block: .6rem; }
+.trial-discovery input:not([type=checkbox]), .trial-discovery select { width: 100%; }
+.trial-discovery fieldset { min-width: 0; border: 0; padding: 0; }
+.trial-discovery fieldset button { display: block; text-align: left; margin: .35rem 0; white-space: normal; overflow-wrap: anywhere; }
+.trial-discovery ul { list-style: none; padding: 0; }
+.trial-discovery li, [aria-label="缺口搜索结果"] article {
+  padding-block: .8rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}

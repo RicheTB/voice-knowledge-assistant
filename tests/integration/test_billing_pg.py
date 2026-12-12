@@ -1229,3 +1229,18 @@ def test_actual_estimate_above_bigint_is_exact_and_freezes(state):
     assert result["actual_microusd"] == usage * 3
     assert totals(state) == (usage * 3, 0, usage * 3, 0)
     assert result["overrun"] and state.summary("owner", "topic")["frozen"]
+
+
+def test_reanswer_denies_replaced_grant_before_dispatch(state, pg_dsn):
+    configure(state)
+    configure(state, call_limit_microusd=900)
+    started = begin(state)
+    with psycopg.connect(pg_dsn) as conn:
+        conn.execute(
+            "UPDATE vka_chat.responses SET key=%s WHERE response_id=%s",
+            (f"research-reanswer:{uuid4()}:1:2", started["response"]["response_id"]),
+        )
+    with pytest.raises(BillingError, match="authorization_denied"):
+        admit(state, started)
+    with psycopg.connect(pg_dsn) as conn:
+        assert conn.execute("SELECT count(*) FROM vka_billing.operations").fetchone() == (0,)

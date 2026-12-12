@@ -53,7 +53,7 @@ test('progressive mode requires exact hosts, a bounded TTL, and fresh explicit c
   fireEvent.change(screen.getByLabelText('允许连接的精确主机（每行一个，1–20 个）'), { target: { value: 'DOCS.Example.org\ncdn.example.org' } });
   fireEvent.change(screen.getByLabelText('授权有效秒数（1–86400）'), { target: { value: '600' } });
   expect(create.disabled).toBe(true);
-  const consent = screen.getByRole('checkbox');
+  const consent = screen.getByRole('checkbox', {name: /我明确同意在上述期限/});
   fireEvent.click(consent);
   expect(create.disabled).toBe(false);
   fireEvent.change(screen.getByLabelText('允许连接的精确主机（每行一个，1–20 个）'), { target: { value: 'docs.example.org\ncdn.example.org' } });
@@ -89,7 +89,7 @@ test('trial catalog fills the first-collection draft, resets consent, and never 
   fireEvent.change(screen.getByLabelText('资料采集模式'), { target: { value: 'progressive' } });
   fireEvent.change(screen.getByLabelText(/允许连接的精确主机/), { target: { value: 'example.org' } });
   fireEvent.change(screen.getByLabelText(/授权有效秒数/), { target: { value: '600' } });
-  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('checkbox', {name: /我明确同意在上述期限/}));
   fireEvent.change(screen.getByLabelText('模拟目录查询'), { target: { value: '开放' } });
   fireEvent.click(screen.getByRole('button', { name: '预览模拟候选' }));
   fireEvent.click(await screen.findByRole('button', { name: '添加到首次浅采集草稿 · 开放时间' }));
@@ -97,9 +97,9 @@ test('trial catalog fills the first-collection draft, resets consent, and never 
     .toBe('trial-hours https://example.org/hours');
   expect(screen.getByRole('button', { name: '已在草稿中 · 开放时间' })).toBeTruthy();
   expect(screen.getByText(/请重新确认授权并由你显式创建主题/)).toBeTruthy();
-  expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
+  expect((screen.getByRole('checkbox', {name: /我明确同意在上述期限/}) as HTMLInputElement).checked).toBe(false);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST').map(([path]) => path)).toEqual(['/v1/trial/discovery-preview']);
-  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('checkbox', {name: /我明确同意在上述期限/}));
   fireEvent.click(screen.getByRole('button', { name: '创建主题并准备首次浅采集' }));
   await waitFor(() => expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ name: '首轮概览试用' }), 'create', 'trial-hours https://example.org/hours'));
   const create = fetcher.mock.calls.find(([path, init]) => path === '/v1/topics' && init.method === 'POST')!;
@@ -157,7 +157,7 @@ test('first shallow collection stays explicit and uses the existing bounded URL 
   fireEvent.change(screen.getByLabelText(/授权有效秒数/), { target: { value: '600' } });
   const seed = 'overview-01 https://docs.example.org/overview';
   fireEvent.change(screen.getByLabelText(/首次浅采集网址/), { target: { value: seed } });
-  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('checkbox', {name: /我明确同意在上述期限/}));
   fireEvent.click(screen.getByRole('button', { name: '创建主题并准备首次浅采集' }));
   await screen.findByText(/首次浅采集目标已预填，尚未访问网址/);
   await screen.findByText(/当前渐进式网页授权有效/);
@@ -189,10 +189,10 @@ test('first shallow URLs must stay within the exact authorized hosts and three-p
   const urls = screen.getByLabelText(/首次浅采集网址/);
   const create = () => screen.getByRole('button', { name: '创建主题并准备首次浅采集' }) as HTMLButtonElement;
   fireEvent.change(urls, { target: { value: 'outside-01 https://other.example.org/page' } });
-  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('checkbox', {name: /我明确同意在上述期限/}));
   expect(create().disabled).toBe(true);
   fireEvent.change(urls, { target: { value: [1, 2, 3, 4].map(n => `overview-${n} https://docs.example.org/${n}`).join('\n') } });
-  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('checkbox', {name: /我明确同意在上述期限/}));
   expect(create().disabled).toBe(true);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
 });
@@ -211,14 +211,14 @@ test('changing the topic ID clears consent and requires confirmation for that to
   fireEvent.change(screen.getByLabelText('资料采集模式'), { target: { value: 'progressive' } });
   fireEvent.change(screen.getByLabelText('允许连接的精确主机（每行一个，1–20 个）'), { target: { value: 'docs.example.org' } });
   fireEvent.change(screen.getByLabelText('授权有效秒数（1–86400）'), { target: { value: '600' } });
-  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('checkbox', {name: /我明确同意在上述期限/}));
   const create = screen.getByRole('button', { name: '创建并打开' }) as HTMLButtonElement;
   expect(create.disabled).toBe(false);
   fireEvent.click(screen.getByText('高级选项 · 主题 ID'));
   fireEvent.change(screen.getByLabelText('主题 ID（可选编辑）'), { target: { value: 'different-topic' } });
-  expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
+  expect((screen.getByRole('checkbox', {name: /我明确同意在上述期限/}) as HTMLInputElement).checked).toBe(false);
   expect(create.disabled).toBe(true);
-  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('checkbox', {name: /我明确同意在上述期限/}));
   fireEvent.click(create);
   await waitFor(() => expect(onSelect).toHaveBeenCalledTimes(1));
   const post = fetcher.mock.calls.find(([, init]) => init.method === 'POST')!;
@@ -257,7 +257,7 @@ test.each([
   fireEvent.change(screen.getByLabelText('主题名称'), { target: { value: '无效授权' } });
   fireEvent.change(screen.getByLabelText('允许连接的精确主机（每行一个，1–20 个）'), { target: { value } });
   fireEvent.change(screen.getByLabelText('授权有效秒数（1–86400）'), { target: { value: '600' } });
-  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('checkbox', {name: /我明确同意在上述期限/}));
   expect((screen.getByRole('button', { name: '创建并打开' }) as HTMLButtonElement).disabled).toBe(true);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0);
 });
@@ -272,10 +272,31 @@ test('explains when the API has no web-collection routes and confirms no topic w
   fireEvent.change(screen.getByLabelText('资料采集模式'), { target: { value: 'progressive' } });
   fireEvent.change(screen.getByLabelText('允许连接的精确主机（每行一个，1–20 个）'), { target: { value: 'docs.example.org' } });
   fireEvent.change(screen.getByLabelText('授权有效秒数（1–86400）'), { target: { value: '600' } });
-  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('checkbox', {name: /我明确同意在上述期限/}));
   fireEvent.click(screen.getByRole('button', { name: '创建并打开' }));
 
   expect(await screen.findByText(/当前服务未启用网页采集；没有创建主题或保存网页授权/)).toBeTruthy();
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
+});
+
+test('主题方向发现只预填网址和精确主机，创建与采集仍需确认', async () => {
+  const { fetcher, onSelect } = mount(path => path.endsWith('/discovery/search') ? response({
+    provider: 'tavily', candidates: [{ source_id: 'web-result', url: 'https://forum.example.org/news',
+      title: '星海游戏', kind: 'community', status: 'keep', reasons: ['主题匹配'], excerpt: '评价' }],
+  }) : undefined);
+  await screen.findByRole('button', { name: /主题甲/ });
+  fireEvent.click(screen.getByRole('button', { name: /创建主题/ }));
+  fireEvent.change(screen.getByLabelText('主题名称'), { target: { value: '星海游戏' } });
+  fireEvent.change(screen.getByLabelText('资料采集模式'), { target: { value: 'progressive' } });
+  fireEvent.click(screen.getByText('按主题查找首次采集网址'));
+  fireEvent.click(screen.getByRole('button', {name: /玩家评价 ·/}));
+  fireEvent.click(screen.getByLabelText(/仅授权本次向 Tavily/));
+  fireEvent.click(screen.getByRole('button', {name: '搜索一次'}));
+  fireEvent.click(await screen.findByRole('button', {name: /添加到网址草稿/}));
+  expect((screen.getByLabelText(/允许连接的精确主机/) as HTMLTextAreaElement).value).toBe('forum.example.org');
+  expect((screen.getByLabelText(/首次浅采集网址（可选/) as HTMLTextAreaElement).value).toBe('web-result https://forum.example.org/news');
+  expect((screen.getByLabelText(/我明确同意在上述期限/) as HTMLInputElement).checked).toBe(false);
   expect(onSelect).not.toHaveBeenCalled();
   expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1);
 });

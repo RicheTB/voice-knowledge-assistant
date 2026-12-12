@@ -43,6 +43,7 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
   const [searchVersion, setSearchVersion] = useState(0);
   const [privacyLocked, setPrivacyLocked] = useState(() => privacySession(api).attempts.has(topic.topic_id));
   const [view, setView] = useState(privacyLocked ? 'privacy' : 'materials');
+  const [supplementUrl, setSupplementUrl] = useState('');
   const [supplementQuestion, setSupplementQuestion] = useState('');
   const [overviewQuestion, setOverviewQuestion] = useState('');
   const [chatDrafts, setChatDrafts] = useState<Record<string, string>>({});
@@ -54,12 +55,12 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
     activeSourceRead.current = null; sourceReadNeedsFollowUp.current = false;
     sourceReads.cancel(); sourceReadRequiresRefresh.current = requireExplicitSourceRefresh; setSourceReadRecoveryRequired(requireExplicitSourceRefresh);
     setSources([]); setSourceLoading(false); setSourceError(''); setHasMore(false);
-    setChatRecovery({}); setChatDrafts({}); setSupplementQuestion(''); setSupplementGap(undefined); setOverviewQuestion(''); onClearInitialCollectionTaskKey?.(); setSearchVersion(value => value + 1);
+    setChatRecovery({}); setChatDrafts({}); setSupplementUrl(''); setSupplementQuestion(''); setSupplementGap(undefined); setOverviewQuestion(''); onClearInitialCollectionTaskKey?.(); setSearchVersion(value => value + 1);
   }
   function openView(next: string) {
     if (privacyLocked && next !== 'privacy') return;
     if (next === 'privacy') clearContent();
-    if (next === 'supplement' && view !== 'supplement') { setSupplementQuestion(''); setSupplementGap(undefined); }
+    if (next === 'supplement' && view !== 'supplement') { setSupplementUrl(''); setSupplementQuestion(''); setSupplementGap(undefined); }
     setView(next);
     if (next === 'materials' && view !== 'materials') void loadSources();
   }
@@ -130,9 +131,9 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
     <nav className="view-tabs" aria-label="主题工作视图">{[['materials', '资料与检索'], ['supplement', '问题补采'], ['research', '自动补采'], ['chat', '会话与聊天'], ['knowledge', '知识审核'], ['memory', '记忆管理'], ['settings', '模型与授权'], ['privacy', '主题隐私清除']].map(([id, label]) => <button key={id} disabled={privacyLocked && id !== 'privacy'} aria-pressed={view === id} onClick={() => openView(id)}>{label}</button>)}</nav>
     <ReplayedPolicyStatus api={api} topicId={topic.topic_id} refreshVersion={policyRefreshVersion} enabled={!privacyLocked && view !== 'materials' && view !== 'supplement'} onSnapshot={setPolicySnapshot} />
     {view === 'privacy' && <PrivacyPanel api={api} topicId={topic.topic_id} onStart={() => { clearContent(true); setPrivacyLocked(true); }} onPurged={() => { setPrivacyLocked(true); onFactsChanged(); }} />}
-    {view === 'chat' && <ChatPanel onIndexed={sourcesChanged} api={api} topicId={topic.topic_id} recovery={chatRecovery} drafts={chatDrafts} onDraftChange={(id, value) => setChatDrafts(previous => ({ ...previous, [id]: value }))} forgetConversation={forgetConversation} remember={(id, key, pending) => setChatRecovery(previous => ({ ...previous, [id]: { key, pending } }))} initialQuestion={overviewQuestion} onInitialQuestionApplied={() => setOverviewQuestion('')} onOpenResearch={() => setView('research')} onOpenMaterials={() => openView('materials')} onOpenSupplement={(question, gap) => { setSupplementQuestion(question); setSupplementGap(gap); setView('supplement'); }} />}
+    {view === 'chat' && <ChatPanel onIndexed={sourcesChanged} api={api} topicId={topic.topic_id} recovery={chatRecovery} drafts={chatDrafts} onDraftChange={(id, value) => setChatDrafts(previous => ({ ...previous, [id]: value }))} forgetConversation={forgetConversation} remember={(id, key, pending) => setChatRecovery(previous => ({ ...previous, [id]: { key, pending } }))} initialQuestion={overviewQuestion} onInitialQuestionApplied={() => setOverviewQuestion('')} onOpenResearch={() => setView('research')} onOpenMaterials={() => openView('materials')} onOpenSupplement={(question, gap, url) => { setSupplementUrl(url ?? ''); setSupplementQuestion(question); setSupplementGap(gap); setView('supplement'); }} />}
     {view === 'research' && <ResearchPanel onIndexed={sourcesChanged} api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} refreshedSourcePolicyVersion={policySnapshot?.version ?? null} refreshedSourcePolicy={policySnapshot?.policy ?? null} onRefreshSourcePolicy={onRefreshPolicy} />}
-    {view === 'supplement' && <SourcePanel api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} initialKind="supplement" initialQuestion={supplementQuestion} initialGapKind={supplementGap} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} />}
+    {view === 'supplement' && <SourcePanel api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} initialKind="supplement" initialSupplementUrl={supplementUrl} initialQuestion={supplementQuestion} initialGapKind={supplementGap} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} />}
     {view === 'knowledge' && <KnowledgePanel api={api} topicId={topic.topic_id} />}
     {view === 'memory' && <MemoryPanel api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}
     {view === 'settings' && <ChatSettings api={api} topicId={topic.topic_id} onChanged={onFactsChanged} />}
@@ -143,7 +144,7 @@ function ConnectedWorkspace({ api, topic, recoveryKey, rememberKey, onFactsChang
     {sourceReadRecoveryRequired && !sourceError && !sourceLoading && <Notice>来源列表需要重新核对。刷新完成前，完整导入和来源移除保持锁定。</Notice>}
     {sourcesReady && <p className="field-help" role={hasMore && sources.length === 0 ? 'alert' : 'status'}>{sources.length === 0 ? hasMore ? '来源列表不完整，无法确认主题是否为空；请刷新来源后重新核对。' : '当前主题暂无来源。添加本机资料或经授权的网址，等待索引完成后即可检索。' : `当前已核对 ${sources.length} 个来源${hasMore ? '；主题还有更多来源未显示。' : '。'}`}</p>}
     <div className="workbench-jumps"><a href="#workspace-upload">添加资料</a><a href="#workspace-search">跳到检索</a></div>
-    <div className="workbench"><div className="materials-column"><div className="upload-slot" id="workspace-upload" tabIndex={-1}><SourcePanel api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} initialKind={initialCollectionUrls ? 'urls' : undefined} initialUrls={initialCollectionUrls} initialCollectionTaskKey={initialCollectionTaskKey} onInitialCollectionSubmitted={key => onInitialCollectionSubmitted?.(key)} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} onPrepareOverview={prepareOverview} /></div><details className="advanced-import" open={advancedImport} onToggle={event => setAdvancedImport(event.currentTarget.open)}><summary>高级操作：完整 TXT / Markdown 快照导入</summary><section className="panel" aria-labelledby="import-title"><div className="section-heading"><div><p className="eyebrow">01 / MATERIALS</p><h2 id="import-title">高级完整快照 · TXT / Markdown</h2></div></div>
+    <div className="workbench"><div className="materials-column"><div className="upload-slot" id="workspace-upload" tabIndex={-1}><SourcePanel api={api} topicId={topic.topic_id} policyRefreshVersion={policyRefreshVersion} topicName={topic.name} initialKind={initialCollectionUrls ? 'urls' : undefined} initialUrls={initialCollectionUrls} initialCollectionTaskKey={initialCollectionTaskKey} onInitialCollectionSubmitted={key => onInitialCollectionSubmitted?.(key)} onFactsChanged={sourcesChanged} onOpenChat={() => setView('chat')} onPrepareOverview={prepareOverview} /></div><details className="advanced-import" open={advancedImport} onToggle={event => setAdvancedImport(event.currentTarget.open)}><summary>高级操作：完整 TXT / Markdown 快照导入</summary><section className="panel" aria-labelledby="import-title"><div className="section-heading"><div><p className="eyebrow">01 / MATERIALS</p><h2 id="import-title">高级完整快照 · TXT / Markdown</h2></div></div>
       <ImportPanel api={api} topicId={topic.topic_id} sources={sources} sourcesReady={sourcesReady} hasMore={hasMore} recoveryKey={recoveryKey} rememberKey={rememberKey} onJob={() => { setJobsVersion(value => value + 1); void loadSources(); }} />
     </section></details><MaterialRemoval api={api} topicId={topic.topic_id} sources={sources} sourcesReady={sourcesReady} hasMore={hasMore} onStart={() => setSearchVersion(value => value + 1)} onChanged={sourcesChanged} /><Jobs api={api} topicId={topic.topic_id} refreshVersion={jobsVersion} onSuccess={refreshIndexedSources} /></div>
     <div className="search-slot" id="workspace-search" tabIndex={-1}><SearchPanel key={searchVersion} api={api} topicId={topic.topic_id} /></div>

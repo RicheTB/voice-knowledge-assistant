@@ -6,8 +6,10 @@ from unittest.mock import Mock
 from uuid import uuid4
 
 import psycopg
+import pytest
 from vka_core.authorized_chat import AuthorizedChatRepository, AuthorizedChatService
 from vka_core.chat_contracts import assess_evidence
+from vka_core.chat_store import ChatError
 from vka_core.import_jobs import ImportRepository, documents_from_bytes
 from vka_core.local_search import SearchError
 from vka_core.privacy import PrivacyRepository
@@ -82,6 +84,13 @@ def test_automatic_research_finish_atomic_and_collect_index(pg_dsn):
     run = repo.response_run("owner", "topic", rid)["run"]
     assert run["decision"] == "queued"
     assert run["collection"]["supplement"]["question"] == "本周 开放 时间？"
+    key = f"research-reanswer:{rid}:1:2"
+
+    def retry(question="本周\n开放\t时间？"):
+        return chat.begin("owner", "topic", cid, key, question, str(uuid4()))
+
+    with pytest.raises(ChatError):
+        retry()
     task = repo.claim_source("synthetic-worker")
     assert str(task["id"]) == run["collection"]["task_id"]
     payload = repo.payload(task["id"], task["lease_token"])
@@ -113,6 +122,20 @@ def test_automatic_research_finish_atomic_and_collect_index(pg_dsn):
         assert c.execute("SELECT count(*) FROM vka_billing.operations").fetchone() == (0,)
         assert c.execute("SELECT count(*) FROM vka_chat.responses").fetchone() == (1,)
         assert c.execute("SELECT count(*) FROM vka_queue.tasks").fetchone() == (2,)
+
+    with pytest.raises(ChatError):
+        retry("不同问题")
+    with pytest.raises(ChatError):
+        chat.begin("owner", "topic", cid, key[:-1] + "3", "本周\n开放\t时间？", str(uuid4()))
+    first = retry()
+    assert first["created"]
+    with pytest.raises(ChatError):
+        chat.begin(
+            "owner", "topic", cid, key.replace(":1:", ":2:"), "本周\n开放\t时间？", str(uuid4())
+        )
+    replay = retry()
+    assert not replay["created"]
+    assert first["response"]["response_id"] == replay["response"]["response_id"]
 
 
 def test_automatic_research_no_grant_or_feature_gate_no_schedule(pg_dsn):

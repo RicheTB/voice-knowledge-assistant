@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Api, ApiError, aborted, errorMessage, outcomeUnknown } from './api';
 import { topicPath } from './contracts';
 import { Notice, useRequests } from './ui';
 import { collectionTerminal, envelope, isPolicy, parseSupplementUrls, sourceError } from './source-contracts';
+import type { ModelConfig, PolicySummary } from './chat-contracts';
 import type { CollectionPolicy } from './source-contracts';
 import { isResearchPolicyInput, rememberResearchRun, researchOutcome, researchPolicy, researchReasons, researchRuns, researchSession, researchUuid } from './research-contracts';
 import type { ResearchPolicy, ResearchPolicyInput, ResearchRun } from './research-contracts';
@@ -51,7 +52,7 @@ function RunView({ run, cancellation, busy, onCancel, onRefresh }: { run: Resear
       <p className="field-help mono break-word">原采集任务 {collection.task_id}{collection.index && <><br />子索引任务 {collection.index.task_id}</>}</p>
       {collection.error_code && <Notice error>{sourceError(new ApiError(422, collection.error_code))}</Notice>}
       {collection.index?.error_code && <Notice error>子索引未完成：{collection.index.error_code}</Notice>}
-      {collection.phase === 'complete' && <Notice>资料索引已可用。请显式再次提问以使用新资料；不会自动生成另一条付费回答。</Notice>}
+      {collection.phase === 'complete' && <Notice>资料索引已可用。默认请显式再次提问以使用新资料。</Notice>}
       {collection.phase === 'no_new_information' && <Notice>文字版本未变化，本轮到此停止。</Notice>}
       {!collectionTerminal(collection) && <button className="button-danger" disabled={busy || !!cancellation} onClick={onCancel}>取消此自动补采</button>}
     </>}
@@ -257,7 +258,7 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
   }
   return <section className="panel research-panel" aria-label="自动补采设置"><div className="section-heading"><div><p className="eyebrow">BOUNDED RESEARCH</p><h2>自动补采</h2></div><button disabled={loading || saving || pageHidden} onClick={refreshPolicy}>只读刷新补采策略</button></div>
     <p>自动补采默认仅在零候选回答时按原问题补采。你可以另行勾选部分回答补采；每轮只针对答案中明确列出的缺答子问题。</p>
-    <p className="field-help">问题仅保存在本机，补采的模型调用次数为 0。索引完成后，请手动再次提问。</p>
+    <p className="field-help">问题仅保存在本机，补采的模型调用次数为 0。索引完成后默认手动提问，也可在对应回答下单独授权一次付费重答。</p>
     {loading && <Notice>正在核对当前补采与来源授权…</Notice>}
     {readPaused && <Notice>页面处于后台暂停状态；回到前台后请分别刷新策略与最近决定，再继续修改。</Notice>}
     {notice && <Notice>{notice}</Notice>}
@@ -288,10 +289,15 @@ function ConnectedResearchPanel({ api, topicId, onIndexed, policyRefreshVersion,
   </section>;
 }
 
-export function ResearchOutcome({ api, topicId, responseId, responseState, question, missingEvidence, onOpenPolicy, onOpenSupplement, onIndexed, onRestoreQuestion, onRestoreQuestionInvalidated, restoreDisabled }: { api: Api; topicId: string; responseId: string; responseState?: string; question?: string; missingEvidence?: boolean; onOpenPolicy?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onIndexed?: () => void; onRestoreQuestion?: (question: string, responseId: string) => void; onRestoreQuestionInvalidated?: (responseId: string) => void; restoreDisabled?: boolean }) {
-  return <ConnectedResearchOutcome key={`${researchSession(api, topicId).id}:${topicId}:${responseId}`} api={api} topicId={topicId} responseId={responseId} responseState={responseState} question={question} missingEvidence={missingEvidence} onOpenPolicy={onOpenPolicy} onOpenSupplement={onOpenSupplement} onIndexed={onIndexed} onRestoreQuestion={onRestoreQuestion} onRestoreQuestionInvalidated={onRestoreQuestionInvalidated} restoreDisabled={restoreDisabled} />;
+type OutcomeProps = { api: Api; topicId: string; responseId: string; responseState?: string; question?: string; missingEvidence?: boolean; onOpenPolicy?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onIndexed?: () => void; onRestoreQuestion?: (question: string, responseId: string) => void; onRestoreQuestionInvalidated?: (responseId: string) => void; restoreDisabled?: boolean; onReanswer?: (grant: number, network: number) => void };
+export function ResearchOutcome(props: OutcomeProps) {
+  const { api, topicId, responseId } = props;
+  return <ConnectedResearchOutcome key={`${researchSession(api, topicId).id}:${topicId}:${responseId}`} {...props} />;
 }
-function ConnectedResearchOutcome({ api, topicId, responseId, responseState, question, missingEvidence, onOpenPolicy, onOpenSupplement, onIndexed, onRestoreQuestion, onRestoreQuestionInvalidated, restoreDisabled }: { api: Api; topicId: string; responseId: string; responseState?: string; question?: string; missingEvidence?: boolean; onOpenPolicy?: () => void; onOpenSupplement?: (question: string, gap?: 'conflicting_evidence' | 'missing_evidence') => void; onIndexed?: () => void; onRestoreQuestion?: (question: string, responseId: string) => void; onRestoreQuestionInvalidated?: (responseId: string) => void; restoreDisabled?: boolean }) {
+function ConnectedResearchOutcome({ api, topicId, responseId, responseState, question, missingEvidence, onOpenPolicy, onOpenSupplement, onIndexed, onRestoreQuestion, onRestoreQuestionInvalidated, restoreDisabled, onReanswer }: OutcomeProps) {
+  const [watching, setWatching] = useState(false);
+  const [stopReason, setStopReason] = useState('');
+  const checks = useRequests(api);
   const requests = useRequests(api);
   const indexed = useIndexedNotice(onIndexed);
   const { cancel, busy: cancelling, store } = useRunCancel(api, topicId);
@@ -331,8 +337,59 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, que
     void load();
     return () => { requests.cancel(); document.removeEventListener('visibilitychange', visibility); };
   }, [responseState]);
+  const eligible = !!onReanswer && !restoreDisabled && !pageHidden && !busy && !cancelling && responseState === 'succeeded'
+    && run?.collection && (!missingEvidence || run.collection.supplement?.question === question?.trim().replace(/\s+/gu, ' ')) && !store.cancellations.has(run.run_id)
+    && (!collectionTerminal(run.collection) || run.collection.phase === 'complete');
+  useLayoutEffect(() => {
+    if (!watching) return;
+    if (!eligible || !run || !onReanswer) { setWatching(false); return; }
+    const path = topicPath(topicId);
+    let expected = run;
+    let timer: ReturnType<typeof setTimeout>;
+    let authorization: string | undefined;
+    const deadline = Date.now() + 15 * 60_000;
+    const version = checks.revision;
+    const active = () => version === checks.revision && !document.hidden;
+    function stop() { checks.cancel(); clearTimeout(timer); setWatching(false); }
+    async function check() {
+      if (!active()) return;
+      try {
+        const next = researchOutcome(await checks.get(`${path}/responses/${responseId}/research`), responseId, expected, topicId);
+        if (!active()) return;
+        if (!next?.collection || store.cancellations.has(next.run_id)) throw new Error();
+        expected = rememberResearchRun(store, next);
+        setRun(next);
+        if (collectionTerminal(next.collection) && next.collection.phase !== 'complete') {
+          stop(); setStopReason('索引未成功，已停止自动重答。'); return;
+        }
+        const [raw, source, model, config] = await Promise.all([
+          checks.get(`${path}/research-policy`), checks.get(`${path}/collection-policy`),
+          checks.get<PolicySummary>(`${path}/model-policy`), checks.get<ModelConfig>('/v1/chat/config'),
+        ]);
+        if (!active()) return;
+        const policy = researchPolicy(raw);
+        const network = envelope(source, 'policy', isPolicy);
+        const grant = model.grant;
+        const binding = JSON.stringify([network.revision, grant?.version, config.provider, config.model_id]);
+        if (store.policyAttempt || !policy.enabled || !policy.live || policy.revision !== next.policy_revision || !(Date.parse(policy.expires_at!) > Date.now())
+          || !networkIsAuthorized(network) || !policy.urls.every(url => network.allowed_hosts.includes(new URL(url).hostname))
+          || model.frozen !== false || grant?.active !== true || !Number.isSafeInteger(grant.version) || grant.version < 1 || !(Date.parse(grant.spec.expires_at) > Date.now())
+          || config.enabled !== true || config.configured !== true || config.provider !== grant.spec.provider || config.model_id !== grant.spec.model_id
+          || (authorization && authorization !== binding) || Date.now() >= deadline) throw new Error();
+        authorization = binding;
+        if (next.collection.phase === 'complete') {
+          stop(); indexed([next]); onReanswer?.(grant.version, network.revision);
+        } else timer = setTimeout(check, 3000);
+      } catch {
+        if (active()) { stop(); setStopReason('无法确认索引或授权，或等待已超时。已停止自动重答，未发送问题。'); }
+      }
+    }
+    document.addEventListener('visibilitychange', stop);
+    void check();
+    return () => { checks.cancel(); clearTimeout(timer); document.removeEventListener('visibilitychange', stop); };
+  }, [watching, eligible, question, responseId]);
   const restorableQuestion = run?.collection?.phase === 'complete' ? run.collection.supplement?.question : null;
-  return <section className="research-outcome" aria-label="此响应的自动补采"><div className="section-heading"><h3>此响应的自动补采</h3><button disabled={busy || cancelling || pageHidden} onClick={() => void load(true)}>刷新此响应补采</button></div>
+  return <section className="research-outcome" aria-label="此响应的自动补采"><div className="section-heading"><h3>此响应的自动补采</h3><button disabled={watching || busy || cancelling || pageHidden} onClick={() => void load(true)}>刷新此响应补采</button></div>
     {readPaused && <Notice>页面处于后台暂停状态；回到前台后请手动刷新此响应的补采决定。</Notice>}
     {busy && <Notice>正在只读查询原响应的补采决定…</Notice>}{error && <Notice error>{error}</Notice>}
     {!readPaused && readConfirmed && !busy && !error && !run && <p>此响应暂无已绑定的补采决定。查询不会触发采集，也不会自动重新提问。</p>}
@@ -341,6 +398,12 @@ function ConnectedResearchOutcome({ api, topicId, responseId, responseState, que
       <p className="field-help">问题会作为草稿带入。请自行填写网址并核对授权和限额后提交；不会自动发现网址、授权或启动采集。</p>
     </>}
     {run && <RunView run={run} busy={busy || cancelling} cancellation={store.cancellations.get(run.run_id)} onCancel={() => { onRestoreQuestionInvalidated?.(responseId); void cancel(run).then(value => { if (value) { setRun(value); indexed([value]); } }); }} />}
+    {eligible && <>
+      <p>原问题：{question}</p>
+      <button onClick={() => { setStopReason(''); setWatching(!watching); }}>{watching ? '停止等待自动重答' : '同意额外一次模型费用，索引成功后自动重答原问题'}</button>
+      <p className="field-help">只对本条回答生效，最多等待 15 分钟。切换会话或隐藏页面即停止等待。已提交的请求可能计费。</p>
+    </>}
+    {stopReason && <Notice>{stopReason}</Notice>}
     {restorableQuestion && onRestoreQuestion && <>
       <button disabled={busy || cancelling || readPaused || restoreDisabled} onClick={() => onRestoreQuestion(restorableQuestion, responseId)}>带入补采问题（不发送）</button>
       <p className="field-help">只把已保存的问题恢复为聊天草稿并定位输入框；核对后由你手动发送。</p>

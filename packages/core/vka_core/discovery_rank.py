@@ -74,8 +74,17 @@ def _advertised(row, title, body, params):
     return (
         any(str(row.get(k)).strip().lower() in {"true", "1", "yes"} for k in flags)
         or any(k.lower() in {"aff", "aff_id", "affiliate", "affiliate_id"} for k, _ in params)
+        or any(
+            k.lower() in {"gclid", "msclkid", "ad_id"}
+            or (k.lower() == "utm_medium" and v.lower() in {"cpc", "paid", "ppc", "display"})
+            for k, v in params
+        )
         or bool(_LABEL.match(title) or _LABEL.match(body))
-        or bool(re.search(r"使用(?:我的)?优惠码|专属(?:链接|折扣)|返佣|本文由.+?赞助|affiliate link", text))
+        or bool(
+            re.search(
+                r"使用(?:我的)?优惠码|专属(?:链接|折扣)|返佣|本文由.+?赞助|affiliate link", text
+            )
+        )
         or (not discussion and bool(_PROMO.search(text)))
     )
 
@@ -137,4 +146,15 @@ def rank(topic: str, intent: str, language: str, results: list[dict]) -> list[di
 
     order = {"keep": 2, "review": 1, "ad": 0}
     ranked = sorted(unique.values(), key=lambda x: (order[x[2]["status"]], x[1]), reverse=True)
-    return [item for _, _, item in ranked]
+    excerpts = set()
+    for _, _, item in ranked:
+        if item["status"] != "keep":
+            continue
+        fingerprint = re.sub(r"[\W_]+", "", _normalize(item["excerpt"]))
+        # Short snippets (e.g. release dates) can agree without being syndication.
+        if len(fingerprint) >= 48:
+            if fingerprint in excerpts:
+                item["status"] = "review"
+                item["reasons"].insert(0, "长摘要重复，可能为转载，不计为独立观点")
+            excerpts.add(fingerprint)
+    return sorted((item for _, _, item in ranked), key=lambda x: -order[x["status"]])

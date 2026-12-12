@@ -267,6 +267,37 @@ class ResearchRepository(SourceRepository):
                 seen.add(normalized)
         return remaining
 
+    def can_reanswer(self, conn, owner, scope, conversation, original, question, revision):
+        """Admission under the same owner and scope locks as the idempotent chat insert."""
+        self._scope(conn, owner, scope)
+        run = conn.execute(
+            "SELECT r.* FROM vka_research.runs r JOIN vka_chat.responses c "
+            "ON c.owner_id=r.owner_id AND c.topic_id=r.scope_id AND c.response_id=r.response_id "
+            "WHERE r.owner_id=%s AND r.scope_id=%s AND r.response_id=%s "
+            "AND c.conversation_id=%s AND c.state='succeeded' AND c.question=%s "
+            "AND r.task_id IS NOT NULL",
+            (owner, scope, original, conversation, question),
+        ).fetchone()
+        if not run or conn.execute(
+            "SELECT 1 FROM vka_chat.responses WHERE owner_id=%s AND topic_id=%s "
+            "AND conversation_id=%s AND key LIKE %s",
+            (owner, scope, conversation, f"research-reanswer:{original}:%"),
+        ).fetchone():
+            return False
+        policy = self._research_policy(conn, owner, scope)
+        network = self._policy(conn, owner, scope)
+        if (
+            not policy
+            or not policy["live"]
+            or policy["revision"] != run["policy_revision"]
+            or network["revision"] != revision
+            or not network["live"]
+            or any(_canonical(url)[1] not in network["allowed_hosts"] for url in policy["urls"])
+        ):
+            return False
+        job = self._run(conn, run)["collection"]
+        return bool(job and job["phase"] == "complete" and job["index"]["result_current"])
+
     def trigger_connected(self, conn, owner, scope, response_id):
         """Caller owns owner/scope locks and has durably staged a completed answer."""
         row = conn.execute(
@@ -274,6 +305,8 @@ class ResearchRepository(SourceRepository):
             (owner, scope, response_id),
         ).fetchone()
         if not row or row["state"] != "succeeded" or not isinstance(row["result"], dict):
+            return
+        if row["key"].startswith("research-reanswer:"):
             return
         result = row["result"]
         partial = result.get("status") == "partially_answered"

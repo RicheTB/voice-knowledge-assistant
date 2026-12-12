@@ -6,7 +6,7 @@ import { ResearchOutcome, ResearchPanel } from './ResearchPanel';
 import { researchReasons, isResearchPolicy, isResearchPolicyInput, isResearchRun, researchOutcome, researchPolicy, researchRuns, researchSession } from './research-contracts';
 import type { ResearchPolicy, ResearchPolicyInput, ResearchRun } from './research-contracts';
 import type { CollectionJob, CollectionPolicy } from './source-contracts';
-import { answer, ask, chatFetch, conversationPath, openChat } from './chat-test-utils';
+import { spec, summary, answer, ask, chatFetch, conversationPath, openChat } from './chat-test-utils';
 import { deferred, installFetch, job, response } from './test-utils';
 
 const runId = '11111111-1111-4111-8111-111111111111';
@@ -643,6 +643,79 @@ test('a completed partial supplement restores only the saved missing questions',
   await screen.findByText(/本轮补采问题：周日开放吗/);
   expect(restore).not.toHaveBeenCalled();
   fireEvent.click(button('带入补采问题（不发送）'));
-  expect(restore.mock.calls).toEqual([[target]]);
+  expect(restore.mock.calls).toEqual([[target, responseId]]);
   expect(writes(fetcher)).toHaveLength(0);
+});
+
+const consent = '同意额外一次模型费用，索引成功后自动重答原问题';
+test.each(['success', 'revoked', 'hidden', 'unknown', 'switch', 'rejected', 'busy', 'rate'] as const)('one-shot reanswer: %s', async mode => {
+  const bound = (run: ResearchRun) => response({ run: { ...run, collection: { ...run.collection!, supplement: { ...collection.supplement!, question: answer.question } } } });
+  const indexed = deferred<Response>();
+  let reads = 0;
+  const posts: unknown[] = [];
+  const original = { ...answer, result: { ...answer.result!, status: 'insufficient_evidence', citations: [], snapshot: null,
+    evidence_assessment: { outcome: 'no_candidates', provided_count: 0 }, model_id: null, usage: { input_tokens: 0, output_tokens: 0 } } };
+  chatFetch((path, init) => {
+    if (path === `${conversationPath}/responses` && init.method === 'POST') {
+      posts.push(JSON.parse(String(init.body)));
+      if (posts.length === 1) return response({ response: original });
+      if (mode === 'busy') return response({error:{code:'conversation_busy'}}, 409);
+      if (mode === 'rate') return response({error:{code:'chat_busy'}}, 429);
+      if (mode === 'rejected') return response({error:{code:'invalid_request'}}, 422);
+      if (mode === 'unknown') return response({}, 503);
+      return response({ response: { ...original, response_id: otherId } });
+    }
+    if (path.endsWith(`/${responseId}/research`)) return ++reads === 1 ? bound(queued) : indexed.promise;
+    if (path.endsWith('/research')) return response({ run: { ...complete, response_id: otherId } });
+    if (path.endsWith('/research-policy')) return response(enabled);
+    if (path.endsWith('/collection-policy')) return response({ policy: network });
+    if (path.endsWith('/model-policy')) return response({ ...summary, grant: { version: 1, active: mode !== 'revoked', spec: { ...spec, expires_at: enabled.expires_at } } });
+  });
+  await openChat(); ask();
+  const optIn = await screen.findByRole('button', { name: consent });
+  fireEvent.change(screen.getByLabelText('你的问题'), { target: { value: '另一份草稿' } });
+  expect(posts).toHaveLength(1);
+  fireEvent.click(optIn);
+  expect(reads).toBe(2);
+  if (mode === 'hidden') { pageHidden(true); pageHidden(false); }
+  if (mode === 'switch') fireEvent.click(button('查看自动补采授权'));
+  await act(async () => { indexed.resolve(bound(complete)); });
+  if (mode === 'rejected' || mode === 'busy' || mode === 'rate') {
+    expect(screen.getByText(/重答未获准/)).toBeTruthy();
+    expect(button('发送问题').getAttribute('aria-disabled')).toBe('false');
+    expect(button('发送问题').disabled).toBe(false);
+    return;
+  }
+  if (mode === 'success' || mode === 'unknown') {
+    expect(posts.slice(1)).toEqual([{ question: answer.question, key: `research-reanswer:${responseId}:1:1` }]);
+    expect(screen.getByDisplayValue('另一份草稿')).toBeTruthy();
+    if (mode === 'unknown') {
+      expect(screen.getByText(/提交结果待核对/)).toBeTruthy();
+      fireEvent.click(button('发送问题'));
+      expect(posts).toHaveLength(2);
+    } else expect(screen.getByText(otherId, { selector: 'code' })).toBeTruthy();
+  } else {
+    expect(posts).toHaveLength(1);
+    if (mode === 'revoked') expect(screen.getByText(/已停止自动重答/)).toBeTruthy();
+  }
+});
+
+test.each([1, 2])('polling binds the original grant and stops after completion (version %i)', async version => {
+  let reads = 0;
+  const reanswer = vi.fn();
+  install(path => {
+    if (path.endsWith('/research')) return response({ run: ++reads < 3 ? queued : complete });
+    if (path.endsWith('/chat/config')) return response({ enabled: true, configured: true, provider: spec.provider, model_id: spec.model_id });
+    if (path.endsWith('/model-policy')) return response({ ...summary, grant: { active: true, version: reads < 3 ? 1 : version, spec: { ...spec, expires_at: enabled.expires_at } } });
+  }, enabled);
+  render(<ResearchOutcome api={api()} topicId="topic-a" responseId={responseId} responseState="succeeded" question="完整原问题" onReanswer={reanswer} />);
+  const choice = await screen.findByRole('button', { name: consent });
+  vi.useFakeTimers();
+  try {
+    await act(async () => { fireEvent.click(choice); });
+    expect(reanswer).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(12000); });
+    expect(reads).toBe(3);
+    expect(reanswer).toHaveBeenCalledTimes(version === 1 ? 1 : 0);
+  } finally { vi.useRealTimers(); }
 });

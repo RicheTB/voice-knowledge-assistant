@@ -20,10 +20,11 @@ from vka_core.lexical import (
     HYBRID_STRATEGY,
     LEXICAL_PROFILE,
     LexicalError,
+    fusion_candidates,
     query_terms,
-    reciprocal_rank_fusion,
 )
 from vka_core.local_encoding import EncodingError, encode_vectors
+from vka_core.rerank import rerank
 from vka_core.vector_store import TopicPurged, VectorError, _digest
 
 QUERY_SECONDS = 30
@@ -239,13 +240,17 @@ class SearchService:
         except Exception:
             return None
 
-    def _deliver(self, owner, topic, lease, hits):
+    def _current_rows(self, owner, topic, lease, hits):
         ids = [hit["chunk_id"] for hit in hits]
         rows = self.repository.resolve_current_snapshot(
             owner, topic, lease["lease_token"], PROFILE, ids
         )
         if [row["chunk_id"] for row in rows] != ids:
             raise IndexSnapshotChanged("evidence changed")
+        return rows
+
+    def _deliver(self, owner, topic, lease, hits):
+        rows = self._current_rows(owner, topic, lease, hits)
         evidence = []
         for hit, row in zip(hits, rows, strict=True):
             score = hit["score"]
@@ -319,7 +324,12 @@ class SearchService:
                         lexical = self.repository.lexical_leased(
                             owner, topic, lease["lease_token"], PROFILE, expression, CANDIDATE_K
                         )
-                        hits = reciprocal_rank_fusion(hits, lexical, k)
+                        fused = fusion_candidates(hits, lexical)
+                        if len(fused) > 1:
+                            rows = self._current_rows(owner, topic, lease, fused)
+                            fused = rerank(query, fused, hits, rows, _entity_mentioned)
+                        hits = fused[:k]
+                # Revalidate after CPU work, including when a candidate was removed.
                 result = self._deliver(owner, topic, lease, hits)
             finally:
                 # Failure here must not return an apparent success. Unknown DB

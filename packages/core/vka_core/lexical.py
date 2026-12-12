@@ -10,7 +10,7 @@ from pathlib import Path
 
 DICT_SHA256 = "7197c3211ddd98962b036cdf40324d1ea2bfaa12bd028e68faa70111a88e12a8"
 LEXICAL_PROFILE = "jieba0421-search-hmm0-7197c321-simple-hex-v1"
-HYBRID_STRATEGY = "dense50-fts50-rrf60-v1:normalization32"
+HYBRID_STRATEGY = "dense50-fts50-rrf60-v1:normalization32:local-rerank50-v1"
 CANDIDATE_K = 50
 RRF_CONSTANT = 60
 _TOKENIZER = None
@@ -87,6 +87,11 @@ def reciprocal_rank_fusion(dense, lexical, k):
     """Ranks only: cosine and ts_rank scales must never be added together."""
     if type(k) is not int or not 1 <= k <= 10:
         raise ValueError("invalid k")
+    return fusion_candidates(dense, lexical)[:k]
+
+
+def fusion_candidates(dense, lexical):
+    """Bound the local second pass independently of the public result limit."""
     scores = {}
     for hits in (dense, lexical):
         if not isinstance(hits, list) or len(hits) > CANDIDATE_K:
@@ -106,5 +111,5 @@ def reciprocal_rank_fusion(dense, lexical, k):
                 raise ValueError("invalid candidate score")
             seen.add(chunk_id)
             scores[chunk_id] = scores.get(chunk_id, 0.0) + 1 / (RRF_CONSTANT + rank)
-    ordered = sorted(scores, key=lambda key: (-scores[key], key))[:k]
+    ordered = sorted(scores, key=lambda key: (-scores[key], key))[:CANDIDATE_K]
     return [{"chunk_id": key, "score": scores[key]} for key in ordered]

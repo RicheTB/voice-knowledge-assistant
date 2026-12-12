@@ -10,7 +10,7 @@ import { Notice } from './ui';
 import { prepareSourceUpload, UploadReadError } from './upload-file';
 import { appendTrialSupplementUrl, appendTrialTarget, TrialDiscovery } from './TrialDiscovery';
 
-type Props = { api: Api; topicId: string; onFactsChanged: () => void; policyRefreshVersion?: number; initialKind?: 'supplement' | 'urls'; initialQuestion?: string; initialGapKind?: Supplement['gap_kind']; initialUrls?: string; initialCollectionTaskKey?: string; onInitialCollectionSubmitted?: (key: string) => void; onOpenChat?: () => void; onPrepareOverview?: () => void };
+type Props = { api: Api; topicId: string; onFactsChanged: () => void; policyRefreshVersion?: number; initialKind?: 'supplement' | 'urls'; topicName?: string; initialSupplementUrl?: string; initialQuestion?: string; initialGapKind?: Supplement['gap_kind']; initialUrls?: string; initialCollectionTaskKey?: string; onInitialCollectionSubmitted?: (key: string) => void; onOpenChat?: () => void; onPrepareOverview?: () => void };
 export function SourcePanel(props: Props) {
   return <SourceSession key={props.topicId} {...props} />;
 }
@@ -26,7 +26,7 @@ function useSourceRequests(api: Api) {
   useEffect(() => () => requests.cancel(), [requests]);
   return requests;
 }
-function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0, initialKind, initialQuestion, initialGapKind, initialUrls, initialCollectionTaskKey, onInitialCollectionSubmitted, onOpenChat, onPrepareOverview }: Props) {
+function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0, initialKind, topicName, initialSupplementUrl, initialQuestion, initialGapKind, initialUrls, initialCollectionTaskKey, onInitialCollectionSubmitted, onOpenChat, onPrepareOverview }: Props) {
   const policyReads = useSourceRequests(api);
   const policyWrites = useSourceRequests(api);
   const actions = useSourceRequests(api);
@@ -63,7 +63,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
   const [urls, setUrls] = useState(initialUrls ?? '');
   const [question, setQuestion] = useState(initialQuestion ?? '');
   const [gapKind, setGapKind] = useState<Supplement['gap_kind'] | ''>(initialGapKind ?? '');
-  const [supplementUrls, setSupplementUrls] = useState('');
+  const [supplementUrls, setSupplementUrls] = useState(initialSupplementUrl ?? '');
   const [requestLimit, setRequestLimit] = useState('');
   const [runSeconds, setRunSeconds] = useState('');
   const [pendingKey, setPendingKey] = useState(() => api.collectionKeys.get(topicId) ?? '');
@@ -500,7 +500,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
     </details>
     <div className="source-kind" role="group" aria-label="采集来源类型"><button aria-pressed={kind === 'upload'} disabled={busy || !!pendingKey} onClick={() => setKind('upload')}>本地文件</button><button aria-pressed={kind === 'urls'} disabled={busy || !!pendingKey} onClick={() => setKind('urls')}>指定 HTTPS 网址</button><button aria-pressed={kind === 'supplement'} disabled={busy || !!pendingKey} onClick={() => setKind('supplement')}>围绕问题补采</button></div>
     {kind === 'urls' && !trialDiscoveryEnabled && !initialCollectionPending &&
-      <WebDiscovery key={topicId} topicId={topicId} api={api} disabled={busy || !!pendingKey || document.hidden} urls={urls} onAdd={addTrialCandidate} />}
+      <WebDiscovery initialTopic={topicName} key={topicId} topicId={topicId} api={api} disabled={busy || !!pendingKey || document.hidden} urls={urls} onAdd={addTrialCandidate} />}
     <form onSubmit={submit}><fieldset disabled={busy || !!pendingKey}>
       {kind === 'upload' ? <><label htmlFor="source-file">选择采集文件</label><input ref={sourceFileInput} id="source-file" type="file" accept=".txt,.md,.markdown,.html,.htm,.pdf,text/plain,text/markdown,text/html,application/pdf" onChange={event => { setFile(event.target.files?.[0] ?? null); setError(''); }} />
         {file && <p className="field-help">{file.name} · {file.size.toLocaleString()} 字节{!fileMedia(file) ? ' · 不支持此格式' : file.size > uploadLimit ? ' · 超过 20 MiB' : file.size === 0 ? ' · 文件为空' : ''}</p>}

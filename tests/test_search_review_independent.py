@@ -248,6 +248,9 @@ def test_real_final_method_locks_checks_snapshot_and_checks_lease_after_query(ch
 
     class Conn:
         def execute(self, query, args):
+            if query == "SELECT to_regclass('vka_source.items') IS NOT NULL AS available":
+                assert args == ()
+                return SimpleNamespace(fetchone=lambda: {"available": True})
             events.append("query")
             assert args[2:4] == ("owner", "topic")
             return SimpleNamespace(fetchall=lambda: [ROW])

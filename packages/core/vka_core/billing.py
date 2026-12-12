@@ -526,6 +526,10 @@ class BillingRepository(ChatRepository):
                 or not grant["active"]
                 or grant["expires_at"] <= now
                 or grant["version"] != grant_version
+                or (
+                    row["key"].startswith("research-reanswer:")
+                    and row["key"].split(":")[2:3] != [str(grant_version)]
+                )
                 or grant["spec"]["model_id"] != model_id
                 or grant["spec"]["provider"] != "deepseek"
                 or grant["spec"]["endpoint"] != "https://api.deepseek.com"

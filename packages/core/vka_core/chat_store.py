@@ -454,6 +454,23 @@ class ChatRepository(QueueRepository):
                 if row["request_hash"] != request_hash:
                     raise ChatError("idempotency_conflict")
                 return {"created": False, "response": _public(row)}
+            if key.startswith("research-reanswer:"):
+                from vka_core.research import ResearchRepository
+
+                parts = key.split(":")
+                if len(parts) != 4 or not all(
+                    re.fullmatch("[1-9][0-9]{0,17}", n) for n in parts[2:]
+                ):
+                    raise ChatError("invalid_request")
+                original = parts[1]
+                if (
+                    not getattr(self, "auto_research_enabled", False)
+                    or str(_uuid(original)) != original
+                    or not ResearchRepository(self._dsn).can_reanswer(
+                        conn, owner, topic, conversation_id, original, question, int(parts[3])
+                    )
+                ):
+                    raise ChatError("invalid_request")
             if conn.execute(
                 "SELECT 1 FROM vka_chat.responses WHERE owner_id=%s "
                 "AND topic_id=%s AND conversation_id=%s AND state='running'",

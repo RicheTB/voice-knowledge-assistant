@@ -77,3 +77,19 @@ class DiscoveryRankTests(unittest.TestCase):
             ),
             [],
         )
+
+
+def test_paid_traffic_and_syndication():
+    content = "星海时装玩家评测，实际游戏画面和商城宣传图有色差。" * 3
+    rows = [
+        result("ads.example/post?utm_medium=cpc", content=content),
+        result("blog.example/news", content=content),
+        result("tieba.baidu.com/p/1", content=content),
+    ]
+    items = rank("星海", "experience", "zh", rows)
+    assert [(x["status"], x["kind"]) for x in items] == [
+        ("keep", "community"),
+        ("review", "other"),
+        ("ad", "other"),
+    ]
+    assert "转载" in items[1]["reasons"][0]
