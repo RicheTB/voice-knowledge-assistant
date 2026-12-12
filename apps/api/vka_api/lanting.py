@@ -11,9 +11,20 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import UUID4, BaseModel, ConfigDict, Field
 from vka_core.authorized_chat import AuthorizedChatRepository, AuthorizedChatService
+from vka_core.chat_contracts import display_answer_text
 from vka_core.chat_store import _identifier
 
 from vka_api.main import create_app
+
+
+def guild_answer(result):
+    if result.get("status") == "insufficient_evidence":
+        return "这点我还没查到可靠说法，先不乱猜。"
+    text = display_answer_text(result)
+    if result.get("status") != "answered" or "\n" in text or len(text) <= 64:
+        return text
+    # Preserve all facts and qualifiers. Avoid splitting decimals, URLs and quoted text.
+    return re.sub(r"([。！？])(?=[^”’」』）])", r"\1\n\n", text)
 
 
 class Question(BaseModel):
@@ -34,6 +45,8 @@ def service(core, topic, token):
     ):
         raise ValueError("invalid private service configuration")
     _identifier(topic)
+    if core.state.chat_service.runtime is not None:
+        core.state.chat_service.runtime.use_guild_style()
 
     @asynccontextmanager
     async def lifespan(app):
@@ -90,7 +103,7 @@ def service(core, topic, token):
                 or row["state"] != "succeeded"
             ):
                 return reply(503)
-            answer = row["result"]["answer"]
+            answer = guild_answer(row["result"])
             if not isinstance(answer, str) or not answer.strip() or len(answer) > 16000:
                 return reply(503)
         except Exception:

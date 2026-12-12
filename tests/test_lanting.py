@@ -16,6 +16,7 @@ def fixture():
     )
     core.state.chat_repository = Mock()
     core.state.chat_service = AsyncMock()
+    core.state.chat_service.runtime = None
     core.state.chat_service.answer.side_effect = lambda owner, topic, cid, key, message: dict(
         topic_id=topic,
         conversation_id=cid,
@@ -92,3 +93,26 @@ class TestLanting(TestCase):
         self.assertFalse(repo.auto_research_enabled)
         for scope in ["", "yanyun"]:
             self.assertEqual(repo._memories(None, "guild", scope), [])
+
+    def test_guild_answer(self):
+        from vka_api.lanting import guild_answer
+        from vka_core.agent_runtime import AgentRuntime
+        from vka_core.chat_contracts import display_answer_text
+
+        base = AgentRuntime._instructions
+        runtime = AgentRuntime(
+            model_id="deepseek-flash", base_url="https://api.deepseek.com", api_key="fixture"
+        )
+        self.core.state.chat_service.runtime = runtime
+        service(self.core, "yanyun", "t" * 32)
+        self.assertEqual(AgentRuntime._instructions, base)
+        self.assertIn("直接回答最新一句", runtime._instructions)
+        self.assertTrue(runtime._instructions.startswith(base))
+        text = "先看商店。" + "需要材料时再换。" * 9
+        result = {"status": "answered", "answer": text}
+        shown = guild_answer(result)
+        self.assertIn("。\n\n", shown)
+        self.assertEqual(shown.replace("\n", ""), text)
+        result.update(status="partially_answered", unanswered_questions=["怎么换？"])
+        self.assertEqual(guild_answer(result), display_answer_text(result))
+        self.assertNotIn("模型", guild_answer({"status": "insufficient_evidence"}))

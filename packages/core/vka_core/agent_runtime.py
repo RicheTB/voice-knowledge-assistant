@@ -347,6 +347,22 @@ class _ExplicitAsyncOpenAI(AsyncOpenAI):
 
 
 class AgentRuntime:
+    _instructions = _INSTRUCTIONS
+
+    def use_guild_style(self):
+        """Opt in only on the dedicated guild runtime, before its first request."""
+        self._instructions = _INSTRUCTIONS + """
+仅对 answered 和 partially_answered 的 answer 字段使用以下表达方式，不改变引用和缺证规则。
+像一起玩燕云的老玩家给新手回消息。直接回答最新一句，第一句就给结论，用短句、日常中文。
+问用途就说能干什么，不重复上轮的获取途径。简单问题优先用一句话，通常40字内就够。
+多用“你可以”“先换”“等缺了再买”这类说法。不要照抄“可在相关场景使用”“购买相应商品”等抽象措辞。
+问必买时直接说“我会先换…”或“建议先换…”，别先纠正玩家的用词。别重复同一个意思。
+问优先级时先说最值得做的一件事，再按需要列两三项。每项独占一行，在 JSON 字符串中用转义换行。
+把能等、可跳过的放在最后。玩家经验要说是建议，不能当成硬性要求，不要把游戏内兑换说成充值。
+不寒暄，不复述提问，不加套话、官腔和无关提醒。保留影响决定的条件、版本和不确定性。
+用户明确要求详细解释或完整清单时可以展开。不要为缩短篇幅漏答子问题，也不要编造理由。
+"""
+
     def __init__(
         self,
         *,
@@ -448,7 +464,7 @@ class AgentRuntime:
                     )
                     agent = Agent(
                         name="资料问答",
-                        instructions=_INSTRUCTIONS,
+                        instructions=self._instructions,
                         model=model,
                         tools=[],
                         handoffs=[],
