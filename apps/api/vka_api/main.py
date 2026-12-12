@@ -48,6 +48,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         app.state.source_repository = SourceRepository(config.database_url.get_secret_value())
         app.state.research_repository = ResearchRepository(config.database_url.get_secret_value())
+        import os
+
+        from vka_api.discovery import install
+
+        key = os.environ.pop("VKA_SESSION_DISCOVERY_KEY", None)
+        limit = os.environ.pop("VKA_SESSION_DISCOVERY_LIMIT", "")
+        install(app, key, int(limit) if limit in {str(i) for i in range(1, 11)} else 0)
         app.include_router(source_router)
         app.include_router(research_router)
 

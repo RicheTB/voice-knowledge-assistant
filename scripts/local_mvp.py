@@ -2433,7 +2433,27 @@ _POSTGRES_PROBE_MAX_AGE_SECONDS = 8.0
 _POSTGRES_PROBE_JOIN_TIMEOUT_SECONDS = 7.0
 
 
+def discovery_credentials(args):
+    limit = getattr(args, "tavily_requests", None)
+    if limit is None:
+        return {}
+    if args.review_only or not sys.stdin.isatty():
+        fail("interactive_search_required")
+    import getpass
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        key = getpass.getpass(f"Tavily Basic（本次最多 {limit} 次请求）请输入专用密钥，回车取消启用：")
+    if not key:
+        return {}
+    if not key.startswith("tvly-") or not key.isascii() or not key.isprintable() or " " in key:
+        fail("invalid_search_key")
+    return {"VKA_SESSION_DISCOVERY_KEY": key, "VKA_SESSION_DISCOVERY_LIMIT": str(limit)}
+
+
 def serve(args):
+    discovery_env = discovery_credentials(args)
     root = absolute(args.root)
     stopped = threading.Event()
     previous = {}
@@ -2719,7 +2739,7 @@ def serve(args):
                                 ],
                                 clean_env(),
                             ),
-                            "api": (api_command, env),
+                            "api": (api_command, {**env, **discovery_env}),
                         }
                         if not args.review_only:
                             service_commands["sources"] = (
@@ -10554,6 +10574,7 @@ def main(argv=None):
     run = commands.add_parser("run")
     run.add_argument("--root", type=Path, required=True)
     run.add_argument("--review-only", action="store_true")
+    run.add_argument("--tavily-requests", type=int, choices=range(1, 11))
     run.add_argument(
         "--migration-receipt",
         "--migration-receipt-sha256",

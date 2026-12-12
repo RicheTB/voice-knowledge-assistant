@@ -1367,3 +1367,18 @@ test('unknown initial submission learns its UUID from the original key and rejec
   expect(fetcher.mock.calls.filter(([path]) => String(path).includes('/source-uploads/'))).toHaveLength(1);
   api.dispose();
 });
+
+test('联网发现只加入草稿，未授权主机不能采集', async () => {
+  const target = { source_id: 'web-one', url: 'https://forum.example.org/news' };
+  const { fetcher } = await mount(path => path.endsWith('/discovery/search') ? response({
+    provider: 'tavily', candidates: [{ ...target, title: '玩家看法', kind: 'community', status: 'keep', reasons: ['主题匹配'], excerpt: '评价' }],
+  }) : undefined, progressive());
+  fireEvent.click(button('指定 HTTPS 网址'));
+  fireEvent.change(screen.getByLabelText('搜索主题'), {target: {value: '星海'}});
+  fireEvent.click(screen.getByLabelText(/仅授权本次向 Tavily/));
+  fireEvent.click(button('搜索一次'));
+  fireEvent.click(await screen.findByRole('button', {name: /添加到网址草稿/}));
+  expect((screen.getByLabelText(/指定网址（每行/) as HTMLTextAreaElement).value).toBe('web-one ' + target.url);
+  expect(button('提交采集资料').disabled).toBe(true);
+  expect(fetcher.mock.calls).toHaveLength(2);
+});

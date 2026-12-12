@@ -1,3 +1,4 @@
+import { WebDiscovery } from './WebDiscovery';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Api, ApiError, Requests, aborted } from './api';
@@ -482,7 +483,7 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
   return <section className="panel source-panel" aria-labelledby="collection-title">
     <div className="section-heading"><div><p className="eyebrow">COLLECT / SOURCES</p><h2 id="collection-title">{kind === 'supplement' ? '围绕问题补采指定网址' : '采集资料'}</h2></div></div>
     <p className="field-help">{kind === 'supplement' ? '说明问题与资料缺口，指定相关网址，并明确本轮请求和时间上限。沿用当前主题的网页采集授权，有效范围内无需按问题重复授权。' : '添加或更新指定来源。TXT / Markdown 须为 UTF-8；HTML 只提取静态内容，不执行脚本；PDF 仅提取文字，无 OCR（最多 200 页）。单文件最多 20 MiB。'}</p>
-    <Notice>整个主题索引仍限 64 KiB / 64 块，合并已有资料后可能被拒绝；不会截断后报成功。搜索服务未配置，不自动搜索、授权或切换供应商。</Notice>
+    <Notice>整个主题索引仍限 64 KiB / 64 块，合并已有资料后可能被拒绝；不会截断后报成功。不会自动搜索、授权或切换供应商。</Notice>
     {unconfigured && <Notice>采集路由未启用，当前未配置。不会自动写入或授权；原 TXT 完整快照入口仍可使用。</Notice>}
     {!policy && !unconfigured && !policyBusy && <p className="field-help">采集授权尚未确认，请展开下方授权设置，读取当前状态后再提交。</p>}
     {policyBusy && <Notice>正在核对当前主题的已保存采集授权…</Notice>}{policyError && <Notice error>{policyError}</Notice>}
@@ -498,6 +499,8 @@ function SourceSession({ api, topicId, onFactsChanged, policyRefreshVersion = 0,
       </fieldset><button className="button-outline" disabled={!canSavePolicy}>{mode === 'local_only' ? '保存仅本地（撤销网页授权）' : '保存明确的网页采集授权'}</button></form>
     </details>
     <div className="source-kind" role="group" aria-label="采集来源类型"><button aria-pressed={kind === 'upload'} disabled={busy || !!pendingKey} onClick={() => setKind('upload')}>本地文件</button><button aria-pressed={kind === 'urls'} disabled={busy || !!pendingKey} onClick={() => setKind('urls')}>指定 HTTPS 网址</button><button aria-pressed={kind === 'supplement'} disabled={busy || !!pendingKey} onClick={() => setKind('supplement')}>围绕问题补采</button></div>
+    {kind === 'urls' && !trialDiscoveryEnabled && !initialCollectionPending &&
+      <WebDiscovery key={topicId} topicId={topicId} api={api} disabled={busy || !!pendingKey || document.hidden} urls={urls} onAdd={addTrialCandidate} />}
     <form onSubmit={submit}><fieldset disabled={busy || !!pendingKey}>
       {kind === 'upload' ? <><label htmlFor="source-file">选择采集文件</label><input ref={sourceFileInput} id="source-file" type="file" accept=".txt,.md,.markdown,.html,.htm,.pdf,text/plain,text/markdown,text/html,application/pdf" onChange={event => { setFile(event.target.files?.[0] ?? null); setError(''); }} />
         {file && <p className="field-help">{file.name} · {file.size.toLocaleString()} 字节{!fileMedia(file) ? ' · 不支持此格式' : file.size > uploadLimit ? ' · 超过 20 MiB' : file.size === 0 ? ' · 文件为空' : ''}</p>}
